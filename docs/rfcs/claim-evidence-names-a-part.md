@@ -401,8 +401,9 @@ Provenance: code
 
 When an evidence entry's current hash equals its pin, keyed by the entry as written,
 `evidence-drift` SHALL NOT report that entry; otherwise the entry SHALL be judged by the
-commit-time comparison of its file, unless its part does not resolve or its file could not
-be read: such an entry is reported for that and judged for no drift.
+commit-time comparison of its file, unless its part does not resolve, or its file could not
+be read where the entry needs it read, for a part or for a pinned whole file: such an entry
+is reported for that and judged for no drift.
 
 #### Scenario: Another part of the file changed
 - **WHEN** a claim cites `src/irminsul/cli.py#fix`, pinned at its current hash, and a commit after the doc changes only `check` in `cli.py`
@@ -547,7 +548,7 @@ Provenance: code
 ### PR 2: claim grammar, pins, the two codes, re-pin
 
 - `T4` Split evidence at its first `#`, resolve the part, read the path alone for existence, state and ownership, and add `evidence-part-unsupported`. (req: evidence-names-a-part)
-- `T5` Add `evidence-part-missing` with its did-you-mean and `evidence-unreadable`, and skip in the drift scan an entry whose part does not resolve or whose file could not be read. (req: missing-part-is-certain)
+- `T5` Add `evidence-part-missing` with its did-you-mean and `evidence-unreadable`, and skip in the drift scan an entry whose part does not resolve, or whose file could not be read where the entry needs it read. (req: missing-part-is-certain)
 - `T6` Key pins by the full spelling and skip a matching part pin in `evidence-drift`; add the qualifying Status sentence to the record that introduced pins. (req: part-pin-suppresses-drift)
 - `T7` Accept a part in `--evidence`, select every part for a bare path, and update `docs/components/frontmatter.md` and the CLI help. (req: re-pin-writes-part-pins)
 

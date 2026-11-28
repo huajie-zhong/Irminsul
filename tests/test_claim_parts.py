@@ -340,7 +340,7 @@ def test_the_drift_command_for_a_key_with_a_quoted_segment_runs_as_printed(
     assert _pinned(root)[key] == _pin(root, key)
 
 
-@pytest.mark.parametrize("word", ["src/cli.py#fix", "docs/a-b_c.md", "x:y", "-x", "a@b=c", "./x"])
+@pytest.mark.parametrize("word", ["src/cli.py#fix", "docs/a-b_c.md", "x:y", "a@b=c", "./x"])
 def test_a_word_no_shell_misreads_is_printed_as_it_is(word: str) -> None:
     assert shell_word(word) == word
 
@@ -356,6 +356,8 @@ def test_a_word_no_shell_misreads_is_printed_as_it_is(word: str) -> None:
         ",x",
         "a,b",
         "#lead",
+        "-x.y",
+        "%x",
         "100%",
         "a;b",
         "a*b",
@@ -365,7 +367,8 @@ def test_a_word_no_shell_misreads_is_printed_as_it_is(word: str) -> None:
 )
 def test_a_word_a_shell_would_misread_is_put_in_double_quotes(word: str) -> None:
     """A space, an apostrophe straight or curly, a comma, a `%`, and at the start of a word
-    a `#`, an `@` or an `=`: bash, PowerShell and `cmd.exe` all read double quotes."""
+    a `#`, an `@`, an `=` or a `-`, which PowerShell splits a word after where a dot
+    follows."""
     assert shell_word(word) == f'"{word}"'
     assert shlex.split(shell_word(word)) == [word]
 
@@ -410,21 +413,26 @@ def test_an_entry_that_names_no_file_or_no_part_says_how_it_was_read(tmp_path: P
 
 
 @pytest.mark.parametrize(
-    ("rel", "text"),
-    [("lib/session.rb", "def fetch\nend\n"), ("src/broken.py", "def check(path:\n")],
+    ("rel", "text", "code"),
+    [
+        ("lib/session.rb", "def fetch\nend\n", "claim-provenance/evidence-part-unsupported"),
+        ("src/broken.py", "def check(path:\n", "claim-provenance/evidence-part-missing"),
+    ],
     ids=["no finder", "does not parse"],
 )
-def test_an_entry_with_no_part_is_missing_whatever_its_file_is(
-    tmp_path: Path, rel: str, text: str
+def test_an_entry_with_no_part_says_so_whatever_its_file_is(
+    tmp_path: Path, rel: str, text: str, code: str
 ) -> None:
-    """The entry is written wrong whatever its file holds: in a file no finder reads no
-    marker is asked for a part with no name, and in one that could not be read it is not
-    the hint, which would say the part might be there. No name is the closest to none."""
+    """The entry is written wrong whatever its file holds. In a file no finder reads it is
+    unsupported, as any part of one is, and no marker is asked for a part with no name. In
+    a file that could not be read it is missing and not the hint, which would say the part
+    might be there. No name is the closest to none."""
     root = _repo(tmp_path, {"src/cli.py": CLI, rel: text}, ["src/cli.py", f"{rel}#"], pin=False)
 
-    [(code, message)] = _findings(root)
+    [(found, message)] = _findings(root)
 
-    assert code == "claim-provenance/evidence-part-missing"
+    assert found == code
+    assert f"'{rel}#' ends at its `#` and names no part" in message
     assert "closest" not in message and "irminsul:part" not in message
 
 

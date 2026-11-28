@@ -362,7 +362,8 @@ making a feature, a refactor and an RFC-driven change in it.
     finder does not know, with the closest names it does know, so a renamed function is
     caught as a renamed file is. `claim-provenance/evidence-part-unsupported`, also certain,
     reports a part of a file whose type has no finder and that holds no marker for it.
-    An entry reported for either is not also reported as drifted.
+    An entry reported for either is not also reported as drifted, and one that ends at its
+    `#` is reported as naming no part.
   - `claim-provenance/evidence-unreadable`, a hint, reports an entry whose file could not
     be read: a part of a Python file with a syntax error, of a key file that does not parse
     or of a JSON object that writes a key twice, and a pinned whole file with no hash to
@@ -375,11 +376,11 @@ making a feature, a refactor and an RFC-driven change in it.
     spelling the claim no longer cites, also when `--evidence` narrowed it to another entry.
   - `claim-anchor/missing-symbol` and `part-unsupported` name the closest names in the same
     way, where they named one only when it was nearly the same.
-  - The command an `evidence-drift` or a `claim-anchor` finding prints spells each word so
-    a shell reads it back whole: in double quotes for a path with a space or a word with an
-    apostrophe, which bash, PowerShell and `cmd.exe` read, and in single quotes for a key
-    written `tool."a.b"`, which a POSIX shell and PowerShell 7 read. Windows PowerShell 5.1
-    and `cmd.exe` still misread such a key.
+  - The command an `evidence-drift` or a `claim-anchor` finding prints spells each word
+    for a shell where it printed it bare: in double quotes for a path with a space or a
+    word with an apostrophe, and in single quotes for a key written `tool."a.b"`. Each of
+    the three runs as printed in Git Bash and in PowerShell 7; Windows PowerShell 5.1 and
+    `cmd.exe` misread the quoted key.
 - A language profile lists what the checks leave out or look past for its language: the
   files no doc is asked to claim, the directories and compiled files its tools write, the
   directories of installed code and the file that marks an installed environment, and its

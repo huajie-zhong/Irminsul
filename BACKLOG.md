@@ -283,48 +283,54 @@ root `AGENTS.md` since that day, avoids it for an RFC not yet built.
 
 Three commands are printed to be run as they stand, and two rules spell their words. The
 `--re-pin` that `claim-provenance/evidence-drift` and `claim-anchor` suggest is built by
-`shell_word` (`src/irminsul/anchors.py`): a word is bare where nothing in it is special,
-`path#part` included, in double quotes otherwise, and spelled by `shlex.quote` where double
-quotes would expand something or end early: in single quotes, or the POSIX way where the
-word also holds an apostrophe. The one
-`anchors --stale` prints (`StalePin.re_pin`, same file) spells every word with
-`shlex.quote`. On 2026-11-28, 31 words were printed by `shell_word` and read back by a
-script that prints its arguments, through Git Bash, PowerShell 7.6, Windows PowerShell 5.1
-and a `cmd.exe` batch file:
+`shell_word` (`src/irminsul/anchors.py`): a word is bare where it is plain, `path#part`
+included, in double quotes otherwise, and spelled by `shlex.quote` where double quotes
+would expand something or end early, which is single quotes, or the POSIX spelling of an
+apostrophe where the word holds one. The one `anchors --stale` prints (`StalePin.re_pin`,
+same file) spells every word with `shlex.quote`.
 
-- Git Bash read all 31.
-- PowerShell 7 read all but three: the two words that hold an apostrophe beside a `$` or a
-  double quote, which get the `shlex.quote` spelling and arrive as three arguments, and the
-  word `--%`, its stop-parsing token, which it drops in or out of quotes.
-- Windows PowerShell 5.1 also passed `'src/conf.toml#tool."a.b"'` on without its double
-  quotes, and a single-quoted word that ends in a backslash with a double quote in its place.
-- `cmd.exe` read the bare and the double-quoted words and passed a single-quoted one on with
-  its quotes.
+On 2026-11-28, 33 words were printed by `shell_word` and read back by a script that prints
+its arguments, through Git Bash, PowerShell 7.6, Windows PowerShell 5.1 and, for the 30
+words that are ASCII, a `cmd.exe` batch file:
+
+- Git Bash read all 33.
+- PowerShell 7.6 read 30. The two words that hold an apostrophe beside a `$` or a double
+  quote, which get the POSIX spelling, arrived as three arguments each, and it dropped
+  `"--%"`, its stop-parsing token, as it does unquoted.
+- Windows PowerShell 5.1 read 27. Beyond those three it passed
+  `'src/conf.toml#tool."a.b"'` on without its double quotes, ended the single-quoted `a b\`
+  with a double quote in place of the backslash, and dropped the empty word `""`.
+- `cmd.exe` read 19 of 30: every bare and double-quoted word but the three that hold a `%`
+  (`"100%"` arrived as `100`, `"%x"` as `x`, `"--%"` as `--`), and none of the eight spelled
+  by `shlex.quote`, whose single quotes it passes on.
 
 What that leaves:
 
-- `shlex.quote` writes `it's` as `'it'"'"'s'`, three arguments in both PowerShells, and
-  single-quotes every `path#symbol`, which `cmd.exe` passes on with its quotes. So a
-  `--stale` row for an anchor does not run in `cmd.exe`, nor one for a doc or a claim id with
-  an apostrophe in PowerShell.
-- PowerShell ends a single-quoted word at a curly single quote, so a word that holds one
-  beside what double quotes expand has no spelling here that it reads: `'it’s $x'` is a
-  parse error in both PowerShells, run the same day.
-- A word with an apostrophe beside what double quotes expand has a spelling Git Bash and
-  both PowerShells read where it starts with a plain character, measured by the reviewer of
-  pull request #30 on four words: the plain start bare, each apostrophe as `"'"`, and the
-  rest in single quotes, as in `it"'"'s $x'`. `shell_word` does not build it.
+- `shlex.quote`, the rule of `--stale`, writes `it's` as `'it'"'"'s'`, three arguments in
+  both PowerShells, and single-quotes every `path#symbol`, which `cmd.exe` passes on with
+  its quotes. So a `--stale` row for an anchor does not run in `cmd.exe`, nor one for a doc
+  or a claim id with an apostrophe in PowerShell.
+- For a word with an apostrophe beside what double quotes expand, `shell_word` builds no
+  spelling PowerShell reads, and with a curly apostrophe its spelling, `'it’s $x'`, is a
+  parse error in both PowerShells, run the same day. One exists where the word starts with
+  a plain character: the plain start bare, each apostrophe in double quotes, and the rest in
+  single quotes, as in `it"'"'s $x'`. The reviewer of pull request #30 read six such words,
+  four with a straight apostrophe and two with a curly one, back whole through Git Bash and
+  both PowerShells.
 - No spelling of a key with a quoted segment was found that Windows PowerShell 5.1 and the
-  others all read; five were tried.
+  others all read; the same reviewer tried five.
+- Git Bash rewrites a word that starts with `/` as a Windows path, quoted or not: `/x`
+  arrived as `X:/` in that reviewer's run. No doc or evidence path starts with one, since an
+  absolute evidence path is a finding of its own.
 
-Not run: zsh. By its documentation it does not expand a pattern inside double quotes, and
-with `EXTENDED_GLOB`, off by default, it reads a bare `path#part` as a pattern.
+Not run: zsh, and `cmd.exe` with the three words that are not ASCII. By zsh's documentation
+it expands no pattern inside double quotes, and with `EXTENDED_GLOB`, off by default, it
+reads a bare `path#part` as a pattern.
 
 One rule for the three commands is the owner's call, since it changes what `anchors --stale`
-prints for every anchor: `shell_word` as it is, which runs in the four shells above and
-leaves `path#part` bare; or double quotes for every word they can hold, the plain ones
-included, which also serves zsh with `EXTENDED_GLOB` and changes every suggestion printed
-today.
+prints for every anchor: `shell_word` as it is, with the misreadings above; or double quotes
+for every word they can hold, the plain ones included, which by its documentation also
+serves zsh with `EXTENDED_GLOB` and changes every suggestion printed today.
 
 ### `doc-evidence-pins-the-whole-file`
 

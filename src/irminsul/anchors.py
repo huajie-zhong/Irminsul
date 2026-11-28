@@ -101,23 +101,22 @@ def parse_anchors(body: str) -> list[Anchor]:
     return anchors
 
 
-_PLAIN_WORD_RE = re.compile(r"[\w./-][\w@+=:./#-]*")
+_PLAIN_WORD_RE = re.compile(r"[\w./][\w@+=:./#-]*")
 _NOT_IN_DOUBLE_QUOTES = frozenset('$`"\\!\u201c\u201d\u201e')
 """What a shell expands inside double quotes, or ends them at: PowerShell reads the curly
 double quotes as it reads the straight one."""
 
 
 def shell_word(word: str) -> str:
-    """`word` spelled so the shells a printed command meets read it back whole.
+    """`word` spelled for a command that is printed to be run as it stands.
 
-    Itself where nothing in it is special, a `#` after its first character included, so
-    a command reads as it always did where nothing needs quoting. In double quotes
-    otherwise, which bash, zsh, PowerShell and `cmd.exe` all read, as a path with a
-    space or a word with an apostrophe needs. As `shlex.quote` spells it where double
-    quotes would expand something or end early: in single quotes, as for a key written
-    `tool."a.b"`, which a POSIX shell and PowerShell 7 read, unless the word also holds
-    an apostrophe, whose POSIX spelling PowerShell reads as several words, as it does a
-    curly one inside single quotes."""
+    Itself where it is a plain word, a `#` after its first character included, so a
+    command reads as it always did where nothing needs quoting. In double quotes
+    otherwise, as a path with a space or a word with an apostrophe needs, since
+    `cmd.exe` knows no single quotes and PowerShell misreads the POSIX spelling of an
+    apostrophe. As `shlex.quote` spells it where double quotes would expand something
+    or end early, as for a key written `tool."a.b"`, which is right for a POSIX shell.
+    Not every word has a spelling every shell reads back whole."""
     if _PLAIN_WORD_RE.fullmatch(word):
         return word
     if not _NOT_IN_DOUBLE_QUOTES & set(word):

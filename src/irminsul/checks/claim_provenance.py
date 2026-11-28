@@ -127,12 +127,12 @@ class ClaimProvenanceCheck:
             "that writes one key twice, or text that cannot be decoded. The part may be in "
             "what was not read, so it is not reported missing, and with no hash to "
             "compare the entry is not judged for drift and a re-pin leaves its pin. Fix "
-            "the file so it can be read; the entry is judged again once it is. A JSON file "
-            "with comments is right as it is: mark the lines the claim rests on with "
-            "`irminsul:part <name>` and `irminsul:end <name>`, which are found without "
-            "parsing the file. That does not serve a Python file whose syntax is newer "
-            "than the running Python, since a marked Python part is itself parsed: run "
-            "irminsul under a Python that reads the file."
+            "the file so it can be read; the entry is judged again once it is. A file that "
+            "is right as it is, such as JSON with comments or YAML with custom tags, is "
+            "answered by marking the lines the claim rests on with `irminsul:part <name>` "
+            "and `irminsul:end <name>`, which are found without parsing the file. The "
+            "marked lines of a Python file must parse on their own under the running "
+            "Python."
         ),
         CODE_EVIDENCE_STATE_MISMATCH: (
             "A claim has no evidence appropriate for its declared state (planned, "
@@ -165,8 +165,8 @@ class ClaimProvenanceCheck:
     answers: ClassVar[dict[str, Answer]] = {
         CODE_EVIDENCE_UNREADABLE: Answer.fix(
             "fix the evidence file so it can be read: its syntax, or a key it writes "
-            "twice; in a JSON file with comments, mark the lines the claim rests on with "
-            "`irminsul:part <name>` and `irminsul:end <name>`"
+            "twice; in a file that is right as it is, such as JSON with comments, mark "
+            "the lines the claim rests on with `irminsul:part <name>` and `irminsul:end <name>`"
         ),
         CODE_EVIDENCE_DRIFT: Answer.pin(
             "re-read the claim against the evidence it names, then run `irminsul anchors "
@@ -337,8 +337,9 @@ class ClaimProvenanceCheck:
             suggestion=(
                 "fix the file so it can be read, such as a syntax error or a key written "
                 "twice; the entry is judged again once it is, and until then a re-pin "
-                "leaves its pin. In a JSON file with comments, mark the lines with "
-                "`irminsul:part <name>` and `irminsul:end <name>` and cite that name"
+                "leaves its pin. In a file that is right as it is, such as JSON with "
+                "comments, mark the lines with `irminsul:part <name>` and "
+                "`irminsul:end <name>` and cite that name"
             ),
         )
 
@@ -350,9 +351,10 @@ class ClaimProvenanceCheck:
         part, found = entry.part or "", entry.found
         path = entry.path.as_posix()
         if not part:
+            no_finder = found.status in ("unsupported", "missing_file")
             return Finding(
                 check=self.name,
-                code=CODE_EVIDENCE_PART_MISSING,
+                code=CODE_EVIDENCE_PART_UNSUPPORTED if no_finder else CODE_EVIDENCE_PART_MISSING,
                 severity=Severity.error,
                 message=(
                     f"claim '{claim_id}' evidence '{evidence}' ends at its `#` and names no "
