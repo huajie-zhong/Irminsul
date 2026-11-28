@@ -442,7 +442,8 @@ ID: re-pin-writes-part-pins
 Provenance: code
 
 `irminsul anchors --re-pin` SHALL write one pin per evidence entry, keep it while the part
-does not resolve, and drop a pin on a spelling the claim no longer cites. `--evidence`
+does not resolve or its file could not be read, and drop a pin on a spelling the claim no
+longer cites. `--evidence`
 SHALL accept a part spelling, and a bare path SHALL select every entry of that file.
 
 #### Scenario: Bare path selects every part
