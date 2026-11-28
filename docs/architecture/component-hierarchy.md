@@ -15,7 +15,7 @@ claims:
       - docs/components/checks.md
     pinned:
       src/irminsul/checks/parent_child.py: sha256:e7375b24cfe3
-      docs/components/checks.md: sha256:5fbb28559f70
+      docs/components/checks.md: sha256:7d5c432e438a
   - id: schema-leak-enabled
     state: enabled
     kind: ci_gate

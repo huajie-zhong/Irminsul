@@ -416,18 +416,20 @@ def test_an_entry_that_names_no_file_or_no_part_says_how_it_was_read(tmp_path: P
     ("rel", "text", "code"),
     [
         ("lib/session.rb", "def fetch\nend\n", "claim-provenance/evidence-part-unsupported"),
+        ("src", None, "claim-provenance/evidence-part-unsupported"),
         ("src/broken.py", "def check(path:\n", "claim-provenance/evidence-part-missing"),
     ],
-    ids=["no finder", "does not parse"],
+    ids=["no finder", "directory", "does not parse"],
 )
 def test_an_entry_with_no_part_says_so_whatever_its_file_is(
-    tmp_path: Path, rel: str, text: str, code: str
+    tmp_path: Path, rel: str, text: str | None, code: str
 ) -> None:
-    """The entry is written wrong whatever its file holds. In a file no finder reads it is
-    unsupported, as any part of one is, and no marker is asked for a part with no name. In
-    a file that could not be read it is missing and not the hint, which would say the part
-    might be there. No name is the closest to none."""
-    root = _repo(tmp_path, {"src/cli.py": CLI, rel: text}, ["src/cli.py", f"{rel}#"], pin=False)
+    """The entry is written wrong whatever its file holds. In a file no finder reads, and
+    for a directory, it is unsupported, as any part of one is, and no marker is asked for
+    a part with no name. In a file that could not be read it is missing and not the hint,
+    which would say the part might be there. No name is the closest to none."""
+    files = {"src/cli.py": CLI} | ({} if text is None else {rel: text})
+    root = _repo(tmp_path, files, ["src/cli.py", f"{rel}#"], pin=False)
 
     [(found, message)] = _findings(root)
 

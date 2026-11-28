@@ -279,6 +279,20 @@ finalized at `62d5eab`, where its work landed, after `a-topic-search-reads-doc-b
 landed on top of it. Implementing and finalizing an RFC in one pull request, the rule of the
 root `AGENTS.md` since that day, avoids it for an RFC not yet built.
 
+### `an-unpinned-file-that-cannot-be-read-is-asked-to-re-pin`
+
+A claim cites a whole file with no pin, such as `src/cli.py`, and a commit after the doc
+leaves a syntax error in it. `claim-provenance/evidence-drift` reports the entry, since an
+unpinned whole file is judged by its commit and needs no reading, and suggests
+`irminsul anchors --re-pin ... --evidence src/cli.py`, which exits 0 having written no pin,
+because a file Python cannot parse has no hash. The finding stays until the file parses or
+the doc is committed again. A pinned whole file and a part in such a file are
+`claim-provenance/evidence-unreadable` instead, by the fifth decision of the RFC
+`claim-evidence-names-a-part`, whose reason, that the re-pin a drift finding asks for could
+move nothing, holds for this case too; `test_a_whole_file_that_does_not_parse_is_unreadable_only_where_a_pin_needs_its_hash`
+asserts today's behaviour. Whether the unpinned case becomes the hint, or its drift finding
+stops suggesting a re-pin that cannot move anything, is the owner's call.
+
 ### `a-printed-command-is-quoted-by-two-rules`
 
 Three commands are printed to be run as they stand, and two rules spell their words. The
@@ -296,7 +310,8 @@ words that are ASCII, a `cmd.exe` batch file:
 - Git Bash read all 33.
 - PowerShell 7.6 read 30. The two words that hold an apostrophe beside a `$` or a double
   quote, which get the POSIX spelling, arrived as three arguments each, and it dropped
-  `"--%"`, its stop-parsing token, as it does unquoted.
+  `"--%"`, its stop-parsing token, in whose place it passes one empty argument where the
+  word is unquoted.
 - Windows PowerShell 5.1 read 27. Beyond those three it passed
   `'src/conf.toml#tool."a.b"'` on without its double quotes, ended the single-quoted `a b\`
   with a double quote in place of the backslash, and dropped the empty word `""`.
@@ -320,8 +335,8 @@ What that leaves:
 - No spelling of a key with a quoted segment was found that Windows PowerShell 5.1 and the
   others all read; the same reviewer tried five.
 - Git Bash rewrites a word that starts with `/` as a Windows path, quoted or not: `/x`
-  arrived as `X:/` in that reviewer's run. No doc or evidence path starts with one, since an
-  absolute evidence path is a finding of its own.
+  arrived as `X:/` in that reviewer's run. An evidence entry that starts with one is a
+  finding of its own, `evidence-not-repo-relative` or, on Windows, `evidence-path-missing`.
 
 Not run: zsh, and `cmd.exe` with the three words that are not ASCII. By zsh's documentation
 it expands no pattern inside double quotes, and with `EXTENDED_GLOB`, off by default, it

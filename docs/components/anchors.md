@@ -244,9 +244,10 @@ the file. A pinned whole file that could not be read is the same hint, since its
 hash to be compared with, and an unpinned one is judged by its commit, which needs no
 reading. An entry reported unreadable is judged for no drift, because the re-pin a drift
 finding asks for could move nothing (`_unread`). An entry that ends at its `#` names no
-part, whatever its file holds: it is unsupported in a file no finder reads, as any part of
-one is, and missing in any other, one that could not be read included.
-<!-- anchor: tests/test_claim_parts.py#test_an_entry_with_no_part_says_so_whatever_its_file_is @sha256:de14fd5553e8 -->
+part, whatever its file holds: it is unsupported for a directory and for a file whose type
+has no finder and whose text was read, as any part of one is, and missing in any other, one
+that could not be read included.
+<!-- anchor: tests/test_claim_parts.py#test_an_entry_with_no_part_says_so_whatever_its_file_is @sha256:9c20b044eff0 -->
 <!-- anchor: tests/test_claim_parts.py#test_a_renamed_function_is_a_missing_part_that_names_the_closest_and_asks_no_drift @sha256:61af15666047 -->
 <!-- anchor: tests/test_claim_parts.py#test_a_part_of_a_file_no_finder_reads_is_unsupported_and_fails_the_run @sha256:8d8c5e4ece56 -->
 <!-- anchor: tests/test_claim_parts.py#test_a_part_of_a_file_that_does_not_parse_is_unreadable_and_keeps_its_pin @sha256:12c26182d0b7 -->
