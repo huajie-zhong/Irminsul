@@ -606,7 +606,7 @@ def test_the_claim_anchor_suggestion_runs_as_printed_for_a_doc_whose_path_has_a_
     (repo / "docs" / "components" / "c.md").rename(repo / "docs" / "components" / "c d.md")
     (finding,) = _anchor_findings(repo)
 
-    assert "--doc 'docs/components/c d.md' --anchor src/mod.py#alpha`" in finding["suggestion"]
+    assert '--doc "docs/components/c d.md" --anchor src/mod.py#alpha`' in finding["suggestion"]
     assert _run_suggested(repo, finding["suggestion"]) == 0
     assert _anchor_findings(repo) == []
 

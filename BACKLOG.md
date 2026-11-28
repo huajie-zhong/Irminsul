@@ -281,29 +281,46 @@ root `AGENTS.md` since that day, avoids it for an RFC not yet built.
 
 ### `a-printed-command-is-quoted-by-two-rules`
 
-Three commands are printed to be run as they stand, and two rules quote them. The
+Three commands are printed to be run as they stand, and two rules spell their words. The
 `--re-pin` that `claim-provenance/evidence-drift` and `claim-anchor` suggest is built by
-`shell_word` (`src/irminsul/anchors.py`), which leaves a word bare where nothing in it is
-special, `path#part` included, single-quotes the rest, and double-quotes a word with an
-apostrophe. The one `anchors --stale` prints (`StalePin.re_pin`, same file) quotes every
-word with `shlex.quote`. Run on 2026-11-28 through Git Bash, PowerShell 7.6 and Windows
-PowerShell 5.1 with a script that prints its arguments:
+`shell_word` (`src/irminsul/anchors.py`): a word is bare where nothing in it is special,
+`path#part` included, in double quotes otherwise, in single quotes where double quotes would
+expand something or end early, and spelled by `shlex.quote` where it fits neither. The one
+`anchors --stale` prints (`StalePin.re_pin`, same file) spells every word with
+`shlex.quote`. On 2026-11-28, 31 words were printed by `shell_word` and read back by a
+script that prints its arguments, through Git Bash, PowerShell 7.6, Windows PowerShell 5.1
+and a `cmd.exe` batch file:
 
-- `shlex.quote` writes `it's` as `'it'"'"'s'`, which both PowerShells read as three
-  arguments, so a `--stale` row for a doc or a claim id with an apostrophe does not run
-  there. `shell_word` writes `"it's"`, which all three read whole.
-- Windows PowerShell 5.1 passes `'src/conf.toml#tool."a.b"'` on as
-  `src/conf.toml#tool.a.b`: no spelling of a key with a quoted segment runs in it and in
-  the other two.
-- A word with an apostrophe beside a `$`, a backtick, a double quote, a backslash or a `!`
-  has no spelling both a POSIX shell and PowerShell read, and gets the POSIX one.
+- Git Bash read all 31.
+- PowerShell 7 read all but three: the two words that hold an apostrophe beside a `$` or a
+  double quote, which get the `shlex.quote` spelling and arrive as three arguments, and the
+  word `--%`, its stop-parsing token, which it drops in or out of quotes.
+- Windows PowerShell 5.1 also passed `'src/conf.toml#tool."a.b"'` on without its double
+  quotes, and a single-quoted word that ends in a backslash with a double quote in its place.
+- `cmd.exe` read the bare and the double-quoted words and passed a single-quoted one on with
+  its quotes.
 
-Not run, from each shell's documentation: `cmd.exe` knows no single quotes, so every
-`--stale` row for an anchor, whose `path#symbol` `shlex.quote` always quotes, would pass the
-quotes on, while the bare `path#symbol` of a suggestion runs there; and zsh with
-`EXTENDED_GLOB`, off by default, reads a bare `path#part` as a pattern, which the quoted
-form of `--stale` avoids. One rule for the three commands is the owner's call, since each
-choice breaks one of those shells: bare where nothing needs quoting, or always quoted.
+What that leaves:
+
+- `shlex.quote` writes `it's` as `'it'"'"'s'`, three arguments in both PowerShells, and
+  single-quotes every `path#symbol`, which `cmd.exe` passes on with its quotes. So a
+  `--stale` row for an anchor does not run in `cmd.exe`, nor one for a doc or a claim id with
+  an apostrophe in PowerShell.
+- A word with an apostrophe beside what double quotes expand has a spelling Git Bash and
+  both PowerShells read where it starts with a plain character, measured by the reviewer of
+  pull request #30 on four words: the plain start bare, each apostrophe as `"'"`, and the
+  rest in single quotes, as in `it"'"'s $x'`. `shell_word` does not build it.
+- No spelling of a key with a quoted segment was found that Windows PowerShell 5.1 and the
+  others all read; five were tried.
+
+Not run: zsh. By its documentation it does not expand a pattern inside double quotes, and
+with `EXTENDED_GLOB`, off by default, it reads a bare `path#part` as a pattern.
+
+One rule for the three commands is the owner's call, since it changes what `anchors --stale`
+prints for every anchor: `shell_word` as it is, which runs in the four shells above and
+leaves `path#part` bare; or double quotes for every word they can hold, the plain ones
+included, which also serves zsh with `EXTENDED_GLOB` and changes every suggestion printed
+today.
 
 ### `doc-evidence-pins-the-whole-file`
 

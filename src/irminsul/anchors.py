@@ -101,24 +101,31 @@ def parse_anchors(body: str) -> list[Anchor]:
     return anchors
 
 
-_PLAIN_WORD_RE = re.compile(r"[\w%+:./-][\w@%+=:,./#-]*")
-_EXPANDED_IN_DOUBLE_QUOTES = frozenset('$`"\\!')
+_PLAIN_WORD_RE = re.compile(r"[\w./-][\w@+=:./#-]*")
+_NOT_IN_DOUBLE_QUOTES = frozenset('$`"\\!\u201c\u201d\u201e')
+"""What a shell expands inside double quotes, or ends them at: PowerShell reads the curly
+double quotes as it reads the straight one."""
+_ENDS_SINGLE_QUOTES = frozenset("'\u2018\u2019\u201a\u201b")
+"""The apostrophe, and the curly single quotes PowerShell reads as one."""
 
 
 def shell_word(word: str) -> str:
-    """`word` as a POSIX shell and PowerShell 7 both read it back whole. Itself where
-    nothing in it is special, a `#` after its first character included, so a command
-    reads as it always did where nothing needs quoting. In single quotes otherwise, as a
-    key written `tool."a.b"`, a path with a space or a word that starts with `@`, `=` or
-    `,` must be. A word that holds an apostrophe goes in double quotes, since PowerShell
-    reads the POSIX spelling of one as three words; where it also holds what double
-    quotes expand, no spelling serves both, and it is quoted for a POSIX shell."""
+    """`word` spelled so the shells a printed command meets read it back whole.
+
+    Itself where nothing in it is special, a `#` after its first character included, so
+    a command reads as it always did where nothing needs quoting. In double quotes
+    otherwise, which bash, zsh, PowerShell and `cmd.exe` all read, as a path with a
+    space or a word with an apostrophe needs. In single quotes where double quotes
+    would expand something or end early, as for a key written `tool."a.b"`, which a
+    POSIX shell and PowerShell 7 read. A word that fits neither gets the POSIX
+    spelling, which PowerShell reads as several words."""
     if _PLAIN_WORD_RE.fullmatch(word):
         return word
-    if "'" not in word:
-        return f"'{word}'"
-    if not _EXPANDED_IN_DOUBLE_QUOTES & set(word):
+    letters = set(word)
+    if not letters & _NOT_IN_DOUBLE_QUOTES:
         return f'"{word}"'
+    if not letters & _ENDS_SINGLE_QUOTES:
+        return f"'{word}'"
     return shlex.quote(word)
 
 

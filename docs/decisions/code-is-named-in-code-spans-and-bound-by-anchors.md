@@ -171,7 +171,8 @@ paragraphs, which trains a reader to re-pin without reading.
   - An entry whose file could not be read, so that its part can be neither found nor ruled
     out or its whole-file pin has no hash to compare, is `claim-provenance/evidence-unreadable`,
     a hint, as an anchor to such a file is `claim-anchor/unreadable`: it is not reported
-    missing and is judged for no drift, and the answer is to fix the file.
+    missing and is judged for no drift, and the answer is to fix the file, or to mark the
+    lines where the file is right as it is, as a JSON file with comments is.
   - A marked region is hashed the way a whole file of its type is, so in a language a reader
     reads a comment edit does not re-ask it; a marked Python region that does not parse on its
     own does not resolve.

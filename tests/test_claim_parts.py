@@ -340,27 +340,54 @@ def test_the_drift_command_for_a_key_with_a_quoted_segment_runs_as_printed(
     assert _pinned(root)[key] == _pin(root, key)
 
 
-@pytest.mark.parametrize("word", ["src/cli.py#fix", "docs/a-b_c.md", "x:y", "-x", "a@b=c,d"])
+@pytest.mark.parametrize("word", ["src/cli.py#fix", "docs/a-b_c.md", "x:y", "-x", "a@b=c", "./x"])
 def test_a_word_no_shell_misreads_is_printed_as_it_is(word: str) -> None:
     assert shell_word(word) == word
 
 
 @pytest.mark.parametrize(
-    "word", ['src/conf.toml#tool."a.b"', "my doc.md", "@splat", "=cmd", ",x", "#lead", "a$b", ""]
+    "word",
+    [
+        "my doc.md",
+        "it's mine",
+        "it\u2019s mine",
+        "@splat",
+        "=cmd",
+        ",x",
+        "a,b",
+        "#lead",
+        "100%",
+        "a;b",
+        "a*b",
+        "~x",
+        "",
+    ],
 )
-def test_a_word_a_shell_would_misread_is_put_in_single_quotes(word: str) -> None:
-    """A space, a quote, a `$`, and at the start of a word a `#`, and the `@`, `=` and `,`
-    that PowerShell and zsh give a meaning."""
+def test_a_word_a_shell_would_misread_is_put_in_double_quotes(word: str) -> None:
+    """A space, an apostrophe straight or curly, a comma, a `%`, and at the start of a word
+    a `#`, an `@` or an `=`: bash, PowerShell and `cmd.exe` all read double quotes."""
+    assert shell_word(word) == f'"{word}"'
+    assert shlex.split(shell_word(word)) == [word]
+
+
+@pytest.mark.parametrize("mark", ["$", "`", '"', "\\", "!", "\u201c", "\u201d", "\u201e"])
+def test_a_word_double_quotes_would_change_is_put_in_single_quotes(mark: str) -> None:
+    """What a shell expands inside double quotes, and what ends them: the straight double
+    quote of a key written `tool."a.b"`, and the curly ones PowerShell reads as it."""
+    word = f"a b{mark}c"
+
     assert shell_word(word) == f"'{word}'"
     assert shlex.split(shell_word(word)) == [word]
 
 
-def test_a_word_with_an_apostrophe_is_put_in_double_quotes_where_they_expand_nothing() -> None:
-    """PowerShell reads the POSIX spelling of an apostrophe as three words, and every shell
-    reads double quotes; a word they would expand something in keeps the POSIX spelling."""
-    assert shell_word("it's mine") == '"it' + "'" + 's mine"'
-    assert shlex.split(shell_word("it's $x")) == ["it's $x"]
-    assert not shell_word("it's $x").startswith('"')
+@pytest.mark.parametrize("mark", ["'", "\u2018", "\u2019", "\u201a", "\u201b"])
+def test_a_word_neither_kind_of_quote_holds_is_spelled_for_a_posix_shell(mark: str) -> None:
+    """An apostrophe, straight or one of the curly ones PowerShell reads as it, beside
+    what double quotes expand: a POSIX shell reads the spelling back whole."""
+    word = f"it{mark}s $x"
+
+    assert shell_word(word) == shlex.quote(word)
+    assert shlex.split(shell_word(word)) == [word]
 
 
 def test_an_entry_that_names_no_file_or_no_part_says_how_it_was_read(tmp_path: Path) -> None:
@@ -383,11 +410,18 @@ def test_an_entry_that_names_no_file_or_no_part_says_how_it_was_read(tmp_path: P
     )
 
 
-def test_an_entry_with_no_part_is_missing_in_a_file_no_finder_reads_too(tmp_path: Path) -> None:
-    """No name is offered as the closest to none, and no marker is asked for a part with
-    no name."""
-    files = {"src/cli.py": CLI, "lib/session.rb": "def fetch\nend\n"}
-    root = _repo(tmp_path, files, ["src/cli.py", "lib/session.rb#"], pin=False)
+@pytest.mark.parametrize(
+    ("rel", "text"),
+    [("lib/session.rb", "def fetch\nend\n"), ("src/broken.py", "def check(path:\n")],
+    ids=["no finder", "does not parse"],
+)
+def test_an_entry_with_no_part_is_missing_whatever_its_file_is(
+    tmp_path: Path, rel: str, text: str
+) -> None:
+    """The entry is written wrong whatever its file holds: in a file no finder reads no
+    marker is asked for a part with no name, and in one that could not be read it is not
+    the hint, which would say the part might be there. No name is the closest to none."""
+    root = _repo(tmp_path, {"src/cli.py": CLI, rel: text}, ["src/cli.py", f"{rel}#"], pin=False)
 
     [(code, message)] = _findings(root)
 

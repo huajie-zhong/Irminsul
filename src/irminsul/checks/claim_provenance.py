@@ -82,8 +82,9 @@ class _Entry:
     @property
     def unresolved(self) -> bool:
         """Whether the entry names a part that is not there, which is reported on its own
-        and judged for no drift."""
-        return self.found is not None and self.found.status in _UNRESOLVED
+        and judged for no drift. One that ends at its `#` names none, whatever its file
+        holds and whether or not that file could be read."""
+        return self.found is not None and (self.part == "" or self.found.status in _UNRESOLVED)
 
     @property
     def pin(self) -> str | None:
@@ -126,10 +127,12 @@ class ClaimProvenanceCheck:
             "that writes one key twice, or text that cannot be decoded. The part may be in "
             "what was not read, so it is not reported missing, and with no hash to "
             "compare the entry is not judged for drift and a re-pin leaves its pin. Fix "
-            "the file so it can be read; the entry is judged again once it is. Where the "
-            "file is right as it is, such as JSON with comments, mark the lines the claim "
-            "rests on with `irminsul:part <name>` and `irminsul:end <name>`, which are "
-            "found without parsing the file."
+            "the file so it can be read; the entry is judged again once it is. A JSON file "
+            "with comments is right as it is: mark the lines the claim rests on with "
+            "`irminsul:part <name>` and `irminsul:end <name>`, which are found without "
+            "parsing the file. That does not serve a Python file whose syntax is newer "
+            "than the running Python, since a marked Python part is itself parsed: run "
+            "irminsul under a Python that reads the file."
         ),
         CODE_EVIDENCE_STATE_MISMATCH: (
             "A claim has no evidence appropriate for its declared state (planned, "
@@ -162,8 +165,8 @@ class ClaimProvenanceCheck:
     answers: ClassVar[dict[str, Answer]] = {
         CODE_EVIDENCE_UNREADABLE: Answer.fix(
             "fix the evidence file so it can be read: its syntax, or a key it writes "
-            "twice; where the file is right as it is, mark the lines the claim rests on "
-            "with `irminsul:part <name>` and `irminsul:end <name>`"
+            "twice; in a JSON file with comments, mark the lines the claim rests on with "
+            "`irminsul:part <name>` and `irminsul:end <name>`"
         ),
         CODE_EVIDENCE_DRIFT: Answer.pin(
             "re-read the claim against the evidence it names, then run `irminsul anchors "
@@ -334,7 +337,7 @@ class ClaimProvenanceCheck:
             suggestion=(
                 "fix the file so it can be read, such as a syntax error or a key written "
                 "twice; the entry is judged again once it is, and until then a re-pin "
-                "leaves its pin. Where the file is right as it is, mark the lines with "
+                "leaves its pin. In a JSON file with comments, mark the lines with "
                 "`irminsul:part <name>` and `irminsul:end <name>` and cite that name"
             ),
         )

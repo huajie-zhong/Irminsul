@@ -60,8 +60,8 @@ foundation and architecture layers.
 - **A pin acknowledges evidence drift.** While what an evidence entry names, its file or the
   part of it the entry is written with, keeps its pinned hash `evidence-drift` skips it; once
   the hash differs the commit-time comparison of the file applies, so a pin only ever removes
-  drift. An entry with no hash to compare, because its part is not in its file or its file
-  could not be read, is reported for that and judged for no drift.
+  drift. An entry with no hash to compare, because its part cannot be found in its file or
+  its file could not be read, is reported for that and judged for no drift.
 - **Evidence drift is judged in every layer** (accepted, not yet implemented), landing after
   part pins exist.
 - **A divergence goes to a reader.** `list review --changed` queues each claim other than a

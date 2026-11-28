@@ -211,11 +211,15 @@ happened, such as a formatting-only sweep or a move to a new pin format. A re-re
 `--claim` and `--anchor` narrow a re-pin to what was re-read, `--evidence` narrows a claim
 to one of its evidence entries, by the entry's spelling, or to every entry of one file by
 the file's bare path, and the `evidence-drift` and `claim-anchor` suggestions print
-that narrow form, quoting (`shell_word`) an argument a shell would otherwise split or take
-the quotes from, such as a key written `tool."a.b"`, so the command runs as printed in a
-POSIX shell and in PowerShell 7. Windows PowerShell 5.1 takes the double quotes out of an
-argument it passes on, and a word with an apostrophe beside a `$`, a backtick, a double
-quote, a backslash or a `!` is quoted for a POSIX shell alone. An
+that narrow form, each word spelled (`shell_word`) so the shell reads it back whole: bare
+where nothing in it is special, in double quotes where it holds a space, an apostrophe or
+another character a shell gives a meaning, and in single quotes where double quotes would
+expand something or end early, as for a key written `tool."a.b"`. Bash, PowerShell and
+`cmd.exe` read the first two spellings; a POSIX shell and PowerShell 7 read the third, and
+Windows PowerShell 5.1 and `cmd.exe` do not. No spelling carries three kinds of word: one
+that holds an apostrophe beside what double quotes expand is spelled for a POSIX shell
+alone, PowerShell takes the word `--%` for itself, and `cmd.exe` gives a `%` its own meaning
+inside quotes too. An
 `evidence-drift` finding names every evidence entry of its claim that
 changed after the doc, and its suggestion gives each one `--evidence`, so a pin of the claim's
 other evidence that no longer matches, which the finding did not ask about, is left for its
@@ -226,6 +230,8 @@ pin on a spelling the claim no longer cites is dropped by any re-pin of the clai
 nothing reads it.
 <!-- anchor: src/irminsul/anchors.py#repin_doc @sha256:a335249a82a0 -->
 <!-- anchor: tests/test_cli_anchors.py#test_the_evidence_drift_suggestion_re_pins_only_the_evidence_it_names @sha256:4de675f9c06d -->
+<!-- anchor: tests/test_claim_parts.py#test_a_word_a_shell_would_misread_is_put_in_double_quotes @sha256:ae8a9a4151ac -->
+<!-- anchor: tests/test_claim_parts.py#test_a_word_double_quotes_would_change_is_put_in_single_quotes @sha256:a507686dbf11 -->
 <!-- anchor: tests/test_claim_parts.py#test_the_drift_command_for_a_key_with_a_quoted_segment_runs_as_printed @sha256:fc434aed7b4a -->
 <!-- anchor: tests/test_claim_parts.py#test_a_bare_path_selects_every_part_of_that_file_and_no_other @sha256:edc7f7ffdd7c -->
 <!-- anchor: tests/test_claim_parts.py#test_a_re_pin_follows_a_renamed_part_and_drops_the_pin_of_the_old_spelling @sha256:11899126ba21 -->
@@ -237,7 +243,8 @@ and `claim-provenance/evidence-part-unsupported` where the file's type has no fi
 marker names the part. A part of a file that could not be read whole is neither, since the
 part may be in what was not read: it is `claim-provenance/evidence-unreadable`, a hint that
 names the entry and is answered by fixing the file, as `claim-anchor/unreadable` is for an
-anchor. A pinned whole file that could not be read is the same hint, since its pin has no
+anchor, or in a JSON file with comments by a marker pair, which is found without parsing
+the file. A pinned whole file that could not be read is the same hint, since its pin has no
 hash to be compared with, and an unpinned one is judged by its commit, which needs no
 reading. An entry reported unreadable is judged for no drift, because the re-pin a drift
 finding asks for could move nothing (`_unread`).
