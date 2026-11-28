@@ -598,6 +598,19 @@ def test_the_claim_anchor_suggestion_runs_as_printed_for_a_key_with_a_quoted_seg
     assert _anchor_findings(repo) == []
 
 
+def test_the_claim_anchor_suggestion_runs_as_printed_for_a_doc_whose_path_has_a_space(
+    tmp_path: Path,
+) -> None:
+    """The doc's path is a word of the command as its target is, and is quoted as one."""
+    repo = anchor_repo(tmp_path)
+    (repo / "docs" / "components" / "c.md").rename(repo / "docs" / "components" / "c d.md")
+    (finding,) = _anchor_findings(repo)
+
+    assert "--doc 'docs/components/c d.md' --anchor src/mod.py#alpha`" in finding["suggestion"]
+    assert _run_suggested(repo, finding["suggestion"]) == 0
+    assert _anchor_findings(repo) == []
+
+
 def _stale(repo: Path, *args: str) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = invoke_json(repo, "anchors", "--stale", *args)["stale"]
     return rows
