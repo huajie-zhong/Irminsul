@@ -217,9 +217,9 @@ another character a shell gives a meaning, and in single quotes where double quo
 expand something or end early, as for a key written `tool."a.b"`. Bash, PowerShell and
 `cmd.exe` read the first two spellings; a POSIX shell and PowerShell 7 read the third, and
 Windows PowerShell 5.1 and `cmd.exe` do not. No spelling carries three kinds of word: one
-that holds an apostrophe beside what double quotes expand is spelled for a POSIX shell
-alone, PowerShell takes the word `--%` for itself, and `cmd.exe` gives a `%` its own meaning
-inside quotes too. An
+that holds an apostrophe, straight or curly, beside what double quotes expand is spelled
+for a POSIX shell alone, PowerShell takes the word `--%` for itself, and `cmd.exe` gives a
+`%` its own meaning inside quotes too. An
 `evidence-drift` finding names every evidence entry of its claim that
 changed after the doc, and its suggestion gives each one `--evidence`, so a pin of the claim's
 other evidence that no longer matches, which the finding did not ask about, is left for its

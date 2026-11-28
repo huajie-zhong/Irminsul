@@ -105,8 +105,6 @@ _PLAIN_WORD_RE = re.compile(r"[\w./-][\w@+=:./#-]*")
 _NOT_IN_DOUBLE_QUOTES = frozenset('$`"\\!\u201c\u201d\u201e')
 """What a shell expands inside double quotes, or ends them at: PowerShell reads the curly
 double quotes as it reads the straight one."""
-_ENDS_SINGLE_QUOTES = frozenset("'\u2018\u2019\u201a\u201b")
-"""The apostrophe, and the curly single quotes PowerShell reads as one."""
 
 
 def shell_word(word: str) -> str:
@@ -115,17 +113,15 @@ def shell_word(word: str) -> str:
     Itself where nothing in it is special, a `#` after its first character included, so
     a command reads as it always did where nothing needs quoting. In double quotes
     otherwise, which bash, zsh, PowerShell and `cmd.exe` all read, as a path with a
-    space or a word with an apostrophe needs. In single quotes where double quotes
-    would expand something or end early, as for a key written `tool."a.b"`, which a
-    POSIX shell and PowerShell 7 read. A word that fits neither gets the POSIX
-    spelling, which PowerShell reads as several words."""
+    space or a word with an apostrophe needs. As `shlex.quote` spells it where double
+    quotes would expand something or end early: in single quotes, as for a key written
+    `tool."a.b"`, which a POSIX shell and PowerShell 7 read, unless the word also holds
+    an apostrophe, whose POSIX spelling PowerShell reads as several words, as it does a
+    curly one inside single quotes."""
     if _PLAIN_WORD_RE.fullmatch(word):
         return word
-    letters = set(word)
-    if not letters & _NOT_IN_DOUBLE_QUOTES:
+    if not _NOT_IN_DOUBLE_QUOTES & set(word):
         return f'"{word}"'
-    if not letters & _ENDS_SINGLE_QUOTES:
-        return f"'{word}'"
     return shlex.quote(word)
 
 

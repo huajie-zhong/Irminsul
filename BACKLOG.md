@@ -284,8 +284,9 @@ root `AGENTS.md` since that day, avoids it for an RFC not yet built.
 Three commands are printed to be run as they stand, and two rules spell their words. The
 `--re-pin` that `claim-provenance/evidence-drift` and `claim-anchor` suggest is built by
 `shell_word` (`src/irminsul/anchors.py`): a word is bare where nothing in it is special,
-`path#part` included, in double quotes otherwise, in single quotes where double quotes would
-expand something or end early, and spelled by `shlex.quote` where it fits neither. The one
+`path#part` included, in double quotes otherwise, and spelled by `shlex.quote` where double
+quotes would expand something or end early: in single quotes, or the POSIX way where the
+word also holds an apostrophe. The one
 `anchors --stale` prints (`StalePin.re_pin`, same file) spells every word with
 `shlex.quote`. On 2026-11-28, 31 words were printed by `shell_word` and read back by a
 script that prints its arguments, through Git Bash, PowerShell 7.6, Windows PowerShell 5.1
@@ -306,6 +307,9 @@ What that leaves:
   single-quotes every `path#symbol`, which `cmd.exe` passes on with its quotes. So a
   `--stale` row for an anchor does not run in `cmd.exe`, nor one for a doc or a claim id with
   an apostrophe in PowerShell.
+- PowerShell ends a single-quoted word at a curly single quote, so a word that holds one
+  beside what double quotes expand has no spelling here that it reads: `'it’s $x'` is a
+  parse error in both PowerShells, run the same day.
 - A word with an apostrophe beside what double quotes expand has a spelling Git Bash and
   both PowerShells read where it starts with a plain character, measured by the reviewer of
   pull request #30 on four words: the plain start bare, each apostrophe as `"'"`, and the
