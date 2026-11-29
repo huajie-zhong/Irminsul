@@ -47,7 +47,7 @@ hashed the way a whole file of its type is."""
 @dataclass(frozen=True)
 class Part:
     status: Literal["ok", "missing", "unreadable", "unsupported"]
-    """`missing`: the file's finder knows no such name, or the name is ambiguous.
+    """`missing`: the name does not pick out one part of the file; `absent` says which way.
     `unreadable`: the file did not parse whole, so the name may be in what was not read.
     `unsupported`: no finder reads this type of file and no marker names the part."""
     text: str | None = None
@@ -56,9 +56,12 @@ class Part:
     """The names the finder knows in the file, of which the closest can be offered."""
     why: str | None = None
     """What kept the name from resolving, such as two headings that share it."""
-    present: bool = False
-    """Whether the file still holds the name though it does not resolve, as a heading two
-    share or a marker left open: the remedy is then in the file, not in what names it."""
+    absent: bool = False
+    """Whether the finder read the file and found no such name in it, which is the one way
+    a missing part is known to be gone. A name the file still holds without resolving, as
+    a heading two share or a marker that does not pair, is not absent, and neither is one
+    the finder could not look for, as in a file of several YAML documents: the remedy is
+    then in the file. So a case no branch thought of reads as still there."""
 
 
 def split_part(spelling: str) -> tuple[str, str | None]:
@@ -86,7 +89,7 @@ def find_part(
             return marked
         region = written(textwrap.dedent(marked.text))
         if region is None:
-            return Part("missing", why="its marked lines do not parse on their own", present=True)
+            return Part("missing", why="its marked lines do not parse on their own")
         return Part("ok", region)
     if reading is not None:
         return _defined(reading, name)
@@ -139,23 +142,15 @@ def _marked(suffix: str, text: str, name: str) -> Part | None:
     if not opens and not ends:
         return None
     if len(opens) > 1:
-        return Part(
-            "missing", why=f"`irminsul:part {name}` marks {len(opens)} places", present=True
-        )
+        return Part("missing", why=f"`irminsul:part {name}` marks {len(opens)} places")
     if len(ends) > 1:
-        return Part(
-            "missing", why=f"`irminsul:end {name}` closes it {len(ends)} times", present=True
-        )
+        return Part("missing", why=f"`irminsul:end {name}` closes it {len(ends)} times")
     if not opens:
         return Part(
             "missing", why=f"no `irminsul:part {name}` opens what `irminsul:end {name}` closes"
         )
     if not ends or ends[0] <= opens[0]:
-        return Part(
-            "missing",
-            why=f"`irminsul:part {name}` has no `irminsul:end {name}` after it",
-            present=True,
-        )
+        return Part("missing", why=f"`irminsul:part {name}` has no `irminsul:end {name}` after it")
     lines = text.splitlines()
     return Part("ok", "\n".join(lines[opens[0] + 1 : ends[0]]))
 
@@ -165,7 +160,8 @@ def _defined(reading: CodeReading, name: str) -> Part:
     if canonical is not None:
         return Part("ok", canonical)
     known = tuple(found.symbol for found in reading.definitions() if found.reachable)
-    return Part("missing" if reading.parsed else "unreadable", known=known)
+    status: Literal["missing", "unreadable"] = "missing" if reading.parsed else "unreadable"
+    return Part(status, known=known, absent=status == "missing" and name not in known)
 
 
 def _section(text: str, name: str, written: Written) -> Part:
@@ -181,11 +177,9 @@ def _section(text: str, name: str, written: Written) -> Part:
     known = tuple(dict.fromkeys(heading.slug for heading in headings))
     matches = [index for index, heading in enumerate(headings) if heading.slug == name]
     if not matches:
-        return Part("missing", known=known)
+        return Part("missing", known=known, absent=True)
     if len(matches) > 1:
-        return Part(
-            "missing", known=known, why=f"{len(matches)} headings share the slug", present=True
-        )
+        return Part("missing", known=known, why=f"{len(matches)} headings share the slug")
     lines = body_lines(body)
     first = headings[matches[0]].line - 1
     return Part(
@@ -203,30 +197,28 @@ def _keyed(suffix: str, text: str, name: str) -> Part:
     except (ValueError, YAMLError, RecursionError):
         return Part("unreadable")
     if data is _SEVERAL:
-        return Part("missing", why="the file holds several YAML documents", present=True)
+        return Part("missing", why="the file holds several YAML documents")
     segments = _segments(name)
     if segments is None:
-        return Part("missing", why="it is not a dotted key path")
+        return Part("missing", why="it is not a dotted key path", absent=True)
     value: Any = data
     walked: list[str] = []
     for segment in segments:
         keys = {_key(key): key for key in value} if isinstance(value, dict) else {}
         known = tuple(_path([*walked, key]) for key in keys)
         if isinstance(value, dict) and len(keys) != len(value):
-            return Part(
-                "missing", known=known, why="two keys there are written alike", present=True
-            )
+            return Part("missing", known=known, why="two keys there are written alike")
         if not isinstance(value, dict):
             holder = f"`{_path(walked)}`" if walked else "the file's top level"
-            return Part("missing", why=f"{holder} holds no keys to pass through")
+            return Part("missing", why=f"{holder} holds no keys to pass through", absent=True)
         if segment not in keys:
-            return Part("missing", known=known)
+            return Part("missing", known=known, absent=True)
         value = value[keys[segment]]
         walked.append(segment)
     try:
         return Part("ok", json.dumps(_plain(value), sort_keys=True, separators=(",", ":")))
     except _Alike:
-        return Part("missing", why="two keys in it are written alike", present=True)
+        return Part("missing", why="two keys in it are written alike")
     except (ValueError, RecursionError):
         return Part("unreadable")
 

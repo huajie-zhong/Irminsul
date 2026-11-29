@@ -1144,11 +1144,7 @@ def claim_reviews_for_paths(
     out: list[ClaimReview] = []
     for node in graph.nodes.values():
         doc = node.path.as_posix()
-        rewritten = (
-            ends.rewritten(doc, ends.sides.after(doc))
-            if ends is not None and doc in rewritten_in
-            else {}
-        )
+        rewritten: dict[str, list[str]] | None = None
         for claim in node.frontmatter.claims:
             if claim.relation is ClaimRelationEnum.follows_evidence:
                 continue
@@ -1159,8 +1155,15 @@ def claim_reviews_for_paths(
                     for entry in touched
                     if split_part(entry)[1] is None or ends.part_changed(entry)
                 ]
-            governs = claim.relation is ClaimRelationEnum.governs_evidence
-            written = rewritten.get(claim.id, []) if governs else []
+            written: list[str] = []
+            if (
+                ends is not None
+                and doc in rewritten_in
+                and claim.relation is ClaimRelationEnum.governs_evidence
+            ):
+                if rewritten is None:
+                    rewritten = ends.rewritten(doc, ends.sides.after(doc))
+                written = rewritten.get(claim.id, [])
             if not touched and not written:
                 continue
             evidence = sorted({*touched, *written})
@@ -1214,10 +1217,10 @@ def _claim_question(
     listed = ", ".join(evidence)
     if rewritten:
         return (
-            f"This change rewrote the claim's evidence, which now cites {listed}: is that "
-            "what the sentence above is about, and does it satisfy it? The claim governs "
-            "its evidence, so pointing it at other code is a change of intent unless what "
-            "it cited is gone."
+            f"This change rewrote the claim's evidence, and {listed} is what it wrote in "
+            "or touched: is that what the sentence above is about, and does it satisfy it? "
+            "The claim governs its evidence, so pointing it at other code is a change of "
+            "intent unless what it cited is gone."
         )
     if relation is ClaimRelationEnum.governs_evidence:
         asked = (

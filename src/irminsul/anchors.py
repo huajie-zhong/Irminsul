@@ -79,8 +79,9 @@ class Resolution:
     """The names the file's finder knows, when the part an anchor names is not one of them."""
     why: str | None = None
     """What kept the name from resolving, such as two headings that share it."""
-    present: bool = False
-    """Whether the file still holds the name though it does not resolve."""
+    absent: bool = False
+    """Whether the file's finder read it and found no such name: a missing part that is
+    known to be gone, where one the file still holds without resolving is not."""
 
 
 def parse_anchors(body: str) -> list[Anchor]:
@@ -185,7 +186,7 @@ def _resolved(
     if part.status == "ok" and part.text is not None:
         return Resolution("ok", _hash(part.text))
     status = "missing_symbol" if part.status in ("ok", "missing") else part.status
-    return Resolution(status, known=part.known, why=part.why, present=part.present)
+    return Resolution(status, known=part.known, why=part.why, absent=part.absent)
 
 
 def _whole(target: Path, text: str, reading: CodeReading | None) -> str | None:

@@ -235,26 +235,32 @@ def _repoint(root: Path, evidence: list[str], *, message: str = "re-point", **fi
     commit_all(root, message)
 
 
-def _reads(root: Path, *args: str) -> tuple[list[str], list[str]]:
-    """The entries `list review --changed` and `context --after-edit` name, in that order."""
+def _queued(root: Path, *args: str) -> list[str]:
+    """The entries `list review --changed` names for the claims it queues."""
     items = invoke_json(root, "list", "review", "--changed", *args)["items"]
-    queued = sorted(
+    return sorted(
         marker.removeprefix("evidence:")
         for item in items
         if "governing-claim" in item["markers"]
         for marker in item["markers"]
         if marker.startswith("evidence:")
     )
+
+
+def _asked(root: Path, *args: str) -> list[str]:
+    """The entries `context --after-edit` names for the claims it asks about."""
     reviews = invoke_json(root, "context", "--after-edit", *args)["claim_reviews"]
-    asked = sorted(entry for review in reviews for entry in review["evidence"])
-    return queued, asked
+    return sorted(entry for review in reviews for entry in review["evidence"])
 
 
-def _assert_names(root: Path, base: str | None, expected: list[str]) -> None:
+def _assert_names(root: Path, base: str | None, expected: list[str], *, both: bool = False) -> None:
+    """What the queue names. One function selects the claims for `list review --changed`
+    and `context --after-edit`, and the second runs every check besides, so it is asked
+    with `both` where a rule first reaches a kind of change and not in every case."""
     args = ["--base-ref", base] if base else []
-    queued, asked = _reads(root, *args)
-    assert queued == sorted(expected), "list review --changed"
-    assert asked == sorted(expected), "context --after-edit"
+    assert _queued(root, *args) == sorted(expected), "list review --changed"
+    if both:
+        assert _asked(root, *args) == sorted(expected), "context --after-edit"
 
 
 def _codes(root: Path, base: str) -> list[str]:
@@ -361,7 +367,7 @@ def test_a_bare_path_is_kept_when_its_file_is_deleted(tmp_path: Path, kind: Kind
     git(tmp_path, "rm", "-q", kind.file)
     commit_all(tmp_path, "delete")
 
-    _assert_names(tmp_path, base, [kind.file])
+    _assert_names(tmp_path, base, [kind.file], both=True)
 
 
 @SOME
@@ -384,7 +390,7 @@ def test_a_change_to_another_part_of_the_file_queues_nothing(
     base = _repo(tmp_path, [kind.part_a], relation=relation)
     _edit(tmp_path, kind.file, kind.edit_b)
 
-    _assert_names(tmp_path, base, [])
+    _assert_names(tmp_path, base, [], both=True)
 
 
 @KIND
@@ -395,7 +401,7 @@ def test_a_change_to_the_cited_part_queues_the_entry_as_written(
     base = _repo(tmp_path, [kind.part_a], relation=relation)
     _edit(tmp_path, kind.file, kind.edit_a)
 
-    _assert_names(tmp_path, base, [kind.part_a])
+    _assert_names(tmp_path, base, [kind.part_a], both=True)
 
 
 @SOME
@@ -426,14 +432,14 @@ def test_a_comment_or_blank_line_inside_a_cited_python_function_queues_nothing(
     _assert_names(tmp_path, base, [])
 
 
-@SOME
+@KIND
 def test_a_part_that_is_gone_at_the_end_of_the_change_queues_the_entry(
     tmp_path: Path, kind: Kind
 ) -> None:
     base = _repo(tmp_path, [kind.part_a])
     _edit(tmp_path, kind.file, *kind.vanish)
 
-    _assert_names(tmp_path, base, [kind.part_a])
+    _assert_names(tmp_path, base, [kind.part_a], both=True)
 
 
 @SOME
@@ -453,7 +459,7 @@ def test_a_part_whose_file_is_deleted_queues_the_entry(tmp_path: Path, kind: Kin
     git(tmp_path, "rm", "-q", kind.file)
     commit_all(tmp_path, "delete")
 
-    _assert_names(tmp_path, base, [kind.part_a])
+    _assert_names(tmp_path, base, [kind.part_a], both=True)
 
 
 @SOME
@@ -565,7 +571,7 @@ def test_replacing_an_entry_queues_the_entry_written_in(tmp_path: Path, kind: Ki
     base = _repo(tmp_path, [kind.part_a])
     _repoint(tmp_path, [kind.part_b])
 
-    _assert_names(tmp_path, base, [kind.part_b])
+    _assert_names(tmp_path, base, [kind.part_b], both=True)
 
 
 @SOME
@@ -608,7 +614,7 @@ def test_a_rewrite_is_read_when_the_change_also_renames_the_doc(tmp_path: Path) 
     _doc(tmp_path, [PYTHON.part_b], doc="docs/components/rulebook.md")
     commit_all(tmp_path, "rename and re-point")
 
-    _assert_names(tmp_path, base, [PYTHON.part_b])
+    _assert_names(tmp_path, base, [PYTHON.part_b], both=True)
 
 
 def test_a_reorder_is_not_a_rewrite_when_the_change_also_renames_the_doc(tmp_path: Path) -> None:
@@ -783,7 +789,7 @@ def test_an_unchanged_governing_claim_is_not_reported(tmp_path: Path) -> None:
 # ------------------------------------- G2 and G9: a repair is quiet, and read by the queue
 
 
-@SOME
+@KIND
 def test_re_pointing_an_entry_whose_name_is_gone_is_a_quiet_repair_that_is_queued(
     tmp_path: Path, kind: Kind
 ) -> None:

@@ -666,7 +666,7 @@ def run_diff_integrity(graph: DocGraph, change: ChangeRange) -> list[Finding]:
                 declared,
                 base_ref,
                 source_displays,
-                ends.exists,
+                ends.gone,
             )
         )
         out.extend(_rewritten_governing_claims(path, old, surviving, base_ref, ends.gone))
@@ -856,7 +856,7 @@ def _removed_governance(
     declared: tuple[set[tuple[str, str | None]], set[object], set[object]],
     base_ref: str,
     source_displays: list[str],
-    exists: Callable[[str], bool],
+    gone: Callable[[str], bool],
 ) -> list[Finding]:
     """What a doc stopped asking about code that is still there.
 
@@ -939,7 +939,7 @@ def _removed_governance(
             # A report answers to its evidence, and a report cheap enough to derive
             # should not have been persisted: dropping one is hygiene, not loss.
             continue
-        if not all(exists(item) for item in evidence):
+        if any(gone(item) for item in evidence):
             continue
         out.append(
             _finding(
