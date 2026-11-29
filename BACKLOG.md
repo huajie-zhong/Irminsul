@@ -436,6 +436,78 @@ prints for every anchor: `shell_word` as it is, with the misreadings above; or d
 for every word they can hold, the plain ones included, which by its documentation also
 serves zsh with `EXTENDED_GLOB` and changes every suggestion printed today.
 
+### `two-contract-sentences-say-more-than-their-code`
+
+Found on 2026-11-29 by re-reading each claim the migration of `claim-evidence-names-a-part`
+names. Both claims govern their evidence, so a reader decides which side is wrong.
+
+- `cross-repo-debt-is-pinned` in `docs/components/adoption-record.md` says every entry from
+  another repository is checked against its pinned revision "on every run".
+  `AdoptionRecordPass.run` in `src/irminsul/checks/adoption_record.py` returns nothing when
+  no selected check declares `CheckFlag.consults_adoption_record`, as under `--only links`,
+  and its docstring says so: "or none when no ownership rule consults it". Either the
+  sentence says every run that makes an ownership check, or the pass verifies whatever is
+  selected.
+- `checks-are-deterministic` in `docs/foundation/enforcement.md` says every check reaches
+  its verdict "by deterministic computation over the graph, the filesystem, and git".
+  `external-links` reads the network through `httpx` in
+  `src/irminsul/checks/external_links.py` where a project turns it on, and declares
+  `CheckFlag.uses_network`; its codes are of class `time`. This repository lists it and
+  sets `[checks.external_links] enabled = false`, so it reads no network here. The sentence
+  says every check and names no network.
+
+### `a-narrowed-claim-can-leave-out-code-and-nothing-says-so`
+
+Found on 2026-11-29 by the same migration. An evidence entry that names one function is
+asked about when that function changes and at no other time, so a list of functions that
+leaves out one the sentence rests on asks about less, and no check, command or doc says
+so. Two reviews each changed code a governing claim's sentence rests on and saw no claim
+asked: for `adoption-is-not-a-mode`, which says no check is disabled while a record exists,
+`TestOwnershipCheck.run` in `src/irminsul/checks/owned_tests.py` was made to return nothing
+when one exists, and the claim cited `TestOwnershipCheck._unowned` beside it. The RFC names
+the risk under Cost and risk in detail; nothing a reader meets while choosing a part does.
+`docs/components/frontmatter.md` gives the grammar of `path#part` and
+`docs/guides/agent-protocol.md` does not speak of evidence. Proposed: a sentence where the
+grammar is given, to name a part where the sentence is about one named thing, a command, a
+key or a section, and to cite the file where what keeps the sentence is spread through it;
+and, a larger step for an RFC, a listing of the functions in the same file that a cited
+function calls and no entry names.
+
+The same hole exists between files and is older than parts. `fix-remediation-available`
+in `docs/foundation/enforcement.md` says an edit that rewrites load-bearing content waits
+for `--confirm`, which rests on `requires_confirm=True` where a check builds such a fix, in
+`supersession.py`, `glossary.py`, `inventory_drift.py` and `rfc_follow_through.py` under
+`src/irminsul/checks/`, and none of them is its evidence. `adoption-is-not-a-mode` says no
+check is enabled when a record empties, which rests on how `DocGraph` in
+`src/irminsul/docgraph.py` loads a record, and that file is not its evidence either.
+
+### `which-tests-have-an-owner-is-worked-out-in-four-places`
+
+Found on 2026-11-29 while measuring the adoption record's functions. Whether an
+`owns_tests:` entry gives a test file an owner is decided by three conditions, an exact
+path, `governed_as_test`, and a file that is walked or exists, in `TestOwnershipCheck.run`
+in `src/irminsul/checks/owned_tests.py` and again in `_owned_now` in
+`src/irminsul/checks/diff_integrity.py`, whose comment says why it repeats them.
+`_owned_at_ref` in the same file applies the first two to the docs of another commit and
+says it is "Validated exactly as `_owned_now` validates it", without the third.
+`unowned_managed_files` in `src/irminsul/adoption.py` applies the first alone and asks
+`governed_as_test` of each walked file. Whether each difference is meant has not been
+checked; a commit has no tree to look a file up in, which may be why `_owned_at_ref` drops
+the third. One function that takes the entries and returns the owned files would serve
+the four.
+
+### `a-docs-frontmatter-is-read-from-text-by-three-functions`
+
+Found the same day. `read_frontmatter` in `src/irminsul/frontmatter.py` reads a doc's
+frontmatter from its text and raises on a block it cannot use. `_frontmatter` in
+`src/irminsul/checks/diff_integrity.py` and `_frontmatter` in
+`src/irminsul/ownership_moves.py` each read it again for a doc at another commit, with
+`split_frontmatter` and a `YAML(typ="safe")` loader of their own where `read_frontmatter`
+uses `safe_yaml()`, and return nothing on any error. So the frontmatter of a doc at the
+base of a change is read by another loader than the one that reads it at the head. Whether
+the two can read one block differently has not been checked. A form of `read_frontmatter`
+that returns nothing where it would raise would serve both.
+
 ### `doc-evidence-pins-the-whole-file`
 
 A claim's evidence pin covers a whole file. A claim in state `available` must cite a
@@ -448,8 +520,13 @@ the PR 12a and 12b lanes on 2026-10-28. Re-asking that often trains a reader to 
 without reading. Let evidence name a section or a definition and pin only that part; the
 accepted RFC `claim-evidence-names-a-part`, resolved into
 `code-is-named-in-code-spans-and-bound-by-anchors`, does it: an entry can be written
-`path#part` since 2026-11-27, and the claims named here are narrowed by the RFC's tasks T11
-to T13, which are not built yet. The
+`path#part` since 2026-11-27, and six of the twelve claims its migration names were
+narrowed on 2026-11-29, those whose sentence is about one named thing. The three
+adoption-record claims that cite `src/irminsul/checks/diff_integrity.py` wait for the RFC's
+task T13, which moves the adoption record's functions into a module of their own.
+`baseline-only-shrinks` in `docs/components/baseline.md`, which the migration does not name,
+cites that whole file too, and its pin on it was rewritten by three of the four commits of
+pull request #33, on 2026-11-28 and 2026-11-29, for edits to the seals on claims. The
 second reset hit it again on 2026-10-29: retargeting one link in `checks.md` re-asked that
 claim, and a help-string edit in the `refs` fix re-asked three claims citing `cli.py`. The
 dogfood fix lanes the same night re-pinned the three `cli.py` claims once per lane and again at

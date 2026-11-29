@@ -359,6 +359,36 @@ The reader chooses each part and re-reads each claim before re-pinning it.
   question; `action.yml`, `src/irminsul/fix.py`, `ci.yml` and `irminsul.toml`; and every
   claim not named.
 
+Built on 2026-11-29, in part. Two reviews of the migration each changed code that a
+governing claim's sentence rests on and saw no claim asked, because a list of functions
+picked by hand had left that code out: the silent under-asking that Cost and risk in
+detail names. So a claim is narrowed where its sentence is about one named thing, a
+command, a key, a protocol or a section, and no claim cites less than the list above
+plans:
+
+- **Narrowed:** `action-adds-no-logic` to `cli.py#check`; `fix-remediation-available` to
+  `cli.py#fix`, with `checks/base.py#Fix`, which declares `requires_confirm`;
+  `hints-advise`, in `cli.py`, to `check`, where the exit code is decided, and
+  `_failing_classes`; `checks-consume-the-graph`, in `docgraph.py`, to `build_graph`, with
+  the `Check` and `FindingSource` protocols; `checks-are-deterministic`, in
+  `pyproject.toml`, to `project.dependencies` and `project.optional-dependencies`, with
+  `checks/base.py#FindingClass`; and `parent-child-check-available` to the new section.
+- **`pipeline.py` stays whole** for `hints-advise`, `checks-consume-the-graph`,
+  `checks-are-deterministic` and `certain-findings-block`, which is therefore unchanged.
+  Their sentences are about how every finding is classed and what a check and the pipeline
+  say to each other, which is most of that file's 482 lines; three named functions left
+  out the helpers that read a code's class and the draft exemption.
+- **The five adoption-record claims keep their whole files for now.** What keeps the three
+  that cite `diff_integrity.py` is ten functions of it, 525 of its 2,220 lines, and the
+  pass that calls them; each of the two lists of them tried left some out. Task `T13`
+  moves them into a module of their own, which those claims then cite whole.
+  `adoption-is-not-a-mode` and `cross-repo-debt-is-pinned` cite `adoption.py`, the module
+  of the record itself, and between them `checks/uniqueness.py`, `checks/owned_tests.py`
+  and `checks/adoption_record.py`, none over 332 lines; what keeps them is spread through
+  those files, so they stay as they are.
+- `checks.md` gained a third heading, `## Notes on single checks`, so the paragraphs on
+  single checks do not sit under what a check declares.
+
 ### What this supersedes
 
 This [RFC](../GLOSSARY.md#rfc) supersedes two requirements of
@@ -386,9 +416,10 @@ entry names does, with lines in its Changes.
 
 ### Cost and risk in detail
 
-- **The five pull requests**, as under Tasks: the finders and anchors on them; the claim
+- **The six pull requests**, as under Tasks: the finders and anchors on them; the claim
   grammar, pins, the two new codes and re-pin; review by path and the two `diff-integrity`
-  rules; the migration; drift in every layer.
+  rules; the migration; the adoption record's seal in a module of its own; drift in every
+  layer.
 - A part that omits code the claim rests on under-asks it silently. The bare path stays
   the default, and narrowing a governing claim needs a trailer that names it.
 - The repair rule lets a change delete what a governing claim names and re-point it
@@ -634,10 +665,13 @@ Provenance: code
 
 - `T11` Add the two H2s around the grouped list in `docs/components/checks.md`, and narrow `parent-child-check-available` to the new section. (component: checks)
 - `T12` Narrow the overview and enforcement claims listed under Migration, re-reading each one before re-pinning it. (req: evidence-names-a-part)
-- `T13` Narrow the five adoption-record claims, re-reading each one before re-pinning it. (component: adoption-record)
-- `T14` Answer each of the ten narrowings with a commit trailer that names its claim and says which parts it now rests on, on the last commit that touches its doc. (req: repointing-unresolved-evidence-is-a-repair)
+- `T14` Answer each narrowing of a governing claim with a commit trailer that names its claim and says which parts it now rests on, on the last commit that touches its doc. (req: repointing-unresolved-evidence-is-a-repair)
 
-### PR 5: drift in every layer
+### PR 5: the adoption record's seal in a module of its own
+
+- `T13` Move the functions of `src/irminsul/checks/diff_integrity.py` that serve the adoption record into a module of their own, changing no behaviour, and have the three adoption-record claims that cite that file cite the module, re-reading each one before re-pinning it and answering each as `T14` says. (component: adoption-record)
+
+### PR 6: drift in every layer
 
 - `T15` Remove the layer test from `evidence-drift`, reword `docs/architecture/layers.md` and the Scope sentence in `docs/components/checks.md`, and close the `component-claim-drift-unreported` backlog entry. (req: drift-judged-in-every-layer)
 - `T16` At finalization, remove the promoted bullets of the two superseded requirements from `docs/components/checks.md` and `docs/components/anchors.md`. (req: part-pin-suppresses-drift)
