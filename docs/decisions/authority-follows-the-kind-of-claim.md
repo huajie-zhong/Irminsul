@@ -76,15 +76,17 @@ foundation and architecture layers.
   stopped governing, is `diff-integrity/governing-claim-changed`, certain. A change to its
   evidence alone that takes out only entries that are gone, or none, is a repair and is not
   reported: a renamed function leaves an entry that names nothing, and a claim that cites
-  more is asked about more. Gone is a missing file or a name its file's finder does not
-  know, not a name the file still holds without resolving. Deleting it, renaming its id or deleting
+  more is asked about more. Gone is a missing file, a part of a file whose type has no
+  finder and that no marker names, or a name its file's finder read the file for and did
+  not find; a name the file still holds without resolving is not gone, nor is a part of a
+  file that could not be read, nor anything else that fails to resolve. Deleting it, renaming its id or deleting
   its doc is `diff-integrity/governing-claim-removed`, certain, even when its evidence is gone
   too, since that is the change a contract exists to stop. Any other claim whose sentence
   changed, a report apart, is `diff-integrity/claim-reworded`, a hint.
 - **Other declarations about surviving code are not removed silently.** Certain:
   `diff-integrity/anchor-removed` while the anchored symbol still resolves;
-  `diff-integrity/claim-removed` while all of the claim's evidence exists, a part of a file
-  where it resolves or the file could not be read;
+  `diff-integrity/claim-removed` while none of the claim's evidence is gone, as gone is
+  read above;
   `diff-integrity/inventory-removed` while the entry's source still matches files; and
   `diff-integrity/inventory-weakened` for an entry that keeps its kind and source but stops
   asking for explanation or completeness, or gains an `omit`. When the code went too, or the
@@ -162,6 +164,7 @@ foundation and architecture layers.
   to compare is reported for that, as a part that is not there or as evidence that could not
   be read, where it said every entry whose hash differs is judged by its file's commit.
 - 2026-11-28: Tasks T8 to T10 of [Claim evidence names a part](../rfcs/claim-evidence-names-a-part.md)
-  and the owner's answers 6 to 8 to it: the review queue and the two seals read an entry by
+  and the owner's answers 6 to 9 to it: the review queue and the two seals read an entry by
   its path and its part, re-pointing an entry that is gone is a repair, and a change that
-  takes no entry out is quiet.
+  takes no entry out is quiet. Both seals ask one question, whether an entry is gone, and
+  gone has to be shown: that RFC's tenth decision, the owner's of 2026-11-29.

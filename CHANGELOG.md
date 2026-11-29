@@ -389,8 +389,11 @@ making a feature, a refactor and an RFC-driven change in it.
     claim is asked about only where its part may have changed: another function of the file
     asks nothing, and a part that cannot be read at an end of the change always asks.
   - `diff-integrity/claim-removed` counts a removed claim's `path#part` entry as still there
-    when its part resolves, or its file cannot be read, where it took every such entry for
-    gone and reported nothing.
+    unless it is gone, where it took every such entry for gone and reported nothing. A part
+    is gone when its file is missing or its file's finder knows no such name; a name the
+    file still holds without resolving, as a heading two share, and a part of a file that
+    cannot be read are still there. Under `--committed-only` what is there is read at
+    `HEAD`, where it was read from the disk.
   - `diff-integrity/governing-claim-changed` is no longer reported for a change to a
     governing claim's evidence that takes out only entries that are gone, such as a
     renamed function or file, or that takes none out: adding an entry or reordering them.

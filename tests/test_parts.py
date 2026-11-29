@@ -6,13 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from irminsul.anchors import Anchor, Resolution, resolve
+from irminsul.anchors import Anchor, Resolution, resolve, resolve_revision
 from irminsul.checks.base import Severity, closest, did_you_mean
 from irminsul.checks.claim_anchor import (
     CODE_MISSING_SYMBOL,
     CODE_PART_UNSUPPORTED,
     ClaimAnchorCheck,
 )
+from irminsul.inventory.base import SourceReader
 from irminsul.parts import find_part
 
 from .conftest import replace_text, run_check, write, write_config, write_doc
@@ -1013,6 +1014,45 @@ def test_a_path_that_goes_past_a_list_says_what_holds_no_keys(tmp_path: Path) ->
         "missing_symbol",
         "`limits.daily` holds no keys to pass through",
     )
+
+
+MARKED = "# irminsul:part fetch\ndef fetch\nend\n# irminsul:end fetch\n"
+SHADOWED = "Seal = None\n\n\nclass Seal:\n    def check(self):\n        return 1\n"
+
+
+@pytest.mark.parametrize(
+    ("name", "text", "part", "held"),
+    [
+        ("a.md", "# A\n\n## Limits\n\nx\n\n## Limits\n\ny\n", "limits", True),
+        ("a.md", "# A\n\n## Fees\n\nx\n", "limits", False),
+        ("a.rb", MARKED + "# irminsul:part fetch\n", "fetch", True),
+        ("a.rb", MARKED + "# irminsul:end fetch\n", "fetch", True),
+        ("a.rb", "# irminsul:part fetch\ndef fetch\nend\n", "fetch", True),
+        ("a.rb", "def fetch\nend\n# irminsul:end fetch\n", "fetch", True),
+        ("a.py", "def fix():\n    return 1\n# irminsul:end fix\n", "fix", True),
+        ("a.py", "# irminsul:part fix\ndef fix(:\n# irminsul:end fix\n", "fix", True),
+        ("a.py", "def fix():\n    return 1\n", "repair", False),
+        ("a.py", SHADOWED, "Seal.check", True),
+        ("a.yaml", "a: 1\n---\nb: 2\n", "a", True),
+        ("a.yaml", 'rates:\n  1: low\n  "1": high\n', "rates.1", True),
+        ("a.yaml", 'rates:\n  1: low\n  "1": high\n', "rates", True),
+        ("a.yaml", "rates:\n  low: 1\n", "rates.high", False),
+        ("a.toml", "[limits]\ndaily = 5\n", "limits.weekly", False),
+        ("a.yaml", "limits:\n  - 5\n", "limits.daily", False),
+        ("a.toml", "[limits]\ndaily = 5\n", 'limits."daily', False),
+        ("a.py", "def fix():\n    return 1\n", "", False),
+    ],
+)
+def test_a_part_that_does_not_resolve_says_whether_its_file_still_holds_the_name(
+    name: str, text: str, part: str, held: bool
+) -> None:
+    """A name two headings share, a marker that does not pair, marked lines that do not
+    parse, a definition a later one shadows and keys written alike are still in the file,
+    and the remedy is there. Only a name the finder read the file for and did not find is
+    absent, so a part is gone where that is shown and nowhere else."""
+    found = resolve_revision(Path(name), text, part, SourceReader())
+
+    assert (found.status, found.absent) == ("missing_symbol", not held)
 
 
 def test_a_path_into_a_file_whose_top_level_holds_no_keys_says_so(tmp_path: Path) -> None:

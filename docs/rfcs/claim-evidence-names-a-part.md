@@ -28,7 +28,8 @@ A claim, a doc's sentence about code, is re-asked when the code it rests on chan
 whenever its file does, and claims in component docs get asked at all. Its evidence, the
 files it rests on, may name one part of a file, which a finder for the file's type locates
 without guessing, so its pin, the hash taken at the last read, covers only that part. Two
-decisions were answered when it was accepted and two more before it was built.
+decisions were answered when it was accepted, two more before it was built, and the rest
+while it was, each dated under Decisions.
 
 ## Problem
 
@@ -122,9 +123,14 @@ no requirement spoke of:
    whole file is judged by its commit, which needs no reading. The answer is to fix the file.
    A JSON file with comments is such a file with nothing wrong in it; a marker pair still
    resolves there, since a marker is found without parsing the file.
+   Not chosen: reporting the part missing, as the requirement on a part that does not
+   resolve first read, which would make a certain finding state what is not known; and
+   leaving the entry to the drift finding, whose suggested re-pin exits 0 having moved
+   nothing.
 
 Answered by the owner on 2026-11-28, before the third pull request was built, after a
-challenge of its plan found three cases the requirements did not settle:
+challenge of its plan found three cases the requirements did not settle and one mechanism
+this RFC named that no longer exists:
 
 6. **A change that takes no entry out of a governing claim's evidence is quiet.** Adding an
    entry, or putting the entries in another order, lets go of nothing the claim governed,
@@ -141,10 +147,9 @@ challenge of its plan found three cases the requirements did not settle:
    governing claim be re-pointed anywhere.
 8. **A part that cannot be read keeps its claim in review.** Where a part could not be
    read at one end of a change or at both, nothing can say whether it changed, so the
-   claim is asked about whenever its file changes, as for a whole file. By the same
-   reasoning, which is decision 5's, a removed claim's part in a file that could not be
-   read counts as still there. Not chosen: dropping the entry, as "only when" first read,
-   which would never put an edit to such a key before a reader.
+   claim is asked about whenever its file changes, as for a whole file. Not chosen:
+   dropping the entry, as "only when" first read, which would never put an edit to such a
+   key before a reader.
 9. **A trailer, not a decision record, answers a changed governing claim.** This RFC was
    accepted on 2026-10-28 saying that a decision record added in the change, naming the
    claim, lets its evidence be narrowed, and its task T14 built one record for the ten
@@ -159,10 +164,22 @@ challenge of its plan found three cases the requirements did not settle:
    again for this one finding, which would give it two answers and undo a rule of the two
    later RFCs; and keeping T14's record as a plain one, a third copy of the Migration
    list.
-   Not chosen: reporting the part missing, as the requirement on a part that does not
-   resolve first read, which would make a certain finding state what is not known; and
-   leaving the entry to the drift finding, whose suggested re-pin exits 0 having moved
-   nothing.
+
+Answered by the owner on 2026-11-29, when the review of the third pull request found the
+two seals answering differently:
+
+10. **An entry is either gone or still there, for both seals, and gone has to be shown.**
+    The seal on a removed claim asked whether each entry "exists", and the seal on a
+    governing claim whether each entry it lost is "gone", and an entry whose name its file
+    still holds without resolving, or whose file could not be read, was neither. Both now
+    ask the one question of decision 7: such an entry is not gone, so removing the claim
+    that cites it is reported, as re-pointing it is. Otherwise a second heading of the same
+    name, or one stray marker line, would let a claim be deleted while what it cited is
+    still there. A part is known to be gone only where its file is missing or its finder
+    read the file and found no such name; whatever else keeps a name from resolving, a
+    case nobody foresaw included, leaves the entry still there, so a seal that cannot tell
+    speaks. Not chosen: reading "does not resolve" as gone, the chain of a name not found
+    and so taken for gone, which each new way of not resolving would have widened.
 
 ## Design detail
 
@@ -239,8 +256,8 @@ pinned:
   a part's claim only when that part hashes differently at the base than in the working
   tree.
 - **The seal.** A governing claim, a `governs-evidence` claim, is a contract the owner
-  decided, and the seal reports any change to its evidence unless a commit trailer names
-  the claim. A renamed symbol or file leaves an entry that no longer resolves, and the
+  decided, and the seal reports a change that takes an entry out of its evidence unless a
+  commit trailer names the claim. A renamed symbol or file leaves an entry that no longer resolves, and the
   certain finding forces an edit the seal would refuse. So when every entry a change
   removed no longer resolves, re-pointing is a repair: the seal stays quiet, and review
   lists the claim for a reader to confirm the new target. Narrowing an entry whose target
@@ -542,8 +559,9 @@ ID: removed-claim-reads-part-evidence
 Provenance: code
 
 Under `--diff <base>`, `diff-integrity` SHALL count a removed claim's `path#part` entry as
-existing when its file exists at head and its part resolves there, or the file could not be
-read there.
+existing when its file exists at head and its part resolves there, and in every other case
+where the entry is not gone at head, as `repointing-unresolved-evidence-is-a-repair` reads
+gone.
 
 #### Scenario: Claim removed, code kept
 - **WHEN** a change removes a `review-on-divergence` claim citing `src/irminsul/cli.py#fix`, and `fix` still exists

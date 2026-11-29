@@ -6,6 +6,10 @@ from pathlib import Path
 
 import pytest
 
+from irminsul.evidence import EvidenceReader, Sides
+from irminsul.git.reader import GitReader
+from irminsul.inventory.base import SourceReader
+
 from .conftest import (
     check_codes,
     commit_all,
@@ -38,7 +42,7 @@ status: stable
 describes: []
 ---
 
-# limits
+# Borrowing
 
 ## Limits
 
@@ -237,7 +241,9 @@ def test_repointing_from_a_renamed_function_is_a_repair_that_is_read(tmp_path: P
 
     assert CHANGED not in check_codes(tmp_path, "--diff", base)
     assert _queued(tmp_path, base) == ["src/cli.py#repair"]
-    assert _asked(tmp_path, base) == ["src/cli.py#repair"]
+    [review] = invoke_json(tmp_path, "context", "--after-edit", "--base-ref", base)["claim_reviews"]
+    assert review["evidence"] == ["src/cli.py#repair"]
+    assert review["question"].startswith("This change rewrote the claim's evidence")
 
 
 def test_repointing_from_a_renamed_file_is_a_repair_that_is_read(tmp_path: Path) -> None:
@@ -338,8 +344,7 @@ def test_a_repair_in_a_doc_the_change_renamed_is_read(tmp_path: Path) -> None:
 
 
 def test_a_claim_the_change_added_is_not_one_it_rewrote(tmp_path: Path) -> None:
-    """A new claim had no evidence before the change to compare with, and `list review
-    --written` is where what a change wrote is read."""
+    """A new claim had no evidence before the change to compare with."""
     write_config(tmp_path, source_roots=["src"], enabled=["frontmatter"])
     write(tmp_path, "src/cli.py", CLI)
     write_doc(tmp_path, DOC, doc_id="rules", body="Hints advise.")
@@ -360,6 +365,153 @@ def test_a_claim_that_does_not_govern_is_not_queued_for_its_rewritten_evidence(
     _repoint(tmp_path, ["src/cli.py#check", "src/cli.py#fix"], relation=relation)
 
     assert _queued(tmp_path, base) == []
+
+
+def test_a_stray_end_marker_does_not_make_a_function_gone(tmp_path: Path) -> None:
+    """A marker of a name is read before the finder, so one line closing a part that was
+    never opened stops `fix` resolving. The function is untouched: it is not gone."""
+    base = _repo(tmp_path, {"src/cli.py": CLI}, ["src/cli.py#fix"])
+    replace_text(
+        tmp_path,
+        "src/cli.py",
+        "    return apply(path)",
+        "    return apply(path)\n# irminsul:end fix",
+    )
+    _repoint(tmp_path, ["src/cli.py#check"])
+
+    assert CHANGED in check_codes(tmp_path, "--diff", base)
+
+
+def test_two_keys_written_alike_do_not_make_a_key_gone(tmp_path: Path) -> None:
+    rates = "rates:\n  1: low\n"
+    base = _repo(tmp_path, {"src/rates.yaml": rates, "src/cli.py": CLI}, ["src/rates.yaml#rates.1"])
+    replace_text(tmp_path, "src/rates.yaml", "  1: low", '  1: low\n  "1": high')
+    _repoint(tmp_path, ["src/cli.py#fix"])
+
+    assert CHANGED in check_codes(tmp_path, "--diff", base)
+
+
+@pytest.mark.parametrize(
+    ("rel", "text", "entry", "old", "new"),
+    [
+        ("docs/components/limits.md", LIMITS, "limits", "## Fees", "## Limits\n\nNone.\n\n## Fees"),
+        (
+            "src/cli.py",
+            CLI,
+            "fix",
+            "    return apply(path)",
+            "    return apply(path)\n# irminsul:end fix",
+        ),
+        ("src/cli.py", CLI, "fix", "def check(path):", "def check(path:"),
+    ],
+    ids=["shared heading", "stray end marker", "file that cannot be read"],
+)
+def test_removing_a_claim_whose_entry_is_not_gone_is_reported(
+    tmp_path: Path, rel: str, text: str, entry: str, old: str, new: str
+) -> None:
+    """Both seals ask one question. A name the file still holds, and a part of a file that
+    cannot be read, are not gone, so removing the claim that cites one is reported, as
+    re-pointing it is."""
+    files = {"src/cli.py": CLI, rel: text}
+    base = _repo(tmp_path, files, [f"{rel}#{entry}"], relation="review-on-divergence")
+    replace_text(tmp_path, rel, old, new)
+    _remove_the_claim(tmp_path)
+
+    assert REMOVED in check_codes(tmp_path, "--diff", base)
+
+
+def test_a_part_that_is_at_neither_end_asks_nothing(tmp_path: Path) -> None:
+    """`check` reports the entry as a missing part; a change to its file changed nothing
+    the entry names."""
+    base = _repo(tmp_path, {"src/cli.py": CLI}, ["src/cli.py#nope"])
+    _edit(tmp_path, "src/cli.py", "return run(path)", "return run(path, strict=True)")
+
+    assert _queued(tmp_path, base) == []
+
+
+def test_the_end_of_a_change_is_read_at_head_under_committed_only(tmp_path: Path) -> None:
+    """Uncommitted work is not part of a change that ends at `HEAD`: an edit to the cited
+    part that no commit holds asks nothing there, and asks once it is read."""
+    base = _repo(tmp_path, {"src/cli.py": CLI}, ["src/cli.py#fix"])
+    _edit(tmp_path, "src/cli.py", "return run(path)", "return run(path, strict=True)")
+    replace_text(tmp_path, "src/cli.py", "return apply(path)", "return apply(path, dry=True)")
+
+    def queued(*flags: str) -> list[list[str]]:
+        args = ("list", "review", "--changed", "--base-ref", base, *flags)
+        return [item["markers"] for item in invoke_json(tmp_path, *args)["items"]]
+
+    assert queued("--committed-only") == []
+    assert queued() == [["governing-claim", "evidence:src/cli.py#fix"]]
+
+
+def test_the_end_of_a_change_holds_what_its_commit_holds(tmp_path: Path) -> None:
+    """A change that ends at a commit has the files of that commit: one the working tree
+    deleted is still there, and one no commit holds is not."""
+    _repo(tmp_path, {"src/cli.py": CLI}, ["src/cli.py#fix"])
+    (tmp_path / "src" / "cli.py").unlink()
+    write(tmp_path, "lib/new.py", "X = 1\n")
+    at_head = Sides(GitReader(), tmp_path, "HEAD", "HEAD")
+    on_disk = Sides(GitReader(), tmp_path, "HEAD", None)
+
+    assert [at_head.holds(path) for path in ("src/cli.py", "src", "lib/new.py")] == [
+        True,
+        True,
+        False,
+    ]
+    assert [on_disk.holds(path) for path in ("src/cli.py", "lib", "lib/new.py")] == [
+        False,
+        True,
+        True,
+    ]
+
+
+def test_a_repository_with_no_commit_still_asks_about_a_part(tmp_path: Path) -> None:
+    """With no commit there is no text before the change, so the part is at one end only."""
+    write_config(tmp_path, source_roots=["src"], enabled=["frontmatter"])
+    write(tmp_path, "src/cli.py", CLI)
+    _doc(tmp_path, ["src/cli.py#fix"])
+    git_init(tmp_path)
+
+    reviews = invoke_json(tmp_path, "context", "--after-edit")["claim_reviews"]
+
+    assert [review["evidence"] for review in reviews] == [["src/cli.py#fix"]]
+
+
+def _ends(root: Path, roots: list[str]) -> EvidenceReader:
+    return EvidenceReader(Sides(GitReader(), root, "HEAD", None), roots, SourceReader())
+
+
+def test_a_file_whose_text_cannot_be_decoded_is_not_gone(tmp_path: Path) -> None:
+    _repo(tmp_path, {"src/cli.py": CLI}, ["src/cli.py#fix"])
+    (tmp_path / "src" / "cli.py").write_bytes(
+        "def fix(path):\n    return 'caf\u00e9'\n".encode("latin-1")
+    )
+    ends = _ends(tmp_path, ["src"])
+
+    assert ends.after("src/cli.py#fix").status == "unreadable"
+    assert not ends.gone("src/cli.py#fix")
+    assert ends.part_changed("src/cli.py#fix")
+
+
+def test_a_part_of_a_file_in_a_sibling_source_root_is_read_on_disk(tmp_path: Path) -> None:
+    """No commit of this repository holds that file, so nothing can say it did not change."""
+    root = tmp_path / "docs-repo"
+    _repo(root, {"src/cli.py": CLI}, ["src/cli.py#fix"])
+    write(tmp_path / "code", "lib/mod.py", "def alpha():\n    return 1\n")
+    ends = _ends(root, ["../code/lib"])
+
+    assert ends.part_changed("mod.py#alpha")
+    assert not ends.gone("mod.py#alpha")
+    assert ends.gone("mod.py#beta")
+
+
+def test_a_path_is_read_with_either_slash_and_never_out_of_the_repository(tmp_path: Path) -> None:
+    _repo(tmp_path, {"src/cli.py": CLI}, ["src/cli.py#fix"])
+    ends = _ends(tmp_path, ["src"])
+
+    assert not ends.gone("src\\cli.py#fix")
+    assert ends.gone("src/../src/cli.py#fix")
+    assert ends.gone("src/../src/cli.py")
 
 
 def test_a_marker_opened_twice_is_a_name_the_file_still_holds(tmp_path: Path) -> None:

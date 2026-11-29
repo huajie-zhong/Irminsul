@@ -1,10 +1,9 @@
 """What a claim's evidence entry names.
 
-An entry is a path, or `path#part` for one part of a file, and three readers ask what it
-leads to: the check that judges a claim's evidence, the review queue that asks about a
-claim when its evidence changes, and the seals that judge a change to a claim. They ask
-here, so an entry is split, resolved and compared by one rule, at the head of a change and
-at its base.
+An entry is a path, or `path#part` for one part of a file. The check that judges a
+claim's evidence, the review queue that asks about a claim when its evidence changes, and
+the seals that judge a change to a claim ask here what an entry leads to, so for them it
+is split, resolved and compared by one rule, at the head of a change and at its base.
 """
 
 from __future__ import annotations
@@ -12,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 from functools import cached_property
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING
 
 from irminsul.anchors import Resolution, pin_of, resolve_evidence, resolve_revision
@@ -137,14 +136,18 @@ class EvidenceReader:
 
     def after(self, entry: str) -> Resolution:
         """What `entry` resolves to as the change leaves it. A bare path resolves where a
-        file or a directory is there; a part is found in the file's text at that end."""
-        path, part = split_part(entry)
-        outside = self._outside(path)
+        file or a directory is there; a part is found in the file's text at that end. A
+        path is read as `resolve_display_path` reads one: with either slash, and naming
+        nothing where it is absolute or climbs out of the repository."""
+        spelled, part = split_part(entry)
+        outside = self._outside(spelled)
         if outside is not None and part is None:
             return Resolution("ok" if outside.exists() else "missing_file")
         if outside is not None:
             return resolve_evidence(outside, part, self.reader)
-        if not self.sides.holds(path):
+        relative = PurePosixPath(spelled.replace("\\", "/"))
+        path = relative.as_posix()
+        if relative.is_absolute() or ".." in relative.parts or not self.sides.holds(path):
             return Resolution("missing_file")
         if part is None:
             return Resolution("ok")
@@ -154,31 +157,28 @@ class EvidenceReader:
             return Resolution("unreadable")
         return resolve_revision(target, text, part, self.reader)
 
-    def exists(self, entry: str) -> bool:
-        """Whether what `entry` names is still there after the change. A part of a file
-        that could not be read counts as there, since it may be in what was not read."""
-        return self.after(entry).status in ("ok", "unreadable")
-
     def gone(self, entry: str) -> bool:
-        """Whether nothing is left for `entry` to name after the change: its file is
-        missing, its file's type has no finder and no marker names the part, or the file's
-        finder knows no such name. A name the file still holds and cannot resolve, as a
-        heading two share or a marker left open, is not gone, since the remedy is in the
-        file, and neither is a part of a file that could not be read."""
+        """Whether it is known that nothing is left for `entry` to name after the change:
+        its file is missing, its file's type has no finder and no marker names the part,
+        or the file's finder read it and found no such name. Gone has to be shown. A name
+        the file still holds and cannot resolve, as a heading two share or a marker left
+        open, is not gone, since the remedy is in the file; neither is a part of a file
+        that could not be read, which may be in what was not read. Both seals ask this
+        one question, so an entry is either gone or still there, and one that fails to
+        resolve in a way nothing here foresaw is still there."""
         found = self.after(entry)
         if found.status in ("missing_file", "unsupported"):
             return True
-        return found.status == "missing_symbol" and not found.present
+        return found.status == "missing_symbol" and found.absent
 
     def part_changed(self, entry: str) -> bool:
         """Whether the part `entry` names may differ between the two ends of the change:
         it hashes differently at them, resolves at one only, or could not be read at one,
         where nothing can say. A part that is at neither end did not change. A part of a
-        file in a sibling source root is taken to have changed, since no commit of this
+        file in a sibling source root is at one end only, since no commit of this
         repository holds its text before."""
-        path, part = split_part(entry)
-        if self._outside(path) is not None:
-            return True
+        spelled, part = split_part(entry)
+        path = PurePosixPath(spelled.replace("\\", "/")).as_posix()
         target = self.sides.repo_root / path
         before = resolve_revision(target, self.sides.before(path), part, self.reader)
         after = self.after(entry)
