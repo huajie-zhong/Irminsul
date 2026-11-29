@@ -11,12 +11,12 @@ claims:
     relation: governs-evidence
     claim: A check receives the DocGraph built once for the invocation and returns a list of Findings; that signature is the whole interface between the pipeline and a check.
     evidence:
-      - src/irminsul/docgraph.py#build_graph
+      - src/irminsul/docgraph.py
       - src/irminsul/checks/base.py#Check
       - src/irminsul/checks/base.py#FindingSource
       - src/irminsul/checks/pipeline.py
     pinned:
-      src/irminsul/docgraph.py#build_graph: sha256:de64a2904264
+      src/irminsul/docgraph.py: sha256:9190f540e920
       src/irminsul/checks/base.py#Check: sha256:92ac33b98d45
       src/irminsul/checks/base.py#FindingSource: sha256:40d7a06cd379
       src/irminsul/checks/pipeline.py: sha256:4805565a289f
