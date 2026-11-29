@@ -317,9 +317,38 @@ A second heading with the anchored slug, a marker opened twice and a file left w
 syntax error would do the same. The two seals on claims had this chain and since pull
 request #31 ask one question, `EvidenceReader.gone` in `src/irminsul/evidence.py`, under
 which a part is gone only where its file is missing or its finder read the file and found
-no such name. The anchor seal should ask it too; it also reads the disk where
-`--committed-only` should read `HEAD`. It changes what `anchor-removed` reports, so it is
-the owner's call, and a fix of a few lines for its own branch.
+no such name. The owner said on 2026-11-29 that the anchor seal should ask it too.
+
+A first fix (pull request #34, closed unmerged) made it ask `EvidenceReader.gone`, and its
+review found three things to settle first:
+
+- `anchor-removed` has no trailer answer: `answers` in `DiffIntegrityPass` gives one to
+  `claim-removed`, `governing-claim-removed` and `governing-claim-changed`, and the one for
+  a removed anchor is a task of the accepted RFC `every-warning-hint-has-an-answer` that is
+  not built. So where the code is truly gone and its file cannot be read, as a function
+  deleted beside valid Python 3.14 syntax that Python 3.12 cannot parse, the finding said
+  the code was still there and nothing could answer it. The trailer comes first.
+- `EvidenceReader` reads a path as claim evidence is read, through the source roots, with
+  no `..` and with a directory counted as there, while `claim-anchor` joins the anchor's
+  path to the repository root in `resolve`. An anchor on `../code/src/widget.py#run` could
+  be deleted unseen, and correcting an anchor on a directory, as `claim-anchor/missing-file`
+  asks, raised `anchor-removed`. The seal should read `resolve` and its `absent`.
+- No test removes a whole-file anchor, so two ways of breaking the changed line passed.
+
+### `a-name-spelled-with-colons-is-compared-as-written`
+
+`_defined` in `src/irminsul/parts.py` decides whether a file still holds a name by
+comparing the entry's name, as written, with each `Definition.symbol`, which is dotted. A
+Rust entry spelled `T::fee` is therefore absent where the reader lists `T.fee` and cannot
+reach it, as an `impl` inside a `const _: () = { ... };` block: run on 2026-11-29,
+`resolve_revision` gave `absent` for `T::fee` and not for `T.fee`. Re-pointing such an entry
+of a governing claim passes as a repair; the review queue still lists the claim. Comparing
+`dotted(name)` instead is right for the readers built on tree-sitter, whose `canonical`
+reads a name through `dotted`, and wrong for Python, whose `_find_symbol` in
+`src/irminsul/languages/python_reader.py` splits on `.` alone: `seal.py#Seal::check` would
+be held while it never resolves, and correcting it would be reported. Either Python reads
+`::` as the other readers do, which changes what resolves and is the owner's call, or a
+reading says how it spells a name, which adds to the language interface.
 
 ### `an-evidence-entry-is-split-and-compared-in-more-than-one-place`
 
