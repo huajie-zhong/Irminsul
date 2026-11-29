@@ -359,6 +359,29 @@ The reader chooses each part and re-reads each claim before re-pinning it.
   question; `action.yml`, `src/irminsul/fix.py`, `ci.yml` and `irminsul.toml`; and every
   claim not named.
 
+Built on 2026-11-29. Each claim keeps every part listed above and gains the code its
+sentence was found to rest on besides, since a part that leaves such code out asks about
+less and says nothing:
+
+- `hints-advise` and `certain-findings-block` also cite `finish`, which passes on whether
+  the run has a diff range and applies the trailers; `hints-advise` also `run_checks`, where
+  that is decided, and `RunResult.failing` and `RunResult.failed`, which join `--fail-on` to
+  the exit code.
+- `checks-consume-the-graph` also cites `run_check`, the other place a check is called;
+  `checks-are-deterministic`, `FindingClass`; `fix-remediation-available`, `Fix`, which
+  declares `requires_confirm`; and `adoption-is-not-a-mode`, `select_checks`.
+- The three claims on `diff_integrity.py` cite `_adoption_seal` and `run_diff_integrity`,
+  which hands it what the base held and the base's configuration, with `_owned_at_ref`,
+  `_owned_now`, `_touched_findings` and `_unanchored_pins` where each rests on them.
+  `adoption-record-only-shrinks` also cites the four functions of `adoption.py` that write
+  a record, and `adopting-obligations-are-complete` `verified_debt`, which enforces the one
+  listed obligation kept outside that file.
+- `cross-repo-debt-is-pinned` also cites `_missing_pin_problem` and `_binding_problems`,
+  which `verified_debt` reports through, and `_finding` of the adoption-record pass, which
+  makes its problems certain findings.
+- `checks.md` gained a third heading, `## Notes on single checks`, so the paragraphs on
+  single checks do not sit under what a check declares.
+
 ### What this supersedes
 
 This [RFC](../GLOSSARY.md#rfc) supersedes two requirements of

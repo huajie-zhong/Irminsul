@@ -436,6 +436,24 @@ prints for every anchor: `shell_word` as it is, with the misreadings above; or d
 for every word they can hold, the plain ones included, which by its documentation also
 serves zsh with `EXTENDED_GLOB` and changes every suggestion printed today.
 
+### `two-contract-sentences-say-more-than-their-code`
+
+Found on 2026-11-29 by re-reading each claim the migration of `claim-evidence-names-a-part`
+narrowed. Both claims govern their evidence, so a reader decides which side is wrong.
+
+- `cross-repo-debt-is-pinned` in `docs/components/adoption-record.md` says every entry from
+  another repository is checked against its pinned revision "on every run".
+  `AdoptionRecordPass.run` in `src/irminsul/checks/adoption_record.py` returns nothing when
+  no selected check declares `CheckFlag.consults_adoption_record`, as under `--only links`,
+  and its docstring and that of `recorded_debt` in `src/irminsul/adoption.py` say this is
+  meant. Either the sentence says every run that makes an ownership check, or the pass
+  verifies whatever is selected.
+- `checks-are-deterministic` in `docs/foundation/enforcement.md` says every check reaches
+  its verdict "by deterministic computation over the graph, the filesystem, and git".
+  `external-links`, which this repository's `irminsul.toml` enables, reads the network
+  through `httpx` in `src/irminsul/checks/external_links.py` and declares
+  `CheckFlag.uses_network`; its codes are of class `time`. The sentence names no network.
+
 ### `doc-evidence-pins-the-whole-file`
 
 A claim's evidence pin covers a whole file. A claim in state `available` must cite a
@@ -448,8 +466,11 @@ the PR 12a and 12b lanes on 2026-10-28. Re-asking that often trains a reader to 
 without reading. Let evidence name a section or a definition and pin only that part; the
 accepted RFC `claim-evidence-names-a-part`, resolved into
 `code-is-named-in-code-spans-and-bound-by-anchors`, does it: an entry can be written
-`path#part` since 2026-11-27, and the claims named here are narrowed by the RFC's tasks T11
-to T13, which are not built yet. The
+`path#part` since 2026-11-27, and the twelve claims its migration names were narrowed on
+2026-11-29. One it does not name is still asked about by every edit to a large file:
+`baseline-only-shrinks` in `docs/components/baseline.md` cites the whole of
+`src/irminsul/checks/diff_integrity.py` and was re-pinned five times on 2026-11-28 and
+2026-11-29 for edits to the seals on claims. The
 second reset hit it again on 2026-10-29: retargeting one link in `checks.md` re-asked that
 claim, and a help-string edit in the `refs` fix re-asked three claims citing `cli.py`. The
 dogfood fix lanes the same night re-pinned the three `cli.py` claims once per lane and again at
