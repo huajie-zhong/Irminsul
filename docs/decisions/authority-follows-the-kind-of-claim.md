@@ -166,5 +166,7 @@ foundation and architecture layers.
 - 2026-11-28: Tasks T8 to T10 of [Claim evidence names a part](../rfcs/claim-evidence-names-a-part.md)
   and the owner's answers 6 to 9 to it: the review queue and the two seals read an entry by
   its path and its part, re-pointing an entry that is gone is a repair, and a change that
-  takes no entry out is quiet. Both seals ask one question, whether an entry is gone, and
-  gone has to be shown: that RFC's tenth decision, the owner's of 2026-11-29.
+  takes no entry out is quiet.
+- 2026-11-29: The owner's tenth answer to that RFC: both seals ask one question, whether an
+  entry is gone, and gone has to be shown, so a claim whose entry only stopped resolving is
+  neither re-pointed nor removed unseen.

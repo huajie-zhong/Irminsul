@@ -1217,8 +1217,8 @@ def _claim_question(
     listed = ", ".join(evidence)
     if rewritten:
         return (
-            f"This change rewrote the claim's evidence, and {listed} is what it wrote in "
-            "or touched: is that what the sentence above is about, and does it satisfy it? "
+            f"This change rewrote the claim's evidence. Of what it cites now, read "
+            f"{listed}: is that what the sentence above is about, and does it satisfy it? "
             "The claim governs its evidence, so pointing it at other code is a change of "
             "intent unless what it cited is gone."
         )

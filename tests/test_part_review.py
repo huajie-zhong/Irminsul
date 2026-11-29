@@ -382,6 +382,17 @@ def test_a_stray_end_marker_does_not_make_a_function_gone(tmp_path: Path) -> Non
     assert CHANGED in check_codes(tmp_path, "--diff", base)
 
 
+def test_a_function_moved_under_a_condition_is_not_gone(tmp_path: Path) -> None:
+    """The reader lists a definition under an `if` and does not reach it, so the entry stops
+    resolving while the function is still in the file."""
+    base = _repo(tmp_path, {"src/cli.py": CLI}, ["src/cli.py#fix"])
+    replace_text(tmp_path, "src/cli.py", "def fix(path):", "if True:\n    def fix(path):")
+    replace_text(tmp_path, "src/cli.py", "    return apply(path)", "        return apply(path)")
+    _repoint(tmp_path, ["src/cli.py#check"])
+
+    assert CHANGED in check_codes(tmp_path, "--diff", base)
+
+
 def test_two_keys_written_alike_do_not_make_a_key_gone(tmp_path: Path) -> None:
     rates = "rates:\n  1: low\n"
     base = _repo(tmp_path, {"src/rates.yaml": rates, "src/cli.py": CLI}, ["src/rates.yaml#rates.1"])

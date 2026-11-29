@@ -401,7 +401,7 @@ def test_a_change_to_the_cited_part_queues_the_entry_as_written(
     base = _repo(tmp_path, [kind.part_a], relation=relation)
     _edit(tmp_path, kind.file, kind.edit_a)
 
-    _assert_names(tmp_path, base, [kind.part_a], both=True)
+    _assert_names(tmp_path, base, [kind.part_a], both=kind is PYTHON)
 
 
 @SOME

@@ -278,9 +278,11 @@ class DiffIntegrityPass:
             "marker; delete it only when the code it names is gone too."
         ),
         CODE_CLAIM_REMOVED: (
-            "A `claims:` entry was deleted while every file it cited still exists. The "
-            "claim is what makes the prose around it checkable. Restore it, or, if the "
-            "behaviour really went away, remove the evidence files in the same change."
+            "A `claims:` entry was deleted while none of the evidence it cited is gone: "
+            "each file is still there, and each part it named, or a part that stopped "
+            "resolving without leaving its file, as a heading two now share. The claim is "
+            "what makes the prose around it checkable. Restore it, or, if the behaviour "
+            "really went away, remove the code it cited in the same change."
         ),
         CODE_GOVERNING_CLAIM_REMOVED: (
             "A claim that governed its evidence at the base of the diff was deleted, "

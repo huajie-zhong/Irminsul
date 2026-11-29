@@ -159,9 +159,11 @@ def _defined(reading: CodeReading, name: str) -> Part:
     canonical = reading.canonical(name)
     if canonical is not None:
         return Part("ok", canonical)
-    known = tuple(found.symbol for found in reading.definitions() if found.reachable)
+    found = reading.definitions()
+    known = tuple(definition.symbol for definition in found if definition.reachable)
     status: Literal["missing", "unreadable"] = "missing" if reading.parsed else "unreadable"
-    return Part(status, known=known, absent=status == "missing" and name not in known)
+    held = any(definition.symbol == name for definition in found)
+    return Part(status, known=known, absent=status == "missing" and not held)
 
 
 def _section(text: str, name: str, written: Written) -> Part:

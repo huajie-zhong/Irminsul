@@ -104,7 +104,8 @@ slug two headings share, a key in a file of several YAML documents. That is
 `claim-anchor/missing-symbol`, whose message says why and names the closest names the finder
 knows. The resolution of a missing part also records whether the finder read the file and
 found no such name in it (`Resolution.absent`), which is the one way a part is known to be
-gone. A shared slug, a marker that does not pair, a definition a later one shadows and
+gone. A shared slug, a marker that does not pair, a definition the reader lists and cannot
+reach, as one under an `if` or one another binding of its name hides, and
 whatever else fails to resolve are not absent, so the seals of `diff-integrity`, which read
 it, speak up wherever nothing shows the part gone. No finding prints it. A part of a file whose type has no finder, with no marker of that name, is
 `claim-anchor/part-unsupported`: the name may stand in the file, and the answer is to mark
@@ -245,7 +246,7 @@ the seals of `diff-integrity`, finding a part in a file's text at a commit throu
 `resolve_revision`, which hashes it as `resolve` hashes the file on disk. Both seals ask
 it one question, `gone`. The re-pin and the stale listing hash an entry themselves, through
 `split_part` and `file_pin`.
-<!-- anchor: tests/test_parts.py#test_a_part_that_does_not_resolve_says_whether_its_file_still_holds_the_name @sha256:38a60bea25ce -->
+<!-- anchor: tests/test_parts.py#test_a_part_that_does_not_resolve_says_whether_its_file_still_holds_the_name @sha256:a3e81a4ee37a -->
 <!-- anchor: tests/test_part_review.py#test_removing_a_claim_whose_entry_is_not_gone_is_reported @sha256:48e575c51871 -->
 
 An entry that names a part which is not in its file is a certain finding of its own and is

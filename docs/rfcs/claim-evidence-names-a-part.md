@@ -175,10 +175,10 @@ two seals answering differently:
     ask the one question of decision 7: such an entry is not gone, so removing the claim
     that cites it is reported, as re-pointing it is. Otherwise a second heading of the same
     name, or one stray marker line, would let a claim be deleted while what it cited is
-    still there. A part is known to be gone only where its file is missing or its finder
-    read the file and found no such name; whatever else keeps a name from resolving, a
-    case nobody foresaw included, leaves the entry still there, so a seal that cannot tell
-    speaks. Not chosen: reading "does not resolve" as gone, the chain of a name not found
+    still there. A part is known to be gone only where its file is missing, its file's
+    type has no finder and no marker names it, or its finder read the file and found no
+    such name; whatever else keeps a name from resolving, a case nobody foresaw included,
+    leaves the entry still there, so a seal that cannot tell speaks. Not chosen: reading "does not resolve" as gone, the chain of a name not found
     and so taken for gone, which each new way of not resolving would have widened.
 
 ## Design detail
@@ -257,9 +257,10 @@ pinned:
   tree.
 - **The seal.** A governing claim, a `governs-evidence` claim, is a contract the owner
   decided, and the seal reports a change that takes an entry out of its evidence unless a
-  commit trailer names the claim. A renamed symbol or file leaves an entry that no longer resolves, and the
+  commit trailer names the claim. A renamed symbol or file leaves an entry whose target is
+  gone, and the
   certain finding forces an edit the seal would refuse. So when every entry a change
-  removed no longer resolves, re-pointing is a repair: the seal stays quiet, and review
+  removed is gone, re-pointing is a repair: the seal stays quiet, and review
   lists the claim for a reader to confirm the new target. Narrowing an entry whose target
   still exists still needs a trailer.
 - **Review drops narrowed claims**, the largest risk here. `_governing_claims` and
@@ -272,7 +273,7 @@ pinned:
 - **A rename is a dead end.** `_rewritten_governing_claims` reports any edit to a
   governing claim's `evidence`, which a renamed symbol forces through the certain
   `evidence-part-missing`, as a renamed file does through `evidence-path-missing`. Both
-  are therefore repairs: once the base's entry no longer resolves at head, nothing is left
+  are therefore repairs: once the base's entry is gone at head, nothing is left
   to govern, and re-pointing is the only way out.
 - **A repair is read.** It changes what the claim points at, so `list review --changed`
   lists the claim for a reader to confirm the new target, at the cost of one item.
@@ -567,7 +568,7 @@ gone.
 - **WHEN** a change removes a `review-on-divergence` claim citing `src/irminsul/cli.py#fix`, and `fix` still exists
 - **THEN** `irminsul check --diff <base>` reports `diff-integrity/claim-removed`, and would not had the change also deleted `fix`
 
-### Requirement: Re-pointing evidence that no longer resolves is a repair
+### Requirement: Re-pointing evidence that is gone is a repair
 ID: repointing-unresolved-evidence-is-a-repair
 Provenance: code
 

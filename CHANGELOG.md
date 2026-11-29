@@ -390,7 +390,8 @@ making a feature, a refactor and an RFC-driven change in it.
     asks nothing, and a part that cannot be read at an end of the change always asks.
   - `diff-integrity/claim-removed` counts a removed claim's `path#part` entry as still there
     unless it is gone, where it took every such entry for gone and reported nothing. A part
-    is gone when its file is missing or its file's finder knows no such name; a name the
+    is gone when its file is missing, its file's type has no finder and no marker names it,
+    or its file's finder knows no such name; a name the
     file still holds without resolving, as a heading two share, and a part of a file that
     cannot be read are still there. Under `--committed-only` what is there is read at
     `HEAD`, where it was read from the disk.

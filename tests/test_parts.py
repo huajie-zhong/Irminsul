@@ -1033,6 +1033,8 @@ SHADOWED = "Seal = None\n\n\nclass Seal:\n    def check(self):\n        return 1
         ("a.py", "# irminsul:part fix\ndef fix(:\n# irminsul:end fix\n", "fix", True),
         ("a.py", "def fix():\n    return 1\n", "repair", False),
         ("a.py", SHADOWED, "Seal.check", True),
+        ("a.py", "if True:\n    def fix():\n        return 1\n", "fix", True),
+        ("a.py", "def run():\n    def fix():\n        return 1\n", "fix", False),
         ("a.yaml", "a: 1\n---\nb: 2\n", "a", True),
         ("a.yaml", 'rates:\n  1: low\n  "1": high\n', "rates.1", True),
         ("a.yaml", 'rates:\n  1: low\n  "1": high\n', "rates", True),
@@ -1047,7 +1049,7 @@ def test_a_part_that_does_not_resolve_says_whether_its_file_still_holds_the_name
     name: str, text: str, part: str, held: bool
 ) -> None:
     """A name two headings share, a marker that does not pair, marked lines that do not
-    parse, a definition a later one shadows and keys written alike are still in the file,
+    parse, a definition the reader lists and cannot reach and keys written alike are still in the file,
     and the remedy is there. Only a name the finder read the file for and did not find is
     absent, so a part is gone where that is shown and nowhere else."""
     found = resolve_revision(Path(name), text, part, SourceReader())

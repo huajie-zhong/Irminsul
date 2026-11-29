@@ -175,8 +175,8 @@ class EvidenceReader:
         """Whether the part `entry` names may differ between the two ends of the change:
         it hashes differently at them, resolves at one only, or could not be read at one,
         where nothing can say. A part that is at neither end did not change. A part of a
-        file in a sibling source root is at one end only, since no commit of this
-        repository holds its text before."""
+        file in a sibling source root has no text before, since no commit of this
+        repository holds it, so it changed where it resolves now."""
         spelled, part = split_part(entry)
         path = PurePosixPath(spelled.replace("\\", "/")).as_posix()
         target = self.sides.repo_root / path

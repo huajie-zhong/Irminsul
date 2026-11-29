@@ -27,7 +27,7 @@ claims:
       - src/irminsul/checks/diff_integrity.py
     pinned:
       src/irminsul/baseline.py: sha256:250bd0a339a1
-      src/irminsul/checks/diff_integrity.py: sha256:134c59d6e4bf
+      src/irminsul/checks/diff_integrity.py: sha256:cad91cb3f189
 ---
 
 # Baseline ratchet
