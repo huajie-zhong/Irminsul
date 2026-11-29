@@ -1002,6 +1002,16 @@ The changelog is not guidance: naming it in `paths.extra_docs` raised 39 finding
 `a-history-file-is-checked-for-its-links` (branch `rfc/history-files`) checks its links
 alone.
 
+The owner's direction, given on 2026-11-29 with the principle "A doc sentence replaces the
+comment" in `docs/foundation/principles.md`: the docs are to replace docstrings too, and
+not yet. That principle speaks of comments, so a docstring stays where it is until this is
+taken up. Two docs send a reader to docstrings for reasons today:
+`docs/components/checks.md` says each check's module docstring holds why the check is shaped
+as it is, and `docs/components/file-writing.md` that the docstrings of `yaml_scalar` and
+`toml_string` say why neither writes a value with `tojson`. A reason moved into a doc
+sentence that points at its function gets the re-check a docstring lacks. A docstring a tool
+prints, as Typer prints a command's for `--help`, is one a tool reads and stays.
+
 ### `manifest-table-is-the-working-tree`
 
 `irminsul fix --only agents-manifest` renders the `docs/AGENTS.md` table from the whole
