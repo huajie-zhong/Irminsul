@@ -26,8 +26,10 @@ can answer.
   a sentence from emptying it of meaning — unless it is `follows-evidence`, where the
   evidence wins and correcting the report is routine, or `governs-evidence`, where
   `governing-claim-changed` reports the rewording instead;
-- a `governs-evidence` claim had its wording, evidence, state, kind or relation changed,
-  each of which stops it governing what it governed at the base;
+- a `governs-evidence` claim had its wording, state, kind or relation changed, or lost an
+  evidence entry whose target is still there, each of which stops it governing what it
+  governed at the base. Re-pointing an entry that names nothing any more is a repair, and
+  adding one lets go of nothing: neither is reported, and the review queue lists the claim;
 - an `inventory:` entry kept its kind and source but asks less than it did — it dropped
   `explained_in`, dropped `complete`, or gained an `omit`. The removal seal keys on
   `(kind, source)` alone, so a contract could otherwise be hollowed out in place.
@@ -58,7 +60,7 @@ from irminsul import source_map
 from irminsul.adoption import AdoptionRecord, parse_record
 from irminsul.anchors import without_pins
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
-from irminsul.checks.change_range import after_paths, after_text
+from irminsul.checks.change_range import after_paths
 from irminsul.config import (
     CONFIG_FILENAME,
     LAYER_NAMES,
@@ -70,11 +72,11 @@ from irminsul.config import (
     parse_snapshot,
 )
 from irminsul.docgraph import ChangeRange, DocGraph
+from irminsul.evidence import EvidenceReader, Sides
 from irminsul.frontmatter_edit import split_frontmatter
 from irminsul.git.changes import (
     GitChangesError,
     exists_at_ref,
-    file_at_ref,
     files_at_ref,
     renamed_paths,
     tracked_paths_at_ref,
@@ -299,7 +301,8 @@ class DiffIntegrityPass:
             "Such a claim is a contract: the implementation answers to it, so changing "
             "its words — or its `relation` — is a change of intent, not doc maintenance, "
             "and it must not ride along with the change it would otherwise forbid. Restore "
-            "the wording."
+            "the wording. A change to its evidence alone is reported only where it takes "
+            "out an entry whose target is still there."
         ),
         CODE_INVENTORY_WEAKENED: (
             "An `inventory:` entry kept its kind and source but asks less of the code "
@@ -459,17 +462,12 @@ def run_diff_integrity(graph: DocGraph, change: ChangeRange) -> list[Finding]:
     changed, source_changed = change.changed, change.source_changed
     base_ref, base = change.base, change.merge_base
 
+    sides = Sides(git, repo_root, base, change.head)
+    ends = EvidenceReader(sides, config.paths.source_roots, graph.source)
+    before, after = sides.before, sides.after
+
     def _read(ref: str, path: str) -> str | None:
-        try:
-            return file_at_ref(git, repo_root, ref, path)
-        except GitChangesError:
-            return None
-
-    def before(path: str) -> str | None:
-        return _read(base, path)
-
-    def after(path: str) -> str | None:
-        return after_text(git, repo_root, change.head, path)
+        return Sides(git, repo_root, ref, change.head).before(path)
 
     def listed_before(directory: str) -> list[str]:
         try:
@@ -668,9 +666,10 @@ def run_diff_integrity(graph: DocGraph, change: ChangeRange) -> list[Finding]:
                 declared,
                 base_ref,
                 source_displays,
+                ends.exists,
             )
         )
-        out.extend(_rewritten_governing_claims(path, old, surviving, base_ref))
+        out.extend(_rewritten_governing_claims(path, old, surviving, base_ref, ends.gone))
         if new is None or was_renamed:
             # A renamed sealed record is the `sealed_layers` sweep's business: it finds
             # the record at its new path through the same rename map and says where it
@@ -857,6 +856,7 @@ def _removed_governance(
     declared: tuple[set[tuple[str, str | None]], set[object], set[object]],
     base_ref: str,
     source_displays: list[str],
+    exists: Callable[[str], bool],
 ) -> list[Finding]:
     """What a doc stopped asking about code that is still there.
 
@@ -939,7 +939,7 @@ def _removed_governance(
             # A report answers to its evidence, and a report cheap enough to derive
             # should not have been persisted: dropping one is hygiene, not loss.
             continue
-        if not all(_evidence_exists(repo_root, config, item) for item in evidence):
+        if not all(exists(item) for item in evidence):
             continue
         out.append(
             _finding(
@@ -1012,20 +1012,6 @@ def _inventory_weakening(before: dict[str, object], after: dict[str, object]) ->
     if added:
         return f"added {len(added)} entr{'y' if len(added) == 1 else 'ies'} to `omit`"
     return None
-
-
-def _evidence_exists(repo_root: Path, config: IrminsulConfig, display: str) -> bool:
-    """Whether a `claims[].evidence` spelling still names a file.
-
-    Through `resolve_display_path`, not `repo_root / display`: for a file the walk
-    returns from a root outside the repository — the code repo of the `siblings`
-    layout — the spelling is source-root-relative, so joining it to the docs repo
-    finds nothing and every removal there goes unreported.
-    """
-    from irminsul.checks.globs import resolve_display_path
-
-    resolved = resolve_display_path(repo_root, config.paths.source_roots, display)
-    return resolved is not None and resolved.exists()
 
 
 def _glob_matches_anything(displays: list[str], pattern: str) -> bool:
@@ -1681,13 +1667,22 @@ _GOVERNS: Final = "governs-evidence"
 _FOLLOWS: Final = "follows-evidence"
 
 
-def _rewritten_governing_claims(path: str, old: str, new: str, base_ref: str) -> list[Finding]:
+def _rewritten_governing_claims(
+    path: str, old: str, new: str, base_ref: str, gone: Callable[[str], bool]
+) -> list[Finding]:
     """Governing claims whose wording or authority changed since the base.
 
     Protection is judged from the claim *at the base*: reading `relation` from the
     version under review would let a change downgrade its own protection and then edit
     freely — the same reason sealed folders and the baseline path are read from the
     merge base rather than from the change being judged.
+
+    A change to the evidence alone is no change of intent where every entry it took out
+    is gone, as `gone` answers: a renamed function or file leaves an entry that names
+    nothing, a certain finding forces the edit, and re-pointing is the only way out. So is
+    one that takes nothing out, since a claim that cites more is asked about more. The
+    review queue lists the claim either way. Taking out or replacing an entry whose
+    target is still there is reported.
     """
     after_by_id = {claim.get("id"): claim for claim in _entries_of(_frontmatter(new), "claims")}
     out: list[Finding] = []
@@ -1698,14 +1693,17 @@ def _rewritten_governing_claims(path: str, old: str, new: str, base_ref: str) ->
         after = after_by_id.get(claim_id)
         if after is None:
             continue  # removal is `claim-removed`'s business, not this one
-        changed_field = next(
-            (
-                field
-                for field in ("claim", "evidence", "state", "kind")
-                if after.get(field) != before.get(field)
-            ),
-            None,
-        )
+        changed = [
+            field
+            for field in ("claim", "evidence", "state", "kind")
+            if after.get(field) != before.get(field)
+        ]
+        if changed == ["evidence"]:
+            kept = {str(entry) for entry in _listed(after.get("evidence"))}
+            taken = [str(entry) for entry in _listed(before.get("evidence"))]
+            if all(gone(entry) for entry in taken if entry not in kept):
+                changed = []
+        changed_field = changed[0] if changed else None
         if changed_field is not None:
             # Not the wording alone: repointing `evidence` at a file that trivially
             # satisfies the sentence, or dropping `state` back to `planned`, leaves the

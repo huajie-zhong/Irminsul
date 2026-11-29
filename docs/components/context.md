@@ -7,6 +7,7 @@ describes:
   - src/irminsul/ranked_tests.py
 depends_on:
   - adoption-record
+  - anchors
   - baseline
   - change
   - checks
@@ -23,6 +24,8 @@ owns_tests:
   - tests/test_context_test_ranking.py
   - tests/test_context_unit.py
   - tests/test_context_validation_states.py
+  - tests/test_part_review.py
+  - tests/test_part_review_rules.py
   - tests/test_seeded_rot.py
 claims:
   - id: context-is-stateless
@@ -34,7 +37,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:e6b9c0428b33
+      src/irminsul/context.py: sha256:3a1bbf98f5c2
       src/irminsul/git/mtime.py: sha256:c71794836a12
 summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
 implements:
@@ -79,7 +82,10 @@ A common word is in most bodies, so the packet bounds the matches that needed th
 
 ## Claims to review
 
-A report's `claim_reviews` lists every claim whose `evidence` names a path in hand — a named path, or a changed one after an edit — except `follows-evidence` claims, where the code wins outright. Each carries a question that quotes the claim back at those files. It is a request to a reader, not a finding: the change reached the code a contract is written against, and only a reader can say whether the contract still holds, so it prints outside the findings, `--after-edit` exits 0 on it, and `check` never reports it. The signal is the change itself, an exact match on `evidence:`, so it does not go quiet once the doc is touched, as `claim-provenance`'s commit-time comparison can, and it reaches code the declaring doc does not own. `irminsul list review --changed` queues the same claims as `governing-claim` items.
+A report's `claim_reviews` lists every claim whose `evidence` names a path in hand — a named path, or a changed one after an edit — except `follows-evidence` claims, where the code wins outright. Each carries a question that quotes the claim back at those files. It is a request to a reader, not a finding: the change reached the code a contract is written against, and only a reader can say whether the contract still holds, so it prints outside the findings, `--after-edit` exits 0 on it, and `check` never reports it. The signal is the change itself, so it does not go quiet once the doc is touched, as `claim-provenance`'s commit-time comparison can, and it reaches code the declaring doc does not own. An entry names a file by its path, whether it cites the whole file or `path#part`, and the question names the entry as the claim writes it. After an edit, an entry that names a part asks only where that part may differ between the two ends of the change (`EvidenceReader.part_changed`): it hashes differently, is at one end only, or could not be read at one, where nothing can say; a change to another function of the file asks nothing. A `governs-evidence` claim whose set of entries the change rewrote is listed too, with the entries it wrote, because the seal lets a claim be re-pointed from what is gone and a reader confirms the new target. `irminsul list review --changed` queues the same claims as `governing-claim` items.
+<!-- anchor: tests/test_part_review.py#test_a_change_to_another_part_of_the_file_asks_nothing @sha256:b421a6d4e2e0 -->
+<!-- anchor: tests/test_part_review.py#test_a_part_that_cannot_be_read_asks_whenever_its_file_changes @sha256:36ec10860ac7 -->
+<!-- anchor: tests/test_part_review.py#test_before_an_edit_a_file_lists_the_claims_on_its_parts @sha256:d42a082c68ee -->
 <!-- anchor: src/irminsul/context.py#ContextReport.claim_reviews @sha256:c7754845d0d8 -->
 
 ## Docs that name the file's code

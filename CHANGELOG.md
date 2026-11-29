@@ -381,6 +381,22 @@ making a feature, a refactor and an RFC-driven change in it.
     word with an apostrophe, and in single quotes for a key written `tool."a.b"`. Each of
     the three runs as printed in Git Bash and in PowerShell 7; Windows PowerShell 5.1 and
     `cmd.exe` misread the quoted key.
+- The review queue and the seals read a part of a file
+  ([Claim evidence names a part](docs/rfcs/claim-evidence-names-a-part.md), its tasks T8 to T10):
+  - `irminsul context` and `irminsul list review --changed` match an evidence entry to a
+    file by its path, so a claim that cites `src/irminsul/cli.py#fix` is listed for
+    `src/irminsul/cli.py`, where an entry with a part matched nothing. After a change such a
+    claim is asked about only where its part may have changed: another function of the file
+    asks nothing, and a part that cannot be read at an end of the change always asks.
+  - `diff-integrity/claim-removed` counts a removed claim's `path#part` entry as still there
+    when its part resolves, or its file cannot be read, where it took every such entry for
+    gone and reported nothing.
+  - `diff-integrity/governing-claim-changed` is no longer reported for a change to a
+    governing claim's evidence that takes out only entries that are gone, such as a
+    renamed function or file, or that takes none out: adding an entry or reordering them.
+    `list review --changed` and `context --after-edit` list a governing claim whose set of
+    entries the change rewrote, naming what it wrote. Taking out or replacing an entry
+    whose target is still there is reported as before.
 - A language profile lists what the checks leave out or look past for its language: the
   files no doc is asked to claim, the directories and compiled files its tools write, the
   directories of installed code and the file that marks an installed environment, and its

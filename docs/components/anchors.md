@@ -5,12 +5,14 @@ status: stable
 describes:
   - src/irminsul/anchors.py
   - src/irminsul/binding.py
+  - src/irminsul/evidence.py
   - src/irminsul/parts.py
 depends_on:
   - checks
   - context
   - docgraph
   - frontmatter
+  - git
   - languages
   - surface
 owns_tests:
@@ -58,7 +60,7 @@ reader reads is hashed whole as its text with whitespace collapsed, and has a pa
 where a finder names one ([Parts of a file](#parts-of-a-file)). A marker written
 inside a code span or a fenced block is an example and is not read, so this syntax can
 be documented without the example becoming a live anchor.
-<!-- anchor: src/irminsul/anchors.py#resolve @sha256:4f84029104fb -->
+<!-- anchor: src/irminsul/anchors.py#resolve @sha256:9521704f1527 -->
 <!-- anchor: src/irminsul/languages/python_reader.py#_find_symbol @sha256:95c45a01a21c -->
 <!-- anchor: tests/test_languages_typescript_reader.py#test_a_pinned_function_is_clean_after_an_edit_to_its_comment @sha256:cf966b0ec2fb -->
 <!-- anchor: tests/test_languages_typescript_reader.py#test_an_anchor_to_a_local_variable_is_a_missing_symbol @sha256:a6f75928ea67 -->
@@ -100,7 +102,9 @@ hashes, so a revision read from git is found the same way.
 A name that is absent or ambiguous does not resolve: a part marked twice or never closed, a
 slug two headings share, a key in a file of several YAML documents. That is
 `claim-anchor/missing-symbol`, whose message says why and names the closest names the finder
-knows. A part of a file whose type has no finder, with no marker of that name, is
+knows. A part reported missing also says whether the file still holds its name without
+resolving it (`present`), as a shared slug or an open marker does: the seal on a governing
+claim reads that, since such a name is not gone. A part of a file whose type has no finder, with no marker of that name, is
 `claim-anchor/part-unsupported`: the name may stand in the file, and the answer is to mark
 the lines or to anchor the whole file. `anchors --suggest` offers `path#name` only where it
 resolves, and otherwise the file, as a mention; for a dotted name, only a file that spells
@@ -109,7 +113,7 @@ not parse, still take their name from a definition of that name anywhere in the 
 neither is offered.
 <!-- anchor: tests/test_binding.py#test_suggest_offers_no_part_that_would_not_resolve @sha256:59c58e9a9af8 -->
 <!-- anchor: tests/test_binding.py#test_a_file_that_holds_only_the_last_word_of_a_dotted_name_is_no_mention @sha256:c374b15fa838 -->
-<!-- anchor: src/irminsul/parts.py#find_part @sha256:f885a5e5c2ca -->
+<!-- anchor: src/irminsul/parts.py#find_part @sha256:471c70e527ca -->
 <!-- anchor: tests/test_binding.py#test_a_symbol_in_a_file_no_reader_reads_is_unsupported_without_markers @sha256:837deb964faf -->
 <!-- anchor: tests/test_binding.py#test_a_marked_region_of_a_file_no_reader_reads_is_the_part @sha256:f5fca8bcd203 -->
 <!-- anchor: tests/test_binding.py#test_a_file_level_anchor_on_a_file_no_reader_reads_keeps_its_hash @sha256:18dd96d25f8a -->
@@ -231,6 +235,12 @@ nothing reads it.
 <!-- anchor: tests/test_claim_parts.py#test_the_drift_command_for_a_key_with_a_quoted_segment_runs_as_printed @sha256:fc434aed7b4a -->
 <!-- anchor: tests/test_claim_parts.py#test_a_bare_path_selects_every_part_of_that_file_and_no_other @sha256:edc7f7ffdd7c -->
 <!-- anchor: tests/test_claim_parts.py#test_a_re_pin_follows_a_renamed_part_and_drops_the_pin_of_the_old_spelling @sha256:11899126ba21 -->
+
+What an entry names is asked in one place, `src/irminsul/evidence.py`: `resolve_entry`
+splits it and resolves it on disk for the check, and `EvidenceReader` reads it at the two
+ends of a change for the review queue and the seals of `diff-integrity`, finding a part in
+a file's text at a commit through `resolve_revision`, which hashes it as `resolve` hashes
+the file on disk.
 
 An entry that names a part which is not in its file is a certain finding of its own and is
 judged for no drift: `claim-provenance/evidence-part-missing` where the file's finder knows

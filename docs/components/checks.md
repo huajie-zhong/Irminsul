@@ -179,7 +179,7 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   `evidence-unreadable` and judged for no drift, by the fifth decision of
   [Claim evidence names a part](../rfcs/claim-evidence-names-a-part.md#decisions), whose
   finalization replaces this requirement.
-  <!-- anchor: src/irminsul/checks/claim_provenance.py#ClaimProvenanceCheck._scan_evidence_drift @sha256:e4ad2b3d8595 -->
+  <!-- anchor: src/irminsul/checks/claim_provenance.py#ClaimProvenanceCheck._scan_evidence_drift @sha256:6c381efef045 -->
 - **a-gate-file-is-sealed-not-scored#gate-file-change-is-certain** — Under `--diff <base>`, when the merge base holds an Irminsul config or a baseline, `diff-integrity` SHALL report `diff-integrity/gate-file-changed` as a certain finding for each file under `.github/workflows/`, and each `action.yml` or `action.yaml`, that mentions `irminsul` at the base or at the head and differs between them. (provenance: code; [RFC](../rfcs/a-gate-file-is-sealed-not-scored.md)) <!-- irminsul:ignore code-references reason="the alternative spelling GitHub accepts, which this repository does not use" -->
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_changed_gate_files @sha256:e41a6042bed4 -->
 - **a-gate-file-is-sealed-not-scored#adopting-change-is-not-sealed** — When the merge base holds neither an Irminsul config nor a baseline, `diff-integrity` SHALL NOT report `gate-file-changed`. (provenance: code; [RFC](../rfcs/a-gate-file-is-sealed-not-scored.md))
