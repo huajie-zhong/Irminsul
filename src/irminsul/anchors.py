@@ -78,7 +78,9 @@ class Resolution:
     known: tuple[str, ...] = ()
     """The names the file's finder knows, when the part an anchor names is not one of them."""
     why: str | None = None
-    """What kept a name the file holds from resolving, such as two headings that share it."""
+    """What kept the name from resolving, such as two headings that share it."""
+    present: bool = False
+    """Whether the file still holds the name though it does not resolve."""
 
 
 def parse_anchors(body: str) -> list[Anchor]:
@@ -147,22 +149,43 @@ def resolve(repo_root: Path, anchor: Anchor, reader: SourceReader | None = None)
     text = reader.text(target)
     if text is None:
         return Resolution("unreadable")
+    return _resolved(target, text, anchor.symbol, reader, reader.reading(target))
 
-    reading = reader.reading(target)
-    if anchor.symbol is None:
+
+def resolve_revision(
+    target: Path, text: str | None, part: str | None, reader: SourceReader
+) -> Resolution:
+    """What the whole of `text`, or `part` of it, resolves to, where `text` is a revision
+    of the file `target` that the disk does not hold, such as its text at a commit: found
+    and hashed as `resolve` does the file on disk, so the two compare. `text` is None
+    where the revision holds no such file."""
+    if text is None:
+        return Resolution("missing_file")
+    return _resolved(target, text, part, reader, reader.read_text(target, text))
+
+
+def _resolved(
+    target: Path,
+    text: str,
+    symbol: str | None,
+    reader: SourceReader,
+    reading: CodeReading | None,
+) -> Resolution:
+    """The resolution of `text`, a file of `target`'s type as `reading` reads it."""
+    if symbol is None:
         whole = _whole(target, text, reading)
         return Resolution("unreadable") if whole is None else Resolution("ok", _hash(whole))
     part = find_part(
         target.suffix,
         text,
-        anchor.symbol,
+        symbol,
         reading,
         lambda region: _whole(target, region, reader.read_text(target, region)),
     )
     if part.status == "ok" and part.text is not None:
         return Resolution("ok", _hash(part.text))
     status = "missing_symbol" if part.status in ("ok", "missing") else part.status
-    return Resolution(status, known=part.known, why=part.why)
+    return Resolution(status, known=part.known, why=part.why, present=part.present)
 
 
 def _whole(target: Path, text: str, reading: CodeReading | None) -> str | None:

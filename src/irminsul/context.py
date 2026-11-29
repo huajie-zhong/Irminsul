@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import posixpath
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Literal
@@ -27,8 +27,10 @@ from irminsul.declared_tests import governed_as_test, matching_paths
 from irminsul.docgraph import ChangeRange, DocGraph, DocNode, build_graph
 from irminsul.docgraph_index import headings_of, linked_node, prose_of, section_lines
 from irminsul.errors import UserError
+from irminsul.evidence import EvidenceReader, Sides, entries_on
 from irminsul.frontmatter import RFC_OPEN_STATES, ClaimRelationEnum
 from irminsul.git.changes import working_tree_changed_paths
+from irminsul.parts import split_part
 from irminsul.ranked_tests import Ranker
 from irminsul.regen.agents_md import manifest_rel_path
 
@@ -435,6 +437,8 @@ def build_context_report(
     )
 
     omitted_matches = OmittedMatches()
+    touched: Collection[str] = ()
+    ends: EvidenceReader | None = None
     if paths is not None:
         pending, unmatched = _pending_for_paths(repo_root, graph, paths)
     elif topic is not None:
@@ -448,13 +452,19 @@ def build_context_report(
                 () if committed_only else tuple(working_tree_changed_paths(graph.git, repo_root))
             )
         pending, unmatched = _pending_for_changed(graph, list(changed))
+        touched = changed
+        ends = EvidenceReader(
+            _sides(graph, committed_only), config.paths.source_roots, graph.source
+        )
 
     # Topic mode's inputs are query terms, not paths, so it has no subject files.
     subjects: set[str] = set()
     if mode != "topic":
         subjects = {path for item in pending for path in item.inputs}
         subjects.update(item.path for item in unmatched)
-    claim_reviews = claim_reviews_for_paths(graph, subjects, after_change=mode == "after-edit")
+    claim_reviews = claim_reviews_for_paths(
+        graph, subjects, after_change=mode == "after-edit", ends=ends, rewritten_in=touched
+    )
     reviewed_by_doc: dict[str, set[str]] = {}
     for review in claim_reviews:
         reviewed_by_doc.setdefault(review.doc.path, set()).add(review.claim_id)
@@ -1075,7 +1085,8 @@ def _named_by(graph: DocGraph, paths: set[str]) -> list[NamingDoc]:
 
 
 def _governing_claims(graph: DocGraph, display: str) -> list[GoverningClaim]:
-    """Claims whose `evidence` names this path, ordered by declaring doc then claim id.
+    """Claims whose `evidence` names this path, whole or by a part of it, ordered by
+    declaring doc then claim id.
 
     A file outside every `describes:` glob has no owning doc, and `action.yml` is one:
     it sits above `source_roots`, so the walk never offers it and no glob can claim it.
@@ -1086,7 +1097,7 @@ def _governing_claims(graph: DocGraph, display: str) -> list[GoverningClaim]:
     out: list[GoverningClaim] = []
     for node in graph.nodes.values():
         for claim in node.frontmatter.claims:
-            if display not in claim.evidence:
+            if not entries_on(claim.evidence, (display,)):
                 continue
             out.append(
                 GoverningClaim(
@@ -1100,7 +1111,12 @@ def _governing_claims(graph: DocGraph, display: str) -> list[GoverningClaim]:
 
 
 def claim_reviews_for_paths(
-    graph: DocGraph, paths: Iterable[str], *, after_change: bool = False
+    graph: DocGraph,
+    paths: Iterable[str],
+    *,
+    after_change: bool = False,
+    ends: EvidenceReader | None = None,
+    rewritten_in: Collection[str] = (),
 ) -> list[ClaimReview]:
     """Claims a reader has to settle, whose evidence any of `paths` names.
 
@@ -1110,39 +1126,78 @@ def claim_reviews_for_paths(
     Under `follows-evidence` the code wins outright, so the edit settles the question
     instead of raising it and a prompt would be noise.
 
-    Membership is the same exact-string test `evidence:` is authored in, so a claim
-    citing a file this change touched is reported whether or not the declaring doc owns
-    that file, and whether or not the doc changed too — editing prose elsewhere in a doc
-    is not evidence that anyone re-read the claim in it.
+    An entry names a file by its path, whether it cites the whole file or a part of it,
+    so a claim citing a file this change touched is reported whether or not the declaring
+    doc owns that file, and whether or not the doc changed too: editing prose elsewhere
+    in a doc is not evidence that anyone re-read the claim in it.
+
+    `ends` reads the two ends of a change that was made. An entry that names a part then
+    keeps its claim only where that part may differ between them, so a change to another
+    function of the file asks nothing. And a `governs-evidence` claim of a doc in
+    `rewritten_in`, the docs the change touched, is listed where the change rewrote its
+    evidence, with the entries it wrote: the seal lets a claim be re-pointed from what is
+    gone, and a reader confirms the new target.
     """
     wanted = set(paths)
-    if not wanted:
+    if not wanted and not rewritten_in:
         return []
     out: list[ClaimReview] = []
     for node in graph.nodes.values():
+        doc = node.path.as_posix()
+        rewritten = (
+            ends.rewritten(doc, ends.sides.after(doc))
+            if ends is not None and doc in rewritten_in
+            else {}
+        )
         for claim in node.frontmatter.claims:
             if claim.relation is ClaimRelationEnum.follows_evidence:
                 continue
-            touched = sorted(wanted.intersection(claim.evidence))
-            if not touched:
+            touched = entries_on(claim.evidence, wanted)
+            if ends is not None:
+                touched = [
+                    entry
+                    for entry in touched
+                    if split_part(entry)[1] is None or ends.part_changed(entry)
+                ]
+            governs = claim.relation is ClaimRelationEnum.governs_evidence
+            written = rewritten.get(claim.id, []) if governs else []
+            if not touched and not written:
                 continue
+            evidence = sorted({*touched, *written})
             out.append(
                 ClaimReview(
                     doc=_doc_ref(node),
                     claim_id=claim.id,
                     relation=claim.relation.value,
                     claim=claim.claim,
-                    evidence=touched,
+                    evidence=evidence,
                     decisions=_claim_decisions(graph, node, claim.id),
                     tests=list(node.frontmatter.effective_recommended_tests),
-                    question=_claim_question(touched, claim.relation, after_change=after_change),
+                    question=_claim_question(
+                        evidence, claim.relation, after_change=after_change, rewritten=bool(written)
+                    ),
                 )
             )
     return sorted(out, key=lambda item: (item.doc.path, item.claim_id))
 
 
+def _sides(graph: DocGraph, committed_only: bool) -> Sides:
+    """The two ends of the change `--after-edit` reads: the range the graph judges, and
+    where it judges none, as below a git root or before a first commit, the work since
+    `HEAD`."""
+    assert graph.repo_root is not None
+    change = graph.change
+    if change is not None:
+        return Sides(graph.git, graph.repo_root, change.merge_base, change.head)
+    return Sides(graph.git, graph.repo_root, "HEAD", "HEAD" if committed_only else None)
+
+
 def _claim_question(
-    evidence: Iterable[str], relation: ClaimRelationEnum, *, after_change: bool
+    evidence: Iterable[str],
+    relation: ClaimRelationEnum,
+    *,
+    after_change: bool,
+    rewritten: bool = False,
 ) -> str:
     """The claim's own sentence, turned back on the files in hand.
 
@@ -1157,6 +1212,13 @@ def _claim_question(
     `review-on-divergence` nothing decides that but a reader.
     """
     listed = ", ".join(evidence)
+    if rewritten:
+        return (
+            f"This change rewrote the claim's evidence, which now cites {listed}: is that "
+            "what the sentence above is about, and does it satisfy it? The claim governs "
+            "its evidence, so pointing it at other code is a change of intent unless what "
+            "it cited is gone."
+        )
     if relation is ClaimRelationEnum.governs_evidence:
         asked = (
             f"does {listed} still satisfy the sentence above"

@@ -157,8 +157,9 @@ paragraphs, which trains a reader to re-pin without reading.
   <!-- anchor: tests/test_binding.py#test_suggest_offers_the_test_that_calls_a_function_the_doc_names @sha256:94b5c37f7a7b -->
 - **Framework extractors stay** as precision for the kinds they know, such as an option checked
   against its own command.
-- **Claim evidence names a part of a file**, as an anchor does. The review queue and the
-  seals do not read a part yet (accepted, not yet implemented):
+- **Claim evidence names a part of a file**, as an anchor does, and the review queue and the
+  seals read it as
+  [authority follows the kind of claim](authority-follows-the-kind-of-claim.md) says:
   - An evidence entry may name a part as `path#part`, split at its first `#`, one part per
     entry, and its pin, keyed by the entry as written, covers only that part. Whatever reads
     only where the entry leads reads the path.
@@ -310,3 +311,5 @@ paragraphs, which trains a reader to re-pin without reading.
 - 2026-11-28: The owner's fifth answer to that RFC: evidence that could not be read is
   `claim-provenance/evidence-unreadable`, a hint, where it was left to `evidence-drift`, whose
   suggested re-pin could move nothing. The Decision's bullet on parts says so.
+- 2026-11-28: The review queue and the seals read a part, tasks T8 to T10 of that RFC, so
+  the Decision no longer says they do not.

@@ -34,6 +34,7 @@ from irminsul.docgraph import (
 )
 from irminsul.docgraph_index import extract_section
 from irminsul.errors import UserError
+from irminsul.evidence import EvidenceReader, Sides
 from irminsul.fences import FenceTracker
 from irminsul.frontmatter_edit import is_frontmatter_delimiter
 from irminsul.git.blame import LineTimes
@@ -70,11 +71,14 @@ MARKER_MEANINGS: Final[dict[str, str]] = {
         "against the current code"
     ),
     "governing-claim": (
-        "a claim whose evidence this change touched. Under governs-evidence ask whether the "
-        "code still obeys it (the claim wins; changing it takes a trailer naming the claim); under "
-        "review-on-divergence, which side is now wrong"
+        "a claim whose evidence this change touched or rewrote. Under governs-evidence ask "
+        "whether the code still obeys it (the claim wins; changing it takes a trailer naming "
+        "it); under review-on-divergence, which side is now wrong"
     ),
-    "evidence": "a file this change touched that the claim cites as its evidence",
+    "evidence": (
+        "an entry of the claim's evidence: a file this change touched, a part of one that "
+        "it changed, or an entry it wrote into the claim"
+    ),
     "stale-summary": (
         "a doc's summary: line, left unchanged by an edit to its body; the manifest, orient "
         "and MCP show it to every agent, so check it still fits"
@@ -379,7 +383,9 @@ def build_review(
             items = [
                 *named,
                 *_stale_summaries(graph, changed, read),
-                *_governing_claims_over_changed_code(graph, changed, read),
+                *_governing_claims_over_changed_code(
+                    graph, changed, read, Sides(graph.git, repo_root, base_ref, head)
+                ),
                 *_moved_file_sentences(graph, changed, base_ref, read),
             ]
     return sorted(
@@ -477,9 +483,9 @@ def _sentences_naming_changed_code(
 
 
 def _governing_claims_over_changed_code(
-    graph: DocGraph, changed: ChangedLines, read: Callable[[str], str | None]
+    graph: DocGraph, changed: ChangedLines, read: Callable[[str], str | None], sides: Sides
 ) -> list[ReviewItem]:
-    """`governs-evidence` claims whose evidence this change touched.
+    """`governs-evidence` claims whose evidence this change touched, or rewrote.
 
     Like the sentences that name a changed function or class, these are reached from
     changed *code* and not from a changed doc line. For a contract that names no function or
@@ -488,8 +494,13 @@ def _governing_claims_over_changed_code(
     """
     from irminsul.context import claim_reviews_for_paths
 
+    assert graph.config is not None
+    ends = EvidenceReader(sides, graph.config.paths.source_roots, graph.source)
+    reviews = claim_reviews_for_paths(
+        graph, changed, after_change=True, ends=ends, rewritten_in=changed
+    )
     out: list[ReviewItem] = []
-    for review in claim_reviews_for_paths(graph, changed, after_change=True):
+    for review in reviews:
         line = _claim_line(read(review.doc.path), review.claim_id)
         out.append(
             ReviewItem(

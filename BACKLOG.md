@@ -293,6 +293,19 @@ move nothing, holds for this case too; `test_a_whole_file_that_does_not_parse_is
 asserts today's behaviour. Whether the unpinned case becomes the hint, or its drift finding
 stops suggesting a re-pin that cannot move anything, is the owner's call.
 
+### `list-review-changed-misses-a-claim-on-a-deleted-or-renamed-file`
+
+`irminsul list review --changed` reaches a claim through the files with a changed line
+(`changed_line_numbers` in `src/irminsul/git/changes.py`), and a file the change deleted
+or only renamed has none. `irminsul context --after-edit` takes its paths from
+`changed_since`, which lists a deleted file under its old path. So a `governs-evidence`
+claim citing `src/other.py`, which the change deletes, is asked about by `context
+--after-edit` and not queued by `list review --changed`, though one function selects the
+claims for both (`claim_reviews_for_paths` in `src/irminsul/context.py`). Run on
+2026-11-28 in a scratch repository. A governing claim whose evidence list the change edits
+is queued either way, so a re-pointed claim is read; the claim left citing a deleted file is
+what is missed, and `claim-provenance/evidence-path-missing` reports that one.
+
 ### `a-printed-command-is-quoted-by-two-rules`
 
 Three commands are printed to be run as they stand, and two rules spell their words. The

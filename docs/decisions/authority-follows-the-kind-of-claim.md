@@ -13,7 +13,7 @@ governs:
   - src/irminsul/checks/diff_integrity.py#_rewritten_governing_claims
   - src/irminsul/checks/diff_integrity.py#_inventory_weakening
   - src/irminsul/checks/diff_integrity.py#_declared_now
-  - src/irminsul/checks/diff_integrity.py#_evidence_exists
+  - src/irminsul/evidence.py#EvidenceReader
   - src/irminsul/checks/diff_integrity.py#_glob_matches_anything
   - src/irminsul/listing/review.py#_governing_claims_over_changed_code
   - src/irminsul/listing/review.py#_removed_sentences
@@ -66,16 +66,25 @@ foundation and architecture layers.
   part pins exist.
 - **A divergence goes to a reader.** `list review --changed` queues each claim other than a
   report whose evidence the change touched, asking under `governs-evidence` whether the code
-  still obeys it and under `review-on-divergence` which side is wrong.
+  still obeys it and under `review-on-divergence` which side is wrong. An entry names a file
+  by its path, and one that names a part asks only where that part may differ between the
+  two ends of the change: it hashes differently, is at one end only, or could not be read.
+  A governing claim whose set of entries the change rewrote is queued too, with the entries
+  it wrote.
 - **Protection is read from the base.** A claim that governed its evidence at the base and
-  changed its sentence, evidence, state or kind, or stopped governing, is
-  `diff-integrity/governing-claim-changed`, certain. Deleting it, renaming its id or deleting
+  changed its sentence, state or kind, lost an evidence entry whose target is still there, or
+  stopped governing, is `diff-integrity/governing-claim-changed`, certain. A change to its
+  evidence alone that takes out only entries that are gone, or none, is a repair and is not
+  reported: a renamed function leaves an entry that names nothing, and a claim that cites
+  more is asked about more. Gone is a missing file or a name its file's finder does not
+  know, not a name the file still holds without resolving. Deleting it, renaming its id or deleting
   its doc is `diff-integrity/governing-claim-removed`, certain, even when its evidence is gone
   too, since that is the change a contract exists to stop. Any other claim whose sentence
   changed, a report apart, is `diff-integrity/claim-reworded`, a hint.
 - **Other declarations about surviving code are not removed silently.** Certain:
   `diff-integrity/anchor-removed` while the anchored symbol still resolves;
-  `diff-integrity/claim-removed` while all of the claim's evidence exists;
+  `diff-integrity/claim-removed` while all of the claim's evidence exists, a part of a file
+  where it resolves or the file could not be read;
   `diff-integrity/inventory-removed` while the entry's source still matches files; and
   `diff-integrity/inventory-weakened` for an entry that keeps its kind and source but stops
   asking for explanation or completeness, or gains an `omit`. When the code went too, or the
@@ -152,3 +161,7 @@ foundation and architecture layers.
 - 2026-11-28: The owner's fifth answer to that RFC, so the Decision says an entry with no hash
   to compare is reported for that, as a part that is not there or as evidence that could not
   be read, where it said every entry whose hash differs is judged by its file's commit.
+- 2026-11-28: Tasks T8 to T10 of [Claim evidence names a part](../rfcs/claim-evidence-names-a-part.md)
+  and the owner's answers 6 to 8 to it: the review queue and the two seals read an entry by
+  its path and its part, re-pointing an entry that is gone is a repair, and a change that
+  takes no entry out is quiet.

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import datetime as _dt
 import re
-from dataclasses import dataclass
 from pathlib import Path
 from typing import ClassVar
 
@@ -21,11 +20,11 @@ from irminsul.checks.base import (
 from irminsul.checks.globs import (
     is_external_source_location,
     is_source_path,
-    resolve_display_path,
     source_root_prefixes,
 )
 from irminsul.config import in_layer
 from irminsul.docgraph import DocGraph, DocNode
+from irminsul.evidence import Entry, resolve_entry
 from irminsul.fences import FenceTracker
 from irminsul.frontmatter import ClaimStateEnum, StatusEnum
 from irminsul.git.mtime import last_commit_time_any_repo
@@ -61,35 +60,6 @@ CODE_UNKNOWN_CLAIM_REF = "claim-provenance/unknown-claim-ref"
 CODE_EVIDENCE_DRIFT = "claim-provenance/evidence-drift"
 
 _READ_AS = " (an entry is a path up to its first `#`, here '{path}')"
-_UNRESOLVED = ("missing_symbol", "unsupported", "missing_file")
-"""What a part that names nothing resolves as: a name its file's finder does not know, a
-part of a file whose type has no finder, and a part of what is no file."""
-
-
-@dataclass(frozen=True)
-class _Entry:
-    """One evidence entry of a claim, as it is written and where it leads."""
-
-    path: Path
-    """The entry's path as the claim writes it, without the part it may name."""
-    file: Path | None
-    """The file or directory that path resolves to, None when nothing is there."""
-    part: str | None
-    found: Resolution | None
-    """The part's resolution in the file; None for a bare path and where the path leads
-    nowhere."""
-
-    @property
-    def unresolved(self) -> bool:
-        """Whether the entry names a part that is not there, which is reported on its own
-        and judged for no drift. One that ends at its `#` names none, whatever its file
-        holds and whether or not that file could be read."""
-        return self.found is not None and (self.part == "" or self.found.status in _UNRESOLVED)
-
-    @property
-    def pin(self) -> str | None:
-        """The part's current pin, None for a bare path or a part with no hash."""
-        return None if self.found is None else pin_of(self.found)
 
 
 class ClaimProvenanceCheck:
@@ -194,25 +164,18 @@ class ClaimProvenanceCheck:
 
         return out
 
-    def _resolve_evidence(self, graph: DocGraph, evidence: str) -> _Entry:
-        """An entry split at its first `#`: the path is what exists, is of a state and has
-        an owner, and the part is found in the file as an anchor's part is."""
-        assert graph.config is not None
-        assert graph.repo_root is not None
-        path, part = split_part(evidence)
-        file = resolve_display_path(graph.repo_root, graph.config.paths.source_roots, path)
-        found = None if part is None or file is None else resolve_evidence(file, part, graph.source)
-        return _Entry(Path(path), file, part, found)
-
-    def _resolve_node_evidence(self, graph: DocGraph, node: DocNode) -> dict[str, _Entry]:
+    def _resolve_node_evidence(self, graph: DocGraph, node: DocNode) -> dict[str, Entry]:
         """Every evidence spelling of the node, resolved once.
 
         `_validate_evidence`, `_scan_evidence_drift`, and the source
         classifiers all need the same answer; resolving here keeps it to one
         disk probe per spelling instead of one per consumer.
         """
+        assert graph.config is not None
+        assert graph.repo_root is not None
+        root, roots = graph.repo_root, graph.config.paths.source_roots
         return {
-            evidence: self._resolve_evidence(graph, evidence)
+            evidence: resolve_entry(root, roots, evidence, graph.source)
             for claim in node.frontmatter.claims
             for evidence in claim.evidence
         }
@@ -225,7 +188,7 @@ class ClaimProvenanceCheck:
         return wholes[file]
 
     def _unread(
-        self, graph: DocGraph, entry: _Entry, pinned: bool, wholes: dict[Path, Resolution]
+        self, graph: DocGraph, entry: Entry, pinned: bool, wholes: dict[Path, Resolution]
     ) -> bool:
         """Whether the entry needs a reading its file did not give: a part, which must be
         looked for, of a file its finder could not read whole, or a pinned whole file with
@@ -240,7 +203,7 @@ class ClaimProvenanceCheck:
         self,
         graph: DocGraph,
         node: DocNode,
-        resolved: dict[str, _Entry],
+        resolved: dict[str, Entry],
         wholes: dict[Path, Resolution],
     ) -> list[Finding]:
         assert graph.config is not None
@@ -314,7 +277,7 @@ class ClaimProvenanceCheck:
         return out
 
     def _unreadable_finding(
-        self, node: DocNode, claim_id: str, evidence: str, entry: _Entry
+        self, node: DocNode, claim_id: str, evidence: str, entry: Entry
     ) -> Finding:
         """The hint for an entry whose file could not be read: nothing can say whether its
         part is there, or whether the file still has its pinned hash, so no other finding
@@ -343,7 +306,7 @@ class ClaimProvenanceCheck:
             ),
         )
 
-    def _part_finding(self, node: DocNode, claim_id: str, evidence: str, entry: _Entry) -> Finding:
+    def _part_finding(self, node: DocNode, claim_id: str, evidence: str, entry: Entry) -> Finding:
         """The certain finding for an entry whose part is not in its file. A part of a file
         with a finder is missing, with the closest names that finder knows; a part of a
         file with none, or of a directory, is unsupported, and the answer is a marker."""
@@ -468,7 +431,7 @@ class ClaimProvenanceCheck:
         self,
         graph: DocGraph,
         node: DocNode,
-        resolved: dict[str, _Entry],
+        resolved: dict[str, Entry],
         wholes: dict[Path, Resolution],
     ) -> list[Finding]:
         """A claim whose evidence was committed after the doc, unless the claim pins that

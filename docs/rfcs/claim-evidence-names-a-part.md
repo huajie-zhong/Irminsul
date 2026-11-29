@@ -62,7 +62,7 @@ parts only through markers.
 symbol in a file no reader reads.
 
 **Review** keeps a part's claim only when that part changed; re-pointing evidence that a
-rename broke needs no decision record, only a re-read.
+rename broke needs no trailer, only a re-read.
 
 **Drift in every layer** drops the layer test, as the last step (decision 2).
 
@@ -122,6 +122,43 @@ no requirement spoke of:
    whole file is judged by its commit, which needs no reading. The answer is to fix the file.
    A JSON file with comments is such a file with nothing wrong in it; a marker pair still
    resolves there, since a marker is found without parsing the file.
+
+Answered by the owner on 2026-11-28, before the third pull request was built, after a
+challenge of its plan found three cases the requirements did not settle:
+
+6. **A change that takes no entry out of a governing claim's evidence is quiet.** Adding an
+   entry, or putting the entries in another order, lets go of nothing the claim governed,
+   so the seal does not report it, and the review queue lists a claim whose set of entries
+   changed. The requirement's "every entry the base listed but the head does not" already
+   read so. Not chosen: reporting an addition, which would leave a reorder with no answer
+   but a trailer.
+7. **A name the file still holds is not gone.** An entry that stopped resolving because a
+   second heading took its slug, a marker was opened twice or left open, or two keys came
+   to be written alike, names something that is still there, and the remedy is in the
+   file. Re-pointing it is reported. Gone means the file is missing, its type has no
+   finder and no marker names the part, or its finder knows no such name. Not chosen:
+   counting every entry that does not resolve, under which one added heading would let a
+   governing claim be re-pointed anywhere.
+8. **A part that cannot be read keeps its claim in review.** Where a part could not be
+   read at one end of a change or at both, nothing can say whether it changed, so the
+   claim is asked about whenever its file changes, as for a whole file. By the same
+   reasoning, which is decision 5's, a removed claim's part in a file that could not be
+   read counts as still there. Not chosen: dropping the entry, as "only when" first read,
+   which would never put an edit to such a key before a reader.
+9. **A trailer, not a decision record, answers a changed governing claim.** This RFC was
+   accepted on 2026-10-28 saying that a decision record added in the change, naming the
+   claim, lets its evidence be narrowed, and its task T14 built one record for the ten
+   narrowings of the migration. The next day
+   [Each finding code has one answer](every-warning-hint-has-an-answer.md) and
+   [Decision records govern what they decide](decision-records-govern-what-they-decide.md)
+   were accepted: a decision record excuses no finding, and a change's sign-off is a commit
+   trailer alone. So each narrowing carries an `Irminsul-Reviewed` trailer that names its
+   claim, with a sentence on what it now rests on, and T14 is that step. The reasons for
+   the ten are the Migration list below. In the history so far the four trailers that
+   answer this finding are one or two sentences each. Not chosen: reading decision records
+   again for this one finding, which would give it two answers and undo a rule of the two
+   later RFCs; and keeping T14's record as a plain one, a third copy of the Migration
+   list.
    Not chosen: reporting the part missing, as the requirement on a part that does not
    resolve first read, which would make a certain finding state what is not known; and
    leaving the entry to the drift finding, whose suggested re-pin exits 0 having moved
@@ -202,12 +239,12 @@ pinned:
   a part's claim only when that part hashes differently at the base than in the working
   tree.
 - **The seal.** A governing claim, a `governs-evidence` claim, is a contract the owner
-  decided, and the seal reports any change to its evidence unless a decision record names
+  decided, and the seal reports any change to its evidence unless a commit trailer names
   the claim. A renamed symbol or file leaves an entry that no longer resolves, and the
   certain finding forces an edit the seal would refuse. So when every entry a change
   removed no longer resolves, re-pointing is a repair: the seal stays quiet, and review
   lists the claim for a reader to confirm the new target. Narrowing an entry whose target
-  still exists still needs a record.
+  still exists still needs a trailer.
 - **Review drops narrowed claims**, the largest risk here. `_governing_claims` and
   `claim_reviews_for_paths` in `src/irminsul/context.py` match evidence by exact string,
   so a narrowed contract would never be re-asked; a wrong hash comparison would hide a
@@ -282,8 +319,8 @@ The reader chooses each part and re-reads each claim before re-pinning it.
 
 - `docs/components/checks.md` gains `## The checks by what they govern` above the grouped
   list and a second H2 below it, so the list forms a section of its own.
-- **Narrowed `governs-evidence` claims**, all ten named in one [ADR](../GLOSSARY.md#adr)'s
-  `## Decision`, because narrowing one while its file exists is `governing-claim-changed`:
+- **Narrowed `governs-evidence` claims**, each answered by a commit trailer that names it,
+  because narrowing one while its file exists is `governing-claim-changed`:
   - overview: `checks-consume-the-graph` cites `docgraph.py#build_graph`,
     `pipeline.py#run_checks` and the new `checks/base.py#Check`, the protocol whose
     signature it states; `action-adds-no-logic` cites `cli.py#check`.
@@ -333,11 +370,11 @@ entry names does, with lines in its Changes.
 
 - **The five pull requests**, as under Tasks: the finders and anchors on them; the claim
   grammar, pins, the two new codes and re-pin; review by path and the two `diff-integrity`
-  rules; the migration and its decision record; drift in every layer.
+  rules; the migration; drift in every layer.
 - A part that omits code the claim rests on under-asks it silently. The bare path stays
-  the default, and narrowing a governing claim needs a decision record.
+  the default, and narrowing a governing claim needs a trailer that names it.
 - The repair rule lets a change delete what a governing claim names and re-point it
-  without a record; the deletion shows in the diff, and review lists the claim.
+  without a trailer; the deletion shows in the diff, and review lists the claim.
 - Markers are plain text, so a marker quoted in a doc or a string counts as one.
 - An adopter's anchor to a symbol in a file no reader reads is unsupported until it gets
   markers, unless the file is one the heading or the key finder reads.
@@ -481,8 +518,8 @@ Provenance: code
 
 `irminsul context` and `irminsul list review` SHALL match an evidence entry to a file by
 its path. In after-change mode, an entry that names a part SHALL keep its claim only when
-the part hashes differently at the base than in the working tree, or resolves on one side
-only.
+the part hashes differently at the base than in the working tree, resolves on one side
+only, or could not be read on a side.
 
 #### Scenario: Another part changed
 - **WHEN** a change edits `check` in `src/irminsul/cli.py` and a `governs-evidence` claim cites only `src/irminsul/cli.py#fix`
@@ -496,12 +533,17 @@ only.
 - **WHEN** `irminsul context src/irminsul/cli.py` runs
 - **THEN** the claim citing `src/irminsul/cli.py#fix` is listed, and its question names the part
 
+#### Scenario: A part that cannot be read
+- **WHEN** a claim cites `tsconfig.json#compilerOptions.strict`, the file holds comments, and a change edits the file
+- **THEN** `irminsul list review --changed` lists the claim
+
 ### Requirement: A removed claim's part evidence is read at head
 ID: removed-claim-reads-part-evidence
 Provenance: code
 
 Under `--diff <base>`, `diff-integrity` SHALL count a removed claim's `path#part` entry as
-existing when its file exists at head and its part resolves there.
+existing when its file exists at head and its part resolves there, or the file could not be
+read there.
 
 #### Scenario: Claim removed, code kept
 - **WHEN** a change removes a `review-on-divergence` claim citing `src/irminsul/cli.py#fix`, and `fix` still exists
@@ -512,9 +554,11 @@ ID: repointing-unresolved-evidence-is-a-repair
 Provenance: code
 
 When only a `governs-evidence` claim's `evidence` changed and every entry the base listed
-but the head does not fails to resolve at head, by a missing part or a missing file,
+but the head does not is gone at head, by a missing part or a missing file,
 `diff-integrity` SHALL NOT report `governing-claim-changed`, and `list review --changed`
-SHALL list the claim. Any other change to its evidence SHALL still be reported.
+SHALL list the claim where its set of entries changed. A part whose name its file still
+holds without resolving, as a heading two share, is not gone. Any other change to its
+evidence SHALL still be reported.
 
 #### Scenario: Renamed symbol
 - **WHEN** a change renames `effective_class` to `finding_class` and edits the `hints-advise` entry to match
@@ -524,9 +568,17 @@ SHALL list the claim. Any other change to its evidence SHALL still be reported.
 - **WHEN** a change renames `src/irminsul/fix.py` and edits the `fix-remediation-available` entry to the new path
 - **THEN** no `governing-claim-changed` finding is reported
 
+#### Scenario: Entry added
+- **WHEN** a change adds `src/irminsul/cli.py#fix` to a claim that cites `src/irminsul/cli.py#check` and takes nothing out
+- **THEN** no `governing-claim-changed` finding is reported, and `irminsul list review --changed` lists the claim, naming the added entry
+
+#### Scenario: Ambiguous name
+- **WHEN** a change adds a second heading with the slug a claim's entry names and re-points the entry to another section
+- **THEN** `governing-claim-changed` is reported
+
 #### Scenario: The old target still exists
 - **WHEN** a change re-points `#effective_class` to `#failing_findings` while `effective_class` exists, or narrows `src/irminsul/cli.py` to `src/irminsul/cli.py#check`
-- **THEN** `governing-claim-changed` is reported unless a decision record added in the change names the claim
+- **THEN** `governing-claim-changed` is reported unless a commit trailer in the change names the claim
 
 ### Requirement: Evidence drift is judged in every layer
 ID: drift-judged-in-every-layer
@@ -557,14 +609,14 @@ Provenance: code
 
 - `T8` Match evidence on its path in `context` and `list review`, and in after-change mode keep a part entry's claim only when its hash changed; show each test failing on a planted instance first. (req: review-matches-evidence-by-path)
 - `T9` Resolve part evidence at head in `_evidence_exists`. (req: removed-claim-reads-part-evidence)
-- `T10` Treat an evidence edit as a repair when every removed entry no longer resolves at head, and list the repaired claim in `list review --changed`. (req: repointing-unresolved-evidence-is-a-repair)
+- `T10` Treat an evidence edit as a repair when every removed entry is gone at head, and list a governing claim whose entries changed in `list review --changed`. (req: repointing-unresolved-evidence-is-a-repair)
 
-### PR 4: migration and its decision record
+### PR 4: migration
 
 - `T11` Add the two H2s around the grouped list in `docs/components/checks.md`, and narrow `parent-child-check-available` to the new section. (component: checks)
 - `T12` Narrow the overview and enforcement claims listed under Migration, re-reading each one before re-pinning it. (req: evidence-names-a-part)
 - `T13` Narrow the five adoption-record claims, re-reading each one before re-pinning it. (component: adoption-record)
-- `T14` Add one decision record whose `## Decision` names each of the ten narrowed `governs-evidence` claims. (req: repointing-unresolved-evidence-is-a-repair)
+- `T14` Answer each of the ten narrowings with a commit trailer that names its claim and says which parts it now rests on, on the last commit that touches its doc. (req: repointing-unresolved-evidence-is-a-repair)
 
 ### PR 5: drift in every layer
 
