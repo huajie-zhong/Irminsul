@@ -70,11 +70,11 @@ A feature that reads code reads it through the language interface, so it reaches
 
 ## A doc sentence replaces the comment
 
-A code comment explains why a piece of code is the way it is. When the code changes, nothing tells anyone to check the comment, so sooner or later it is no longer true.
+A code comment explains a piece of code, and it risks rotting as the code changes, because nothing enforces a re-check.
 
-A sentence in the docs does the same job, and it gets checked. It points at the function it explains ([anchors](../components/anchors.md)), and when that function changes, Irminsul asks someone to read the sentence again.
+A sentence in the docs gets checked with Irminsul: it points at the function it explains ([anchors](../components/anchors.md)), and when that function changes, Irminsul asks for it to be read again.
 
-So the explanation is written in the docs, not in the code. Ideally the code has no comments at all, except the ones a tool reads, such as a linter's marker to skip a line.
+So in Irminsul's ideal state, code contains no comments except the ones a tool reads.
 
 ## Goals
 
