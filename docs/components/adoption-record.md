@@ -45,15 +45,39 @@ claims:
       - src/irminsul/adoption.py#shrink_adoption
       - src/irminsul/adoption.py#record_adoption
       - src/irminsul/adoption.py#retire_adoption
+      - src/irminsul/adoption.py#parse_record
+      - src/irminsul/adoption.py#_read_entries
       - src/irminsul/checks/diff_integrity.py#_adoption_seal
       - src/irminsul/checks/diff_integrity.py#run_diff_integrity
+      - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.classes
+      - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.answers
+      - src/irminsul/checks/diff_integrity.py#_owned_at_ref
+      - src/irminsul/checks/diff_integrity.py#_owned_now
+      - src/irminsul/checks/diff_integrity.py#_touched_findings
+      - src/irminsul/checks/diff_integrity.py#_unanchored_pins
+      - src/irminsul/checks/diff_integrity.py#_rebound_bindings
+      - src/irminsul/checks/diff_integrity.py#_dropped_boundaries
+      - src/irminsul/checks/diff_integrity.py#_source_paths_gone
+      - src/irminsul/checks/diff_integrity.py#_binding_label
     pinned:
       src/irminsul/adoption.py#init_adoption: sha256:004ea3ebe06f
       src/irminsul/adoption.py#shrink_adoption: sha256:1e1f6599b2d9
       src/irminsul/adoption.py#record_adoption: sha256:2df22c965843
       src/irminsul/adoption.py#retire_adoption: sha256:bbb9aff728f8
+      src/irminsul/adoption.py#parse_record: sha256:5515b492ff35
+      src/irminsul/adoption.py#_read_entries: sha256:99d735e1392e
       src/irminsul/checks/diff_integrity.py#_adoption_seal: sha256:80146e9bdc9d
       src/irminsul/checks/diff_integrity.py#run_diff_integrity: sha256:69738186f7e0
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.classes: sha256:824cd00fda29
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.answers: sha256:58458b08ec3a
+      src/irminsul/checks/diff_integrity.py#_owned_at_ref: sha256:0637e61bcbe9
+      src/irminsul/checks/diff_integrity.py#_owned_now: sha256:242482805a73
+      src/irminsul/checks/diff_integrity.py#_touched_findings: sha256:a263388ce48a
+      src/irminsul/checks/diff_integrity.py#_unanchored_pins: sha256:beeef85db5f0
+      src/irminsul/checks/diff_integrity.py#_rebound_bindings: sha256:723d70d839f2
+      src/irminsul/checks/diff_integrity.py#_dropped_boundaries: sha256:04840ac81a3d
+      src/irminsul/checks/diff_integrity.py#_source_paths_gone: sha256:51cf892837b0
+      src/irminsul/checks/diff_integrity.py#_binding_label: sha256:9e915aa9284e
   - id: adoption-exception-does-not-return
     state: implemented
     kind: invariant
@@ -61,14 +85,30 @@ claims:
     claim: A recorded file that had an owning doc at the base of the diff is governed normally at the head, whether or not anyone took its path out of the record; whether it had one is judged by the configuration at the base, so widening a root at the head cannot retract an owner the base had.
     evidence:
       - src/irminsul/checks/diff_integrity.py#_adoption_seal
+      - src/irminsul/checks/diff_integrity.py#run_diff_integrity
+      - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.classes
+      - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.answers
       - src/irminsul/checks/diff_integrity.py#_owned_at_ref
       - src/irminsul/checks/diff_integrity.py#_owned_now
-      - src/irminsul/checks/diff_integrity.py#run_diff_integrity
+      - src/irminsul/checks/diff_integrity.py#_touched_findings
+      - src/irminsul/checks/diff_integrity.py#_unanchored_pins
+      - src/irminsul/checks/diff_integrity.py#_rebound_bindings
+      - src/irminsul/checks/diff_integrity.py#_dropped_boundaries
+      - src/irminsul/checks/diff_integrity.py#_source_paths_gone
+      - src/irminsul/checks/diff_integrity.py#_binding_label
     pinned:
       src/irminsul/checks/diff_integrity.py#_adoption_seal: sha256:80146e9bdc9d
+      src/irminsul/checks/diff_integrity.py#run_diff_integrity: sha256:69738186f7e0
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.classes: sha256:824cd00fda29
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.answers: sha256:58458b08ec3a
       src/irminsul/checks/diff_integrity.py#_owned_at_ref: sha256:0637e61bcbe9
       src/irminsul/checks/diff_integrity.py#_owned_now: sha256:242482805a73
-      src/irminsul/checks/diff_integrity.py#run_diff_integrity: sha256:69738186f7e0
+      src/irminsul/checks/diff_integrity.py#_touched_findings: sha256:a263388ce48a
+      src/irminsul/checks/diff_integrity.py#_unanchored_pins: sha256:beeef85db5f0
+      src/irminsul/checks/diff_integrity.py#_rebound_bindings: sha256:723d70d839f2
+      src/irminsul/checks/diff_integrity.py#_dropped_boundaries: sha256:04840ac81a3d
+      src/irminsul/checks/diff_integrity.py#_source_paths_gone: sha256:51cf892837b0
+      src/irminsul/checks/diff_integrity.py#_binding_label: sha256:9e915aa9284e
   - id: cross-repo-debt-is-pinned
     state: implemented
     kind: invariant
@@ -79,6 +119,8 @@ claims:
       - src/irminsul/adoption.py#recorded_debt
       - src/irminsul/adoption.py#_missing_pin_problem
       - src/irminsul/adoption.py#_binding_problems
+      - src/irminsul/adoption.py#AdoptionRecord.revision_for
+      - src/irminsul/adoption.py#SourceBoundary.git_path
       - src/irminsul/checks/uniqueness.py#UniquenessCheck.run
       - src/irminsul/checks/adoption_record.py#AdoptionRecordPass
       - src/irminsul/checks/adoption_record.py#_finding
@@ -87,6 +129,8 @@ claims:
       src/irminsul/adoption.py#recorded_debt: sha256:a3e2da9fb6e9
       src/irminsul/adoption.py#_missing_pin_problem: sha256:20b57e21d9b7
       src/irminsul/adoption.py#_binding_problems: sha256:ac647d34b5f6
+      src/irminsul/adoption.py#AdoptionRecord.revision_for: sha256:e77d6abb9b40
+      src/irminsul/adoption.py#SourceBoundary.git_path: sha256:2b03f36d82eb
       src/irminsul/checks/uniqueness.py#UniquenessCheck.run: sha256:231d5b3b0f14
       src/irminsul/checks/adoption_record.py#AdoptionRecordPass: sha256:17923fd8d272
       src/irminsul/checks/adoption_record.py#_finding: sha256:ffec40359468
@@ -97,15 +141,31 @@ claims:
     claim: The change that creates an adoption record must satisfy every obligation enumerated under "What the adopting change must prove", and that list is the complete set; a rule added to the adopting path without being added there is a rule the next reader will not find.
     evidence:
       - src/irminsul/checks/diff_integrity.py#_adoption_seal
+      - src/irminsul/checks/diff_integrity.py#run_diff_integrity
+      - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.classes
+      - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.answers
+      - src/irminsul/checks/diff_integrity.py#_owned_at_ref
+      - src/irminsul/checks/diff_integrity.py#_owned_now
       - src/irminsul/checks/diff_integrity.py#_touched_findings
       - src/irminsul/checks/diff_integrity.py#_unanchored_pins
-      - src/irminsul/checks/diff_integrity.py#run_diff_integrity
+      - src/irminsul/checks/diff_integrity.py#_rebound_bindings
+      - src/irminsul/checks/diff_integrity.py#_dropped_boundaries
+      - src/irminsul/checks/diff_integrity.py#_source_paths_gone
+      - src/irminsul/checks/diff_integrity.py#_binding_label
       - src/irminsul/adoption.py#verified_debt
     pinned:
       src/irminsul/checks/diff_integrity.py#_adoption_seal: sha256:80146e9bdc9d
+      src/irminsul/checks/diff_integrity.py#run_diff_integrity: sha256:69738186f7e0
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.classes: sha256:824cd00fda29
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass.answers: sha256:58458b08ec3a
+      src/irminsul/checks/diff_integrity.py#_owned_at_ref: sha256:0637e61bcbe9
+      src/irminsul/checks/diff_integrity.py#_owned_now: sha256:242482805a73
       src/irminsul/checks/diff_integrity.py#_touched_findings: sha256:a263388ce48a
       src/irminsul/checks/diff_integrity.py#_unanchored_pins: sha256:beeef85db5f0
-      src/irminsul/checks/diff_integrity.py#run_diff_integrity: sha256:69738186f7e0
+      src/irminsul/checks/diff_integrity.py#_rebound_bindings: sha256:723d70d839f2
+      src/irminsul/checks/diff_integrity.py#_dropped_boundaries: sha256:04840ac81a3d
+      src/irminsul/checks/diff_integrity.py#_source_paths_gone: sha256:51cf892837b0
+      src/irminsul/checks/diff_integrity.py#_binding_label: sha256:9e915aa9284e
       src/irminsul/adoption.py#verified_debt: sha256:bfd80d6d6753
   - id: record-validity-is-asked-on-every-path
     state: implemented
