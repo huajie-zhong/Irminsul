@@ -41,7 +41,7 @@ claims:
       - src/irminsul/checks/diff_integrity.py
     pinned:
       src/irminsul/adoption.py: sha256:172d868df4d6
-      src/irminsul/checks/diff_integrity.py: sha256:cad91cb3f189
+      src/irminsul/checks/diff_integrity.py: sha256:a91f7dacc7c8
   - id: adoption-exception-does-not-return
     state: implemented
     kind: invariant
@@ -50,7 +50,7 @@ claims:
     evidence:
       - src/irminsul/checks/diff_integrity.py
     pinned:
-      src/irminsul/checks/diff_integrity.py: sha256:cad91cb3f189
+      src/irminsul/checks/diff_integrity.py: sha256:a91f7dacc7c8
   - id: cross-repo-debt-is-pinned
     state: implemented
     kind: invariant
@@ -72,7 +72,7 @@ claims:
     evidence:
       - src/irminsul/checks/diff_integrity.py
     pinned:
-      src/irminsul/checks/diff_integrity.py: sha256:cad91cb3f189
+      src/irminsul/checks/diff_integrity.py: sha256:a91f7dacc7c8
   - id: record-validity-is-asked-on-every-path
     state: implemented
     kind: invariant

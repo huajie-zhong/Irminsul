@@ -305,22 +305,6 @@ there. Two statuses would say it without a flag. `missing_symbol` is read by `ru
 `src/irminsul/checks/claim_provenance.py` and `UNRESOLVED` and `EvidenceReader.gone` in
 `src/irminsul/evidence.py`, each of which would name both.
 
-### `a-removed-anchor-is-let-go-when-its-target-only-stopped-resolving`
-
-`diff-integrity/anchor-removed` reports an anchor deleted while its code is still there,
-and `_removed_governance` in `src/irminsul/checks/diff_integrity.py` reads "still there"
-as `resolve(repo_root, anchor).status == "ok"`. So a target that only stopped resolving is
-taken for gone. Run on 2026-11-29: a doc anchors `src/cli.py#fix`; the change adds the one
-line `# irminsul:end fix` under the untouched function and deletes the anchor;
-`check --diff <base>` reports nothing, where deleting the anchor alone is `anchor-removed`.
-A second heading with the anchored slug, a marker opened twice and a file left with a
-syntax error would do the same. The two seals on claims had this chain and since pull
-request #31 ask one question, `EvidenceReader.gone` in `src/irminsul/evidence.py`, under
-which a part is gone only where its file is missing or its finder read the file and found
-no such name. The anchor seal should ask it too; it also reads the disk where
-`--committed-only` should read `HEAD`. It changes what `anchor-removed` reports, so it is
-the owner's call, and a fix of a few lines for its own branch.
-
 ### `an-evidence-entry-is-split-and-compared-in-more-than-one-place`
 
 `src/irminsul/evidence.py` is where the claim check, the review queue and the seals ask

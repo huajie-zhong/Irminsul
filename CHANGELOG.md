@@ -381,6 +381,11 @@ making a feature, a refactor and an RFC-driven change in it.
     word with an apostrophe, and in single quotes for a key written `tool."a.b"`. Each of
     the three runs as printed in Git Bash and in PowerShell 7; Windows PowerShell 5.1 and
     `cmd.exe` misread the quoted key.
+- `diff-integrity/anchor-removed` is reported while the anchored code is not shown to be
+  gone, where it took any target that did not resolve for gone: one stray `irminsul:end`
+  line under an untouched function, a second heading of the anchored name or a syntax error
+  elsewhere in the file let an anchor be deleted with no finding. It asks what the seals on
+  claims ask, and under `--committed-only` reads the code at `HEAD`.
 - The review queue and the seals read a part of a file
   ([Claim evidence names a part](docs/rfcs/claim-evidence-names-a-part.md), its tasks T8 to T10):
   - `irminsul context` and `irminsul list review --changed` match an evidence entry to a

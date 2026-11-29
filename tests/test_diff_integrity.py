@@ -842,6 +842,36 @@ def test_removing_an_anchor_with_its_code_is_allowed(tmp_path: Path) -> None:
     assert "diff-integrity/anchor-removed" not in check_codes(root, "--diff", base)
 
 
+_WIDGET = "def run():\n    return 1\n"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        _WIDGET + "# irminsul:end run\n",
+        _WIDGET.replace("def run():", "def run(:"),
+        "if True:\n    def run():\n        return 1\n",
+        "# irminsul:part run\n" + _WIDGET + "# irminsul:part run\n",
+    ],
+    ids=["stray end marker", "file that does not parse", "under a condition", "marked twice"],
+)
+def test_removing_an_anchor_whose_code_only_stopped_resolving_is_an_error(
+    tmp_path: Path, source: str
+) -> None:
+    """The function is still in the file, so the anchor's target is not shown to be gone:
+    a name that stopped resolving lets no anchor go, as it lets no claim go."""
+    root, base = _anchored_repo(tmp_path)
+    write(
+        root,
+        "docs/components/widget.md",
+        _ANCHORED.replace("\n<!-- anchor: src/widget.py#run -->", ""),
+    )
+    write(root, "src/widget.py", source)
+    commit_all(root, "drop the anchor")
+
+    assert "diff-integrity/anchor-removed" in check_codes(root, "--diff", base)
+
+
 def test_removing_a_claim_whose_evidence_survives_is_an_error(tmp_path: Path) -> None:
     root, base = _anchored_repo(tmp_path)
     stripped = (

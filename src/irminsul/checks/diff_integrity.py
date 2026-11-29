@@ -275,7 +275,9 @@ class DiffIntegrityPass:
             "An `<!-- anchor: ... -->` marker was deleted while the code it pinned is "
             "still there. An anchor is how a doc asks to be told when that code changes, "
             "so removing it silences the question instead of answering it. Restore the "
-            "marker; delete it only when the code it names is gone too."
+            "marker; delete it only when the code it names is gone too. Code that only "
+            "stopped resolving, as a function under a stray marker or in a file that no "
+            "longer parses, is still there."
         ),
         CODE_CLAIM_REMOVED: (
             "A `claims:` entry was deleted while none of the evidence it cited is gone: "
@@ -869,7 +871,7 @@ def _removed_governance(
     only reported when what it named is still present: when the code went away too, the
     doc is right to stop describing it.
     """
-    from irminsul.anchors import parse_anchors, resolve
+    from irminsul.anchors import parse_anchors
 
     out: list[Finding] = []
     live_anchors, live_claims, live_kinds = declared
@@ -877,9 +879,10 @@ def _removed_governance(
     for anchor in parse_anchors(_body(old)):
         if (anchor.path, anchor.symbol) in surviving:
             continue
-        if resolve(repo_root, anchor).status != "ok":
+        # A target that only stopped resolving is still there: `gone` has to be shown.
+        named = anchor.target
+        if gone(named):
             continue
-        named = f"{anchor.path}#{anchor.symbol}" if anchor.symbol else anchor.path
         out.append(
             _finding(
                 CODE_ANCHOR_REMOVED,

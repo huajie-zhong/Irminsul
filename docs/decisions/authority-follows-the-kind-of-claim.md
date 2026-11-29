@@ -84,7 +84,8 @@ foundation and architecture layers.
   too, since that is the change a contract exists to stop. Any other claim whose sentence
   changed, a report apart, is `diff-integrity/claim-reworded`, a hint.
 - **Other declarations about surviving code are not removed silently.** Certain:
-  `diff-integrity/anchor-removed` while the anchored symbol still resolves;
+  `diff-integrity/anchor-removed` while the anchored code is not gone, as gone is read
+  above;
   `diff-integrity/claim-removed` while none of the claim's evidence is gone, as gone is
   read above;
   `diff-integrity/inventory-removed` while the entry's source still matches files; and
@@ -170,3 +171,6 @@ foundation and architecture layers.
 - 2026-11-29: The owner's tenth answer to that RFC: both seals ask one question, whether an
   entry is gone, and gone has to be shown, so a claim whose entry only stopped resolving is
   neither re-pointed nor removed unseen.
+- 2026-11-29: The seal on a removed anchor asks the same question, by the owner's word of
+  the same day: it took an anchored symbol that did not resolve for gone, so one stray
+  marker line let an anchor be deleted unseen.
