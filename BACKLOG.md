@@ -471,7 +471,9 @@ the risk under Cost and risk in detail; nothing a reader meets while choosing a 
 grammar is given, to name a part where the sentence is about one named thing, a command, a
 key or a section, and to cite the file where what keeps the sentence is spread through it;
 and, a larger step for an RFC, a listing of the functions in the same file that a cited
-function calls and no entry names.
+function calls and no entry names. A part is hashed over its own text, so a change to a
+function it calls asks nothing: `check` in `src/irminsul/cli.py` calls `_load_repo`, and a
+change there asks no claim that cites `cli.py#check`.
 
 The same hole exists between files and is older than parts. `fix-remediation-available`
 in `docs/foundation/enforcement.md` says an edit that rewrites load-bearing content waits
@@ -480,6 +482,9 @@ for `--confirm`, which rests on `requires_confirm=True` where a check builds suc
 `src/irminsul/checks/`, and none of them is its evidence. `adoption-is-not-a-mode` says no
 check is enabled when a record empties, which rests on how `DocGraph` in
 `src/irminsul/docgraph.py` loads a record, and that file is not its evidence either.
+`hints-advise` says a run fails on a hint only when the invocation opts in, and
+`context_report_should_fail` in `src/irminsul/context.py`, which decides the exit of
+`irminsul context`, is not its evidence.
 
 ### `which-tests-have-an-owner-is-worked-out-in-four-places`
 
@@ -491,10 +496,11 @@ in `src/irminsul/checks/owned_tests.py` and again in `_owned_now` in
 `_owned_at_ref` in the same file applies the first two to the docs of another commit and
 says it is "Validated exactly as `_owned_now` validates it", without the third.
 `unowned_managed_files` in `src/irminsul/adoption.py` applies the first alone and asks
-`governed_as_test` of each walked file. Whether each difference is meant has not been
-checked; a commit has no tree to look a file up in, which may be why `_owned_at_ref` drops
-the third. One function that takes the entries and returns the owned files would serve
-the four.
+`governed_as_test` of each walked file. `_owned_at_ref`'s result is used once, in
+`_adoption_seal`, intersected with the files present now, which puts the third condition
+back for every file but one missing at the base and present now. Whether the difference in
+`unowned_managed_files` is meant has not been checked. One function that takes the entries
+and returns the owned files would serve the four.
 
 ### `a-docs-frontmatter-is-read-from-text-by-three-functions`
 
@@ -504,9 +510,11 @@ frontmatter from its text and raises on a block it cannot use. `_frontmatter` in
 `src/irminsul/ownership_moves.py` each read it again for a doc at another commit, with
 `split_frontmatter` and a `YAML(typ="safe")` loader of their own where `read_frontmatter`
 uses `safe_yaml()`, and return nothing on any error. So the frontmatter of a doc at the
-base of a change is read by another loader than the one that reads it at the head. Whether
-the two can read one block differently has not been checked. A form of `read_frontmatter`
-that returns nothing where it would raise would serve both.
+base of a change is read by another loader than the one that reads it at the head. Where
+`ruamel.yaml.clib` is not installed, as in the environment `uv.lock` builds, the two are
+one loader, and `no`, `yes`, `0123`, `0o17`, `1:30`, `1e3`, a date, `~` and a duplicate key
+load alike through both; with it installed, not checked. A form of `read_frontmatter` that
+returns nothing where it would raise would serve both.
 
 ### `doc-evidence-pins-the-whole-file`
 
@@ -520,7 +528,7 @@ the PR 12a and 12b lanes on 2026-10-28. Re-asking that often trains a reader to 
 without reading. Let evidence name a section or a definition and pin only that part; the
 accepted RFC `claim-evidence-names-a-part`, resolved into
 `code-is-named-in-code-spans-and-bound-by-anchors`, does it: an entry can be written
-`path#part` since 2026-11-27, and six of the twelve claims its migration names were
+`path#part` since 2026-11-27, and five of the twelve claims its migration names were
 narrowed on 2026-11-29, those whose sentence is about one named thing. The three
 adoption-record claims that cite `src/irminsul/checks/diff_integrity.py` wait for the RFC's
 task T13, which moves the adoption record's functions into a module of their own.

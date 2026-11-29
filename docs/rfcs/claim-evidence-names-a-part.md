@@ -71,7 +71,7 @@ Not chosen: re-pinning more, Python and Markdown only, line ranges.
 
 ## Cost and risk
 
-Five pull requests, one a migration that re-reads each narrowed claim. The main risk is
+Six pull requests, one a migration that re-reads each narrowed claim. The main risk is
 review missing a narrowed claim, so each test first fails on a planted instance. A part that
 omits code its claim rests on under-asks it silently, so bare paths stay the default.
 An adopter's anchor to a symbol in a file no reader reads is unsupported until it is marked,
@@ -158,8 +158,8 @@ this RFC named that no longer exists:
    [Decision records govern what they decide](decision-records-govern-what-they-decide.md)
    were accepted: a decision record excuses no finding, and a change's sign-off is a commit
    trailer alone. So each narrowing carries an `Irminsul-Reviewed` trailer that names its
-   claim, with a sentence on what it now rests on, and T14 is that step. The reasons for
-   the ten are the Migration list below. In the history so far the four trailers that
+   claim, with a sentence on what it now rests on, and T14 is that step. The reasons are
+   in the Migration section below. In the history so far the four trailers that
    answer this finding are one or two sentences each. Not chosen: reading decision records
    again for this one finding, which would give it two answers and undo a rule of the two
    later RFCs; and keeping T14's record as a plain one, a third copy of the Migration
@@ -368,20 +368,23 @@ plans:
 
 - **Narrowed:** `action-adds-no-logic` to `cli.py#check`; `fix-remediation-available` to
   `cli.py#fix`, with `checks/base.py#Fix`, which declares `requires_confirm`;
-  `hints-advise`, in `cli.py`, to `check`, where the exit code is decided, and
-  `_failing_classes`; `checks-consume-the-graph`, in `docgraph.py`, to `build_graph`, with
-  the `Check` and `FindingSource` protocols; `checks-are-deterministic`, in
-  `pyproject.toml`, to `project.dependencies` and `project.optional-dependencies`, with
+  `checks-consume-the-graph`, in `docgraph.py`, to `build_graph`, with the `Check` and
+  `FindingSource` protocols; `checks-are-deterministic`, in `pyproject.toml`, to
+  `project.dependencies` and `project.optional-dependencies`, with
   `checks/base.py#FindingClass`; and `parent-child-check-available` to the new section.
 - **`pipeline.py` stays whole** for `hints-advise`, `checks-consume-the-graph`,
-  `checks-are-deterministic` and `certain-findings-block`, which is therefore unchanged.
-  Their sentences are about how every finding is classed and what a check and the pipeline
-  say to each other, which is most of that file's 482 lines; three named functions left
-  out the helpers that read a code's class and the draft exemption.
+  `checks-are-deterministic` and `certain-findings-block`. Their sentences are about how
+  every finding is classed and what a check and the pipeline say to each other, which is
+  most of that file's 482 lines; three named functions left out the helpers that read a
+  code's class and the draft exemption.
+- **`hints-advise` and `certain-findings-block` are unchanged.** `hints-advise` is about
+  every run, and `irminsul context` decides its own exit in `cli.py` outside the `check`
+  command, so the claim keeps `cli.py` whole.
 - **The five adoption-record claims keep their whole files for now.** What keeps the three
   that cite `diff_integrity.py` is ten functions of it, 525 of its 2,220 lines, and the
   pass that calls them; each of the two lists of them tried left some out. Task `T13`
-  moves them into a module of their own, which those claims then cite whole.
+  moves them into a module of their own, which those claims then cite whole, with
+  whatever of `diff_integrity.py` still calls it.
   `adoption-is-not-a-mode` and `cross-repo-debt-is-pinned` cite `adoption.py`, the module
   of the record itself, and between them `checks/uniqueness.py`, `checks/owned_tests.py`
   and `checks/adoption_record.py`, none over 332 lines; what keeps them is spread through
@@ -669,7 +672,7 @@ Provenance: code
 
 ### PR 5: the adoption record's seal in a module of its own
 
-- `T13` Move the functions of `src/irminsul/checks/diff_integrity.py` that serve the adoption record into a module of their own, changing no behaviour, and have the three adoption-record claims that cite that file cite the module, re-reading each one before re-pinning it and answering each as `T14` says. (component: adoption-record)
+- `T13` Move the functions of `src/irminsul/checks/diff_integrity.py` that serve the adoption record into a module of their own, changing no behaviour, and have the three adoption-record claims that cite that file cite the module and whatever of `diff_integrity.py` still calls it, re-reading each one before re-pinning it and answering each as `T14` says. (component: adoption-record)
 
 ### PR 6: drift in every layer
 
