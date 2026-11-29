@@ -2,7 +2,7 @@
 id: principles
 title: Principles
 status: stable
-summary: The five core principles and the three laws of maintenance.
+summary: The assumptions, principles, laws of maintenance, goals and non-goals Irminsul is built on.
 describes: []
 ---
 
@@ -72,7 +72,7 @@ A feature that reads code reads it through the language interface, so it reaches
 
 A code comment explains a piece of code, and it risks rotting as the code changes, because nothing enforces a re-check.
 
-A sentence in the docs gets checked with Irminsul: it points at the function it explains ([anchors](../components/anchors.md)), and when that function changes, Irminsul asks for it to be read again.
+A sentence in the docs that points at the function it explains ([anchors](../components/anchors.md)) gets that re-check: when the function changes, Irminsul asks for the sentence to be read again.
 
 So in Irminsul's ideal state, code contains no comments except the ones a tool reads.
 

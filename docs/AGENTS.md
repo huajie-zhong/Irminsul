@@ -71,7 +71,7 @@ file is curated and survives it.
 | `anti-patterns` | [Anti-Patterns](foundation/anti-patterns.md) | What the system explicitly refuses. |
 | `enforcement` | [Mechanical Enforcement](foundation/enforcement.md) | How documentation rules become deterministic checks, which findings block and which advise, and why CI rather than local tooling is where they hold. |
 | `foundation` | [Foundation](foundation/INDEX.md) | Why the system exists, what it commits to, and the rules that don't bend. |
-| `principles` | [Principles](foundation/principles.md) | The five core principles and the three laws of maintenance. |
+| `principles` | [Principles](foundation/principles.md) | The assumptions, principles, laws of maintenance, goals and non-goals Irminsul is built on. |
 
 ### guides
 
