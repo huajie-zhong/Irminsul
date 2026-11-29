@@ -11,11 +11,13 @@ claims:
     relation: governs-evidence
     claim: Every check reaches its verdict by deterministic computation over the graph, the filesystem, and git, so a rule needing semantic judgment reports a hint and leaves the judgment to the agent or human reading it.
     evidence:
-      - pyproject.toml
-      - src/irminsul/checks/pipeline.py
+      - pyproject.toml#project.dependencies
+      - src/irminsul/checks/pipeline.py#run_checks
+      - src/irminsul/checks/base.py#FindingClass
     pinned:
-      pyproject.toml: sha256:211d9588e423
-      src/irminsul/checks/pipeline.py: sha256:4805565a289f
+      pyproject.toml#project.dependencies: sha256:fdbc39214086
+      src/irminsul/checks/pipeline.py#run_checks: sha256:038d5c3573e1
+      src/irminsul/checks/base.py#FindingClass: sha256:e38fdecc9394
   - id: certain-findings-block
     state: enabled
     kind: ci_gate
@@ -24,33 +26,53 @@ claims:
     evidence:
       - .github/workflows/ci.yml
       - irminsul.toml
-      - src/irminsul/checks/pipeline.py
+      - src/irminsul/checks/pipeline.py#apply_classes
+      - src/irminsul/checks/pipeline.py#effective_class
+      - src/irminsul/checks/pipeline.py#failing_findings
+      - src/irminsul/checks/pipeline.py#finish
     pinned:
       .github/workflows/ci.yml: sha256:18ef8c6bad1a
       irminsul.toml: sha256:4e83be9b6bc4
-      src/irminsul/checks/pipeline.py: sha256:4805565a289f
+      src/irminsul/checks/pipeline.py#apply_classes: sha256:859e85d4ea38
+      src/irminsul/checks/pipeline.py#effective_class: sha256:940fb676f383
+      src/irminsul/checks/pipeline.py#failing_findings: sha256:b180aa1a4475
+      src/irminsul/checks/pipeline.py#finish: sha256:eb2326a8e552
   - id: hints-advise
     state: implemented
     kind: advisory_checks
     relation: governs-evidence
     claim: A hint or time finding is never an error — a run fails on one only when the invocation opts in to failing on it, an info-severity hint never fails a run, and a time finding is left out of a run given a diff range.
     evidence:
-      - src/irminsul/checks/pipeline.py
-      - src/irminsul/cli.py
+      - src/irminsul/checks/pipeline.py#apply_classes
+      - src/irminsul/checks/pipeline.py#effective_class
+      - src/irminsul/checks/pipeline.py#failing_findings
+      - src/irminsul/checks/pipeline.py#finish
+      - src/irminsul/checks/pipeline.py#run_checks
+      - src/irminsul/checks/pipeline.py#RunResult.failing
+      - src/irminsul/checks/pipeline.py#RunResult.failed
+      - src/irminsul/cli.py#_failing_classes
     pinned:
-      src/irminsul/checks/pipeline.py: sha256:4805565a289f
-      src/irminsul/cli.py: sha256:08bf9bd2be5c
+      src/irminsul/checks/pipeline.py#apply_classes: sha256:859e85d4ea38
+      src/irminsul/checks/pipeline.py#effective_class: sha256:940fb676f383
+      src/irminsul/checks/pipeline.py#failing_findings: sha256:b180aa1a4475
+      src/irminsul/checks/pipeline.py#finish: sha256:eb2326a8e552
+      src/irminsul/checks/pipeline.py#run_checks: sha256:038d5c3573e1
+      src/irminsul/checks/pipeline.py#RunResult.failing: sha256:907f06321883
+      src/irminsul/checks/pipeline.py#RunResult.failed: sha256:f05842c0c941
+      src/irminsul/cli.py#_failing_classes: sha256:ca7b2d55448b
   - id: fix-remediation-available
     state: implemented
     kind: auto_fix
     relation: governs-evidence
     claim: The fix command applies only remediations a check supplies for the findings that check reports, and an edit that rewrites load-bearing content waits for --confirm.
     evidence:
-      - src/irminsul/cli.py
+      - src/irminsul/cli.py#fix
       - src/irminsul/fix.py
+      - src/irminsul/checks/base.py#Fix
     pinned:
-      src/irminsul/cli.py: sha256:08bf9bd2be5c
+      src/irminsul/cli.py#fix: sha256:9c143a6c3818
       src/irminsul/fix.py: sha256:cc4c24a9385c
+      src/irminsul/checks/base.py#Fix: sha256:3764b0c9edcd
   - id: source-deletion-reckoning-available
     state: enabled
     kind: ci_gate
