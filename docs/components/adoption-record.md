@@ -24,55 +24,89 @@ claims:
     relation: governs-evidence
     claim: An adoption record excepts the files it names from the ownership finding and changes nothing else; no check is disabled while it exists, and none is enabled when it empties.
     evidence:
-      - src/irminsul/adoption.py
-      - src/irminsul/checks/uniqueness.py
-      - src/irminsul/checks/owned_tests.py
+      - src/irminsul/adoption.py#recorded_debt
+      - src/irminsul/adoption.py#verified_debt
+      - src/irminsul/checks/uniqueness.py#UniquenessCheck.run
+      - src/irminsul/checks/owned_tests.py#TestOwnershipCheck._unowned
+      - src/irminsul/checks/pipeline.py#select_checks
     pinned:
-      src/irminsul/adoption.py: sha256:172d868df4d6
-      src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
-      src/irminsul/checks/owned_tests.py: sha256:0643881c0a53
+      src/irminsul/adoption.py#recorded_debt: sha256:a3e2da9fb6e9
+      src/irminsul/adoption.py#verified_debt: sha256:bfd80d6d6753
+      src/irminsul/checks/uniqueness.py#UniquenessCheck.run: sha256:231d5b3b0f14
+      src/irminsul/checks/owned_tests.py#TestOwnershipCheck._unowned: sha256:d3b882bc8fa6
+      src/irminsul/checks/pipeline.py#select_checks: sha256:6933d38acd95
   - id: adoption-record-only-shrinks
     state: implemented
     kind: invariant
     relation: governs-evidence
     claim: Only the change that creates an adoption record may write entries into it, and only for paths the base of the diff already held; afterwards it loses entries and never gains one.
     evidence:
-      - src/irminsul/adoption.py
-      - src/irminsul/checks/diff_integrity.py
+      - src/irminsul/adoption.py#init_adoption
+      - src/irminsul/adoption.py#shrink_adoption
+      - src/irminsul/adoption.py#record_adoption
+      - src/irminsul/adoption.py#retire_adoption
+      - src/irminsul/checks/diff_integrity.py#_adoption_seal
+      - src/irminsul/checks/diff_integrity.py#run_diff_integrity
     pinned:
-      src/irminsul/adoption.py: sha256:172d868df4d6
-      src/irminsul/checks/diff_integrity.py: sha256:cad91cb3f189
+      src/irminsul/adoption.py#init_adoption: sha256:004ea3ebe06f
+      src/irminsul/adoption.py#shrink_adoption: sha256:1e1f6599b2d9
+      src/irminsul/adoption.py#record_adoption: sha256:2df22c965843
+      src/irminsul/adoption.py#retire_adoption: sha256:bbb9aff728f8
+      src/irminsul/checks/diff_integrity.py#_adoption_seal: sha256:80146e9bdc9d
+      src/irminsul/checks/diff_integrity.py#run_diff_integrity: sha256:69738186f7e0
   - id: adoption-exception-does-not-return
     state: implemented
     kind: invariant
     relation: governs-evidence
     claim: A recorded file that had an owning doc at the base of the diff is governed normally at the head, whether or not anyone took its path out of the record; whether it had one is judged by the configuration at the base, so widening a root at the head cannot retract an owner the base had.
     evidence:
-      - src/irminsul/checks/diff_integrity.py
+      - src/irminsul/checks/diff_integrity.py#_adoption_seal
+      - src/irminsul/checks/diff_integrity.py#_owned_at_ref
+      - src/irminsul/checks/diff_integrity.py#_owned_now
+      - src/irminsul/checks/diff_integrity.py#run_diff_integrity
     pinned:
-      src/irminsul/checks/diff_integrity.py: sha256:cad91cb3f189
+      src/irminsul/checks/diff_integrity.py#_adoption_seal: sha256:80146e9bdc9d
+      src/irminsul/checks/diff_integrity.py#_owned_at_ref: sha256:0637e61bcbe9
+      src/irminsul/checks/diff_integrity.py#_owned_now: sha256:242482805a73
+      src/irminsul/checks/diff_integrity.py#run_diff_integrity: sha256:69738186f7e0
   - id: cross-repo-debt-is-pinned
     state: implemented
     kind: invariant
     relation: governs-evidence
     claim: Every entry from a root in another git repository is checked against the revision the record pins for that root, on every run; a pin that is missing or unreadable, a root that is not checked out, and a file that was not there each fail the run on a certain finding naming them, rather than being accepted in silence.
     evidence:
-      - src/irminsul/adoption.py
-      - src/irminsul/checks/uniqueness.py
-      - src/irminsul/checks/adoption_record.py
+      - src/irminsul/adoption.py#verified_debt
+      - src/irminsul/adoption.py#recorded_debt
+      - src/irminsul/adoption.py#_missing_pin_problem
+      - src/irminsul/adoption.py#_binding_problems
+      - src/irminsul/checks/uniqueness.py#UniquenessCheck.run
+      - src/irminsul/checks/adoption_record.py#AdoptionRecordPass
+      - src/irminsul/checks/adoption_record.py#_finding
     pinned:
-      src/irminsul/adoption.py: sha256:172d868df4d6
-      src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
-      src/irminsul/checks/adoption_record.py: sha256:210962a2c53c
+      src/irminsul/adoption.py#verified_debt: sha256:bfd80d6d6753
+      src/irminsul/adoption.py#recorded_debt: sha256:a3e2da9fb6e9
+      src/irminsul/adoption.py#_missing_pin_problem: sha256:20b57e21d9b7
+      src/irminsul/adoption.py#_binding_problems: sha256:ac647d34b5f6
+      src/irminsul/checks/uniqueness.py#UniquenessCheck.run: sha256:231d5b3b0f14
+      src/irminsul/checks/adoption_record.py#AdoptionRecordPass: sha256:17923fd8d272
+      src/irminsul/checks/adoption_record.py#_finding: sha256:ffec40359468
   - id: adopting-obligations-are-complete
     state: implemented
     kind: invariant
     relation: governs-evidence
     claim: The change that creates an adoption record must satisfy every obligation enumerated under "What the adopting change must prove", and that list is the complete set; a rule added to the adopting path without being added there is a rule the next reader will not find.
     evidence:
-      - src/irminsul/checks/diff_integrity.py
+      - src/irminsul/checks/diff_integrity.py#_adoption_seal
+      - src/irminsul/checks/diff_integrity.py#_touched_findings
+      - src/irminsul/checks/diff_integrity.py#_unanchored_pins
+      - src/irminsul/checks/diff_integrity.py#run_diff_integrity
+      - src/irminsul/adoption.py#verified_debt
     pinned:
-      src/irminsul/checks/diff_integrity.py: sha256:cad91cb3f189
+      src/irminsul/checks/diff_integrity.py#_adoption_seal: sha256:80146e9bdc9d
+      src/irminsul/checks/diff_integrity.py#_touched_findings: sha256:a263388ce48a
+      src/irminsul/checks/diff_integrity.py#_unanchored_pins: sha256:beeef85db5f0
+      src/irminsul/checks/diff_integrity.py#run_diff_integrity: sha256:69738186f7e0
+      src/irminsul/adoption.py#verified_debt: sha256:bfd80d6d6753
   - id: record-validity-is-asked-on-every-path
     state: implemented
     kind: invariant
