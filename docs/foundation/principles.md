@@ -68,6 +68,10 @@ What Irminsul therefore checks:
 
 A feature that reads code reads it through the language interface, so it reaches every language Irminsul reads, and a language is added in one place ([Surface rules and language profiles are data](../decisions/surface-rules-and-language-profiles-are-data.md)).
 
+## A doc sentence replaces the comment
+
+A comment gives the reason for the code beside it, and nothing asks whether that reason still holds, so it rots where it stands. A sentence in a doc that is tied to the code it explains, by naming it, by an [anchor](../components/anchors.md) or as the evidence of a claim, gives the same reason and is asked about again when that code changes ([context](../components/context.md#claims-to-review)). So the reason for code is written in the docs, and in the ideal state code carries no comment of its own, only the directives its tools read.
+
 ## Goals
 
 - **Mechanical enforcement of structural invariants.** A check that depends on human attention will fail eventually. CI either accepts a PR or doesn't.
