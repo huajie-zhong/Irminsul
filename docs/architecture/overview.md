@@ -11,10 +11,14 @@ claims:
     relation: governs-evidence
     claim: A check receives the DocGraph built once for the invocation and returns a list of Findings; that signature is the whole interface between the pipeline and a check.
     evidence:
-      - src/irminsul/docgraph.py
+      - src/irminsul/docgraph.py#build_graph
+      - src/irminsul/checks/base.py#Check
+      - src/irminsul/checks/base.py#FindingSource
       - src/irminsul/checks/pipeline.py
     pinned:
-      src/irminsul/docgraph.py: sha256:9190f540e920
+      src/irminsul/docgraph.py#build_graph: sha256:de64a2904264
+      src/irminsul/checks/base.py#Check: sha256:92ac33b98d45
+      src/irminsul/checks/base.py#FindingSource: sha256:40d7a06cd379
       src/irminsul/checks/pipeline.py: sha256:4805565a289f
   - id: action-adds-no-logic
     state: implemented
@@ -23,10 +27,10 @@ claims:
     claim: The composite Action installs the CLI and calls it; behaviour belongs in the CLI so that a local run and a CI run cannot diverge.
     evidence:
       - action.yml
-      - src/irminsul/cli.py
+      - src/irminsul/cli.py#check
     pinned:
       action.yml: sha256:565555652eab
-      src/irminsul/cli.py: sha256:08bf9bd2be5c
+      src/irminsul/cli.py#check: sha256:5d174d1e6149
 ---
 
 # Architecture overview

@@ -11,11 +11,15 @@ claims:
     relation: governs-evidence
     claim: Every check reaches its verdict by deterministic computation over the graph, the filesystem, and git, so a rule needing semantic judgment reports a hint and leaves the judgment to the agent or human reading it.
     evidence:
-      - pyproject.toml
+      - pyproject.toml#project.dependencies
+      - pyproject.toml#project.optional-dependencies
       - src/irminsul/checks/pipeline.py
+      - src/irminsul/checks/base.py#FindingClass
     pinned:
-      pyproject.toml: sha256:211d9588e423
+      pyproject.toml#project.dependencies: sha256:fdbc39214086
+      pyproject.toml#project.optional-dependencies: sha256:cc4abf973bce
       src/irminsul/checks/pipeline.py: sha256:4805565a289f
+      src/irminsul/checks/base.py#FindingClass: sha256:e38fdecc9394
   - id: certain-findings-block
     state: enabled
     kind: ci_gate
@@ -36,21 +40,25 @@ claims:
     claim: A hint or time finding is never an error — a run fails on one only when the invocation opts in to failing on it, an info-severity hint never fails a run, and a time finding is left out of a run given a diff range.
     evidence:
       - src/irminsul/checks/pipeline.py
-      - src/irminsul/cli.py
+      - src/irminsul/cli.py#check
+      - src/irminsul/cli.py#_failing_classes
     pinned:
       src/irminsul/checks/pipeline.py: sha256:4805565a289f
-      src/irminsul/cli.py: sha256:08bf9bd2be5c
+      src/irminsul/cli.py#check: sha256:5d174d1e6149
+      src/irminsul/cli.py#_failing_classes: sha256:ca7b2d55448b
   - id: fix-remediation-available
     state: implemented
     kind: auto_fix
     relation: governs-evidence
     claim: The fix command applies only remediations a check supplies for the findings that check reports, and an edit that rewrites load-bearing content waits for --confirm.
     evidence:
-      - src/irminsul/cli.py
+      - src/irminsul/cli.py#fix
       - src/irminsul/fix.py
+      - src/irminsul/checks/base.py#Fix
     pinned:
-      src/irminsul/cli.py: sha256:08bf9bd2be5c
+      src/irminsul/cli.py#fix: sha256:9c143a6c3818
       src/irminsul/fix.py: sha256:cc4c24a9385c
+      src/irminsul/checks/base.py#Fix: sha256:3764b0c9edcd
   - id: source-deletion-reckoning-available
     state: enabled
     kind: ci_gate
