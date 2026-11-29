@@ -12,10 +12,10 @@ claims:
     claim: The parent-child check validates broad INDEX globs and long INDEX bodies.
     evidence:
       - src/irminsul/checks/parent_child.py
-      - docs/components/checks.md
+      - docs/components/checks.md#the-checks-by-what-they-govern
     pinned:
       src/irminsul/checks/parent_child.py: sha256:e7375b24cfe3
-      docs/components/checks.md: sha256:7d5c432e438a
+      docs/components/checks.md#the-checks-by-what-they-govern: sha256:5e77e06df867
   - id: schema-leak-enabled
     state: enabled
     kind: ci_gate

@@ -92,13 +92,15 @@ Checks consume a [DocGraph](docgraph.md) and return `Finding` records with sever
 
 **What a finding code means, and how to fix it, is `irminsul explain <code>`; `irminsul explain <check>` lists one check's codes.** Every code carries its explanation beside the code that raises it, and each check's module docstring says why the check is shaped as it is, so this doc restates neither: a second copy would be a cache of a derivable fact, and would go stale exactly where being wrong costs most. What follows is what no single module can say: how the set fits together, and where a check deliberately stops short.
 
-The checks, grouped by what they govern:
+## The checks by what they govern
 
 - **The graph and its edges** — `frontmatter`, `doc-refs`, `links`, `orphans`, `supersession`, `phantom-layer`, `parent-child`, `uniqueness`, `globs`, `coverage`, `test-ownership`
 - **Layer discipline** — `boundary`, `schema-leak`, `foundation-readiness`, `glossary-discipline`, `duplicate-block`, `prose-file-reference`
 - **Prose against code** — `claim-provenance`, `claim-anchor`, `code-references`, `inventory-drift`, `import-deps`
 - **Records and lifecycle** — `rfc-lifecycle`, `rfc-follow-through`, `requirement-grammar`, `change-binding`, `adr-structure`, `rfc-structure`, `retired-references`, `agents-manifest`
 - **Elapsed time and the outside world** — `mtime-drift`, `stale-reaper`, `external-links`
+
+## What a check declares
 
 Whether a finding blocks follows its class, which each check declares for every code it explains ([Finding classes decide what blocks](../decisions/finding-classes-decide-what-blocks.md)); a test runs every check over the fixture corpus and fails if one emits a severity its class does not allow.
 
@@ -110,6 +112,8 @@ A fact about a check that other code acts on is a `CheckFlag` the check declares
 <!-- anchor: src/irminsul/checks/base.py#CheckFlag.reads_history @sha256:7d834b6d32e4 -->
 <!-- anchor: src/irminsul/checks/base.py#CheckFlag.consults_adoption_record @sha256:539eb59b4d35 -->
 <!-- anchor: src/irminsul/checks/base.py#CheckFlag.uses_network @sha256:3f8f4fc65bb0 -->
+
+## Notes on single checks
 
 `supersession` reads the one direction a successor declares, `supersedes`; the inverse is derived, never written. A superseded doc is `deprecated` or `removed`, because `stale-reaper` asks an aged deprecated doc to become `removed`; `irminsul fix` deprecates only one that is still live. RFC records are excluded: a new proposal must not demand a metadata write to an implemented predecessor, which does not change.
 
