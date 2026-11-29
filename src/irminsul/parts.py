@@ -30,7 +30,7 @@ from irminsul.docgraph_index import body_lines, headings_of, parse_markdown, sec
 from irminsul.fences import FenceTracker, mask_code_spans
 from irminsul.frontmatter import safe_yaml
 from irminsul.frontmatter_edit import split_frontmatter
-from irminsul.languages.reader import CodeReading, unmarked
+from irminsul.languages.reader import CodeReading, dotted, unmarked
 
 _MARKER_RE = re.compile(r"(?<![\w$])irminsul:(?P<kind>part|end)[ \t]+(?P<name>\S+)")
 _COMMENT_END_RE = re.compile(r"(?:-->|\*/|#\})$")
@@ -162,7 +162,7 @@ def _defined(reading: CodeReading, name: str) -> Part:
     found = reading.definitions()
     known = tuple(definition.symbol for definition in found if definition.reachable)
     status: Literal["missing", "unreadable"] = "missing" if reading.parsed else "unreadable"
-    held = any(definition.symbol == name for definition in found)
+    held = any(definition.symbol == dotted(name) for definition in found)
     return Part(status, known=known, absent=status == "missing" and not held)
 
 

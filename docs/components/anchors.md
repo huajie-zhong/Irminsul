@@ -246,7 +246,7 @@ the seals of `diff-integrity`, finding a part in a file's text at a commit throu
 `resolve_revision`, which hashes it as `resolve` hashes the file on disk. Both seals ask
 it one question, `gone`. The re-pin and the stale listing hash an entry themselves, through
 `split_part` and `file_pin`.
-<!-- anchor: tests/test_parts.py#test_a_part_that_does_not_resolve_says_whether_its_file_still_holds_the_name @sha256:a3e81a4ee37a -->
+<!-- anchor: tests/test_parts.py#test_a_part_that_does_not_resolve_says_whether_its_file_still_holds_the_name @sha256:397cb6dcf1cc -->
 <!-- anchor: tests/test_part_review.py#test_removing_a_claim_whose_entry_is_not_gone_is_reported @sha256:48e575c51871 -->
 
 An entry that names a part which is not in its file is a certain finding of its own and is

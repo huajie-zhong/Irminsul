@@ -1017,6 +1017,7 @@ def test_a_path_that_goes_past_a_list_says_what_holds_no_keys(tmp_path: Path) ->
 
 
 MARKED = "# irminsul:part fetch\ndef fetch\nend\n# irminsul:end fetch\n"
+RUST_IN_A_BLOCK = "struct T;\n\nconst _: () = {\n    impl T {\n        fn fee(&self) -> u32 {\n            1\n        }\n    }\n};\n"
 SHADOWED = "Seal = None\n\n\nclass Seal:\n    def check(self):\n        return 1\n"
 
 
@@ -1033,6 +1034,9 @@ SHADOWED = "Seal = None\n\n\nclass Seal:\n    def check(self):\n        return 1
         ("a.py", "# irminsul:part fix\ndef fix(:\n# irminsul:end fix\n", "fix", True),
         ("a.py", "def fix():\n    return 1\n", "repair", False),
         ("a.py", SHADOWED, "Seal.check", True),
+        ("a.rs", RUST_IN_A_BLOCK, "T::fee", True),
+        ("a.rs", RUST_IN_A_BLOCK, "T.fee", True),
+        ("a.rs", RUST_IN_A_BLOCK, "T::nope", False),
         ("a.py", "if True:\n    def fix():\n        return 1\n", "fix", True),
         ("a.py", "def run():\n    def fix():\n        return 1\n", "fix", False),
         ("a.yaml", "a: 1\n---\nb: 2\n", "a", True),
