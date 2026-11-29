@@ -40,12 +40,10 @@ claims:
     claim: A hint or time finding is never an error — a run fails on one only when the invocation opts in to failing on it, an info-severity hint never fails a run, and a time finding is left out of a run given a diff range.
     evidence:
       - src/irminsul/checks/pipeline.py
-      - src/irminsul/cli.py#check
-      - src/irminsul/cli.py#_failing_classes
+      - src/irminsul/cli.py
     pinned:
       src/irminsul/checks/pipeline.py: sha256:4805565a289f
-      src/irminsul/cli.py#check: sha256:5d174d1e6149
-      src/irminsul/cli.py#_failing_classes: sha256:ca7b2d55448b
+      src/irminsul/cli.py: sha256:08bf9bd2be5c
   - id: fix-remediation-available
     state: implemented
     kind: auto_fix
