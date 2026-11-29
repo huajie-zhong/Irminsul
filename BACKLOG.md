@@ -528,7 +528,7 @@ the PR 12a and 12b lanes on 2026-10-28. Re-asking that often trains a reader to 
 without reading. Let evidence name a section or a definition and pin only that part; the
 accepted RFC `claim-evidence-names-a-part`, resolved into
 `code-is-named-in-code-spans-and-bound-by-anchors`, does it: an entry can be written
-`path#part` since 2026-11-27, and five of the twelve claims its migration names were
+`path#part` since 2026-11-27, and four of the twelve claims its migration names were
 narrowed on 2026-11-29, those whose sentence is about one named thing. The three
 adoption-record claims that cite `src/irminsul/checks/diff_integrity.py` wait for the RFC's
 task T13, which moves the adoption record's functions into a module of their own.

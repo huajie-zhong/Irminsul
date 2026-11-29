@@ -368,10 +368,13 @@ plans:
 
 - **Narrowed:** `action-adds-no-logic` to `cli.py#check`; `fix-remediation-available` to
   `cli.py#fix`, with `checks/base.py#Fix`, which declares `requires_confirm`;
-  `checks-consume-the-graph`, in `docgraph.py`, to `build_graph`, with the `Check` and
-  `FindingSource` protocols; `checks-are-deterministic`, in `pyproject.toml`, to
-  `project.dependencies` and `project.optional-dependencies`, with
-  `checks/base.py#FindingClass`; and `parent-child-check-available` to the new section.
+  `checks-are-deterministic`, in `pyproject.toml`, to `project.dependencies` and
+  `project.optional-dependencies`, with `checks/base.py#FindingClass`; and
+  `parent-child-check-available` to the new section.
+- **`checks-consume-the-graph` keeps `docgraph.py` whole** and gains the `Check` and
+  `FindingSource` protocols. Its sentence says the graph is built once for the invocation,
+  and what builds a part of it once is the properties of the `DocGraph` class, not
+  `build_graph` alone.
 - **`pipeline.py` stays whole** for `hints-advise`, `checks-consume-the-graph`,
   `checks-are-deterministic` and `certain-findings-block`. Their sentences are about how
   every finding is classed and what a check and the pipeline say to each other, which is
@@ -383,8 +386,8 @@ plans:
 - **The five adoption-record claims keep their whole files for now.** What keeps the three
   that cite `diff_integrity.py` is ten functions of it, 525 of its 2,220 lines, and the
   pass that calls them; each of the two lists of them tried left some out. Task `T13`
-  moves them into a module of their own, which those claims then cite whole, with
-  whatever of `diff_integrity.py` still calls it.
+  moves them into a module of their own, which those claims then cite whole, with what
+  `diff_integrity.py` keeps for it.
   `adoption-is-not-a-mode` and `cross-repo-debt-is-pinned` cite `adoption.py`, the module
   of the record itself, and between them `checks/uniqueness.py`, `checks/owned_tests.py`
   and `checks/adoption_record.py`, none over 332 lines; what keeps them is spread through
@@ -672,7 +675,7 @@ Provenance: code
 
 ### PR 5: the adoption record's seal in a module of its own
 
-- `T13` Move the functions of `src/irminsul/checks/diff_integrity.py` that serve the adoption record into a module of their own, changing no behaviour, and have the three adoption-record claims that cite that file cite the module and whatever of `diff_integrity.py` still calls it, re-reading each one before re-pinning it and answering each as `T14` says. (component: adoption-record)
+- `T13` Move the functions of `src/irminsul/checks/diff_integrity.py` that serve the adoption record into a module of their own, changing no behaviour, and have the three adoption-record claims that cite that file cite the module and what `diff_integrity.py` keeps for it, the code that calls it and whatever classes and answers its codes, re-reading each one before re-pinning it and answering each as `T14` says. (component: adoption-record)
 
 ### PR 6: drift in every layer
 
