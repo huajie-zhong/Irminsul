@@ -3,7 +3,7 @@ and to the files it excepts.
 
 `DiffIntegrityPass` runs it among the pass's other seals and joins its codes into the
 pass's tables. It reads the change through `judged_change` and imports nothing from
-`diff_integrity`, so a change to another seal cannot change what this one does.
+`diff_integrity`, so none of the pass's other seals is among the code this one runs.
 """
 
 from __future__ import annotations

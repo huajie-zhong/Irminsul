@@ -28,9 +28,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from irminsul.checks import adoption_seal
-from irminsul.checks.diff_integrity import DiffIntegrityPass
-from irminsul.checks.judged_change import joined
+from irminsul.checks import adoption_seal, diff_integrity, judged_change
 from irminsul.cli import app
 
 from .conftest import DECISIONS_INDEX, commit_all, gate_codes, git_init, write, write_config
@@ -402,22 +400,30 @@ def test_the_seal_on_the_record_runs_none_of_the_pass_s_other_seals() -> None:
 def test_a_code_two_seals_declare_is_refused() -> None:
     """`DiffIntegrityPass` joins the seal's tables with those of its other seals, and a
     silent merge would let either replace the other's class or answer for a code."""
-    assert joined({"a/one": 1}, {"a/two": 2}) == {"a/one": 1, "a/two": 2}
+    assert judged_change.joined({"a/one": 1}, {"a/two": 2}) == {"a/one": 1, "a/two": 2}
     with pytest.raises(ValueError, match="a/one"):
-        joined({"a/one": 1}, {"a/one": 2})
+        judged_change.joined({"a/one": 1}, {"a/one": 2})
 
 
 def test_the_seal_declares_every_code_about_the_record() -> None:
     """A row for one of the record's codes kept in `diff_integrity.py` would be a class or
     an answer of the seal that no claim of the record is asked about."""
+    of_the_pass = diff_integrity.DiffIntegrityPass
     tables = (
-        (DiffIntegrityPass.explanations, adoption_seal.EXPLANATIONS),
-        (DiffIntegrityPass.classes, adoption_seal.CLASSES),
-        (DiffIntegrityPass.answers, adoption_seal.ANSWERS),
+        (of_the_pass.explanations, adoption_seal.EXPLANATIONS),
+        (of_the_pass.classes, adoption_seal.CLASSES),
+        (of_the_pass.answers, adoption_seal.ANSWERS),
     )
-    for of_the_pass, of_the_seal in tables:
+    for whole, of_the_seal in tables:
         assert of_the_seal, "the seal declares no row, so the comparison proves nothing"
-        about_the_record = {
-            code for code in of_the_pass if code.startswith("diff-integrity/adoption-")
-        }
+        about_the_record = {code for code in whole if code.startswith("diff-integrity/adoption-")}
         assert about_the_record == set(of_the_seal)
+
+
+def test_the_pass_reaches_the_seal_through_the_modules_own_names() -> None:
+    """The record's claims cite `DiffIntegrityPass` and not the rest of its module, so a
+    line there that bound one of the names the class reaches the seal through to something
+    else would change what the seal does and ask none of them."""
+    assert diff_integrity.adoption_seal is adoption_seal
+    assert diff_integrity.read_change is judged_change.read_change
+    assert diff_integrity.joined is judged_change.joined

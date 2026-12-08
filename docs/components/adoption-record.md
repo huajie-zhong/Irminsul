@@ -43,7 +43,7 @@ claims:
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
       src/irminsul/adoption.py: sha256:172d868df4d6
-      src/irminsul/checks/adoption_seal.py: sha256:2bc409700bca
+      src/irminsul/checks/adoption_seal.py: sha256:fc423b1617ce
       src/irminsul/checks/judged_change.py: sha256:560563c802db
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: adoption-exception-does-not-return
@@ -56,7 +56,7 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:2bc409700bca
+      src/irminsul/checks/adoption_seal.py: sha256:fc423b1617ce
       src/irminsul/checks/judged_change.py: sha256:560563c802db
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: cross-repo-debt-is-pinned
@@ -82,7 +82,7 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:2bc409700bca
+      src/irminsul/checks/adoption_seal.py: sha256:fc423b1617ce
       src/irminsul/checks/judged_change.py: sha256:560563c802db
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: record-validity-is-asked-on-every-path
@@ -264,6 +264,8 @@ through `src/irminsul/checks/judged_change.py`, and imports nothing from
 code both declare. So the three claims above that rest on the seal cite those two modules
 and that class, and are not asked about a change that touches only another seal.
 <!-- anchor: tests/test_adoption_validation_contract.py#test_the_seal_on_the_record_runs_none_of_the_pass_s_other_seals @sha256:13d4824cf1a5 -->
+<!-- anchor: tests/test_adoption_validation_contract.py#test_a_code_two_seals_declare_is_refused @sha256:205a470c4c5d -->
+<!-- anchor: tests/test_adoption_validation_contract.py#test_the_pass_reaches_the_seal_through_the_modules_own_names @sha256:156d0ae9d629 -->
 
 Nothing here judges whether a documented file is documented well. An owner retires an
 exception the moment it exists; whether its prose is worth reading is the same question
