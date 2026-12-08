@@ -10,7 +10,8 @@ can answer.
 
 - the baseline gained entries, so new findings were recorded instead of fixed;
 - an RFC that was implemented at the base changed, or no longer exists. A change whose
-  only difference is a reference pointed at a doc the same diff renamed is not a change;
+  only difference is a reference pointed at a doc the same diff renamed, or a pin that
+  moved, is not a change;
 - a decision record that was accepted at the base no longer exists;
 - an accepted decision record's `## Decision` section was rewritten in place;
 - a source file's owning doc changed, so the old owner's prose about it may stay behind;
@@ -128,12 +129,14 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     CODE_IMPLEMENTED_RFC_CHANGED: (
         "An RFC that was implemented at the base of the diff changed. Restore the record "
         "and propose the change in a new RFC. A reference pointed at a doc the same "
-        "change renamed is not a change; any other edit is."
+        "change renamed is not a change, and neither is a pin that moved, on an anchor "
+        "or in a claim's `pinned`; any other edit is."
     ),
     CODE_IMPLEMENTED_RFC_REMOVED: (
         "An RFC that was implemented at the base of the diff no longer exists, and no "
-        "record elsewhere holds its text. Restore it; retire it by writing an RFC that "
-        "supersedes it."
+        "record elsewhere holds its text. Restore it, or, when a decision record now "
+        "holds what it decided, name its path in a trailer whose reason points at that "
+        "record."
     ),
     CODE_ACCEPTED_DECISION_REMOVED: (
         "A decision record that was accepted at the base of the diff no longer exists, "
@@ -187,7 +190,8 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "An `<!-- anchor: ... -->` marker was deleted while the code it pinned is "
         "still there. An anchor is how a doc asks to be told when that code changes, "
         "so removing it silences the question instead of answering it. Restore the "
-        "marker; delete it only when the code it names is gone too."
+        "marker, or, when the paragraph it bound is gone on purpose, name the anchor in "
+        "a trailer as `path#symbol`."
     ),
     CODE_CLAIM_REMOVED: (
         "A `claims:` entry was deleted while none of the evidence it cited is gone: "
@@ -247,8 +251,9 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     ),
     CODE_INVENTORY_REMOVED: (
         "An `inventory:` entry was deleted while its source still exists, so a "
-        "watched surface stopped being watched. Restore it; narrow it with `omit` "
-        "if some items should not be listed."
+        "watched surface stopped being watched. Restore it, narrowing it with `omit` "
+        "if some items should not be listed, or, when the doc gives the surface up on "
+        "purpose, name the entry in a trailer as `source#kind`."
     ),
     CODE_BASE_CONFIG_UNREADABLE: (
         "The config at the base of the diff does not load with this version, so config "
@@ -296,6 +301,15 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
     ),
     CODE_CLAIM_REWORDED: Answer.trailer(
         "if you re-read the new wording against its evidence and it is right, add this trailer"
+    ),
+    CODE_IMPLEMENTED_RFC_REMOVED: Answer.trailer(
+        "if a decision record now holds what the RFC decided, add this trailer and name that record"
+    ),
+    CODE_ANCHOR_REMOVED: Answer.trailer(
+        "if the paragraph the anchor bound is gone on purpose, add this trailer and say why"
+    ),
+    CODE_INVENTORY_REMOVED: Answer.trailer(
+        "if the doc gives that surface up on purpose, add this trailer and say why"
     ),
     CODE_CLAIM_REMOVED: Answer.trailer("if the claim no longer applies, add this trailer"),
     CODE_GOVERNING_CLAIM_REMOVED: Answer.trailer(
@@ -498,7 +512,7 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
             # the record at its new path through the same rename map and says where it
             # moved from. Reporting here too would say the same thing twice.
             continue
-        out.extend(_sealed_rewrites(sealing, path, old, new, base_ref))
+        out.extend(_sealed_rewrites(sealing, path, old, new, base_ref, retargeted))
 
     out.extend(
         _sealed_records(
@@ -580,6 +594,7 @@ def _sealed_records(
             for path in listed_after(folder)
             if path.endswith(".md") and not path.endswith("/INDEX.md")
         }
+        same = _RELOCATED_TEXT[layer]
         head_texts: set[str] | None = None
         for path in sorted(listed_before(directory)):
             if not path.endswith(".md") or path.endswith("/INDEX.md") or path in head_paths:
@@ -595,11 +610,11 @@ def _sealed_records(
                 continue
             if head_texts is None:
                 head_texts = {
-                    _without_id(text)
+                    same(text)
                     for text in (after(candidate) for candidate in sorted(head_paths))
                     if text is not None
                 }
-            if _without_id(old) in head_texts:
+            if same(old) in head_texts:
                 continue
             out.append(
                 finding(
@@ -608,27 +623,39 @@ def _sealed_records(
                     path,
                     f"{noun} at {base_ref} no longer exists",
                     "restore the record; retire it by superseding it with a new one",
+                    subject=path if code == CODE_IMPLEMENTED_RFC_REMOVED else None,
                 )
             )
     return out
 
 
 def _sealed_rewrites(
-    sealing: IrminsulConfig, path: str, old: str, new: str, base_ref: str
+    sealing: IrminsulConfig,
+    path: str,
+    old: str,
+    new: str,
+    base_ref: str,
+    retargeted: Callable[[str, str, str, Callable[[str], str]], bool],
 ) -> list[Finding]:
-    """A sealed record edited in place: an implemented RFC, or an accepted decision's wording."""
+    """A sealed record edited in place: an implemented RFC, or an accepted decision's wording.
+
+    An implemented RFC is read with its pins left out, here and nowhere before: the seals
+    on what a doc declares have already read this change with its pins in.
+    """
     out: list[Finding] = []
     meta = frontmatter_of(old)
     if in_layer(sealing, path, "rfcs") and _implemented(meta):
-        out.append(
-            finding(
-                CODE_IMPLEMENTED_RFC_CHANGED,
-                Severity.error,
-                path,
-                f"RFC was implemented at {base_ref} and has changed since",
-                "restore the record and propose the change in a new RFC",
+        same = _unpinned(_normalized)
+        if same(old) != same(new) and not retargeted(old, new, path, same):
+            out.append(
+                finding(
+                    CODE_IMPLEMENTED_RFC_CHANGED,
+                    Severity.error,
+                    path,
+                    f"RFC was implemented at {base_ref} and has changed since",
+                    "restore the record and propose the change in a new RFC",
+                )
             )
-        )
     elif (
         in_layer(sealing, path, "decisions")
         and meta.get("status") == "stable"
@@ -708,6 +735,7 @@ def _removed_governance(
                 path,
                 f"anchor on '{named}' was removed while that code is still there",
                 "restore the anchor; remove one only when the code it names is gone",
+                subject=named,
             )
         )
 
@@ -810,6 +838,7 @@ def _removed_governance(
                 path,
                 f"inventory entry '{kind}' was removed while '{source}' still exists",
                 "restore the entry; narrow it with `omit` rather than deleting it",
+                subject=f"{source}#{kind}",
             )
         )
     return out
@@ -1042,10 +1071,11 @@ def _renamed_record(
     one renames its file — but the content that arrives at the new path is still held to
     the seal.
     """
-    if new is None or _without_id(old) == _without_id(new):
+    same = _RELOCATED_TEXT[layer]
+    if new is None or same(old) == same(new):
         return []
     if layer == "rfcs":
-        if retargeted(old, new, old_path, _without_id):
+        if retargeted(old, new, old_path, same):
             return []
         return [
             finding(
@@ -1373,6 +1403,23 @@ def _normalized(text: str) -> str:
 
 def _without_id(text: str) -> str:
     return _ID_LINE_RE.sub("", _normalized(text), count=1)
+
+
+def _unpinned(same: Callable[[str], str]) -> Callable[[str], str]:
+    """`same`, the reading that compares a sealed record, with each pin left out as well.
+
+    An implemented RFC is read this way, so a re-pin of its anchors or claims, which
+    writes only pins, is no change to it.
+    """
+    return lambda text: without_pins(same(text))
+
+
+_RELOCATED_TEXT: Final[Mapping[LayerName, Callable[[str], str]]] = {
+    "rfcs": _unpinned(_without_id),
+    "decisions": _without_id,
+}
+"""How a sealed record that left its path is read to find it at another: without the `id:`
+line a rename has to change, and an RFC without its pins as well."""
 
 
 def _entries(text: str | None) -> set[tuple[str, str, str]]:

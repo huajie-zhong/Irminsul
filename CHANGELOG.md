@@ -103,6 +103,16 @@ making a feature, a refactor and an RFC-driven change in it.
   `layer-rule-disabled`, `setting-weakened`, `source-excluded`, `extra-doc-removed`,
   `rules-narrowed`, `unreviewed-setting-change`, `decision-rewritten` and
   `co-change/unreflected-change`.
+- Three removal seals of `diff-integrity` take a trailer too, each naming what was removed as its
+  subject: `anchor-removed` the anchor as `path#symbol`, or the bare path of a whole-file anchor;
+  `inventory-removed` the entry as `source#kind`; and `implemented-rfc-removed` the RFC's own
+  path, which is the trailer's path, so no subject is written. Each is still an error without
+  one. So pruning a paragraph whose code is still there, giving up a watched surface, and folding
+  an implemented RFC into a decision record each have an answer (tasks T13 and T14 of
+  `every-warning-hint-has-an-answer`).
+- `diff-integrity/implemented-rfc-changed` compares an implemented RFC with its pins left out, so
+  re-pinning an anchor or a claim inside one is not reported. Any other edit still is, and no
+  trailer answers it.
 - A decision record no longer excuses anything. A weakened setting, a removed check, a changed
   gate file, a grown baseline, or a removed or reworded claim needs a trailer naming it, and an
   added decision record answers none of them. A changed decision still needs a superseding record,

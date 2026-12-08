@@ -36,6 +36,7 @@ from .conftest import (
     config_toml,
     findings_of,
     git,
+    implemented_rfc,
     invoke,
     load_graph,
     reviewed,
@@ -647,6 +648,194 @@ def test_a_trailer_for_a_fix_code_is_invalid_and_accepts_nothing(tmp_path: Path)
     assert severities_of(tmp_path, _WEAKENED, "--diff", base) == ["error"]
 
 
+_RFC_REMOVED = "diff-integrity/implemented-rfc-removed"
+_RFC_CHANGED = "diff-integrity/implemented-rfc-changed"
+_ANCHOR_REMOVED = "diff-integrity/anchor-removed"
+_INVENTORY_REMOVED = "diff-integrity/inventory-removed"
+_FOLDED_RFC = "docs/rfcs/0001-x.md"
+_OTHER_RFC = "docs/rfcs/0002-y.md"
+_RUN = "src/widget.py#run"
+_STOP = "src/widget.py#stop"
+_WHOLE = "src/widget.py"
+_SYMBOLS = "def run():\n    return 1\n\n\ndef stop():\n    return 2\n"
+_CLI_ENTRY = "  - kind: cli-options\n    source: src/widget.py\n"
+_ENV_ENTRY = "  - kind: env-vars\n    source: src/widget.py\n"
+_INVENTORIED_WIDGET = (
+    "---\nid: widget\ntitle: Widget\nstatus: stable\nsummary: A test doc.\n"
+    f"inventory:\n{_CLI_ENTRY}{_ENV_ENTRY}---\n\n# Widget\n\nIt runs.\n"
+)
+
+
+def _anchored_widget(*anchors: str) -> str:
+    paragraphs = "".join(
+        f"Paragraph {number} is bound to code.\n<!-- anchor: {anchor} -->\n\n"
+        for number, anchor in enumerate(anchors, 1)
+    )
+    return (
+        "---\nid: widget\ntitle: Widget\nstatus: stable\nsummary: A test doc.\n---\n\n"
+        f"# Widget\n\n{paragraphs}"
+    )
+
+
+def _rfc_repo(root: Path) -> str:
+    write_config(root, project_name="ack")
+    write(root, _FOLDED_RFC, implemented_rfc("0001-x"))
+    write(root, _OTHER_RFC, implemented_rfc("0002-y"))
+    return seed_repo(root, "adopted")
+
+
+def _widget_with(root: Path, text: str) -> str:
+    write_config(root, project_name="ack", source_roots=["src"])
+    write(root, "src/widget.py", _SYMBOLS)
+    write(root, _WIDGET, text)
+    return seed_repo(root, "adopted")
+
+
+def test_a_reviewed_removal_of_an_implemented_rfc_is_info_quoting_its_reason(
+    tmp_path: Path,
+) -> None:
+    base = _rfc_repo(tmp_path)
+    (tmp_path / _FOLDED_RFC).unlink()
+    commit_all(
+        tmp_path,
+        "fold the RFC into a record\n\n"
+        + reviewed(_RFC_REMOVED, _FOLDED_RFC, reason="folded into docs/decisions/choice.md"),
+    )
+
+    [found] = findings_of(tmp_path, _RFC_REMOVED, "--diff", base)
+
+    assert found["severity"] == "info"
+    assert found["data"]["reason"] == "folded into docs/decisions/choice.md"
+    assert "acknowledged in" in found["message"]
+    assert "folded into docs/decisions/choice.md" in found["message"]
+
+
+def test_the_same_removal_with_no_trailer_is_an_error(tmp_path: Path) -> None:
+    base = _rfc_repo(tmp_path)
+    (tmp_path / _FOLDED_RFC).unlink()
+    commit_all(tmp_path, "delete the RFC")
+
+    assert severities_of(tmp_path, _RFC_REMOVED, "--diff", base) == ["error"]
+
+
+def test_a_trailer_naming_another_rfc_does_not_accept_a_removal(tmp_path: Path) -> None:
+    base = _rfc_repo(tmp_path)
+    (tmp_path / _FOLDED_RFC).unlink()
+    commit_all(
+        tmp_path,
+        "delete the RFC\n\n" + reviewed(_RFC_REMOVED, _OTHER_RFC, reason="folded elsewhere"),
+    )
+
+    assert severities_of(tmp_path, _RFC_REMOVED, "--diff", base) == ["error"]
+    assert findings_of(tmp_path, CODE_UNUSED, "--diff", base)
+
+
+def test_a_trailer_for_an_edited_implemented_rfc_is_invalid_and_the_edit_stays_an_error(
+    tmp_path: Path,
+) -> None:
+    base = _rfc_repo(tmp_path)
+    write(tmp_path, _FOLDED_RFC, implemented_rfc("0001-x", body="Proposal 0001-x, fixed."))
+    commit_all(
+        tmp_path,
+        "fix a typo in the RFC\n\n" + reviewed(_RFC_CHANGED, _FOLDED_RFC, reason="typo"),
+    )
+
+    [invalid] = findings_of(tmp_path, CODE_INVALID, "--diff", base)
+
+    assert invalid["severity"] == "info"
+    assert severities_of(tmp_path, _RFC_CHANGED, "--diff", base) == ["error"]
+
+
+def test_a_reviewed_pruned_paragraph_is_info_quoting_its_reason(tmp_path: Path) -> None:
+    base = _widget_with(tmp_path, _anchored_widget(_RUN, _STOP))
+    write(tmp_path, _WIDGET, _anchored_widget(_STOP))
+    commit_all(
+        tmp_path,
+        "prune the paragraph\n\n"
+        + reviewed(_ANCHOR_REMOVED, _WIDGET, _RUN, reason="the paragraph moved to the guide"),
+    )
+
+    [found] = findings_of(tmp_path, _ANCHOR_REMOVED, "--diff", base)
+
+    assert found["severity"] == "info"
+    assert found["data"]["reason"] == "the paragraph moved to the guide"
+    assert "the paragraph moved to the guide" in found["message"]
+
+
+def test_the_same_pruned_paragraph_with_no_trailer_is_an_error(tmp_path: Path) -> None:
+    base = _widget_with(tmp_path, _anchored_widget(_RUN, _STOP))
+    write(tmp_path, _WIDGET, _anchored_widget(_STOP))
+    commit_all(tmp_path, "prune the paragraph")
+
+    assert severities_of(tmp_path, _ANCHOR_REMOVED, "--diff", base) == ["error"]
+
+
+def test_a_trailer_naming_one_of_two_removed_anchors_leaves_the_other_an_error(
+    tmp_path: Path,
+) -> None:
+    base = _widget_with(tmp_path, _anchored_widget(_RUN, _STOP))
+    write(tmp_path, _WIDGET, _anchored_widget())
+    commit_all(
+        tmp_path,
+        "prune both paragraphs\n\n" + reviewed(_ANCHOR_REMOVED, _WIDGET, _RUN, reason="gone"),
+    )
+
+    severities = {
+        found["subject"]: found["severity"]
+        for found in findings_of(tmp_path, _ANCHOR_REMOVED, "--diff", base)
+    }
+
+    assert severities == {_RUN: "info", _STOP: "error"}
+
+
+def test_a_trailer_naming_the_bare_path_accepts_a_removed_whole_file_anchor(
+    tmp_path: Path,
+) -> None:
+    base = _widget_with(tmp_path, _anchored_widget(_WHOLE, _STOP))
+    write(tmp_path, _WIDGET, _anchored_widget(_STOP))
+    commit_all(
+        tmp_path,
+        "prune the paragraph\n\n" + reviewed(_ANCHOR_REMOVED, _WIDGET, _WHOLE, reason="gone"),
+    )
+
+    [found] = findings_of(tmp_path, _ANCHOR_REMOVED, "--diff", base)
+
+    assert found["subject"] == _WHOLE
+    assert found["severity"] == "info"
+
+
+def test_a_reviewed_inventory_entry_removal_is_info_and_the_entry_that_stays_is_silent(
+    tmp_path: Path,
+) -> None:
+    base = _widget_with(tmp_path, _INVENTORIED_WIDGET)
+    write(tmp_path, _WIDGET, _INVENTORIED_WIDGET.replace(_CLI_ENTRY, ""))
+    commit_all(
+        tmp_path,
+        "give up the options surface\n\n"
+        + reviewed(
+            _INVENTORY_REMOVED,
+            _WIDGET,
+            "src/widget.py#cli-options",
+            reason="the options moved to another doc",
+        ),
+    )
+
+    [found] = findings_of(tmp_path, _INVENTORY_REMOVED, "--diff", base)
+
+    assert found["subject"] == "src/widget.py#cli-options"
+    assert found["severity"] == "info"
+    assert found["data"]["reason"] == "the options moved to another doc"
+    assert "the options moved to another doc" in found["message"]
+
+
+def test_the_same_inventory_entry_removal_with_no_trailer_is_an_error(tmp_path: Path) -> None:
+    base = _widget_with(tmp_path, _INVENTORIED_WIDGET)
+    write(tmp_path, _WIDGET, _INVENTORIED_WIDGET.replace(_CLI_ENTRY, ""))
+    commit_all(tmp_path, "give up the options surface")
+
+    assert severities_of(tmp_path, _INVENTORY_REMOVED, "--diff", base) == ["error"]
+
+
 def test_a_decision_record_alone_leaves_the_widening_an_error(tmp_path: Path) -> None:
     base = _length_repo(tmp_path)
     write(tmp_path, "irminsul.toml", config_toml(project_name="ack", extra=_length(3000)))
@@ -784,13 +973,16 @@ _NOTES_CLAIM = (
     "  - id: notes\n    state: implemented\n    kind: invariant\n"
     "    claim: The widget keeps notes.\n    evidence:\n      - src/widget.py\n"
 )
+_GOVERNED_INVENTORY = (
+    "inventory:\n  - kind: cli-options\n    source: src/widget.py\n    complete: true\n"
+)
 _GOVERNED = (
     "---\nid: widget\ntitle: Widget\nstatus: stable\nsummary: A test doc.\n"
     "describes: [src/widget.py]\nclaims:\n"
     + _GOVERNS_CLAIM
     + _NOTES_CLAIM
-    + "inventory:\n  - kind: cli-options\n    source: src/widget.py\n    complete: true\n"
-    "---\n\n# Widget\n\nIt runs.\n"
+    + _GOVERNED_INVENTORY
+    + "---\n\n# Widget\n\nIt runs.\n"
 )
 _WORKFLOW_PATH = ".github/workflows/docs-pr.yml"
 _RENAMED_WORKFLOW = ".github/workflows/docs-renamed.yml"
@@ -877,6 +1069,24 @@ _ROUNDTRIP: list[Any] = [
         "diff-integrity/claim-removed",
         _changed({_WIDGET: _GOVERNED.replace(_NOTES_CLAIM, "")}),
         id="claim-removed",
+    ),
+    pytest.param(
+        _RFC_REMOVED,
+        _changed({_FOLDED_RFC: None}, files={_FOLDED_RFC: implemented_rfc()}),
+        id="implemented-rfc-removed",
+    ),
+    pytest.param(
+        _ANCHOR_REMOVED,
+        _changed(
+            {_WIDGET: _anchored_widget(_STOP)},
+            files={_WIDGET: _anchored_widget(_RUN, _STOP), "src/widget.py": _SYMBOLS},
+        ),
+        id="anchor-removed",
+    ),
+    pytest.param(
+        _INVENTORY_REMOVED,
+        _changed({_WIDGET: _GOVERNED.replace(_GOVERNED_INVENTORY, "")}),
+        id="inventory-removed",
     ),
     pytest.param(
         "diff-integrity/governing-claim-removed",

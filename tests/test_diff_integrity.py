@@ -20,6 +20,8 @@ from .conftest import (
     findings_of,
     git,
     git_init,
+    implemented_rfc,
+    invoke,
     load_graph,
     reviewed,
     severities_of,
@@ -334,6 +336,151 @@ def test_a_pure_rename_of_an_implemented_rfc_passes(tmp_path: Path) -> None:
 
 
 _RFC_CHANGED = "diff-integrity/implemented-rfc-changed"
+_PIN = "000000000000"
+_MOVED_PIN = "111111111111"
+_RFC_PATH = "docs/rfcs/0001-x.md"
+_PINNED_RFC = implemented_rfc(anchor_pin=_PIN, claim_pin=_PIN)
+
+
+def _pinned_rfc_repo(root: Path) -> str:
+    _repo(root)
+    write(root, _RFC_PATH, _PINNED_RFC)
+    return commit_all(root, "an implemented RFC with pins", when=_AT)
+
+
+def _diff_integrity_codes(root: Path, base: str) -> list[str]:
+    return [
+        code for code in check_codes(root, "--diff", base) if code.startswith("diff-integrity/")
+    ]
+
+
+def test_moving_an_anchors_pin_in_an_implemented_rfc_is_not_a_change(tmp_path: Path) -> None:
+    base = _pinned_rfc_repo(tmp_path)
+    write(tmp_path, _RFC_PATH, implemented_rfc(anchor_pin=_MOVED_PIN, claim_pin=_PIN))
+    commit_all(tmp_path, "re-pin the anchor", when=_AT)
+
+    assert _diff_integrity_codes(tmp_path, base) == []
+
+
+def test_moving_a_claims_pin_in_an_implemented_rfc_is_not_a_change(tmp_path: Path) -> None:
+    base = _pinned_rfc_repo(tmp_path)
+    write(tmp_path, _RFC_PATH, implemented_rfc(anchor_pin=_PIN, claim_pin=_MOVED_PIN))
+    commit_all(tmp_path, "re-pin the claim", when=_AT)
+
+    assert _diff_integrity_codes(tmp_path, base) == []
+
+
+def test_moving_a_pin_together_with_a_prose_edit_is_still_a_change(tmp_path: Path) -> None:
+    base = _pinned_rfc_repo(tmp_path)
+    write(
+        tmp_path,
+        _RFC_PATH,
+        implemented_rfc(body="Better.", anchor_pin=_MOVED_PIN, claim_pin=_MOVED_PIN),
+    )
+    commit_all(tmp_path, "re-pin and reword", when=_AT)
+
+    assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
+
+
+def test_retargeting_an_anchor_of_an_implemented_rfc_is_still_a_change(tmp_path: Path) -> None:
+    base = _pinned_rfc_repo(tmp_path)
+    write(
+        tmp_path,
+        _RFC_PATH,
+        _PINNED_RFC.replace("src/a.py#run", "src/a.py#walk"),
+    )
+    commit_all(tmp_path, "point the anchor at another symbol", when=_AT)
+
+    assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
+
+
+def _renamed_pinned_rfc(root: Path, base: str, **kwargs: str | None) -> list[str]:
+    git(root, "mv", _RFC_PATH, "docs/rfcs/0001-y.md")
+    write(root, "docs/rfcs/0001-y.md", implemented_rfc("0001-y", **kwargs))
+    commit_all(root, "rename and re-pin", when=_AT)
+    return _diff_integrity_codes(root, base)
+
+
+def test_renaming_and_re_pinning_an_implemented_rfc_is_not_a_change(tmp_path: Path) -> None:
+    base = _pinned_rfc_repo(tmp_path)
+
+    codes = _renamed_pinned_rfc(
+        tmp_path, base, body="Proposal 0001-x.", anchor_pin=_MOVED_PIN, claim_pin=_MOVED_PIN
+    )
+
+    assert codes == []
+
+
+def test_renaming_and_re_pinning_an_implemented_rfc_with_a_prose_edit_is_still_a_change(
+    tmp_path: Path,
+) -> None:
+    base = _pinned_rfc_repo(tmp_path)
+
+    codes = _renamed_pinned_rfc(
+        tmp_path, base, body="Better.", anchor_pin=_MOVED_PIN, claim_pin=_MOVED_PIN
+    )
+
+    assert _RFC_CHANGED in codes
+
+
+def test_an_anchor_swapped_for_the_words_it_reads_as_without_its_pin_is_a_removed_anchor(
+    tmp_path: Path,
+) -> None:
+    """The reading that leaves pins out turns a marker into plain words, so those words
+    written in its place read as no change to the record. The seal on removed anchors reads
+    the change with its pins in, and reports the anchor."""
+    write(tmp_path, "src/a.py", "def run():\n    return 1\n")
+    base = _pinned_rfc_repo(tmp_path)
+    marker = f"<!-- anchor: src/a.py#run @sha256:{_PIN} -->"
+    assert marker in _PINNED_RFC
+    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(marker, "anchor src/a.py#run"))
+    commit_all(tmp_path, "swap the marker for its words", when=_AT)
+
+    assert _diff_integrity_codes(tmp_path, base) == ["diff-integrity/anchor-removed"]
+
+
+@pytest.mark.parametrize(
+    "summary",
+    [
+        "A summary longer than the width a YAML writer wraps at. " * 3 + "It ends here.",
+        pytest.param(
+            "A summary with a space after it. ",
+            marks=pytest.mark.xfail(
+                strict=True,
+                raises=AssertionError,
+                reason="BACKLOG.md a-claims-first-pin-rewrites-frontmatter-the-writer-changes",
+            ),
+        ),
+    ],
+)
+def test_re_pinning_a_drifted_claim_of_an_implemented_rfc_answers_the_drift_and_trips_no_seal(
+    tmp_path: Path, summary: str
+) -> None:
+    """The claim holds no pin before, so the re-pin writes its first one."""
+    git_init(tmp_path)
+    write_config(tmp_path, source_roots=["src"], enabled=["claim-provenance"])
+    write(tmp_path, "src/a.py", "def run():\n    return 1\n")
+    unpinned = _PINNED_RFC.replace(f"    pinned:\n      src/a.py: sha256:{_PIN}\n", "").replace(
+        "summary: A test doc.", f"summary: {summary}"
+    )
+    assert "pinned:" not in unpinned
+    write(tmp_path, _RFC_PATH, unpinned)
+    base = commit_all(tmp_path, "an implemented RFC with a claim", when=_AT)
+    write(tmp_path, "src/a.py", "def run():\n    return 2\n")
+    commit_all(tmp_path, "change the evidence", when=_AT + _dt.timedelta(days=1))
+    drift = "claim-provenance/evidence-drift"
+    assert drift in check_codes(tmp_path)
+
+    code, output = invoke(tmp_path, "anchors", "--re-pin", "--doc", _RFC_PATH, "--claim", "runs")
+    assert code == 0, output
+    commit_all(tmp_path, "re-pin the claim", when=_AT + _dt.timedelta(days=2))
+
+    assert "pinned:" in (tmp_path / _RFC_PATH).read_text(encoding="utf-8")
+    codes = check_codes(tmp_path, "--diff", base)
+    assert drift not in codes
+    assert _RFC_CHANGED not in codes
+
+
 _GOOD_ADR = "docs/decisions/0001-good-adr.md"
 _BETTER_ADR = "docs/decisions/0001-better.md"
 _LINKING_RFC = (
@@ -400,6 +547,16 @@ def test_a_retarget_with_one_other_word_changed_is_still_a_change(tmp_path: Path
     commit_all(tmp_path, "rename the ADR, retarget the RFC, and reword it")
 
     assert _RFC_CHANGED in check_codes(tmp_path, "--diff", base)
+
+
+def test_retargeting_a_link_and_moving_a_pin_in_one_change_is_not_a_change(tmp_path: Path) -> None:
+    rfc = _LINKING_RFC + f"\n<!-- anchor: src/a.py#run @sha256:{_PIN} -->\n"
+    base = _linked_repo(tmp_path, rfc)
+    _rename_the_adr(tmp_path)
+    write(tmp_path, "docs/rfcs/0001-x.md", _retarget(rfc).replace(_PIN, _MOVED_PIN))
+    commit_all(tmp_path, "rename the ADR, retarget the RFC and re-pin its anchor")
+
+    assert _RFC_CHANGED not in check_codes(tmp_path, "--diff", base)
 
 
 def test_retargeting_a_link_to_a_doc_nobody_renamed_is_a_change(tmp_path: Path) -> None:

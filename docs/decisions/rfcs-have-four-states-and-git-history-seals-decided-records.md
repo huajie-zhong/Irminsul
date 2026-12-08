@@ -174,9 +174,9 @@ have recorded something false.
   there and refuses a `resolved_by` outside the decisions layer, and `irminsul new adr` writes a
   new record, with its `governs:`, only for something no record governs. This replaces the hint
   and the superseding record of "History is the seal" above.
-- **A trailer answers removing an implemented RFC** (accepted, not yet implemented), naming its
-  path at the base, so folding one into a decision record has an answer; editing one stays
-  sealed, and a moved pin is no edit for `implemented-rfc-changed`.
+- **A trailer answers removing an implemented RFC**, naming its path at the base, so folding
+  one into a decision record has an answer; editing one stays sealed, and a moved pin is no
+  edit for `implemented-rfc-changed`.
 - **Tasks carry checkboxes** (accepted, not yet implemented). `- [x]` marks a task done and
   `change status` counts them. An accepted RFC whose every task is ticked is
   `rfc-follow-through/all-tasks-done`, certain, which `change finalize` answers and which never
@@ -244,3 +244,6 @@ have recorded something false.
 - 2026-10-29: Accepted [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md).
 - 2026-10-29: Accepted [Each finding code has one answer](../rfcs/every-warning-hint-has-an-answer.md):
   a trailer answers removing an implemented RFC, and tasks carry checkboxes.
+- 2026-12-08: Task T13 of that RFC: a trailer naming an implemented RFC's path answers its
+  removal, and a moved pin is no edit of one, so the Decision no longer marks that bullet as not
+  yet implemented.

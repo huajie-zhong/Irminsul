@@ -255,6 +255,40 @@ def component_doc(slug: str, *describes: str) -> str:
     )
 
 
+def implemented_rfc(
+    slug: str = "0001-x",
+    *,
+    body: str | None = None,
+    anchor_pin: str | None = None,
+    claim_pin: str | None = None,
+) -> str:
+    """An implemented RFC whose text differs from every other slug's, long enough that git
+    still reads a rename that changes its `id:` line as one.
+
+    With `anchor_pin` it ends in an anchor on `src/a.py#run` pinned to that hash, and with
+    `claim_pin` it declares a claim whose `pinned` map holds that hash for `src/a.py`.
+    """
+    claim = (
+        "claims:\n  - id: runs\n    state: implemented\n    kind: invariant\n"
+        "    claim: A runs.\n    evidence:\n      - src/a.py\n"
+        f"    pinned:\n      src/a.py: sha256:{claim_pin}\n"
+        if claim_pin is not None
+        else ""
+    )
+    anchor = (
+        f"\n<!-- anchor: src/a.py#run @sha256:{anchor_pin} -->\n" if anchor_pin is not None else ""
+    )
+    return (
+        f"---\nid: {slug}\ntitle: X\nstatus: stable\nsummary: A test doc.\n"
+        f"rfc_state: implemented\nresolved_by: docs/decisions/INDEX.md\n{claim}---\n\n# X\n\n"
+        f"{body or f'Proposal {slug}.'}\n\n"
+        "The proposal is long enough that git still sees one file after a few words\n"
+        "change: every other sentence here stays exactly as it was written, so a rename\n"
+        "of the file is detected as a rename and not as a deletion beside an addition.\n"
+        f"{anchor}"
+    )
+
+
 def reviewed(code: str, path: str, subject: str | None = None, reason: str = "re-read") -> str:
     """The `Irminsul-Reviewed` trailer line that acknowledges one finding, for a commit message:
     `commit_all(root, f"msg\\n\\n{reviewed(...)}")`."""

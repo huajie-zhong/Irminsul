@@ -151,23 +151,26 @@ with task `T15` of the RFC `claim-evidence-names-a-part`, and
 `evidence-drift-misses-component-claims`, the same gap found again on 2026-10-30, closed with
 it.
 
-### `a-claim-in-an-implemented-rfc-that-drifts-has-no-answer`
+### `a-claims-first-pin-rewrites-frontmatter-the-writer-changes`
 
-Since 2026-12-08 `claim-provenance/evidence-drift` judges every stable doc, an implemented RFC
-among them (`ClaimProvenanceCheck.run` in `src/irminsul/checks/claim_provenance.py`). An
-implemented RFC that declares a claim in its frontmatter is asked about it when the evidence
-changes, and neither answer can be given: re-pinning the claim, as the finding says, or
-editing the doc changes the RFC, which `_sealed_rewrites` in
-`src/irminsul/checks/diff_integrity.py` reports under `--diff` as
-`diff-integrity/implemented-rfc-changed`, a certain finding whose answer is to restore the
-record. The hint then stays, and a gate run with `--fail-on hint` fails on it for good. The
-reviewer of the change that judged every layer reproduced it in a scratch repository. Nothing
-in this repository meets it: no RFC and no decision record declares a claim, and the RFC
-template has none. An accepted decision record is not caught, since a re-pin changes its
-frontmatter and its seal reads its `## Decision` section alone. Two ways out, both the
-owner's call: drift leaves an implemented RFC alone, as `rfc-structure` does because it is a
-sealed record, which narrows the requirement `drift-judged-in-every-layer`; or a change to
-an implemented RFC that moves only its claims' pins is not a change of the record.
+`strip_claim_pins` in `src/irminsul/frontmatter_edit.py`, the half of `without_pins` that
+reads frontmatter, sends the frontmatter through the YAML writer only when a claim held a
+pin, and returns the text as it was otherwise. So a doc before its first pin is read as
+written and the doc after it as the writer writes it, and the two differ wherever the writer
+changes a line: run on 2026-12-08, a `summary:` with a space after it loses the space, and
+`anchors --re-pin` makes the same rewrite in the file. In an implemented RFC that is
+`diff-integrity/implemented-rfc-changed`, which no trailer answers, so a claim there that
+drifts before it was ever pinned cannot be re-pinned. The strict `xfail` case of
+`test_re_pinning_a_drifted_claim_of_an_implemented_rfc_answers_the_drift_and_trips_no_seal`
+in `tests/test_diff_integrity.py` holds it. Measured the same day: the frontmatter of each of
+the 10 docs here that declare claims comes back from the writer byte for byte, and no RFC
+declares a claim, so nothing in this repository meets it. Sending both sides through the
+writer would close it. It would also change what `without_pins` returns for a doc that
+declares claims, holds no pin and has frontmatter the writer changes, which `_whole` in
+`src/irminsul/anchors.py` hashes for a pin on that doc as a whole file. `_whole` collapses
+whitespace first, so only a rewrite of more than whitespace would make such a pin read as
+stale, once. That cost is reasoned from the code, not measured, and is why the fix is left
+for the owner.
 
 ### `drift-findings-carry-no-subject`
 
@@ -318,20 +321,20 @@ which a part is gone only where its file is missing or its finder read the file 
 no such name. The owner said on 2026-11-29 that the anchor seal should ask it too.
 
 A first fix (pull request #34, closed unmerged) made it ask `EvidenceReader.gone`, and its
-review found three things to settle first:
+review found three things to settle first. One is settled: `anchor-removed` had no trailer
+answer, so where the code is truly gone and its file cannot be read, as a function deleted
+beside valid Python 3.14 syntax that Python 3.12 cannot parse, the finding said the code was
+still there and nothing could answer it; since 2026-12-08 a trailer naming the anchor as
+`path#symbol` answers it (`answers` in `DiffIntegrityPass`). Two are left:
 
-- `anchor-removed` has no trailer answer: `answers` in `DiffIntegrityPass` gives one to
-  `claim-removed`, `governing-claim-removed` and `governing-claim-changed`, and the one for
-  a removed anchor is a task of the accepted RFC `every-warning-hint-has-an-answer` that is
-  not built. So where the code is truly gone and its file cannot be read, as a function
-  deleted beside valid Python 3.14 syntax that Python 3.12 cannot parse, the finding said
-  the code was still there and nothing could answer it. The trailer comes first.
 - `EvidenceReader` reads a path as claim evidence is read, through the source roots, with
   no `..` and with a directory counted as there, while `claim-anchor` joins the anchor's
   path to the repository root in `resolve`. An anchor on `../code/src/widget.py#run` could
   be deleted unseen, and correcting an anchor on a directory, as `claim-anchor/missing-file`
   asks, raised `anchor-removed`. The seal should read `resolve` and its `absent`.
-- No test removes a whole-file anchor, so two ways of breaking the changed line passed.
+- No test removed a whole-file anchor, so two ways of breaking the changed line passed.
+  `test_a_trailer_naming_the_bare_path_accepts_a_removed_whole_file_anchor` in
+  `tests/test_acknowledgement.py` now removes one whose file is still there.
 
 ### `a-name-spelled-with-colons-is-compared-as-written`
 

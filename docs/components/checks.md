@@ -141,6 +141,20 @@ The range every diff pass reads is resolved once, by `resolve_change_range` in `
 `diff-integrity/decision-rewritten` compares an accepted record's `## Decision` at the merge base with where the change ends, so it asks about a rewrite any commit of the change made. A later commit that edits only another section of the record, such as one that adds an alternative, lapses the trailer that answered the rewrite, and the finding comes back. Its message quotes where the Decision first differs, as it reads now and as it read at the base, so the reader sees which edit it is about.
 <!-- anchor: tests/test_diff_integrity.py#test_a_rewritten_decision_is_quoted_where_it_differs @sha256:5cd76d63e459 -->
 
+Three removal seals are answered by a trailer, and each names what was removed as its subject, because the trailer step matches a finding by its path and its subject, and one doc can lose two things in one change. `diff-integrity/anchor-removed` names the anchor as `path#symbol`, or as the bare path when it bound a whole file. `diff-integrity/inventory-removed` names the entry as `source#kind`, since a doc may hold two entries on one source. `diff-integrity/implemented-rfc-removed` names the RFC's own path, which is the trailer's path too, so folding an implemented RFC into a decision record has an answer. Without a trailer each stays an error, and a trailer that names one of two removed anchors leaves the other one.
+<!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_pruned_paragraph_is_info_quoting_its_reason @sha256:bf7bb4ab1528 -->
+<!-- anchor: tests/test_acknowledgement.py#test_a_trailer_naming_one_of_two_removed_anchors_leaves_the_other_an_error @sha256:ad1fd3130a6f -->
+<!-- anchor: tests/test_acknowledgement.py#test_a_trailer_naming_the_bare_path_accepts_a_removed_whole_file_anchor @sha256:fc3d718f5756 -->
+<!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_inventory_entry_removal_is_info_and_the_entry_that_stays_is_silent @sha256:e24f87ea90c2 -->
+<!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_removal_of_an_implemented_rfc_is_info_quoting_its_reason @sha256:5ec3dfb4c8cd -->
+
+`diff-integrity/implemented-rfc-changed` reads an implemented RFC with its pins left out, through `without_pins`, so re-pinning an anchor or a claim inside one is no change to the record: a re-pin says someone re-read the prose and changes no word of it, and a claim there that drifted would otherwise have no answer. Any other edit is still an error, which no trailer answers. Only that judgement leaves pins out. The reading turns an anchor marker into plain words, so those words written in the marker's place read as the same record, and the seals on what a doc declares therefore read the change with its pins in and report the anchor as removed.
+<!-- anchor: tests/test_diff_integrity.py#test_moving_an_anchors_pin_in_an_implemented_rfc_is_not_a_change @sha256:202993da3f29 -->
+<!-- anchor: tests/test_diff_integrity.py#test_re_pinning_a_drifted_claim_of_an_implemented_rfc_answers_the_drift_and_trips_no_seal @sha256:fa24c0fe6531 -->
+<!-- anchor: tests/test_diff_integrity.py#test_moving_a_pin_together_with_a_prose_edit_is_still_a_change @sha256:26e44e7b4a33 -->
+<!-- anchor: tests/test_diff_integrity.py#test_an_anchor_swapped_for_the_words_it_reads_as_without_its_pin_is_a_removed_anchor @sha256:e23ed00da8d4 -->
+<!-- anchor: tests/test_acknowledgement.py#test_a_trailer_for_an_edited_implemented_rfc_is_invalid_and_the_edit_stays_an_error @sha256:0237dfe9fb39 -->
+
 ## RFC checks
 
 `rfc-follow-through` asks a required-update doc for its `implements` back-link only once the driving RFC reaches `implemented`, because `rfc-lifecycle` rejects `implements:` on any RFC that has not ([RFCs have four states, and git history seals decided records](../decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md)); asking earlier would tell an author, and `irminsul fix`, to write what the gate rejects. Between acceptance and finalization the pending work is already visible as `irminsul list lifecycle --queue`. For the same reason a `required_updates` entry of `kind: create` is missing only once the RFC is `implemented`: the doc is what the implementation writes. Finalization judges the RFC as implemented, so `required_update_findings` still blocks it while a doc it creates is absent.
@@ -210,7 +224,7 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   <!-- anchor: tests/test_claim_parts.py#test_a_slug_two_headings_share_is_a_missing_part_that_says_so @sha256:f1552ac67128 -->
   <!-- anchor: tests/test_claim_parts.py#test_a_part_of_a_file_that_does_not_parse_is_unreadable_and_keeps_its_pin @sha256:12c26182d0b7 -->
 - **claim-evidence-names-a-part#removed-claim-reads-part-evidence** — Under `--diff <base>`, `diff-integrity` SHALL count a removed claim's `path#part` entry as existing when its file exists at head and its part resolves there, and in every other case where the entry is not gone at head, as `repointing-unresolved-evidence-is-a-repair` reads gone. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_removed_governance @sha256:4e9d5426fc3a -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_removed_governance @sha256:2c57cc3348c0 -->
   <!-- anchor: src/irminsul/evidence.py#EvidenceReader.gone @sha256:26549b66c48e -->
   <!-- anchor: tests/test_part_review.py#test_removing_a_claim_whose_part_is_still_there_is_reported @sha256:e0a32ee06497 -->
   <!-- anchor: tests/test_part_review.py#test_removing_a_claim_with_the_part_it_cited_is_allowed @sha256:cb396e105c41 -->
