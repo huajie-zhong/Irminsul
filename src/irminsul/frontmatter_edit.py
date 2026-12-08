@@ -161,7 +161,9 @@ def set_claim_pins(text: str, pins: dict[str, dict[str, str]]) -> str:
     """Set the `pinned` map of each claim `pins` names by id; an empty map removes it.
 
     Idempotent: when every named claim already holds its map, the input comes back
-    unchanged. Keys are not reordered, so a re-pin changes only the pin lines.
+    unchanged. Where a map changed the whole frontmatter is written back: keys are not
+    reordered, and what the writer does not keep changes with the pins, as spacing it
+    lays out its own way and a comment after a replaced map.
     """
 
     def apply(claim: dict[str, Any]) -> bool:

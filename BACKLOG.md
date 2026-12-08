@@ -178,25 +178,45 @@ deletes it.
 
 ### `the-re-pin-and-the-checks-read-different-markers`
 
-`parse_anchors` reads markers from a line with its code spans blanked, and every check hands
-it a doc's body. `_with_markers` in `src/irminsul/anchors.py`, the walk `repin_text`
-rewrites markers with, matches on the line as written and skips a match that starts in a
-code span, and `repin_doc` hands it the whole file. The two differ in two cases, both run on
-2026-12-08:
+`parse_anchors` reads markers from a line with its code spans blanked, and the checks that
+read anchors hand it a doc's body. `_with_markers` in `src/irminsul/anchors.py`, the walk
+`repin_text` rewrites markers with, matches on the line as written and skips a match that
+starts in a code span, and `repin_doc` hands it the whole file. The two differ in three
+cases, each run on 2026-12-08:
 
 - **A marker written in the frontmatter**, such as inside a `summary`, is an anchor to no
   check, and `irminsul anchors --re-pin` pins it all the same and counts it: the doc of
   `test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes` holds one.
+- **A fence opened in the frontmatter.** A block scalar that holds a line of three
+  backticks, as `summary: |` over one, opens a fence for the walk over the whole file, which
+  then passes every marker of the body. For a doc whose body holds an unpinned
+  `src/a.py#run`, `repin_text` names no marker when handed the file and names that one when
+  handed the body, so `claim-anchor`, which reads the body, goes on reporting a pin the
+  re-pin never writes. The reviewer of pull request #39 found it.
 - **A marker after a code span that opens one.** On the line
   `` `<!-- anchor: q`<!--anchor:src/a.py#run @sha256:000000000000--> `` `parse_anchors` reads
   the anchor `src/a.py#run`, and `repin_text` returns the line as written and names no
   marker, because the match that starts in the code span takes the real marker with it. A
   stale pin there has no re-pin that answers it.
 
-One walk that both read through would close both. `with_pins_of` lines anchors up through
-`parse_anchors` over the whole text and rewrites through `_with_markers`, so it follows the
-re-pin in the first case, and in the second it reads a pin moved by hand as a change to an
+One walk over the body that both read through would close the three. `with_pins_of` reads
+both texts whole through `_with_markers`, so it follows the re-pin in each case, and what
+the re-pin cannot write, as a pin moved by hand on a marker it passes, is a change to an
 implemented RFC.
+
+### `a-re-pin-respaces-a-marker-whose-pin-is-current`
+
+`repin_text` in `src/irminsul/anchors.py` writes every marker it resolves in its own form,
+`<!-- anchor: path#symbol @sha256:hash -->`, whether or not the pin moved, and names each
+one it rewrote among the re-pinned. `test_a_bare_re_pin_of_an_implemented_rfc_trips_no_seal`
+in `tests/test_diff_integrity.py` shows it: a marker written `<!--anchor:src/a.py#run   @...`
+with a current pin comes back in the re-pin's form. The reviewer of pull request #39 saw the
+command print `re-pinned 1 anchor(s)` on 2026-12-08 for a doc where no pin moved. So the
+count says a pin moved where none did, and `diff-integrity/implemented-rfc-changed`, which
+passes over what the re-pin writes, passes over any marker of an implemented RFC respaced
+into that form. Leaving a marker whose pin is current as written would let the seal report
+such a respacing again. That changes what the command writes and counts, so it is the
+owner's call.
 
 ### `drift-findings-carry-no-subject`
 

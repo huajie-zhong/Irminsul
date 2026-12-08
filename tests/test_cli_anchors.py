@@ -246,7 +246,8 @@ def test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes(
 ) -> None:
     """The doc holds what a re-pin rewrites besides a pin: a marker spaced its own way, one
     shown in a fence and one in a code span, which it leaves, one inside the frontmatter,
-    which it pins, and a claim with no pin in frontmatter the YAML writer changes."""
+    which it pins, and a claim with no pin in frontmatter the YAML writer changes. A second
+    run finds a marker respaced by hand whose pin is current, and gives it its form back."""
     repo = _drifted_claim_repo(tmp_path)
     doc = repo / "docs" / "foundation" / "rules.md"
     before = (
@@ -257,7 +258,7 @@ def test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes(
         + "\n<!--anchor:src/mod.py#alpha-->\n\n`<!-- anchor: src/mod.py#alpha -->`\n\n"
         "```markdown\n<!-- anchor: src/mod.py#alpha -->\n```\n"
     )
-    doc.write_text(before, encoding="utf-8")
+    doc.write_text(before, encoding="utf-8", newline="\n")
 
     code, output = invoke(repo, "anchors", "--re-pin", "--doc", "rules")
 
@@ -267,6 +268,17 @@ def test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes(
     assert with_pins_of(before, after) == after
     reworded = after.replace("Alpha returns", "Alpha gives")
     assert with_pins_of(before, reworded) != reworded
+
+    respaced = after.replace(
+        "\n<!-- anchor: src/mod.py#alpha @", "\n<!--anchor:src/mod.py#alpha   @"
+    )
+    assert respaced != after
+    doc.write_text(respaced, encoding="utf-8", newline="\n")
+    code, output = invoke(repo, "anchors", "--re-pin", "--doc", "rules")
+
+    assert code == 0, output
+    assert doc.read_text(encoding="utf-8") == after
+    assert with_pins_of(respaced, after) == after
 
 
 def test_a_stale_pin_is_dropped_by_re_pin(tmp_path: Path) -> None:

@@ -214,18 +214,20 @@ doc does not re-ask the claims citing it, while a change to its words still does
 <!-- anchor: tests/test_claim_parts.py#test_a_change_to_another_part_of_the_file_does_not_ask_a_pinned_part_again @sha256:86581bdd3cdf -->
 
 `without_pins` compares words, and passes over more than a pin: under it an anchor marker
-reads as the words that spell it. Where pins, and what a re-pin writes along with one, are
-all that may differ, `with_pins_of` writes one text's pins into another as the re-pin
-writes them: each claim's `pinned` map through the same YAML writer, which writes the whole
-frontmatter back, and each marker through `_with_markers`, the walk `repin_text` rewrites
-markers with, over the whole file as the re-pin walks it. So beside a moved pin it passes
-over what the re-pin writes with it, a marker's spacing and the frontmatter's layout, and a
-marker whose pin stays is left as written. A test runs the re-pin itself and holds the two
-to the same text. The seal on an implemented RFC compares with it ([checks](checks.md)).
-<!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:da70f238ac86 -->
+reads as the words that spell it. Where a pin, and the form a re-pin writes one in, are all
+that may differ, `with_pins_of` gives one text the pins of another as the re-pin would have
+written them. Each claim takes the other's `pinned` map through the same YAML writer, which
+writes the whole frontmatter back where a map changed. Each marker the other holds in the
+re-pin's own form is written that way, because `repin_text` gives every marker it resolves
+that form whether or not its pin moved, and a text a marker of which changed comes back with
+its lines joined by a newline. Both texts are read whole through `_with_markers`, the walk
+`repin_text` rewrites markers with. A test runs the re-pin itself, once where pins move and
+once where it only gives a marker spaced by hand its form back, and holds the comparison to
+the text it wrote. The seal on an implemented RFC compares with it ([checks](checks.md)).
+<!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:dd88f79a6f93 -->
 <!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:6b68b5191e6a -->
-<!-- anchor: tests/test_cli_anchors.py#test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes @sha256:37f3adc082f6 -->
-<!-- anchor: tests/test_checks_claim_anchor.py#test_a_marker_whose_pin_stays_is_left_as_written @sha256:b3d9a057f500 -->
+<!-- anchor: tests/test_cli_anchors.py#test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes @sha256:664ab9fd9520 -->
+<!-- anchor: tests/test_checks_claim_anchor.py#test_a_marker_takes_the_form_a_re_pin_writes_and_no_other @sha256:b5c82fd5a824 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_a_text_that_differs_by_more_than_a_pin_is_not_made_the_other @sha256:eaa2018b8aa3 -->
 
 The acknowledgement is per document, so `--re-pin` requires `--doc <id|path>`: nobody

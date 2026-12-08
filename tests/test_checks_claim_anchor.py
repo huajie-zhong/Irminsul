@@ -296,9 +296,33 @@ def test_repin_leaves_a_marker_shown_in_a_fence_as_written(tmp_path: Path) -> No
     assert repin_text(repo, text) == (text, [])
 
 
-def test_a_marker_whose_pin_stays_is_left_as_written() -> None:
+def test_a_marker_takes_the_form_a_re_pin_writes_and_no_other() -> None:
+    """The re-pin gives every marker it resolves its own form, moved pin or not."""
     spaced = _PINNED_DOC.replace(
         _ANCHOR_LINE, "\n<!--anchor:src/a.py#run   @sha256:111111111111-->\n\n"
     )
 
-    assert with_pins_of(spaced, _PINNED_DOC) == spaced
+    assert with_pins_of(spaced, _PINNED_DOC) == _PINNED_DOC
+    assert with_pins_of(_PINNED_DOC, spaced) == _PINNED_DOC
+
+    kept = spaced.replace("sha256:aaaa", "sha256:bbbb")
+    assert kept != spaced
+    assert with_pins_of(spaced, kept) == kept
+
+
+def test_a_marker_the_re_pin_does_not_visit_shifts_no_pin() -> None:
+    """The first line holds a marker the checks read and the walk of the re-pin passes."""
+    text = (
+        "`<!-- anchor: q`<!--anchor:src/a.py#run @sha256:000000000000-->\n\n"
+        "<!-- anchor: src/b.py#go @sha256:111111111111 -->\n"
+    )
+    other = text.replace("111111111111", "222222222222")
+
+    assert [anchor.target for anchor in parse_anchors(text)] == ["src/a.py#run", "src/b.py#go"]
+    assert with_pins_of(text, other) == other
+
+
+def test_a_text_whose_markers_stay_comes_back_as_it_was() -> None:
+    odd = "One\x0ctwo\u2028three\r\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\r\n"
+
+    assert with_pins_of(odd, odd) == odd

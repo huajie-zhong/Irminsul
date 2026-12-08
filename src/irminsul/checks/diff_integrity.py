@@ -11,7 +11,7 @@ can answer.
 - the baseline gained entries, so new findings were recorded instead of fixed;
 - an RFC that was implemented at the base changed, or no longer exists. A change whose
   only difference is a reference pointed at a doc the same diff renamed, or a pin and
-  what a re-pin writes along with one, is not a change;
+  the form a re-pin writes one in, is not a change;
 - a decision record that was accepted at the base no longer exists;
 - an accepted decision record's `## Decision` section was rewritten in place;
 - a source file's owning doc changed, so the old owner's prose about it may stay behind;
@@ -129,8 +129,9 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     CODE_IMPLEMENTED_RFC_CHANGED: (
         "An RFC that was implemented at the base of the diff changed. Restore the record "
         "and propose the change in a new RFC. A reference pointed at a doc the same "
-        "change renamed is not a change, and neither is a pin, nor what `irminsul anchors --re-pin` "
-        "writes along with one; any other edit is."
+        "change renamed is not a change, and neither is what `irminsul anchors --re-pin` "
+        "writes: a pin, an anchor marker in the spacing it gives one, and the frontmatter "
+        "laid out again where a claim's pin changed. Any other edit is."
     ),
     CODE_IMPLEMENTED_RFC_REMOVED: (
         "An RFC that was implemented at the base of the diff no longer exists, and no "
@@ -1438,7 +1439,7 @@ def _without_id(text: str) -> str:
 def _repinned_as(new: str, same: Callable[[str], str]) -> Callable[[str], str]:
     """`same`, the reading that compares a sealed record, of a text once it holds the pins of
     `new`. An implemented RFC is read this way, so a pin of its anchors or claims, and
-    what a re-pin writes along with one, is no change to it, and any other edit still is."""
+    the form a re-pin writes one in, is no change to it, and any other edit still is."""
     return lambda text: same(with_pins_of(text, new))
 
 

@@ -495,17 +495,50 @@ def test_an_edit_of_an_implemented_rfc_that_is_not_a_pin_is_a_change(
     assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
 
 
-def test_respacing_a_marker_whose_pin_stays_is_a_change(tmp_path: Path) -> None:
-    """The change leaves the marker in the form a re-pin writes, which a comparison that wrote
-    every marker again, moved pin or not, would read as the same record."""
+_SPACED_MARKER = _MARKER.replace("<!-- anchor: ", "<!--anchor:  ")
+
+
+def test_a_marker_respaced_into_the_form_a_re_pin_writes_is_not_a_change(tmp_path: Path) -> None:
+    """The re-pin gives every marker it resolves its own form, moved pin or not, so this is
+    what running it on the record leaves."""
     _repo(tmp_path)
-    spaced = _MARKER.replace("<!-- anchor: ", "<!--anchor:  ")
-    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_MARKER, spaced))
+    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_MARKER, _SPACED_MARKER))
     base = commit_all(tmp_path, "an implemented RFC whose marker is spaced its own way", when=_AT)
     write(tmp_path, _RFC_PATH, _PINNED_RFC)
     commit_all(tmp_path, "respace the marker", when=_AT)
 
+    assert _diff_integrity_codes(tmp_path, base) == []
+
+
+def test_a_marker_respaced_into_another_form_is_a_change(tmp_path: Path) -> None:
+    base = _pinned_rfc_repo(tmp_path)
+    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_MARKER, _SPACED_MARKER))
+    commit_all(tmp_path, "respace the marker", when=_AT)
+
     assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
+
+
+@pytest.mark.parametrize(
+    ("claim_pin", "changed"),
+    [
+        pytest.param(_PIN, True, id="alone"),
+        pytest.param(_MOVED_PIN, False, id="beside-a-moved-claim-pin"),
+    ],
+)
+def test_frontmatter_laid_out_again_is_a_change_where_no_pin_moved(
+    tmp_path: Path, claim_pin: str, changed: bool
+) -> None:
+    """A claim's changed pin goes through the YAML writer, which writes the whole frontmatter
+    back, so beside one the layout is what the re-pin wrote."""
+    _repo(tmp_path)
+    spaced = _PINNED_RFC.replace("title: X\n", "title:     X\n")
+    assert spaced != _PINNED_RFC
+    write(tmp_path, _RFC_PATH, spaced)
+    base = commit_all(tmp_path, "an implemented RFC with spaces after a key", when=_AT)
+    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_CLAIM_PIN, _CLAIM_PIN.replace(_PIN, claim_pin)))
+    commit_all(tmp_path, "lay the frontmatter out again", when=_AT)
+
+    assert (_RFC_CHANGED in _diff_integrity_codes(tmp_path, base)) is changed
 
 
 def test_the_hash_of_an_anchor_shown_in_a_fence_is_not_a_pin(tmp_path: Path) -> None:
@@ -565,6 +598,33 @@ def test_re_pinning_a_drifted_claim_of_an_implemented_rfc_answers_the_drift_and_
     codes = check_codes(tmp_path, "--diff", base)
     assert drift not in codes
     assert _RFC_CHANGED not in codes
+
+
+def test_a_bare_re_pin_of_an_implemented_rfc_trips_no_seal(tmp_path: Path) -> None:
+    """The marker is spaced by hand and its pin is current, and the claim's pin is stale, so
+    the re-pin moves the claim's pin and gives the marker its own form with the pin it had."""
+    git_init(tmp_path)
+    write_config(tmp_path, source_roots=["src"], enabled=["claim-provenance"])
+    write(tmp_path, "src/a.py", "def run():\n    return 1\n")
+    write(tmp_path, _RFC_PATH, _PINNED_RFC)
+    code, output = invoke(tmp_path, "anchors", "--re-pin", "--doc", _RFC_PATH)
+    assert code == 0, output
+    current = (tmp_path / _RFC_PATH).read_text(encoding="utf-8")
+    spaced = current.replace("<!-- anchor: src/a.py#run @", "<!--anchor:src/a.py#run   @")
+    assert spaced != current
+    write(tmp_path, _RFC_PATH, spaced)
+    base = commit_all(tmp_path, "an implemented RFC whose marker is spaced by hand", when=_AT)
+    write(tmp_path, "src/a.py", "def run():\n    return 1\n\n\ndef walk():\n    return 2\n")
+    commit_all(tmp_path, "add a function beside the anchored one", when=_AT + _dt.timedelta(days=1))
+
+    code, output = invoke(tmp_path, "anchors", "--re-pin", "--doc", _RFC_PATH)
+    assert code == 0, output
+    commit_all(tmp_path, "re-pin the record", when=_AT + _dt.timedelta(days=2))
+
+    after = (tmp_path / _RFC_PATH).read_text(encoding="utf-8")
+    assert "<!--anchor:" not in after
+    assert after != current
+    assert _RFC_CHANGED not in check_codes(tmp_path, "--diff", base)
 
 
 _GOOD_ADR = "docs/decisions/0001-good-adr.md"

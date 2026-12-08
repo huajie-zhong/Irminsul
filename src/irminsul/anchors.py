@@ -214,7 +214,7 @@ def without_pins(text: str) -> str:
     compares. It is exact in neither direction. A marker reads as the words that spell it,
     and frontmatter that held a pin comes back as the YAML writer writes it, while text that
     holds no claim pin comes back as written, so a claim's first pin shows wherever the
-    writer changes the frontmatter. Where pins, and what a re-pin writes along with one, are
+    writer changes the frontmatter. Where a pin, and the form a re-pin writes one in, are
     all that may differ, `with_pins_of` is the comparison.
     """
     unpinned = ANCHOR_RE.sub(lambda match: f"anchor {match['path']}#{match['symbol'] or ''}", text)
@@ -239,8 +239,8 @@ def file_pin(
     A claim pins its evidence with this, so a formatting-only commit to the evidence does
     not re-ask a claim someone already re-read, and one that names a part is not re-asked
     by a change elsewhere in the file. A doc is hashed without its pins, as `resolve`
-    hashes any doc a file-level anchor names, so a re-pin of the doc, which rewrites only
-    pins, does not re-ask the claims that cite it.
+    hashes any doc a file-level anchor names, so a pin moved in the doc does not re-ask
+    the claims that cite it.
     """
     return pin_of(resolve_evidence(target, part, reader))
 
@@ -342,31 +342,39 @@ def _with_markers(text: str, marker: Callable[[Anchor], str | None]) -> str:
     return "\n".join(out_lines) + trailing_newline
 
 
-def with_pins_of(text: str, other: str) -> str:
-    """`text` with each pin set to the one `other` holds for the same claim or anchor,
-    written as a re-pin writes pins. It equals `other` when pins, and what a re-pin writes
-    along with one, are all that tell the two apart. A re-pin writes more than the pin: a
-    claim's changed `pinned` map goes through the YAML writer, which writes the whole
-    frontmatter back, and a marker whose pin changed is written in the re-pin's own form,
-    the text's lines joined by a newline. A marker whose pin `other` keeps is left as
-    written.
+def _markers(text: str) -> list[Anchor]:
+    """The markers `_with_markers` visits in `text`, in its order."""
+    seen: list[Anchor] = []
+    _with_markers(text, seen.append)
+    return seen
 
-    Claims are matched by id. Anchors are matched in order over the whole text, as the
-    re-pin walks it, and only when both texts hold the same targets in the same order;
-    otherwise the markers are left as written. A pin `other` does not hold is removed.
+
+def with_pins_of(text: str, other: str) -> str:
+    """`text` as a re-pin could have left it, holding the pins `other` holds. It equals
+    `other` when a pin, and the form a re-pin writes one in, are all that tell the two apart.
+
+    Each claim takes the `pinned` map `other` holds for its id, through the writer the
+    re-pin uses, which writes the whole frontmatter back where a map changed. Each marker
+    `other` holds in the re-pin's own form is written as `other` holds it, since the re-pin
+    gives every marker it resolves that form, moved pin or not; any other marker is left as
+    written. A text a marker of which changed comes back with its lines joined by a newline.
+
+    Markers are matched in order, both texts read whole through the walk the re-pin rewrites
+    markers with, and only when the two hold the same targets in the same order; otherwise
+    they are left as written.
     """
     with contextlib.suppress(ValueError, YAMLError):
         text = set_claim_pins(text, claim_pins(other))
-    wanted = parse_anchors(other)
-    if [anchor.target for anchor in parse_anchors(text)] != [anchor.target for anchor in wanted]:
+    theirs = _markers(other)
+    if [anchor.target for anchor in _markers(text)] != [anchor.target for anchor in theirs]:
         return text
-    pins = iter([anchor.pinned for anchor in wanted])
-
-    def pinned_as_other(anchor: Anchor) -> str | None:
-        pin = next(pins, anchor.pinned)
-        return None if pin == anchor.pinned else _format_marker(anchor, pin)
-
-    return _with_markers(text, pinned_as_other)
+    written = iter(
+        [
+            anchor.raw if anchor.raw == _format_marker(anchor, anchor.pinned) else None
+            for anchor in theirs
+        ]
+    )
+    return _with_markers(text, lambda _: next(written))
 
 
 @dataclass(frozen=True)
