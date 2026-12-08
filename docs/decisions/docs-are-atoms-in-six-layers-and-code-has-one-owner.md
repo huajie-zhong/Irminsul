@@ -24,7 +24,7 @@ governs:
   - src/irminsul/ownership_moves.py
   - src/irminsul/checks/adoption_record.py
   - src/irminsul/checks/diff_integrity.py#_owner_changes
-  - src/irminsul/checks/diff_integrity.py#_adoption_seal
+  - src/irminsul/checks/adoption_seal.py#_adoption_seal
   - src/irminsul/new/command.py#current_owners
   - src/irminsul/new/command.py#split_links
   - src/irminsul/listing/review.py#_moved_file_sentences

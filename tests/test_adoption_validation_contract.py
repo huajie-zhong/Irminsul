@@ -20,6 +20,7 @@ Two properties:
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 from pathlib import Path
@@ -27,6 +28,9 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from irminsul.checks import adoption_seal
+from irminsul.checks.diff_integrity import DiffIntegrityPass
+from irminsul.checks.judged_change import joined
 from irminsul.cli import app
 
 from .conftest import DECISIONS_INDEX, commit_all, gate_codes, git_init, write, write_config
@@ -369,3 +373,51 @@ def test_only_known_runners_assemble_a_check_run() -> None:
         " Route each through `checks.pipeline.run_checks` if it reaches a verdict, or"
         " add it above with the reason it does not."
     )
+
+
+def _imported_names(path: Path) -> set[str]:
+    """Every dotted name a file imports, at any depth: `from a import b` is `a` and `a.b`."""
+    names: set[str] = set()
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            module = node.module or ""
+            names.add(module)
+            names.update(f"{module}.{alias.name}" for alias in node.names)
+    return names
+
+
+def test_the_seal_on_the_record_runs_none_of_the_pass_s_other_seals() -> None:
+    """The record's claims cite `adoption_seal.py` and `judged_change.py` whole and, of
+    `diff_integrity.py`, the pass alone. That covers what the seal runs only while neither
+    module imports `diff_integrity`, whose other seals no claim of the record is asked about."""
+    checks = Path(adoption_seal.__file__).parent
+    for name in ("adoption_seal.py", "judged_change.py"):
+        imported = _imported_names(checks / name)
+        assert "irminsul.checks.base" in imported, f"the scan read no import of {name}"
+        assert not [dotted for dotted in imported if "diff_integrity" in dotted], name
+
+
+def test_a_code_two_seals_declare_is_refused() -> None:
+    """`DiffIntegrityPass` joins the seal's tables with those of its other seals, and a
+    silent merge would let either replace the other's class or answer for a code."""
+    assert joined({"a/one": 1}, {"a/two": 2}) == {"a/one": 1, "a/two": 2}
+    with pytest.raises(ValueError, match="a/one"):
+        joined({"a/one": 1}, {"a/one": 2})
+
+
+def test_the_seal_declares_every_code_about_the_record() -> None:
+    """A row for one of the record's codes kept in `diff_integrity.py` would be a class or
+    an answer of the seal that no claim of the record is asked about."""
+    tables = (
+        (DiffIntegrityPass.explanations, adoption_seal.EXPLANATIONS),
+        (DiffIntegrityPass.classes, adoption_seal.CLASSES),
+        (DiffIntegrityPass.answers, adoption_seal.ANSWERS),
+    )
+    for of_the_pass, of_the_seal in tables:
+        assert of_the_seal, "the seal declares no row, so the comparison proves nothing"
+        about_the_record = {
+            code for code in of_the_pass if code.startswith("diff-integrity/adoption-")
+        }
+        assert about_the_record == set(of_the_seal)

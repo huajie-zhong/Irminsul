@@ -11,7 +11,7 @@ governs:
   - src/irminsul/git/changes.py
   - src/irminsul/docgraph.py#ChangeRange
   - src/irminsul/config.py#parse_snapshot
-  - src/irminsul/checks/diff_integrity.py#_owned_at_ref
+  - src/irminsul/checks/adoption_seal.py#_owned_at_ref
 ---
 
 # A change is judged from its merge base to the working tree

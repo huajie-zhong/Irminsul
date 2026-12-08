@@ -38,19 +38,27 @@ claims:
     claim: Only the change that creates an adoption record may write entries into it, and only for paths the base of the diff already held; afterwards it loses entries and never gains one.
     evidence:
       - src/irminsul/adoption.py
-      - src/irminsul/checks/diff_integrity.py
+      - src/irminsul/checks/adoption_seal.py
+      - src/irminsul/checks/judged_change.py
+      - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
       src/irminsul/adoption.py: sha256:172d868df4d6
-      src/irminsul/checks/diff_integrity.py: sha256:cad91cb3f189
+      src/irminsul/checks/adoption_seal.py: sha256:2bc409700bca
+      src/irminsul/checks/judged_change.py: sha256:560563c802db
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: adoption-exception-does-not-return
     state: implemented
     kind: invariant
     relation: governs-evidence
     claim: A recorded file that had an owning doc at the base of the diff is governed normally at the head, whether or not anyone took its path out of the record; whether it had one is judged by the configuration at the base, so widening a root at the head cannot retract an owner the base had.
     evidence:
-      - src/irminsul/checks/diff_integrity.py
+      - src/irminsul/checks/adoption_seal.py
+      - src/irminsul/checks/judged_change.py
+      - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/diff_integrity.py: sha256:cad91cb3f189
+      src/irminsul/checks/adoption_seal.py: sha256:2bc409700bca
+      src/irminsul/checks/judged_change.py: sha256:560563c802db
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: cross-repo-debt-is-pinned
     state: implemented
     kind: invariant
@@ -70,9 +78,13 @@ claims:
     relation: governs-evidence
     claim: The change that creates an adoption record must satisfy every obligation enumerated under "What the adopting change must prove", and that list is the complete set; a rule added to the adopting path without being added there is a rule the next reader will not find.
     evidence:
-      - src/irminsul/checks/diff_integrity.py
+      - src/irminsul/checks/adoption_seal.py
+      - src/irminsul/checks/judged_change.py
+      - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/diff_integrity.py: sha256:cad91cb3f189
+      src/irminsul/checks/adoption_seal.py: sha256:2bc409700bca
+      src/irminsul/checks/judged_change.py: sha256:560563c802db
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: record-validity-is-asked-on-every-path
     state: implemented
     kind: invariant
@@ -243,6 +255,15 @@ to except, `adoption-record` whether it can be trusted to except anything, and
 `diff-integrity` how it differs from its content at the merge base. No *other* check
 consults it, and a run that excepted files says so in its output rather than letting an exit
 code of zero read as proof that every file is documented.
+
+`diff-integrity` asks its question in a seal of its own.
+`src/irminsul/checks/adoption_seal.py` holds that seal and its codes, reads the change
+through `src/irminsul/checks/judged_change.py`, and imports nothing from
+`src/irminsul/checks/diff_integrity.py`, where the pass's other seals are;
+`DiffIntegrityPass` there runs it and joins its codes into the pass's tables, refusing a
+code both declare. So the three claims above that rest on the seal cite those two modules
+and that class, and are not asked about a change that touches only another seal.
+<!-- anchor: tests/test_adoption_validation_contract.py#test_the_seal_on_the_record_runs_none_of_the_pass_s_other_seals @sha256:13d4824cf1a5 -->
 
 Nothing here judges whether a documented file is documented well. An owner retires an
 exception the moment it exists; whether its prose is worth reading is the same question

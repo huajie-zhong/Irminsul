@@ -5,7 +5,12 @@ status: stable
 describes: []
 summary: Under --diff every config setting and every gate file is compared with the merge base, a weakening is certain or a hint by what it does, and only a commit trailer naming what it weakens clears it.
 governs:
+  - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
+  - src/irminsul/checks/diff_integrity.py#_base_config_and_baseline
   - src/irminsul/checks/diff_integrity.py#run_diff_integrity
+  - src/irminsul/checks/adoption_seal.py#run_adoption_seal
+  - src/irminsul/checks/judged_change.py#JudgedChange
+  - src/irminsul/checks/judged_change.py#read_change
   - src/irminsul/checks/diff_integrity.py#_SEALS
   - src/irminsul/checks/diff_integrity.py#_Seal
   - src/irminsul/checks/diff_integrity.py#_Change
@@ -13,7 +18,7 @@ governs:
   - src/irminsul/checks/diff_integrity.py#_changes
   - src/irminsul/checks/diff_integrity.py#_weakenings
   - src/irminsul/checks/diff_integrity.py#_by_identity
-  - src/irminsul/checks/diff_integrity.py#_parsed
+  - src/irminsul/checks/judged_change.py#parsed_config
   - src/irminsul/checks/diff_integrity.py#_adopting
   - src/irminsul/checks/diff_integrity.py#_changed_gate_files
   - src/irminsul/checks/diff_integrity.py#_is_gate_path

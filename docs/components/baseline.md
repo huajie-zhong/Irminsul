@@ -25,9 +25,11 @@ claims:
     evidence:
       - src/irminsul/baseline.py
       - src/irminsul/checks/diff_integrity.py
+      - src/irminsul/checks/judged_change.py
     pinned:
       src/irminsul/baseline.py: sha256:250bd0a339a1
-      src/irminsul/checks/diff_integrity.py: sha256:cad91cb3f189
+      src/irminsul/checks/diff_integrity.py: sha256:ca6324d269d7
+      src/irminsul/checks/judged_change.py: sha256:560563c802db
 ---
 
 # Baseline ratchet
