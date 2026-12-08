@@ -388,8 +388,8 @@ plans:
   functions of it, 525 of its 2,220 lines, the lines of the pass that called them and
   the rows of its tables for their ten codes; each of the two lists of them tried left
   some out. The seal is now `checks/adoption_seal.py`, with its codes, their rows and an
-  entry point of its own, and what it shares with the pass's other seals, the change read
-  with the configuration of its merge base and the four helpers both call, is
+  entry point of its own, and what more than one of the three files uses, the change
+  read with the configuration of its merge base and four helpers, is
   `checks/judged_change.py`, where the function that joins the tables of the two also
   is. The seal imports nothing from `diff_integrity.py`, which a
   test holds, so the three claims cite the two modules whole and
@@ -398,8 +398,9 @@ plans:
   the file's 98 definitions, 90 have the syntax tree they had once the four helpers are
   called by their new names, 4 are those helpers, 2 read three constants of
   `source_map.py` by name where they read them through the module, and 2 are the pass and
-  `run_diff_integrity`, whose statements are divided among four functions that append
-  the findings in the order they were appended in. `check --diff` prints the same bytes
+  `run_diff_integrity`, whose statements are divided among `read_change`, the members of
+  `JudgedChange` and three functions that between them append the findings in the order
+  they were appended in. `check --diff` prints the same bytes
   over eight ranges of this repository's history and over 17 repositories built with an
   adoption record. `baseline-only-shrinks` keeps `diff_integrity.py` whole and
   gains `judged_change.py`, where the rule that says which file the baseline was at the
