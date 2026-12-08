@@ -26,6 +26,7 @@ and the stale listing, which writes nothing.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import re
 import shlex
@@ -34,9 +35,16 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ruamel.yaml.error import YAMLError
+
 from irminsul.fences import FenceTracker, mask_code_spans
 from irminsul.frontmatter import Claim
-from irminsul.frontmatter_edit import set_claim_pins, strip_claim_pins
+from irminsul.frontmatter_edit import (
+    claim_pins,
+    set_claim_pins,
+    split_frontmatter,
+    strip_claim_pins,
+)
 from irminsul.parts import find_part, split_part
 
 if TYPE_CHECKING:
@@ -200,11 +208,13 @@ def _whole(target: Path, text: str, reading: CodeReading | None) -> str | None:
 
 
 def without_pins(text: str) -> str:
-    """`text` with its pins left out, the one reading that compares a doc's words.
+    """`text` with its pins left out, the reading that compares a doc's words.
 
     An anchor marker reads as `anchor <target>`, without its `@algo:hash`, and each claim's
     `pinned` map leaves the frontmatter. A re-pin writes only pins, so it changes nothing
-    this reading compares.
+    this reading compares. It passes over more than pins: a marker reads as the words that
+    spell it, and frontmatter that held a pin comes back as the YAML writer writes it. Where
+    nothing but a pin may differ, `with_pins_of` is the comparison.
     """
     unpinned = ANCHOR_RE.sub(lambda match: f"anchor {match['path']}#{match['symbol'] or ''}", text)
     return strip_claim_pins(unpinned)
@@ -284,8 +294,80 @@ def _normalize_whitespace(text: str) -> str:
     return " ".join(text.split())
 
 
-def _format_marker(anchor: Anchor, digest: str) -> str:
-    return f"<!-- anchor: {anchor.target} @{_ALGO}:{digest} -->"
+def _format_marker(anchor: Anchor, digest: str | None) -> str:
+    pin = "" if digest is None else f" @{_ALGO}:{digest}"
+    return f"<!-- anchor: {anchor.target}{pin} -->"
+
+
+def _with_markers(body: str, marker: Callable[[Anchor], str | None]) -> str:
+    """`body` with each anchor marker replaced by what `marker` gives for it, and left as
+    written where that is None: the markers outside a fence and a code span, in the order
+    `parse_anchors` reads them. A body no marker of which changed comes back as it was."""
+    changed = False
+    out_lines: list[str] = []
+    fence = FenceTracker()
+    for line in body.splitlines():
+        if fence.consume(line):
+            out_lines.append(line)
+            continue
+
+        masked = mask_code_spans(line)
+
+        def replace(match: re.Match[str], masked: str = masked) -> str:
+            nonlocal changed
+            written = match.group(0)
+            if masked[match.start()] != "<":
+                return written
+            new_marker = marker(
+                Anchor(
+                    line=0,
+                    raw=written,
+                    path=match.group("path"),
+                    symbol=match.group("symbol"),
+                    pinned=match.group("hash"),
+                )
+            )
+            if new_marker is None or new_marker == written:
+                return written
+            changed = True
+            return new_marker
+
+        out_lines.append(ANCHOR_RE.sub(replace, line))
+
+    if not changed:
+        return body
+    trailing_newline = "\n" if body.endswith("\n") else ""
+    return "\n".join(out_lines) + trailing_newline
+
+
+def with_pins_of(text: str, other: str) -> str:
+    """`text` with each pin set to the one `other` holds for the same claim or anchor,
+    written as a re-pin writes pins. It equals `other` when a re-pin, and nothing else, tells
+    the two apart, since nothing but a pin is passed over and a marker stays a marker.
+
+    Claims are matched by id. Anchors are matched in order, and only when both bodies hold
+    the same targets in the same order; otherwise the markers are left as written. A pin
+    `other` does not hold is removed.
+    """
+    with contextlib.suppress(ValueError, YAMLError):
+        text = set_claim_pins(text, claim_pins(other))
+    body, wanted = _body(text), parse_anchors(_body(other))
+    if [anchor.target for anchor in parse_anchors(body)] != [anchor.target for anchor in wanted]:
+        return text
+    pins = iter([anchor.pinned for anchor in wanted])
+
+    def pinned_as_other(anchor: Anchor) -> str | None:
+        pin = next(pins, anchor.pinned)
+        return None if pin == anchor.pinned else _format_marker(anchor, pin)
+
+    return text[: len(text) - len(body)] + _with_markers(body, pinned_as_other)
+
+
+def _body(text: str) -> str:
+    try:
+        return split_frontmatter(text)[1]
+    except ValueError:
+        return text
 
 
 @dataclass(frozen=True)
@@ -358,41 +440,19 @@ def repin_text(
     target is missing are left untouched so the check still reports them.
     """
     updated: list[str] = []
-    out_lines: list[str] = []
-    fence = FenceTracker()
-    for line in body.splitlines():
-        if fence.consume(line):
-            out_lines.append(line)
-            continue
 
-        masked = mask_code_spans(line)
+    def fresh(anchor: Anchor) -> str | None:
+        if only is not None and anchor.target not in only:
+            return None
+        resolution = resolve(repo_root, anchor)
+        if resolution.status != "ok" or resolution.current is None:
+            return None
+        new_marker = _format_marker(anchor, resolution.current)
+        if new_marker != anchor.raw:
+            updated.append(f"anchor {anchor.target}")
+        return new_marker
 
-        def replace(match: re.Match[str], masked: str = masked) -> str:
-            if masked[match.start()] != "<":
-                return match.group(0)
-            anchor = Anchor(
-                line=0,
-                raw=match.group(0),
-                path=match.group("path"),
-                symbol=match.group("symbol"),
-                pinned=match.group("hash"),
-            )
-            if only is not None and anchor.target not in only:
-                return match.group(0)
-            resolution = resolve(repo_root, anchor)
-            if resolution.status != "ok" or resolution.current is None:
-                return match.group(0)
-            new_marker = _format_marker(anchor, resolution.current)
-            if new_marker != match.group(0):
-                updated.append(f"anchor {anchor.target}")
-            return new_marker
-
-        out_lines.append(ANCHOR_RE.sub(replace, line))
-
-    if not updated:
-        return body, updated
-    trailing_newline = "\n" if body.endswith("\n") else ""
-    return "\n".join(out_lines) + trailing_newline, updated
+    return _with_markers(body, fresh), updated
 
 
 def repin_claims(

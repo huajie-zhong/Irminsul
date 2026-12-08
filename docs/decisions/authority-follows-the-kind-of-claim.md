@@ -96,7 +96,8 @@ foundation and architecture layers.
   and sentence, so splitting a doc reports nothing.
 - **Authorization is a trailer, separate from the relation.** An `Irminsul-Reviewed` trailer naming
   the claim id excuses a claim's rewording or removal; one naming the doc's path excuses a
-  weakened inventory entry.
+  weakened inventory entry. A removed anchor or inventory entry has the trailer below as its
+  excuse; without one, restore it, declare it elsewhere, or remove its code.
 - **Deleted prose is queued, not blocked:** `list review --written` lists it as
   `removed-sentence`, for whoever reviews the change.
 - **The mechanism is derived, never declared, and protection follows relation, not layer.**
@@ -175,6 +176,6 @@ foundation and architecture layers.
   `evidence-drift` judges the claims of every stable doc, so the Decision no longer marks
   that bullet as not yet implemented.
 - 2026-12-08: Task T14 of [Each finding code has one answer](../rfcs/every-warning-hint-has-an-answer.md):
-  a trailer answers a removed anchor and a removed inventory entry, so the Decision no longer
-  says the two have no excuse. The claim downgrade, task T10, keeps its mark in a bullet of
-  its own.
+  a trailer answers a removed anchor and a removed inventory entry, so the Decision says the
+  two have that excuse, where it said they had none. The claim downgrade, task T10, keeps its
+  mark in a bullet of its own.

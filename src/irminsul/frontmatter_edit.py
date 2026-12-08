@@ -179,6 +179,26 @@ def set_claim_pins(text: str, pins: dict[str, dict[str, str]]) -> str:
     return _rewrite_claims(text, apply)
 
 
+def claim_pins(text: str) -> dict[str, dict[str, str]]:
+    """The `pinned` map of each claim in `text`'s frontmatter, by claim id, and an empty map
+    for a claim that holds none: what `set_claim_pins` takes to make another text hold the
+    same pins. Text with no frontmatter, or whose YAML does not parse, holds none."""
+    try:
+        raw_yaml, _ = split_frontmatter(text)
+        data = round_trip_yaml(raw_yaml).load(raw_yaml)
+    except (ValueError, YAMLError):
+        return {}
+    claims = data.get("claims") if isinstance(data, dict) else None
+    if not isinstance(claims, list):
+        return {}
+    pins: dict[str, dict[str, str]] = {}
+    for claim in claims:
+        if isinstance(claim, dict) and isinstance(claim.get("id"), str):
+            pinned = claim.get("pinned")
+            pins[claim["id"]] = dict(pinned) if isinstance(pinned, dict) else {}
+    return pins
+
+
 def strip_claim_pins(text: str) -> str:
     """`text` with the `pinned` map of every claim removed, which is how a doc's words are
     compared without its pins. Text with no frontmatter, or whose YAML does not parse,

@@ -10,8 +10,8 @@ can answer.
 
 - the baseline gained entries, so new findings were recorded instead of fixed;
 - an RFC that was implemented at the base changed, or no longer exists. A change whose
-  only difference is a reference pointed at a doc the same diff renamed, or a pin that
-  moved, is not a change;
+  only difference is a reference pointed at a doc the same diff renamed, or a pin a
+  re-pin writes, is not a change;
 - a decision record that was accepted at the base no longer exists;
 - an accepted decision record's `## Decision` section was rewritten in place;
 - a source file's owning doc changed, so the old owner's prose about it may stay behind;
@@ -58,7 +58,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, Literal
 from pathspec import GitIgnoreSpec
 from pydantic import BaseModel
 
-from irminsul.anchors import without_pins
+from irminsul.anchors import with_pins_of, without_pins
 from irminsul.checks import adoption_seal
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.change_range import after_paths
@@ -129,8 +129,8 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     CODE_IMPLEMENTED_RFC_CHANGED: (
         "An RFC that was implemented at the base of the diff changed. Restore the record "
         "and propose the change in a new RFC. A reference pointed at a doc the same "
-        "change renamed is not a change, and neither is a pin that moved, on an anchor "
-        "or in a claim's `pinned`; any other edit is."
+        "change renamed is not a change, and neither is a re-pin, which writes only the "
+        "pin of an anchor or of a claim's `pinned`; any other edit is."
     ),
     CODE_IMPLEMENTED_RFC_REMOVED: (
         "An RFC that was implemented at the base of the diff no longer exists, and no "
@@ -582,11 +582,8 @@ def _sealed_records(
 ) -> list[Finding]:
     """Sealed records the base held that the head no longer has, or whose move weakened them."""
     out: list[Finding] = []
-    sealed_layers: tuple[tuple[LayerName, str, Callable[[dict[str, object]], bool], str], ...] = (
-        ("rfcs", CODE_IMPLEMENTED_RFC_REMOVED, _implemented, "implemented RFC"),
-        ("decisions", CODE_ACCEPTED_DECISION_REMOVED, _accepted, "accepted decision record"),
-    )
-    for layer, code, sealed, noun in sealed_layers:
+    for kind in _SEALED_KINDS:
+        layer = kind.layer
         directory = layer_prefix(sealing, layer)
         head_paths = {
             path
@@ -594,13 +591,12 @@ def _sealed_records(
             for path in listed_after(folder)
             if path.endswith(".md") and not path.endswith("/INDEX.md")
         }
-        same = _RELOCATED_TEXT[layer]
         head_texts: set[str] | None = None
         for path in sorted(listed_before(directory)):
             if not path.endswith(".md") or path.endswith("/INDEX.md") or path in head_paths:
                 continue
             old = before(path)
-            if old is None or not sealed(frontmatter_of(old)):
+            if old is None or not kind.sealed(frontmatter_of(old)):
                 continue
             moved = renames.get(path)
             if moved is not None and moved in head_paths:
@@ -610,20 +606,20 @@ def _sealed_records(
                 continue
             if head_texts is None:
                 head_texts = {
-                    same(text)
+                    _without_id(text)
                     for text in (after(candidate) for candidate in sorted(head_paths))
                     if text is not None
                 }
-            if same(old) in head_texts:
+            if _without_id(old) in head_texts:
                 continue
             out.append(
                 finding(
-                    code,
+                    kind.removed,
                     Severity.error,
                     path,
-                    f"{noun} at {base_ref} no longer exists",
-                    "restore the record; retire it by superseding it with a new one",
-                    subject=path if code == CODE_IMPLEMENTED_RFC_REMOVED else None,
+                    f"{kind.noun} at {base_ref} no longer exists",
+                    kind.restore,
+                    subject=path if kind.named_by_a_trailer else None,
                 )
             )
     return out
@@ -639,13 +635,13 @@ def _sealed_rewrites(
 ) -> list[Finding]:
     """A sealed record edited in place: an implemented RFC, or an accepted decision's wording.
 
-    An implemented RFC is read with its pins left out, here and nowhere before: the seals
-    on what a doc declares have already read this change with its pins in.
+    An implemented RFC is read as holding the pins of `new`, here and nowhere before: the
+    seals on what a doc declares have already read this change as it is written.
     """
     out: list[Finding] = []
     meta = frontmatter_of(old)
     if in_layer(sealing, path, "rfcs") and _implemented(meta):
-        same = _unpinned(_normalized)
+        same = _repinned_as(new, _normalized)
         if same(old) != same(new) and not retargeted(old, new, path, same):
             out.append(
                 finding(
@@ -734,7 +730,7 @@ def _removed_governance(
                 Severity.error,
                 path,
                 f"anchor on '{named}' was removed while that code is still there",
-                "restore the anchor; remove one only when the code it names is gone",
+                "restore the anchor",
                 subject=named,
             )
         )
@@ -837,7 +833,7 @@ def _removed_governance(
                 Severity.error,
                 path,
                 f"inventory entry '{kind}' was removed while '{source}' still exists",
-                "restore the entry; narrow it with `omit` rather than deleting it",
+                "restore the entry, narrowing it with `omit` if some items should not be listed",
                 subject=f"{source}#{kind}",
             )
         )
@@ -1071,8 +1067,10 @@ def _renamed_record(
     one renames its file — but the content that arrives at the new path is still held to
     the seal.
     """
-    same = _RELOCATED_TEXT[layer]
-    if new is None or same(old) == same(new):
+    if new is None:
+        return []
+    same = _repinned_as(new, _without_id) if layer == "rfcs" else _without_id
+    if same(old) == same(new):
         return []
     if layer == "rfcs":
         if retargeted(old, new, old_path, same):
@@ -1397,6 +1395,38 @@ def _accepted(meta: dict[str, object]) -> bool:
     return meta.get("status") == "stable"
 
 
+@dataclass(frozen=True)
+class _SealedKind:
+    """One layer of sealed records, and what its seal says when one is gone."""
+
+    layer: LayerName
+    removed: str
+    sealed: Callable[[dict[str, object]], bool]
+    noun: str
+    restore: str
+    named_by_a_trailer: bool
+
+
+_SEALED_KINDS: Final = (
+    _SealedKind(
+        "rfcs",
+        CODE_IMPLEMENTED_RFC_REMOVED,
+        _implemented,
+        "implemented RFC",
+        "restore the record",
+        named_by_a_trailer=True,
+    ),
+    _SealedKind(
+        "decisions",
+        CODE_ACCEPTED_DECISION_REMOVED,
+        _accepted,
+        "accepted decision record",
+        "restore the record; retire it by superseding it with a new one",
+        named_by_a_trailer=False,
+    ),
+)
+
+
 def _normalized(text: str) -> str:
     return text.replace("\r\n", "\n")
 
@@ -1405,21 +1435,11 @@ def _without_id(text: str) -> str:
     return _ID_LINE_RE.sub("", _normalized(text), count=1)
 
 
-def _unpinned(same: Callable[[str], str]) -> Callable[[str], str]:
-    """`same`, the reading that compares a sealed record, with each pin left out as well.
-
-    An implemented RFC is read this way, so a re-pin of its anchors or claims, which
-    writes only pins, is no change to it.
-    """
-    return lambda text: without_pins(same(text))
-
-
-_RELOCATED_TEXT: Final[Mapping[LayerName, Callable[[str], str]]] = {
-    "rfcs": _unpinned(_without_id),
-    "decisions": _without_id,
-}
-"""How a sealed record that left its path is read to find it at another: without the `id:`
-line a rename has to change, and an RFC without its pins as well."""
+def _repinned_as(new: str, same: Callable[[str], str]) -> Callable[[str], str]:
+    """`same`, the reading that compares a sealed record, of a text once it holds the pins of
+    `new`. An implemented RFC is read this way, so a re-pin of its anchors or claims, which
+    writes only pins, is no change to it, and any other edit still is."""
+    return lambda text: same(with_pins_of(text, new))
 
 
 def _entries(text: str | None) -> set[tuple[str, str, str]]:

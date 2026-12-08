@@ -4,7 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from irminsul.anchors import Anchor, file_pin, parse_anchors, repin_text, resolve
+from irminsul.anchors import (
+    Anchor,
+    file_pin,
+    parse_anchors,
+    repin_text,
+    resolve,
+    with_pins_of,
+)
 from irminsul.checks.base import Severity
 from irminsul.checks.claim_anchor import ClaimAnchorCheck
 
@@ -217,3 +224,53 @@ def test_hash_is_the_same_on_every_python(tmp_path: Path) -> None:
     # `{name:{width}}` with an empty literal; on 3.13 `repr` stops escaping U+2FFC.
     repo = _repo(tmp_path, "x", PRINTED_DIFFERENTLY)
     assert _current_hash(repo, "render") == "b1abf3867582"
+
+
+_PINNED_DOC = (
+    "---\nid: foo\ntitle: Foo\nstatus: stable\nclaims:\n  - id: runs\n    claim: A runs.\n"
+    "    evidence:\n      - src/a.py\n    pinned:\n      src/a.py: sha256:aaaa\n---\n\n"
+    "# Foo\n\nIt runs.\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\n\n"
+    "```markdown\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\n```\n"
+)
+_ANCHOR_LINE = "\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\n\n"
+
+
+def test_a_text_given_the_pins_of_its_re_pinned_self_is_that_text() -> None:
+    repinned = _PINNED_DOC.replace("sha256:aaaa", "sha256:bbbb").replace(
+        _ANCHOR_LINE, _ANCHOR_LINE.replace("111111111111", "222222222222")
+    )
+
+    assert repinned != _PINNED_DOC
+    assert with_pins_of(_PINNED_DOC, repinned) == repinned
+    assert with_pins_of(repinned, repinned) == repinned
+
+
+def test_a_pin_the_other_text_does_not_hold_is_removed() -> None:
+    unpinned = _PINNED_DOC.replace("    pinned:\n      src/a.py: sha256:aaaa\n", "").replace(
+        _ANCHOR_LINE, "\n<!-- anchor: src/a.py#run -->\n\n"
+    )
+
+    assert with_pins_of(_PINNED_DOC, unpinned) == unpinned
+    assert with_pins_of(unpinned, _PINNED_DOC) == _PINNED_DOC
+
+
+def test_giving_pins_passes_over_nothing_but_pins() -> None:
+    """The hash in the fence is no anchor's pin, and words that spell an anchor are not one."""
+    fenced = _PINNED_DOC.replace(
+        "```markdown\n<!-- anchor: src/a.py#run @sha256:111111111111 -->",
+        "```markdown\n<!-- anchor: src/a.py#run @sha256:333333333333 -->",
+    )
+    spelled = _PINNED_DOC.replace(_ANCHOR_LINE, "\nanchor src/a.py#run\n\n")
+    reworded = _PINNED_DOC.replace("It runs.", "It walks.")
+
+    for other in (fenced, spelled, reworded):
+        assert other != _PINNED_DOC
+        assert with_pins_of(_PINNED_DOC, other) != other
+
+
+def test_anchors_that_do_not_line_up_are_left_as_written() -> None:
+    other = _PINNED_DOC.replace(
+        _ANCHOR_LINE, "\n<!-- anchor: src/a.py#walk @sha256:222222222222 -->\n\n"
+    )
+
+    assert with_pins_of(_PINNED_DOC, other) == _PINNED_DOC

@@ -213,6 +213,17 @@ its own pins left out (`file_pin`, through `without_pins`), so re-pinning an anc
 doc does not re-ask the claims citing it, while a change to its words still does.
 <!-- anchor: tests/test_claim_parts.py#test_a_change_to_another_part_of_the_file_does_not_ask_a_pinned_part_again @sha256:86581bdd3cdf -->
 
+`without_pins` compares words, and passes over more than a pin: under it an anchor marker
+reads as the words that spell it. Where nothing but a pin may differ, `with_pins_of` writes
+one text's pins into another as the re-pin writes them, each claim's `pinned` map through
+the same YAML writer and each marker through `_with_markers`, the one walk over a body's
+markers, which `repin_text` uses too. So what counts as a marker, and what else a re-pin
+rewrites, is decided once, and the seal on an implemented RFC compares with it
+([checks](checks.md)).
+<!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:d337cad003ec -->
+<!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:91c192e7ba11 -->
+<!-- anchor: tests/test_checks_claim_anchor.py#test_giving_pins_passes_over_nothing_but_pins @sha256:262e5be5b9bb -->
+
 The acknowledgement is per document, so `--re-pin` requires `--doc <id|path>`: nobody
 re-reads a whole repository at once, and `--all` is for the rare case that is really what
 happened, such as a formatting-only sweep or a move to a new pin format. A re-read is rarely of a whole doc either, so

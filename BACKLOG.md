@@ -151,26 +151,17 @@ with task `T15` of the RFC `claim-evidence-names-a-part`, and
 `evidence-drift-misses-component-claims`, the same gap found again on 2026-10-30, closed with
 it.
 
-### `a-claims-first-pin-rewrites-frontmatter-the-writer-changes`
+### `a-printed-trailer-that-holds-a-space-cannot-be-written`
 
-`strip_claim_pins` in `src/irminsul/frontmatter_edit.py`, the half of `without_pins` that
-reads frontmatter, sends the frontmatter through the YAML writer only when a claim held a
-pin, and returns the text as it was otherwise. So a doc before its first pin is read as
-written and the doc after it as the writer writes it, and the two differ wherever the writer
-changes a line: run on 2026-12-08, a `summary:` with a space after it loses the space, and
-`anchors --re-pin` makes the same rewrite in the file. In an implemented RFC that is
-`diff-integrity/implemented-rfc-changed`, which no trailer answers, so a claim there that
-drifts before it was ever pinned cannot be re-pinned. The strict `xfail` case of
-`test_re_pinning_a_drifted_claim_of_an_implemented_rfc_answers_the_drift_and_trips_no_seal`
-in `tests/test_diff_integrity.py` holds it. Measured the same day: the frontmatter of each of
-the 10 docs here that declare claims comes back from the writer byte for byte, and no RFC
-declares a claim, so nothing in this repository meets it. Sending both sides through the
-writer would close it. It would also change what `without_pins` returns for a doc that
-declares claims, holds no pin and has frontmatter the writer changes, which `_whole` in
-`src/irminsul/anchors.py` hashes for a pin on that doc as a whole file. `_whole` collapses
-whitespace first, so only a rewrite of more than whitespace would make such a pin read as
-stale, once. That cost is reasoned from the code, not measured, and is why the fix is left
-for the owner.
+A trailer's path and subject each end at whitespace (`_TRAILER_RE` in
+`src/irminsul/checks/acknowledgement.py`), so a finding whose path or subject holds a space
+has no trailer that names it, and `trailer_for` prints one all the same. `CHANGELOG.md`
+states the limit for a file's path. `diff-integrity/inventory-removed` is the first code
+whose subject is built from a value a doc writes, the entry's `source`: the reviewer of pull
+request #39 removed an entry with `source: "src/my dir/b.py"` on 2026-12-08, and the
+trailer the finding printed, as printed and with its subject in quotes, was
+`acknowledgement/invalid`. I did not run it again; the pattern reads that way. Restoring the
+entry is then the only answer.
 
 ### `drift-findings-carry-no-subject`
 
@@ -334,7 +325,8 @@ still there and nothing could answer it; since 2026-12-08 a trailer naming the a
   asks, raised `anchor-removed`. The seal should read `resolve` and its `absent`.
 - No test removed a whole-file anchor, so two ways of breaking the changed line passed.
   `test_a_trailer_naming_the_bare_path_accepts_a_removed_whole_file_anchor` in
-  `tests/test_acknowledgement.py` now removes one whose file is still there.
+  `tests/test_acknowledgement.py` now removes one whose file is still there; none removes
+  one whose file can no longer be read.
 
 ### `a-name-spelled-with-colons-is-compared-as-written`
 

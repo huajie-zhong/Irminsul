@@ -828,6 +828,26 @@ def test_a_reviewed_inventory_entry_removal_is_info_and_the_entry_that_stays_is_
     assert "the options moved to another doc" in found["message"]
 
 
+def test_a_reviewed_inventory_entry_removal_leaves_the_entry_that_stays_judged_as_before(
+    tmp_path: Path,
+) -> None:
+    base = _widget_with(tmp_path, _INVENTORIED_WIDGET)
+    weakened = _ENV_ENTRY + "    omit: [HOME]\n"
+    write(
+        tmp_path,
+        _WIDGET,
+        _INVENTORIED_WIDGET.replace(_CLI_ENTRY, "").replace(_ENV_ENTRY, weakened),
+    )
+    commit_all(
+        tmp_path,
+        "give up the options surface and omit a variable\n\n"
+        + reviewed(_INVENTORY_REMOVED, _WIDGET, "src/widget.py#cli-options", reason="moved"),
+    )
+
+    assert severities_of(tmp_path, _INVENTORY_REMOVED, "--diff", base) == ["info"]
+    assert severities_of(tmp_path, "diff-integrity/inventory-weakened", "--diff", base) == ["error"]
+
+
 def test_the_same_inventory_entry_removal_with_no_trailer_is_an_error(tmp_path: Path) -> None:
     base = _widget_with(tmp_path, _INVENTORIED_WIDGET)
     write(tmp_path, _WIDGET, _INVENTORIED_WIDGET.replace(_CLI_ENTRY, ""))

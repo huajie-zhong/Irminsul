@@ -6,6 +6,7 @@ import datetime as _dt
 import json
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from typer.testing import CliRunner
@@ -423,40 +424,112 @@ def test_renaming_and_re_pinning_an_implemented_rfc_with_a_prose_edit_is_still_a
     assert _RFC_CHANGED in codes
 
 
-def test_an_anchor_swapped_for_the_words_it_reads_as_without_its_pin_is_a_removed_anchor(
-    tmp_path: Path,
+_MARKER = f"<!-- anchor: src/a.py#run @sha256:{_PIN} -->"
+_WORDS = "anchor src/a.py#run"
+_ANCHOR_GONE = "diff-integrity/anchor-removed"
+
+
+@pytest.mark.parametrize(
+    ("code_after", "expected"),
+    [
+        pytest.param(
+            "def run():\n    return 1\n", [_ANCHOR_GONE, _RFC_CHANGED], id="the-code-is-there"
+        ),
+        pytest.param("def walk():\n    return 1\n", [_RFC_CHANGED], id="the-code-is-gone"),
+    ],
+)
+def test_an_anchor_swapped_for_the_words_that_spell_it_is_a_change(
+    tmp_path: Path, code_after: str, expected: list[str]
 ) -> None:
-    """The reading that leaves pins out turns a marker into plain words, so those words
-    written in its place read as no change to the record. The seal on removed anchors reads
-    the change with its pins in, and reports the anchor."""
+    """A reading that leaves pins out by turning a marker into words would read those words,
+    written in the marker's place, as the same record."""
     write(tmp_path, "src/a.py", "def run():\n    return 1\n")
     base = _pinned_rfc_repo(tmp_path)
-    marker = f"<!-- anchor: src/a.py#run @sha256:{_PIN} -->"
-    assert marker in _PINNED_RFC
-    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(marker, "anchor src/a.py#run"))
+    assert _MARKER in _PINNED_RFC
+    write(tmp_path, "src/a.py", code_after)
+    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_MARKER, _WORDS))
     commit_all(tmp_path, "swap the marker for its words", when=_AT)
 
-    assert _diff_integrity_codes(tmp_path, base) == ["diff-integrity/anchor-removed"]
+    assert _diff_integrity_codes(tmp_path, base) == expected
+
+
+def test_words_that_spell_an_anchor_turned_into_one_are_a_change(tmp_path: Path) -> None:
+    _repo(tmp_path)
+    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_MARKER, _WORDS))
+    base = commit_all(tmp_path, "an implemented RFC that spells an anchor in words", when=_AT)
+    write(tmp_path, _RFC_PATH, _PINNED_RFC)
+    commit_all(tmp_path, "turn the words into a marker", when=_AT)
+
+    assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
+
+
+_CLAIM_PIN = f"      src/a.py: sha256:{_PIN}\n"
+_NOT_A_PIN: list[Any] = [
+    pytest.param(("title: X\n", "title:     X\n"), id="spaces-after-a-key"),
+    pytest.param(("summary: A test doc.\n", "summary: A test doc. \n"), id="a-space-after-a-value"),
+    pytest.param((_CLAIM_PIN, _CLAIM_PIN + "# a note\n"), id="a-comment-after-the-pins"),
+    pytest.param(
+        ("    claim: A runs.\n", "    claim: A runs.  # checked\n"), id="a-comment-on-a-line"
+    ),
+    pytest.param(
+        ("Proposal 0001-x.\n", "Proposal 0001-x.\n\n```markdown\n" + _MARKER + "\n```\n"),
+        id="an-anchor-shown-in-a-fence",
+    ),
+]
+
+
+@pytest.mark.parametrize("edit", _NOT_A_PIN)
+@pytest.mark.parametrize("claim_pin", [_PIN, _MOVED_PIN], ids=["alone", "beside-a-moved-pin"])
+def test_an_edit_of_an_implemented_rfc_that_is_not_a_pin_is_a_change(
+    tmp_path: Path, edit: tuple[str, str], claim_pin: str
+) -> None:
+    """Each edit is one the YAML writer or a pattern for markers would pass over: frontmatter
+    that reads the same to a parser, and a hash that no anchor holds."""
+    base = _pinned_rfc_repo(tmp_path)
+    old, new = edit
+    assert _PINNED_RFC.count(old) == 1
+    edited = _PINNED_RFC.replace(old, new).replace(_CLAIM_PIN, _CLAIM_PIN.replace(_PIN, claim_pin))
+    write(tmp_path, _RFC_PATH, edited)
+    commit_all(tmp_path, "edit the record", when=_AT)
+
+    assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
+
+
+def test_the_hash_of_an_anchor_shown_in_a_fence_is_not_a_pin(tmp_path: Path) -> None:
+    _repo(tmp_path)
+    shown = _PINNED_RFC.replace(
+        "Proposal 0001-x.\n", "Proposal 0001-x.\n\n```markdown\n" + _MARKER + "\n```\n"
+    )
+    assert shown.count(_MARKER) == 2
+    write(tmp_path, _RFC_PATH, shown)
+    base = commit_all(tmp_path, "an implemented RFC that shows an anchor", when=_AT)
+    first = shown.index(_MARKER)
+    write(tmp_path, _RFC_PATH, shown[:first] + shown[first:].replace(_PIN, _MOVED_PIN, 1))
+    commit_all(tmp_path, "change the hash the example shows", when=_AT)
+
+    assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
+
+
+def test_taking_a_pin_off_an_anchor_of_an_implemented_rfc_is_not_a_change(tmp_path: Path) -> None:
+    base = _pinned_rfc_repo(tmp_path)
+    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_MARKER, "<!-- anchor: src/a.py#run -->"))
+    commit_all(tmp_path, "take the pin off", when=_AT)
+
+    assert _diff_integrity_codes(tmp_path, base) == []
 
 
 @pytest.mark.parametrize(
     "summary",
     [
         "A summary longer than the width a YAML writer wraps at. " * 3 + "It ends here.",
-        pytest.param(
-            "A summary with a space after it. ",
-            marks=pytest.mark.xfail(
-                strict=True,
-                raises=AssertionError,
-                reason="BACKLOG.md a-claims-first-pin-rewrites-frontmatter-the-writer-changes",
-            ),
-        ),
+        "A summary with a space after it, which the YAML writer drops. ",
     ],
 )
 def test_re_pinning_a_drifted_claim_of_an_implemented_rfc_answers_the_drift_and_trips_no_seal(
     tmp_path: Path, summary: str
 ) -> None:
-    """The claim holds no pin before, so the re-pin writes its first one."""
+    """The claim holds no pin before, so the re-pin writes its first one, and with it
+    whatever else its YAML writer changes in the frontmatter."""
     git_init(tmp_path)
     write_config(tmp_path, source_roots=["src"], enabled=["claim-provenance"])
     write(tmp_path, "src/a.py", "def run():\n    return 1\n")

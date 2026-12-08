@@ -6,7 +6,9 @@ import pytest
 
 from irminsul.frontmatter_edit import (
     add_to_list,
+    claim_pins,
     remove_inventory_item,
+    set_claim_pins,
     set_value,
     strip_claim_pins,
 )
@@ -260,3 +262,31 @@ def test_a_pinned_line_inside_a_block_scalar_is_prose_not_a_pin() -> None:
 )
 def test_strip_claim_pins_returns_text_it_cannot_read_unchanged(text: str) -> None:
     assert strip_claim_pins(text) == text
+
+
+def test_claim_pins_reads_each_claims_pinned_map_by_id() -> None:
+    assert claim_pins(PINNED) == {
+        "first": {"src/a.py": "sha256:aaaa"},
+        "second": {"src/b.py": "sha256:bbbb"},
+    }
+
+
+def test_claim_pins_gives_a_claim_with_no_pin_an_empty_map() -> None:
+    unpinned = PINNED.replace("    pinned:\n      src/b.py: sha256:bbbb\n", "")
+
+    assert claim_pins(unpinned)["second"] == {}
+
+
+def test_the_pins_one_text_holds_written_into_another_make_it_that_text() -> None:
+    repinned = PINNED.replace("sha256:aaaa", "sha256:cccc")
+
+    assert set_claim_pins(PINNED, claim_pins(repinned)) == repinned
+    assert set_claim_pins(repinned, claim_pins(repinned)) == repinned
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["", "Just a fragment.\n", "---\nid: foo\nclaims: [unclosed\n---\nBody.\n", DOC],
+)
+def test_claim_pins_of_text_with_no_claims_it_can_read_is_empty(text: str) -> None:
+    assert claim_pins(text) == {}
