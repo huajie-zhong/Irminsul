@@ -518,6 +518,20 @@ def test_a_marker_respaced_into_another_form_is_a_change(tmp_path: Path) -> None
     assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
 
 
+def test_an_implemented_rfc_whose_pinned_value_is_no_map_is_still_compared(
+    tmp_path: Path,
+) -> None:
+    _repo(tmp_path)
+    odd = _PINNED_RFC.replace("    pinned:\n" + _CLAIM_PIN, "    pinned: 5\n")
+    assert odd != _PINNED_RFC
+    write(tmp_path, _RFC_PATH, odd)
+    base = commit_all(tmp_path, "an implemented RFC whose pins are a number", when=_AT)
+    write(tmp_path, _RFC_PATH, odd.replace("Proposal 0001-x.", "Another proposal."))
+    commit_all(tmp_path, "reword the record", when=_AT + _dt.timedelta(days=1))
+
+    assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
+
+
 @pytest.mark.parametrize(
     ("anchor_pin", "claim_pin", "changed"),
     [

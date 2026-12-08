@@ -193,7 +193,7 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "still there. An anchor is how a doc asks to be told when that code changes, "
         "so removing it silences the question instead of answering it. Restore the "
         "marker, or, when the paragraph it bound is gone on purpose, name the anchor in "
-        "a trailer as `path#symbol`."
+        "a trailer as `path#symbol`, or as the path alone when it bound a whole file."
     ),
     CODE_CLAIM_REMOVED: (
         "A `claims:` entry was deleted while none of the evidence it cited is gone: "

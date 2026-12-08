@@ -176,6 +176,19 @@ found it. `with_pins_of` writes pins the same way, so `diff-integrity/implemente
 passes over a comment deleted there beside a moved claim pin, as it must while the re-pin
 deletes it.
 
+Two re-pins of an implemented RFC that the seal does report follow from the same writer,
+each run on 2026-12-08 and found by the reviewer of pull request #39:
+
+- **The deleted comment held an anchor marker.** With `# see <!-- anchor: src/b.py#go -->`
+  after a claim's pins, a bare re-pin pins that marker and then deletes it with the comment.
+  The two versions no longer hold the same markers, so `with_pins_of` pairs none, and the
+  moved pin of an anchor in the body is reported. Restoring the record leaves the claim's
+  pin stale, so nothing answers this one.
+- **A second re-pin brings a pin back.** The writer lays the whole frontmatter out again,
+  as `title:    X` into `title: X`. When the evidence changes and is changed back, with a
+  re-pin after each, the claim holds the pin the base held and the layout differs, which
+  is a change where no claim's pin changed. Restoring the record's text answers it.
+
 ### `the-re-pin-and-the-checks-read-different-markers`
 
 `parse_anchors` reads markers from a line with its code spans blanked, and the checks that
@@ -189,9 +202,10 @@ cases, each run on 2026-12-08:
   `test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes` holds one,
   in quotes. In a plain value the pin breaks the file: `repin_text` turned
   `summary: Uses <!--anchor:src/a.py#run--> as an example.` into a line the YAML reader
-  rejects with `ScannerError`, since the form the re-pin writes holds `anchor: `. The
-  reviewer of pull request #39 saw a bare re-pin of such a doc exit 2 and write nothing,
-  and one with `--anchor src/a.py#run` exit 0 and leave `frontmatter/parse-error`.
+  rejects with `ScannerError`, since the form the re-pin writes holds `anchor: `. A bare
+  re-pin of such a doc that also writes a claim's pin fails in the YAML writer, exits 2 and
+  writes nothing; one with no claim's pin to write exits 0 and leaves
+  `frontmatter/parse-error`.
 - **A line separator inside a frontmatter value.** A re-pin that rewrites a marker joins
   the lines of the whole file by a newline, so `summary: One`, U+2028, `two` came back as
   the two lines `summary: One` and `two`, which no longer read as one value.
@@ -225,6 +239,31 @@ passes over what the re-pin writes, passes over any marker of an implemented RFC
 into that form. Leaving a marker whose pin is current as written would let the seal report
 such a respacing again. That changes what the command writes and counts, so it is the
 owner's call.
+
+### `a-fix-sees-lone-carriage-returns`
+
+`apply_fixes` in `src/irminsul/fix.py` turns `\r\n` into `\n` before it hands a file's text
+to a fix and leaves a carriage return that ends a line on its own, where its docstring says
+a fix sees the text with LF endings. `irminsul anchors --re-pin` writes through it. On a file
+whose lines end in a lone carriage return, run on 2026-12-08, a re-pin that rewrites a
+marker joins the lines by a newline and drops the ending of the last line, and one that
+writes a claim's pin lays the frontmatter out without the indentation it had, because the
+YAML writer reads the indentation from lines split at a newline.
+
+`check --diff` reads both versions with every line ending as a newline, so in an
+implemented RFC `diff-integrity/implemented-rfc-changed` reports such a re-pin. There is a
+way through: writing the record's line endings as newlines is no change to it, and a re-pin
+after that is not reported. Of six re-pins tried, bare, with `--anchor` and with
+`--claim`, each on a file with a last line ending and without one, four were reported: all
+but the bare one and the `--anchor` one on a file with no last line ending. The same six
+pass on a file that ends its lines with a newline or with a carriage return and a newline.
+The reviewer of pull request #39 found the dropped ending; the message of commit `40118cf`
+says it closed the case, and it did not.
+
+With `apply_fixes` turning a lone carriage return into a newline too, all six passed in a
+scratch copy. The file then comes back with newlines, because `_line_ending` in
+`src/irminsul/atomic.py` knows `\r\n` and `\n`, so whether to write back the carriage
+returns the file had is the part to decide.
 
 ### `drift-findings-carry-no-subject`
 

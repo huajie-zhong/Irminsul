@@ -226,7 +226,7 @@ once where it only gives a marker spaced by hand its form back, and holds the co
 the text it wrote. The seal on an implemented RFC compares with it ([checks](checks.md)).
 <!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:4db14115d4d3 -->
 <!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:6b68b5191e6a -->
-<!-- anchor: tests/test_cli_anchors.py#test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes @sha256:664ab9fd9520 -->
+<!-- anchor: tests/test_cli_anchors.py#test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes @sha256:d2d0c427ac4c -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_pins_are_given_in_the_order_the_re_pin_writes_them @sha256:e06495c65ee0 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_a_marker_takes_the_form_a_re_pin_writes_and_no_other @sha256:b5c82fd5a824 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_a_text_that_differs_by_more_than_a_pin_is_not_made_the_other @sha256:eaa2018b8aa3 -->

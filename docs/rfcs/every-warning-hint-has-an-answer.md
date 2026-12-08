@@ -371,9 +371,11 @@ With `foreign` deleted (decision 10), no seal guards its additions.
   A re-pin writes more than the hash. A claim's `pinned` map goes through the YAML writer,
   which lays the whole frontmatter out again where a map changed, and every marker the re-pin
   resolves comes back in its own spacing, the file's lines joined by a newline where one was
-  rewritten. Each of those is passed over with the pin, and nothing else is. The reading with
-  pins left out above would not do for a seal: under it an anchor marker reads as the words
-  that spell it, so a marker swapped for those words would read as the same record.
+  rewritten. Each of those is passed over with the pin. The seal compares two texts and
+  resolves nothing, so a marker respaced by hand into the re-pin's spacing passes with them,
+  pinned or not; any other edit is reported. The reading with pins left out above would not
+  do for a seal: under it an anchor marker reads as the words that spell it, so a marker
+  swapped for those words would read as the same record.
 - **That gives the other sealed dead ends an exit.** An implemented RFC whose component doc was
   deleted (`change-binding/unknown-component`), whose required-update doc was deleted
   (`missing-required-update-path`), or whose link to a renamed glossary heading broke, cannot

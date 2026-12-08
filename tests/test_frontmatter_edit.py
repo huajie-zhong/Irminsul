@@ -284,6 +284,16 @@ def test_the_pins_one_text_holds_written_into_another_make_it_that_text() -> Non
     assert set_claim_pins(repinned, claim_pins(repinned)) == repinned
 
 
+@pytest.mark.parametrize("held", ["5", "true", "[src/a.py]"])
+def test_a_pinned_value_that_is_no_map_holds_no_pins(held: str) -> None:
+    odd = PINNED.replace("    pinned:\n      src/a.py: sha256:aaaa\n", f"    pinned: {held}\n")
+
+    assert odd != PINNED
+    assert claim_pins(odd)["first"] == {}
+    assert set_claim_pins(odd, claim_pins(odd)) == odd
+    assert claim_pins(set_claim_pins(odd, claim_pins(PINNED))) == claim_pins(PINNED)
+
+
 @pytest.mark.parametrize(
     "text",
     ["", "Just a fragment.\n", "---\nid: foo\nclaims: [unclosed\n---\nBody.\n", DOC],

@@ -157,6 +157,13 @@ def _rewrite_claims(text: str, edit: Callable[[dict[str, Any]], bool]) -> str:
     return opening + buf.getvalue() + text[len(opening) + len(raw_yaml) :]
 
 
+def _pinned(claim: dict[str, Any]) -> dict[str, str]:
+    """The `pinned` map `claim` holds, and an empty one where it holds none or holds a
+    value that is no map."""
+    held = claim.get("pinned")
+    return dict(held) if isinstance(held, dict) else {}
+
+
 def set_claim_pins(text: str, pins: dict[str, dict[str, str]]) -> str:
     """Set the `pinned` map of each claim `pins` names by id; an empty map removes it.
 
@@ -170,7 +177,7 @@ def set_claim_pins(text: str, pins: dict[str, dict[str, str]]) -> str:
         if claim.get("id") not in pins:
             return False
         wanted = pins[claim["id"]]
-        if dict(claim.get("pinned") or {}) == wanted:
+        if _pinned(claim) == wanted:
             return False
         if wanted:
             claim["pinned"] = wanted
@@ -196,8 +203,7 @@ def claim_pins(text: str) -> dict[str, dict[str, str]]:
     pins: dict[str, dict[str, str]] = {}
     for claim in claims:
         if isinstance(claim, dict) and isinstance(claim.get("id"), str):
-            pinned = claim.get("pinned")
-            pins[claim["id"]] = dict(pinned) if isinstance(pinned, dict) else {}
+            pins[claim["id"]] = _pinned(claim)
     return pins
 
 

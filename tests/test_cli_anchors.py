@@ -265,6 +265,9 @@ def test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes(
     after = doc.read_text(encoding="utf-8")
     assert code == 0, output
     assert after != before
+    assert "\n`<!-- anchor: src/mod.py#alpha -->`\n" in after
+    assert "```markdown\n<!-- anchor: src/mod.py#alpha -->\n```\n" in after
+    assert "Shown as <!-- anchor: src/mod.py#alpha @sha256:" in after
     assert with_pins_of(before, after) == after
     reworded = after.replace("Alpha returns", "Alpha gives")
     assert with_pins_of(before, reworded) != reworded
