@@ -383,11 +383,24 @@ plans:
 - **`hints-advise` and `certain-findings-block` are unchanged.** `hints-advise` is about
   every run, and `irminsul context` decides its own exit in `cli.py` outside the `check`
   command, so the claim keeps `cli.py` whole.
-- **The five adoption-record claims keep their whole files for now.** What keeps the three
-  that cite `diff_integrity.py` is ten functions of it, 525 of its 2,220 lines, and the
-  pass that calls them; each of the two lists of them tried left some out. Task `T13`
-  moves them into a module of their own, which those claims then cite whole, with what
-  `diff_integrity.py` keeps for it.
+- **The three adoption-record claims that cited `diff_integrity.py` cite the seal's own
+  modules,** built on 2026-12-08 as task `T13`. What kept them on the whole file was ten
+  functions of it, 525 of its 2,220 lines, the lines of the pass that called them and
+  the rows of its tables for their ten codes; each of the two lists of them tried left
+  some out. The seal is now `checks/adoption_seal.py`, with its codes, their rows and an
+  entry point of its own, and what it shares with the pass's other seals, the change read
+  with the configuration of its merge base and four helpers, is
+  `checks/judged_change.py`. The seal imports nothing from `diff_integrity.py`, which a
+  test holds, so the three claims cite the two modules whole and
+  `checks/diff_integrity.py#DiffIntegrityPass`, the class that runs the seal and joins
+  its tables, and a change to another seal asks none of them. No behaviour changed: 96
+  of the file's 98 definitions have the syntax tree they had, four helpers renamed; the
+  other two are the pass and `run_diff_integrity`, whose statements moved in their
+  order; and `check --diff` prints the same bytes over eight ranges of this
+  repository's history. `baseline-only-shrinks` keeps `diff_integrity.py` whole and
+  gains `judged_change.py`, where the rule that says which file the baseline was at the
+  merge base now is.
+- **The two other adoption-record claims keep their whole files.**
   `adoption-is-not-a-mode` and `cross-repo-debt-is-pinned` cite `adoption.py`, the module
   of the record itself, and between them `checks/uniqueness.py`, `checks/owned_tests.py`
   and `checks/adoption_record.py`, none over 332 lines; what keeps them is spread through
@@ -675,7 +688,7 @@ Provenance: code
 
 ### PR 5: the adoption record's seal in a module of its own
 
-- `T13` Move the functions of `src/irminsul/checks/diff_integrity.py` that serve the adoption record into a module of their own, changing no behaviour, and have the three adoption-record claims that cite that file cite the module and what `diff_integrity.py` keeps for it, the code that calls it and whatever classes and answers its codes, re-reading each one before re-pinning it and answering each as `T14` says. (component: adoption-record)
+- `T13` Move the seal of `src/irminsul/checks/diff_integrity.py` on the adoption record into a module of its own, with its codes, their rows and an entry point of its own, and what it shares with the pass's other seals into a second one, changing no behaviour, and have the three adoption-record claims that cite that file cite the two modules and the class that calls the seal, re-reading each one before re-pinning it and answering each as `T14` says. (component: adoption-record)
 
 ### PR 6: drift in every layer
 

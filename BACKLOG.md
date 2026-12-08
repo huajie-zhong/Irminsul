@@ -484,7 +484,52 @@ check is enabled when a record empties, which rests on how `DocGraph` in
 `src/irminsul/docgraph.py` loads a record, and that file is not its evidence either.
 `hints-advise` says a run fails on a hint only when the invocation opts in, and
 `context_report_should_fail` in `src/irminsul/context.py`, which decides the exit of
-`irminsul context`, is not its evidence.
+`irminsul context`, is not its evidence. `adoption-record-only-shrinks` in
+`docs/components/adoption-record.md` says a record never gains an entry, which rests also
+on `pass_findings` in `src/irminsul/checks/pipeline.py`, which runs the pass whatever
+`checks.enabled` lists, and on the trailer step in
+`src/irminsul/checks/acknowledgement.py`, which accepts only a code that declares
+`trailer`; neither is its evidence, before or after the seal got modules of its own.
+
+Since 2026-12-08 the three adoption-record claims cite
+`src/irminsul/checks/diff_integrity.py#DiffIntegrityPass`, and the class reaches the seal
+through three names its module imports: `adoption_seal`, `joined` and `read_change`. A line
+of that module that bound one of them to something else would ask none of the claims,
+since the class's own text would not change; only the tests of the seal would notice.
+
+### `new-dependency-reads-a-moved-import-as-new`
+
+Found on 2026-12-08 while moving the adoption record's seal into
+`src/irminsul/checks/adoption_seal.py`. `run_new_dependency` in
+`src/irminsul/checks/new_dependency.py` compares each changed file's imports with that
+file's own at the merge base, so a new file has no earlier imports and every edge it holds
+is new, one its doc already had among them. `from irminsul import source_map` moved with
+the functions that use it, from a file of `docs/components/checks.md` to a new file of the
+same doc, and the pass reported a new import of `cli`, the owner of
+`src/irminsul/__init__.py`. The code declares `fix`, and here the import could be written
+as names from `irminsul.source_map`; a moved import with one spelling would have had no
+true answer, since `checks` does not depend on `cli` and nothing was added. Comparing per
+doc would close it: an edge one of the doc's changed files held at the merge base is not
+new. Whether a renamed file is read as new the same way has not been checked.
+
+### `the-renames-of-a-change-are-read-twice`
+
+Found the same day. `read_change` in `src/irminsul/checks/judged_change.py` calls
+`renamed_paths` for `JudgedChange.renames`, and `Sides._renamed_from` in
+`src/irminsul/evidence.py` calls it again for the same two ends, where `JudgedChange` holds
+that very `Sides`; `JudgedChange.renamed_from` and `Sides._renamed_from` then build the same
+map of new path to old. Before the seal's move the first of the two was a local of
+`run_diff_integrity`. `Sides` giving its renames in both directions would serve both.
+
+### `a-pass-may-declare-a-code-of-another-source`
+
+Found the same day by the review of the seal's move. `_classes` and `_answers` in
+`src/irminsul/checks/pipeline.py` merge every finding source's table with `update`, so a
+source that declared another's code would replace its class or its answer in silence.
+`test_every_code_has_an_explanation` in `tests/test_finding_codes.py` holds a code to its
+own check's prefix for the checks in `REGISTRY` and not for the passes. Within
+`diff-integrity`, `joined` in `src/irminsul/checks/judged_change.py` refuses a code two of
+its seals declare. Holding every finding source to its prefix would close the rest.
 
 ### `which-tests-have-an-owner-is-worked-out-in-four-places`
 
@@ -492,7 +537,7 @@ Found on 2026-11-29 while measuring the adoption record's functions. Whether an
 `owns_tests:` entry gives a test file an owner is decided by three conditions, an exact
 path, `governed_as_test`, and a file that is walked or exists, in `TestOwnershipCheck.run`
 in `src/irminsul/checks/owned_tests.py` and again in `_owned_now` in
-`src/irminsul/checks/diff_integrity.py`, whose comment says why it repeats them.
+`src/irminsul/checks/adoption_seal.py`, whose comment says why it repeats them.
 `_owned_at_ref` in the same file applies the first two to the docs of another commit and
 says it is "Validated exactly as `_owned_now` validates it", without the third.
 `unowned_managed_files` in `src/irminsul/adoption.py` applies the first alone and asks
@@ -505,8 +550,8 @@ and returns the owned files would serve the four.
 ### `a-docs-frontmatter-is-read-from-text-by-three-functions`
 
 Found the same day. `read_frontmatter` in `src/irminsul/frontmatter.py` reads a doc's
-frontmatter from its text and raises on a block it cannot use. `_frontmatter` in
-`src/irminsul/checks/diff_integrity.py` and `_frontmatter` in
+frontmatter from its text and raises on a block it cannot use. `frontmatter_of` in
+`src/irminsul/checks/judged_change.py` and `_frontmatter` in
 `src/irminsul/ownership_moves.py` each read it again for a doc at another commit, with
 `split_frontmatter` and a `YAML(typ="safe")` loader of their own where `read_frontmatter`
 uses `safe_yaml()`, and return nothing on any error. So the frontmatter of a doc at the
@@ -530,10 +575,11 @@ accepted RFC `claim-evidence-names-a-part`, resolved into
 `code-is-named-in-code-spans-and-bound-by-anchors`, does it: an entry can be written
 `path#part` since 2026-11-27, and four of the twelve claims its migration names were
 narrowed on 2026-11-29, those whose sentence is about one named thing. The three
-adoption-record claims that cite `src/irminsul/checks/diff_integrity.py` wait for the RFC's
-task T13, which moves the adoption record's functions into a module of their own.
+adoption-record claims that cited `src/irminsul/checks/diff_integrity.py` cite, since the
+RFC's task T13 on 2026-12-08, the seal's own modules, `adoption_seal.py` and
+`judged_change.py` in that folder, and `diff_integrity.py#DiffIntegrityPass`.
 `baseline-only-shrinks` in `docs/components/baseline.md`, which the migration does not name,
-cites that whole file too, and its pin on it was rewritten by three of the four commits of
+cites that whole file still, and its pin on it was rewritten by three of the four commits of
 pull request #33, on 2026-11-28 and 2026-11-29, for edits to the seals on claims. The
 second reset hit it again on 2026-10-29: retargeting one link in `checks.md` re-asked that
 claim, and a help-string edit in the `refs` fix re-asked three claims citing `cli.py`. The
