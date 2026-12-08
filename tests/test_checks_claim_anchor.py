@@ -254,7 +254,7 @@ def test_a_pin_the_other_text_does_not_hold_is_removed() -> None:
     assert with_pins_of(unpinned, _PINNED_DOC) == _PINNED_DOC
 
 
-def test_giving_pins_passes_over_nothing_but_pins() -> None:
+def test_a_text_that_differs_by_more_than_a_pin_is_not_made_the_other() -> None:
     """The hash in the fence is no anchor's pin, and words that spell an anchor are not one."""
     fenced = _PINNED_DOC.replace(
         "```markdown\n<!-- anchor: src/a.py#run @sha256:111111111111 -->",
@@ -274,3 +274,31 @@ def test_anchors_that_do_not_line_up_are_left_as_written() -> None:
     )
 
     assert with_pins_of(_PINNED_DOC, other) == _PINNED_DOC
+
+
+def test_a_marker_shown_in_a_fence_before_an_anchor_takes_no_pin() -> None:
+    """The example comes first, so a walk that read it as an anchor would give it the pin."""
+    shown_first = (
+        "# Foo\n\n```markdown\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\n```\n\n"
+        "It runs.\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\n"
+    )
+    last = shown_first.rindex("111111111111")
+    repinned = shown_first[:last] + "222222222222" + shown_first[last + 12 :]
+
+    assert with_pins_of(shown_first, repinned) == repinned
+
+
+def test_repin_leaves_a_marker_shown_in_a_fence_as_written(tmp_path: Path) -> None:
+    repo = _repo(tmp_path, "```markdown\n<!-- anchor: src/mod.py#alpha -->\n```")
+    doc = repo / "docs" / "components" / "c.md"
+    text = doc.read_text(encoding="utf-8")
+
+    assert repin_text(repo, text) == (text, [])
+
+
+def test_a_marker_whose_pin_stays_is_left_as_written() -> None:
+    spaced = _PINNED_DOC.replace(
+        _ANCHOR_LINE, "\n<!--anchor:src/a.py#run   @sha256:111111111111-->\n\n"
+    )
+
+    assert with_pins_of(spaced, _PINNED_DOC) == spaced

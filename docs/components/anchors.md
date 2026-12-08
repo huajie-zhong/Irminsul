@@ -214,15 +214,19 @@ doc does not re-ask the claims citing it, while a change to its words still does
 <!-- anchor: tests/test_claim_parts.py#test_a_change_to_another_part_of_the_file_does_not_ask_a_pinned_part_again @sha256:86581bdd3cdf -->
 
 `without_pins` compares words, and passes over more than a pin: under it an anchor marker
-reads as the words that spell it. Where nothing but a pin may differ, `with_pins_of` writes
-one text's pins into another as the re-pin writes them, each claim's `pinned` map through
-the same YAML writer and each marker through `_with_markers`, the one walk over a body's
-markers, which `repin_text` uses too. So what counts as a marker, and what else a re-pin
-rewrites, is decided once, and the seal on an implemented RFC compares with it
-([checks](checks.md)).
-<!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:d337cad003ec -->
-<!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:91c192e7ba11 -->
-<!-- anchor: tests/test_checks_claim_anchor.py#test_giving_pins_passes_over_nothing_but_pins @sha256:262e5be5b9bb -->
+reads as the words that spell it. Where pins, and what a re-pin writes along with one, are
+all that may differ, `with_pins_of` writes one text's pins into another as the re-pin
+writes them: each claim's `pinned` map through the same YAML writer, which writes the whole
+frontmatter back, and each marker through `_with_markers`, the walk `repin_text` rewrites
+markers with, over the whole file as the re-pin walks it. So beside a moved pin it passes
+over what the re-pin writes with it, a marker's spacing and the frontmatter's layout, and a
+marker whose pin stays is left as written. A test runs the re-pin itself and holds the two
+to the same text. The seal on an implemented RFC compares with it ([checks](checks.md)).
+<!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:da70f238ac86 -->
+<!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:6b68b5191e6a -->
+<!-- anchor: tests/test_cli_anchors.py#test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes @sha256:37f3adc082f6 -->
+<!-- anchor: tests/test_checks_claim_anchor.py#test_a_marker_whose_pin_stays_is_left_as_written @sha256:b3d9a057f500 -->
+<!-- anchor: tests/test_checks_claim_anchor.py#test_a_text_that_differs_by_more_than_a_pin_is_not_made_the_other @sha256:eaa2018b8aa3 -->
 
 The acknowledgement is per document, so `--re-pin` requires `--doc <id|path>`: nobody
 re-reads a whole repository at once, and `--all` is for the rare case that is really what

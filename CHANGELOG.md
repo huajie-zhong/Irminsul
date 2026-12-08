@@ -110,9 +110,9 @@ making a feature, a refactor and an RFC-driven change in it.
   one. So pruning a paragraph whose code is still there, giving up a watched surface, and folding
   an implemented RFC into a decision record each have an answer (tasks T13 and T14 of
   `every-warning-hint-has-an-answer`).
-- `diff-integrity/implemented-rfc-changed` compares an implemented RFC with its pins left out, so
-  re-pinning an anchor or a claim inside one is not reported. Any other edit still is, and no
-  trailer answers it.
+- `diff-integrity/implemented-rfc-changed` reads an implemented RFC as holding the pins of its
+  new version, so re-pinning an anchor or a claim inside one is not reported, and neither is
+  what the re-pin writes along with the pin. Any other edit still is, and no trailer answers it.
 - A decision record no longer excuses anything. A weakened setting, a removed check, a changed
   gate file, a grown baseline, or a removed or reworded claim needs a trailer naming it, and an
   added decision record answers none of them. A changed decision still needs a superseding record,

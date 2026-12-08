@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from irminsul.anchors import parse_anchors
+from irminsul.anchors import parse_anchors, with_pins_of
 from irminsul.cli import app
 
 from .conftest import (
@@ -239,6 +239,34 @@ def test_re_pin_pins_a_claims_evidence_as_reread(tmp_path: Path) -> None:
         "claim 'alpha-works' cites evidence changed after the doc and since it was pinned: "
         "'src/util.py'"
     ]
+
+
+def test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes(
+    tmp_path: Path,
+) -> None:
+    """The doc holds what a re-pin rewrites besides a pin: a marker spaced its own way, one
+    shown in a fence and one in a code span, which it leaves, one inside the frontmatter,
+    which it pins, and a claim with no pin in frontmatter the YAML writer changes."""
+    repo = _drifted_claim_repo(tmp_path)
+    doc = repo / "docs" / "foundation" / "rules.md"
+    before = (
+        doc.read_text(encoding="utf-8").replace(
+            "title: Rules\n",
+            "title:    Rules\nsummary: 'Shown as <!-- anchor: src/mod.py#alpha -->' \n",
+        )
+        + "\n<!--anchor:src/mod.py#alpha-->\n\n`<!-- anchor: src/mod.py#alpha -->`\n\n"
+        "```markdown\n<!-- anchor: src/mod.py#alpha -->\n```\n"
+    )
+    doc.write_text(before, encoding="utf-8")
+
+    code, output = invoke(repo, "anchors", "--re-pin", "--doc", "rules")
+
+    after = doc.read_text(encoding="utf-8")
+    assert code == 0, output
+    assert after != before
+    assert with_pins_of(before, after) == after
+    reworded = after.replace("Alpha returns", "Alpha gives")
+    assert with_pins_of(before, reworded) != reworded
 
 
 def test_a_stale_pin_is_dropped_by_re_pin(tmp_path: Path) -> None:

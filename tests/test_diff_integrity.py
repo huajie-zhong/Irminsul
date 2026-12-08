@@ -495,6 +495,19 @@ def test_an_edit_of_an_implemented_rfc_that_is_not_a_pin_is_a_change(
     assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
 
 
+def test_respacing_a_marker_whose_pin_stays_is_a_change(tmp_path: Path) -> None:
+    """The change leaves the marker in the form a re-pin writes, which a comparison that wrote
+    every marker again, moved pin or not, would read as the same record."""
+    _repo(tmp_path)
+    spaced = _MARKER.replace("<!-- anchor: ", "<!--anchor:  ")
+    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_MARKER, spaced))
+    base = commit_all(tmp_path, "an implemented RFC whose marker is spaced its own way", when=_AT)
+    write(tmp_path, _RFC_PATH, _PINNED_RFC)
+    commit_all(tmp_path, "respace the marker", when=_AT)
+
+    assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
+
+
 def test_the_hash_of_an_anchor_shown_in_a_fence_is_not_a_pin(tmp_path: Path) -> None:
     _repo(tmp_path)
     shown = _PINNED_RFC.replace(

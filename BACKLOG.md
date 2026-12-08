@@ -156,12 +156,47 @@ it.
 A trailer's path and subject each end at whitespace (`_TRAILER_RE` in
 `src/irminsul/checks/acknowledgement.py`), so a finding whose path or subject holds a space
 has no trailer that names it, and `trailer_for` prints one all the same. `CHANGELOG.md`
-states the limit for a file's path. `diff-integrity/inventory-removed` is the first code
-whose subject is built from a value a doc writes, the entry's `source`: the reviewer of pull
-request #39 removed an entry with `source: "src/my dir/b.py"` on 2026-12-08, and the
-trailer the finding printed, as printed and with its subject in quotes, was
-`acknowledgement/invalid`. I did not run it again; the pattern reads that way. Restoring the
-entry is then the only answer.
+states the limit for a file's path. A subject built from a value a doc writes can hold one
+too: a claim's `id`, the subject of `diff-integrity/claim-removed`, `claim-reworded` and the
+two governing-claim codes, and since 2026-12-08 an inventory entry's `source`, the subject
+of `diff-integrity/inventory-removed`. The reviewer of pull request #39 ran both on
+2026-12-08: an entry with `source: "src/my dir/b.py"` removed, and a claim with
+`id: "my claim"` removed while its evidence stays. Each printed trailer, once committed,
+was `acknowledgement/invalid`, and the finding stayed an error. Restoring what was removed
+is then the only answer.
+
+### `a-re-pin-deletes-a-comment-after-a-claims-pins`
+
+`set_claim_pins` in `src/irminsul/frontmatter_edit.py` replaces a claim's `pinned` map, and
+a YAML comment on the line after the map goes with it: run on 2026-12-08, a `# KEEP THIS`
+line after `src/a.py: sha256:aaaa` was gone from what it returned for a moved pin. So
+`irminsul anchors --re-pin` deletes such a comment, where `docs/components/frontmatter.md`
+says a rewrite of one value shows in a diff as one line. The reviewer of pull request #39
+found it. `with_pins_of` writes pins the same way, so `diff-integrity/implemented-rfc-changed`
+passes over a comment deleted there beside a moved claim pin, as it must while the re-pin
+deletes it.
+
+### `the-re-pin-and-the-checks-read-different-markers`
+
+`parse_anchors` reads markers from a line with its code spans blanked, and every check hands
+it a doc's body. `_with_markers` in `src/irminsul/anchors.py`, the walk `repin_text`
+rewrites markers with, matches on the line as written and skips a match that starts in a
+code span, and `repin_doc` hands it the whole file. The two differ in two cases, both run on
+2026-12-08:
+
+- **A marker written in the frontmatter**, such as inside a `summary`, is an anchor to no
+  check, and `irminsul anchors --re-pin` pins it all the same and counts it: the doc of
+  `test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes` holds one.
+- **A marker after a code span that opens one.** On the line
+  `` `<!-- anchor: q`<!--anchor:src/a.py#run @sha256:000000000000--> `` `parse_anchors` reads
+  the anchor `src/a.py#run`, and `repin_text` returns the line as written and names no
+  marker, because the match that starts in the code span takes the real marker with it. A
+  stale pin there has no re-pin that answers it.
+
+One walk that both read through would close both. `with_pins_of` lines anchors up through
+`parse_anchors` over the whole text and rewrites through `_with_markers`, so it follows the
+re-pin in the first case, and in the second it reads a pin moved by hand as a change to an
+implemented RFC.
 
 ### `drift-findings-carry-no-subject`
 

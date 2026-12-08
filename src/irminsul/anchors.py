@@ -42,7 +42,6 @@ from irminsul.frontmatter import Claim
 from irminsul.frontmatter_edit import (
     claim_pins,
     set_claim_pins,
-    split_frontmatter,
     strip_claim_pins,
 )
 from irminsul.parts import find_part, split_part
@@ -211,10 +210,12 @@ def without_pins(text: str) -> str:
     """`text` with its pins left out, the reading that compares a doc's words.
 
     An anchor marker reads as `anchor <target>`, without its `@algo:hash`, and each claim's
-    `pinned` map leaves the frontmatter. A re-pin writes only pins, so it changes nothing
-    this reading compares. It passes over more than pins: a marker reads as the words that
-    spell it, and frontmatter that held a pin comes back as the YAML writer writes it. Where
-    nothing but a pin may differ, `with_pins_of` is the comparison.
+    `pinned` map leaves the frontmatter, so a moved pin changes nothing this reading
+    compares. It is exact in neither direction. A marker reads as the words that spell it,
+    and frontmatter that held a pin comes back as the YAML writer writes it, while text that
+    holds no claim pin comes back as written, so a claim's first pin shows wherever the
+    writer changes the frontmatter. Where pins, and what a re-pin writes along with one, are
+    all that may differ, `with_pins_of` is the comparison.
     """
     unpinned = ANCHOR_RE.sub(lambda match: f"anchor {match['path']}#{match['symbol'] or ''}", text)
     return strip_claim_pins(unpinned)
@@ -299,14 +300,15 @@ def _format_marker(anchor: Anchor, digest: str | None) -> str:
     return f"<!-- anchor: {anchor.target}{pin} -->"
 
 
-def _with_markers(body: str, marker: Callable[[Anchor], str | None]) -> str:
-    """`body` with each anchor marker replaced by what `marker` gives for it, and left as
-    written where that is None: the markers outside a fence and a code span, in the order
-    `parse_anchors` reads them. A body no marker of which changed comes back as it was."""
+def _with_markers(text: str, marker: Callable[[Anchor], str | None]) -> str:
+    """`text` with each anchor marker replaced by what `marker` gives for it, and left as
+    written where that is None: the markers outside a fence that do not start in a code
+    span. A text no marker of which changed comes back as it was; one that changed comes
+    back with its lines joined by a newline."""
     changed = False
     out_lines: list[str] = []
     fence = FenceTracker()
-    for line in body.splitlines():
+    for line in text.splitlines():
         if fence.consume(line):
             out_lines.append(line)
             continue
@@ -335,24 +337,28 @@ def _with_markers(body: str, marker: Callable[[Anchor], str | None]) -> str:
         out_lines.append(ANCHOR_RE.sub(replace, line))
 
     if not changed:
-        return body
-    trailing_newline = "\n" if body.endswith("\n") else ""
+        return text
+    trailing_newline = "\n" if text.endswith("\n") else ""
     return "\n".join(out_lines) + trailing_newline
 
 
 def with_pins_of(text: str, other: str) -> str:
     """`text` with each pin set to the one `other` holds for the same claim or anchor,
-    written as a re-pin writes pins. It equals `other` when a re-pin, and nothing else, tells
-    the two apart, since nothing but a pin is passed over and a marker stays a marker.
+    written as a re-pin writes pins. It equals `other` when pins, and what a re-pin writes
+    along with one, are all that tell the two apart. A re-pin writes more than the pin: a
+    claim's changed `pinned` map goes through the YAML writer, which writes the whole
+    frontmatter back, and a marker whose pin changed is written in the re-pin's own form,
+    the text's lines joined by a newline. A marker whose pin `other` keeps is left as
+    written.
 
-    Claims are matched by id. Anchors are matched in order, and only when both bodies hold
-    the same targets in the same order; otherwise the markers are left as written. A pin
-    `other` does not hold is removed.
+    Claims are matched by id. Anchors are matched in order over the whole text, as the
+    re-pin walks it, and only when both texts hold the same targets in the same order;
+    otherwise the markers are left as written. A pin `other` does not hold is removed.
     """
     with contextlib.suppress(ValueError, YAMLError):
         text = set_claim_pins(text, claim_pins(other))
-    body, wanted = _body(text), parse_anchors(_body(other))
-    if [anchor.target for anchor in parse_anchors(body)] != [anchor.target for anchor in wanted]:
+    wanted = parse_anchors(other)
+    if [anchor.target for anchor in parse_anchors(text)] != [anchor.target for anchor in wanted]:
         return text
     pins = iter([anchor.pinned for anchor in wanted])
 
@@ -360,14 +366,7 @@ def with_pins_of(text: str, other: str) -> str:
         pin = next(pins, anchor.pinned)
         return None if pin == anchor.pinned else _format_marker(anchor, pin)
 
-    return text[: len(text) - len(body)] + _with_markers(body, pinned_as_other)
-
-
-def _body(text: str) -> str:
-    try:
-        return split_frontmatter(text)[1]
-    except ValueError:
-        return text
+    return _with_markers(text, pinned_as_other)
 
 
 @dataclass(frozen=True)
