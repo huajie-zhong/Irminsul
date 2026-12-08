@@ -519,23 +519,31 @@ def test_a_marker_respaced_into_another_form_is_a_change(tmp_path: Path) -> None
 
 
 @pytest.mark.parametrize(
-    ("claim_pin", "changed"),
+    ("anchor_pin", "claim_pin", "changed"),
     [
-        pytest.param(_PIN, True, id="alone"),
-        pytest.param(_MOVED_PIN, False, id="beside-a-moved-claim-pin"),
+        pytest.param(_PIN, _PIN, True, id="alone"),
+        pytest.param(_MOVED_PIN, _PIN, True, id="beside-a-moved-anchor-pin"),
+        pytest.param(_PIN, _MOVED_PIN, False, id="beside-a-moved-claim-pin"),
     ],
 )
-def test_frontmatter_laid_out_again_is_a_change_where_no_pin_moved(
-    tmp_path: Path, claim_pin: str, changed: bool
+def test_frontmatter_laid_out_again_is_a_change_where_no_claims_pin_moved(
+    tmp_path: Path, anchor_pin: str, claim_pin: str, changed: bool
 ) -> None:
     """A claim's changed pin goes through the YAML writer, which writes the whole frontmatter
-    back, so beside one the layout is what the re-pin wrote."""
+    back, so beside one the layout is what the re-pin wrote. An anchor's pin is in the body,
+    and moving it writes no frontmatter."""
     _repo(tmp_path)
     spaced = _PINNED_RFC.replace("title: X\n", "title:     X\n")
     assert spaced != _PINNED_RFC
     write(tmp_path, _RFC_PATH, spaced)
     base = commit_all(tmp_path, "an implemented RFC with spaces after a key", when=_AT)
-    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_CLAIM_PIN, _CLAIM_PIN.replace(_PIN, claim_pin)))
+    write(
+        tmp_path,
+        _RFC_PATH,
+        _PINNED_RFC.replace(_CLAIM_PIN, _CLAIM_PIN.replace(_PIN, claim_pin)).replace(
+            _MARKER, _MARKER.replace(_PIN, anchor_pin)
+        ),
+    )
     commit_all(tmp_path, "lay the frontmatter out again", when=_AT)
 
     assert (_RFC_CHANGED in _diff_integrity_codes(tmp_path, base)) is changed

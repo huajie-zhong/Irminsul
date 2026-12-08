@@ -350,31 +350,34 @@ def _markers(text: str) -> list[Anchor]:
 
 
 def with_pins_of(text: str, other: str) -> str:
-    """`text` as a re-pin could have left it, holding the pins `other` holds. It equals
-    `other` when a pin, and the form a re-pin writes one in, are all that tell the two apart.
+    """`text` as a re-pin could have left it, holding the pins `other` holds. Line endings
+    aside, it equals `other` when a pin, and the form a re-pin writes one in, are all that
+    tell the two apart.
 
-    Each claim takes the `pinned` map `other` holds for its id, through the writer the
-    re-pin uses, which writes the whole frontmatter back where a map changed. Each marker
-    `other` holds in the re-pin's own form is written as `other` holds it, since the re-pin
-    gives every marker it resolves that form, moved pin or not; any other marker is left as
-    written. A text a marker of which changed comes back with its lines joined by a newline.
+    Each marker `other` holds in the re-pin's own form is written as `other` holds it, since
+    the re-pin gives every marker it resolves that form, moved pin or not; any other marker
+    is left as written. A text a marker of which changed comes back with its lines joined by
+    a newline. Each claim then takes the `pinned` map `other` holds for its id, through the
+    writer the re-pin uses, which writes the whole frontmatter back where a map changed.
+    Markers come first because the re-pin writes them first, and its writer lays the
+    frontmatter out from the lines it is handed.
 
     Markers are matched in order, both texts read whole through the walk the re-pin rewrites
     markers with, and only when the two hold the same targets in the same order; otherwise
     they are left as written.
     """
+    theirs = _markers(other)
+    if [anchor.target for anchor in _markers(text)] == [anchor.target for anchor in theirs]:
+        written = iter(
+            [
+                anchor.raw if anchor.raw == _format_marker(anchor, anchor.pinned) else None
+                for anchor in theirs
+            ]
+        )
+        text = _with_markers(text, lambda _: next(written))
     with contextlib.suppress(ValueError, YAMLError):
         text = set_claim_pins(text, claim_pins(other))
-    theirs = _markers(other)
-    if [anchor.target for anchor in _markers(text)] != [anchor.target for anchor in theirs]:
-        return text
-    written = iter(
-        [
-            anchor.raw if anchor.raw == _format_marker(anchor, anchor.pinned) else None
-            for anchor in theirs
-        ]
-    )
-    return _with_markers(text, lambda _: next(written))
+    return text
 
 
 @dataclass(frozen=True)

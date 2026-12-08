@@ -181,12 +181,20 @@ deletes it.
 `parse_anchors` reads markers from a line with its code spans blanked, and the checks that
 read anchors hand it a doc's body. `_with_markers` in `src/irminsul/anchors.py`, the walk
 `repin_text` rewrites markers with, matches on the line as written and skips a match that
-starts in a code span, and `repin_doc` hands it the whole file. The two differ in three
+starts in a code span, and `repin_doc` hands it the whole file. The two differ in four
 cases, each run on 2026-12-08:
 
 - **A marker written in the frontmatter**, such as inside a `summary`, is an anchor to no
   check, and `irminsul anchors --re-pin` pins it all the same and counts it: the doc of
-  `test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes` holds one.
+  `test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes` holds one,
+  in quotes. In a plain value the pin breaks the file: `repin_text` turned
+  `summary: Uses <!--anchor:src/a.py#run--> as an example.` into a line the YAML reader
+  rejects with `ScannerError`, since the form the re-pin writes holds `anchor: `. The
+  reviewer of pull request #39 saw a bare re-pin of such a doc exit 2 and write nothing,
+  and one with `--anchor src/a.py#run` exit 0 and leave `frontmatter/parse-error`.
+- **A line separator inside a frontmatter value.** A re-pin that rewrites a marker joins
+  the lines of the whole file by a newline, so `summary: One`, U+2028, `two` came back as
+  the two lines `summary: One` and `two`, which no longer read as one value.
 - **A fence opened in the frontmatter.** A block scalar that holds a line of three
   backticks, as `summary: |` over one, opens a fence for the walk over the whole file, which
   then passes every marker of the body. For a doc whose body holds an unpinned
@@ -199,7 +207,7 @@ cases, each run on 2026-12-08:
   marker, because the match that starts in the code span takes the real marker with it. A
   stale pin there has no re-pin that answers it.
 
-One walk over the body that both read through would close the three. `with_pins_of` reads
+One walk over the body that both read through would close the four. `with_pins_of` reads
 both texts whole through `_with_markers`, so it follows the re-pin in each case, and what
 the re-pin cannot write, as a pin moved by hand on a marker it passes, is a change to an
 implemented RFC.

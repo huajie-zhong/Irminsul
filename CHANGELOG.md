@@ -111,9 +111,10 @@ making a feature, a refactor and an RFC-driven change in it.
   an implemented RFC into a decision record each have an answer (tasks T13 and T14 of
   `every-warning-hint-has-an-answer`).
 - `diff-integrity/implemented-rfc-changed` reads an implemented RFC as a re-pin could have left
-  it, so running `irminsul anchors --re-pin` inside one is not reported: a pin, an anchor marker
-  in the spacing the re-pin gives one, and the frontmatter laid out again where a claim's pin
-  changed are no change. Any other edit still is, and no trailer answers it.
+  it, so running `irminsul anchors --re-pin` inside one is not reported. A pin is no change, and
+  neither is what the re-pin writes with one: an anchor marker in the spacing it gives one, the
+  frontmatter laid out again where a claim's pin changed, and lines joined by a newline where it
+  rewrote a marker. Any other edit still is, and no trailer answers it.
 - A decision record no longer excuses anything. A weakened setting, a removed check, a changed
   gate file, a grown baseline, or a removed or reworded claim needs a trailer naming it, and an
   added decision record answers none of them. A changed decision still needs a superseding record,

@@ -14,6 +14,7 @@ from irminsul.anchors import (
 )
 from irminsul.checks.base import Severity
 from irminsul.checks.claim_anchor import ClaimAnchorCheck
+from irminsul.frontmatter_edit import set_claim_pins
 
 from .conftest import run_check, write_config
 
@@ -326,3 +327,20 @@ def test_a_text_whose_markers_stay_comes_back_as_it_was() -> None:
     odd = "One\x0ctwo\u2028three\r\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\r\n"
 
     assert with_pins_of(odd, odd) == odd
+
+
+def test_pins_are_given_in_the_order_the_re_pin_writes_them(tmp_path: Path) -> None:
+    """The lines end in a lone carriage return. The re-pin rewrites the marker first, which
+    joins the lines by a newline, and its YAML writer reads the frontmatter from those; given
+    the claim's pin first, the writer would read lines the re-pin never handed it."""
+    repo = _repo(tmp_path, "<!-- anchor: src/mod.py#alpha -->")
+    text = (
+        "---\nid: foo\ntitle: Foo\nstatus: stable\nclaims:\n  - id: runs\n    claim: A runs.\n"
+        "    evidence:\n      - src/mod.py\n---\n\n# Foo\n\n<!-- anchor: src/mod.py#alpha -->\n"
+    ).replace("\n", "\r")
+    marked, labels = repin_text(repo, text)
+    other = set_claim_pins(marked, {"runs": {"src/mod.py": "sha256:aaaa"}})
+
+    assert labels == ["anchor src/mod.py#alpha"]
+    assert "sha256:aaaa" in other
+    assert with_pins_of(text, other) == other

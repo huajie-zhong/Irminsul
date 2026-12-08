@@ -216,17 +216,18 @@ doc does not re-ask the claims citing it, while a change to its words still does
 `without_pins` compares words, and passes over more than a pin: under it an anchor marker
 reads as the words that spell it. Where a pin, and the form a re-pin writes one in, are all
 that may differ, `with_pins_of` gives one text the pins of another as the re-pin would have
-written them. Each claim takes the other's `pinned` map through the same YAML writer, which
-writes the whole frontmatter back where a map changed. Each marker the other holds in the
-re-pin's own form is written that way, because `repin_text` gives every marker it resolves
-that form whether or not its pin moved, and a text a marker of which changed comes back with
-its lines joined by a newline. Both texts are read whole through `_with_markers`, the walk
-`repin_text` rewrites markers with. A test runs the re-pin itself, once where pins move and
+written them, in the order it writes them. Each marker the other holds in the re-pin's own
+form is written that way, because `repin_text` gives every marker it resolves that form
+whether or not its pin moved, and a text a marker of which changed comes back with its lines
+joined by a newline. Each claim then takes the other's `pinned` map through the same YAML
+writer, which writes the whole frontmatter back where a map changed. Both texts are read
+whole through `_with_markers`, the walk `repin_text` rewrites markers with. A test runs the re-pin itself, once where pins move and
 once where it only gives a marker spaced by hand its form back, and holds the comparison to
 the text it wrote. The seal on an implemented RFC compares with it ([checks](checks.md)).
-<!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:dd88f79a6f93 -->
+<!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:4db14115d4d3 -->
 <!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:6b68b5191e6a -->
 <!-- anchor: tests/test_cli_anchors.py#test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes @sha256:664ab9fd9520 -->
+<!-- anchor: tests/test_checks_claim_anchor.py#test_pins_are_given_in_the_order_the_re_pin_writes_them @sha256:e06495c65ee0 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_a_marker_takes_the_form_a_re_pin_writes_and_no_other @sha256:b5c82fd5a824 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_a_text_that_differs_by_more_than_a_pin_is_not_made_the_other @sha256:eaa2018b8aa3 -->
 
