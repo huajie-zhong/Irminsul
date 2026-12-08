@@ -346,9 +346,10 @@ The seal on `overrides.mtime_drift_days` goes with the check it tunes.
   anchor in the body or a claim's `pinned:` entry in frontmatter, is written by
   `anchors --re-pin` to record which version of the code was re-read, and `_decision_wording`
   already leaves anchor pins out when it judges whether a decision was rewritten. One reading
-  with pins left out serves `co-change`, `decision-rewritten` and `implemented-rfc-changed`,
-  so moving a pin rewrites nothing for any of them. A re-read of an anchored doc then takes the
-  re-pin for the drift and a trailer, or a real edit, for `co-change`.
+  with pins left out serves `co-change` and `decision-rewritten`, so moving a pin rewrites
+  nothing for either. `implemented-rfc-changed` is a seal no trailer answers, so it compares
+  more exactly, as "Sealed records and removed governance" says below. A re-read of an anchored
+  doc then takes the re-pin for the drift and a trailer, or a real edit, for `co-change`.
 
 ### A claim downgrade, sealed
 
@@ -365,8 +366,14 @@ With `foreign` deleted (decision 10), no seal guards its additions.
 - **Folding an implemented RFC.** `implemented-rfc-removed` is declared `trailer`, its subject
   the RFC's path at the base. A trailer naming that path accepts it, and its reason points at
   the decision record that absorbs the RFC. Editing stays sealed: `implemented-rfc-changed` is
-  still a fix, restore the record or propose a new RFC, but it compares the two texts through
-  the pin-blind reading above, so a re-pin inside an implemented RFC is no change.
+  still a fix, restore the record or propose a new RFC, but it reads the record as
+  `anchors --re-pin` could have left it, so a re-pin inside an implemented RFC is no change.
+  A re-pin writes more than the hash. A claim's `pinned` map goes through the YAML writer,
+  which lays the whole frontmatter out again where a map changed, and every marker the re-pin
+  resolves comes back in its own spacing, the file's lines joined by a newline where one was
+  rewritten. Each of those is passed over with the pin, and nothing else is. The reading with
+  pins left out above would not do for a seal: under it an anchor marker reads as the words
+  that spell it, so a marker swapped for those words would read as the same record.
 - **That gives the other sealed dead ends an exit.** An implemented RFC whose component doc was
   deleted (`change-binding/unknown-component`), whose required-update doc was deleted
   (`missing-required-update-path`), or whose link to a renamed glossary heading broke, cannot
@@ -1094,8 +1101,8 @@ Provenance: code
 
 A trailer SHALL accept `diff-integrity/implemented-rfc-removed` when it names the path at the
 base of the implemented RFC that is gone; `diff-integrity/implemented-rfc-changed` SHALL
-compare an implemented RFC with its pins left out, and SHALL still be reported for any other
-edit.
+compare an implemented RFC with its pins, and what `irminsul anchors --re-pin` writes with a
+pin, left out, and SHALL still be reported for any other edit.
 
 #### Scenario: A folded RFC
 - **WHEN** a change deletes `docs/rfcs/a-gate-file-is-sealed-not-scored.md`, implemented at the base, and a commit carries `Irminsul-Reviewed: diff-integrity/implemented-rfc-removed docs/rfcs/a-gate-file-is-sealed-not-scored.md reason="..."`
@@ -1422,7 +1429,7 @@ raise `rfc-follow-through/all-tasks-done`.
 - `T10` Report a claim downgraded to `follows-evidence`, first shown by a planted test. (req: sealed-narrowings)
 - `T11` Read the glossary body through the fixer's masking in the detector, then link the remaining terms with `irminsul fix --confirm` and re-pin any claim whose evidence that edit touched. (req: glossary-detector-matches-fixer)
 - `T12` Prove `certain_severity` dead with a planted test and delete it, move `hollow-layer` into `drafts_exempt` and retire `layer-under-construction`, and declare the `code-references` draft skip. (req: gate-fails-on-hints)
-- `T13` Declare `implemented-rfc-removed` `trailer` with the RFC's path as its subject, and compare implemented RFCs through the pin-blind reading. (req: implemented-rfc-removal-answered)
+- `T13` Declare `implemented-rfc-removed` `trailer` with the RFC's path as its subject, and compare an implemented RFC as a re-pin could have left it. (req: implemented-rfc-removal-answered)
 - `T14` Give `anchor-removed` and `inventory-removed` their subjects and declare both `trailer`. (req: removed-governance-answered)
 - `T15` Read the base config through one loader that falls back to the newest earlier version that loads, and merge `adoption-base-unreadable` into `base-config-unreadable` at info. (req: base-config-nearest-ancestor)
 - `T16` Delete `mtime-drift`, its setting and its seal, remove it from `checks.enabled`, add its tombstone to the accepting record, and reword or link every live mention. (req: mtime-drift-retired)

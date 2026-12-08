@@ -175,8 +175,8 @@ have recorded something false.
   new record, with its `governs:`, only for something no record governs. This replaces the hint
   and the superseding record of "History is the seal" above.
 - **A trailer answers removing an implemented RFC**, naming its path at the base, so folding
-  one into a decision record has an answer; editing one stays sealed, and a moved pin is no
-  edit for `implemented-rfc-changed`.
+  one into a decision record has an answer; editing one stays sealed, and a pin, with what
+  `anchors --re-pin` writes along with one, is no edit for `implemented-rfc-changed`.
 - **Tasks carry checkboxes** (accepted, not yet implemented). `- [x]` marks a task done and
   `change status` counts them. An accepted RFC whose every task is ticked is
   `rfc-follow-through/all-tasks-done`, certain, which `change finalize` answers and which never
@@ -247,3 +247,7 @@ have recorded something false.
 - 2026-12-08: Task T13 of that RFC: a trailer naming an implemented RFC's path answers its
   removal, and a moved pin is no edit of one, so the Decision no longer marks that bullet as not
   yet implemented.
+- 2026-12-08: The owner's answer while task T13 was built: a re-pin writes more than pins, the
+  frontmatter laid out again where a claim's pin changed and a marker in its own spacing, so
+  `implemented-rfc-changed` passes over those with the pin, through a comparison of its own,
+  where the RFC said pins alone through the one reading with pins left out.
