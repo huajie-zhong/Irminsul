@@ -26,6 +26,7 @@ implements:
   - acknowledge-a-reviewed-co-change-or-evidence-drift
   - a-sentence-about-behaviour-is-anchored-to-the-test-that-asserts
   - a-pin-that-no-longer-matches-its-file-is-listed
+  - claim-evidence-names-a-part
 ---
 
 # Anchored prose claims
@@ -350,8 +351,6 @@ test file was read. Nothing measures how much of a function its tests guard.
 
 ## Implemented requirements
 
-- **acknowledge-a-reviewed-co-change-or-evidence-drift#re-pin-writes-claim-pins** — `irminsul anchors --re-pin --doc <doc>` SHALL write the current normalized hash of every evidence file of every claim in that doc, and SHALL drop a pin on a path the claim no longer cites. (provenance: code; [RFC](../rfcs/acknowledge-a-reviewed-co-change-or-evidence-drift.md))
-  <!-- anchor: src/irminsul/anchors.py#repin_claims @sha256:e1ea7c3193df -->
 - **a-sentence-about-behaviour-is-anchored-to-the-test-that-asserts#suggest-offers-the-tests-of-a-definition** — `irminsul anchors --suggest --doc <doc>` SHALL list each code span of that doc that resolves to one function or class, with up to three test functions, in files under the configured test roots that import the defining module, whose body names that definition through the file's imports, each as an anchor marker ready to paste. A name the test binds itself SHALL NOT count as naming the definition. Without `--doc` it SHALL list what it lists today. The function or class and its tests are of any language a reader reads: the RFC offered Python's alone, and [Each language reads its code through one interface](../rfcs/each-language-reads-its-code-through-one-interface.md) widened it. (provenance: code; [RFC](../rfcs/a-sentence-about-behaviour-is-anchored-to-the-test-that-asserts.md))
   <!-- anchor: src/irminsul/binding.py#naming_tests @sha256:a48e8aeceb91 -->
   <!-- anchor: tests/test_binding.py#test_suggest_offers_the_test_that_calls_a_function_the_doc_names @sha256:94b5c37f7a7b -->
@@ -367,3 +366,20 @@ test file was read. Nothing measures how much of a function its tests guard.
   <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_nothing_when_every_pin_matches @sha256:266cf2aec24d -->
   <!-- anchor: tests/test_cli_anchors.py#test_stale_with_another_action_exits_2_and_writes_nothing @sha256:f4c0c567ab07 -->
   <!-- anchor: tests/test_cli_anchors.py#test_anchors_that_share_a_target_are_each_listed_with_one_re_pin @sha256:0a3dea875ed1 -->
+- **claim-evidence-names-a-part#evidence-names-a-part** — A claim's evidence entry `path#part` SHALL resolve to the lines between `irminsul:part` and `irminsul:end` markers of that name when the file has them, and otherwise through the finder its extension selects. An entry whose file has neither SHALL be reported as `claim-provenance/evidence-part-unsupported`, a certain finding; a bare path SHALL keep the whole-file pin. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
+  <!-- anchor: src/irminsul/evidence.py#resolve_entry @sha256:2ed164794631 -->
+  <!-- anchor: src/irminsul/parts.py#find_part @sha256:f885a5e5c2ca -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_marker_wins_over_the_function_of_its_name_for_evidence_too @sha256:9a8045190463 -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_part_of_a_file_no_finder_reads_is_unsupported_and_fails_the_run @sha256:8d8c5e4ece56 -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_section_cited_as_evidence_is_asked_about_when_it_changes_and_not_otherwise @sha256:58e53840e005 -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_key_cited_as_evidence_follows_its_value_and_no_other_table @sha256:03c16eb0a22e -->
+  <!-- anchor: tests/test_claim_part_rules.py#test_a_bare_path_is_the_whole_file_so_a_change_anywhere_in_it_asks @sha256:eb02dd6545bc -->
+- **claim-evidence-names-a-part#re-pin-writes-part-pins** — `irminsul anchors --re-pin` SHALL write one pin per evidence entry, keep it while the part does not resolve or its file could not be read, and drop a pin on a spelling the claim no longer cites. `--evidence` SHALL accept a part spelling, and a bare path SHALL select every entry of that file. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
+  <!-- anchor: src/irminsul/anchors.py#repin_claims @sha256:e1ea7c3193df -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_bare_path_selects_every_part_of_that_file_and_no_other @sha256:edc7f7ffdd7c -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_re_pin_follows_a_renamed_part_and_drops_the_pin_of_the_old_spelling @sha256:11899126ba21 -->
+- **claim-evidence-names-a-part#anchors-resolve-through-part-finders** — An anchor's symbol SHALL resolve through the same markers and finders as an evidence part, never by searching the text for the name, and otherwise SHALL be reported as `claim-anchor/part-unsupported`, a certain finding. `irminsul anchors --suggest` SHALL offer a `path#name` marker only where it resolves. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
+  <!-- anchor: src/irminsul/anchors.py#resolve @sha256:9521704f1527 -->
+  <!-- anchor: tests/test_binding.py#test_a_symbol_in_a_file_no_reader_reads_is_unsupported_without_markers @sha256:837deb964faf -->
+  <!-- anchor: tests/test_binding.py#test_a_file_level_anchor_on_a_file_no_reader_reads_keeps_its_hash @sha256:18dd96d25f8a -->
+  <!-- anchor: tests/test_binding.py#test_suggest_offers_the_file_where_no_finder_reads_the_name @sha256:89b218eef49d -->

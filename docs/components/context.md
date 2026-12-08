@@ -44,6 +44,7 @@ implements:
   - an-edit-with-no-base-is-judged-against-head
   - a-topic-search-reads-doc-bodies
   - a-change-re-asks-the-sentences-that-name-its-code
+  - claim-evidence-names-a-part
 ---
 
 # Agent context command
@@ -229,3 +230,11 @@ Content extraction does not rank relationships, estimate tokens, perform semanti
   <!-- anchor: tests/test_cli_context.py#test_named_by_counts_a_typescript_export @sha256:1ef8ec6045fc -->
   <!-- anchor: tests/test_cli_context.py#test_the_plain_packet_lists_eight_docs_and_counts_the_rest @sha256:f78856282a79 -->
   <!-- anchor: tests/test_cli_context.py#test_an_option_two_commands_declare_counts_only_beside_its_command @sha256:31f54dc7e6eb -->
+- **claim-evidence-names-a-part#review-matches-evidence-by-path** — `irminsul context` and `irminsul list review` SHALL match an evidence entry to a file by its path. In after-change mode, an entry that names a part SHALL keep its claim only when the part hashes differently at the base than in the working tree, resolves on one side only, or could not be read on a side. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
+  <!-- anchor: src/irminsul/context.py#claim_reviews_for_paths @sha256:eb101cc2588c -->
+  <!-- anchor: src/irminsul/evidence.py#EvidenceReader.part_changed @sha256:d32f7851f93a -->
+  <!-- anchor: tests/test_part_review.py#test_a_change_to_another_part_of_the_file_asks_nothing @sha256:b421a6d4e2e0 -->
+  <!-- anchor: tests/test_part_review.py#test_a_change_to_the_cited_part_asks_and_names_it @sha256:1208f377d45c -->
+  <!-- anchor: tests/test_part_review.py#test_before_an_edit_a_file_lists_the_claims_on_its_parts @sha256:d42a082c68ee -->
+  <!-- anchor: tests/test_part_review.py#test_a_part_that_is_there_at_one_end_only_asks @sha256:3a21727ec992 -->
+  <!-- anchor: tests/test_part_review.py#test_a_part_that_cannot_be_read_asks_whenever_its_file_changes @sha256:36ec10860ac7 -->

@@ -3,7 +3,7 @@ id: claim-evidence-names-a-part
 title: "Claim evidence names a part"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - anchors
   - checks

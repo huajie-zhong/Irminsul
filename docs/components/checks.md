@@ -73,6 +73,7 @@ implements:
   - acknowledge-a-reviewed-co-change-or-evidence-drift
   - a-gate-file-is-sealed-not-scored
   - an-rfc-has-an-owners-part-and-an-agents-part
+  - claim-evidence-names-a-part
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -181,12 +182,6 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   <!-- anchor: src/irminsul/checks/acknowledgement.py#acknowledge @sha256:9ef4dde1ac66 -->
 - **acknowledge-a-reviewed-co-change-or-evidence-drift#acknowledgement-needs-reason** — A trailer without a reason, naming no doc, or naming a doc `co-change` does not warn on SHALL acknowledge nothing and SHALL be reported as an info finding. (provenance: code; [RFC](../rfcs/acknowledge-a-reviewed-co-change-or-evidence-drift.md))
   <!-- anchor: src/irminsul/checks/acknowledgement.py#parse @sha256:50dbb5f28023 -->
-- **acknowledge-a-reviewed-co-change-or-evidence-drift#pin-suppresses-drift** — When a claim records a pin for an evidence file and the file's current normalized hash equals it, `evidence-drift` SHALL NOT report that file; when they differ, the file SHALL be judged by the commit-time comparison, as one without a pin is. (provenance: code; [RFC](../rfcs/acknowledge-a-reviewed-co-change-or-evidence-drift.md))
-  One case is no longer as this says: a pinned file that could not be read has no hash, and is
-  `evidence-unreadable` and judged for no drift, by the fifth decision of
-  [Claim evidence names a part](../rfcs/claim-evidence-names-a-part.md#decisions), whose
-  finalization replaces this requirement.
-  <!-- anchor: src/irminsul/checks/claim_provenance.py#ClaimProvenanceCheck._scan_evidence_drift @sha256:6c381efef045 -->
 - **a-gate-file-is-sealed-not-scored#gate-file-change-is-certain** — Under `--diff <base>`, when the merge base holds an Irminsul config or a baseline, `diff-integrity` SHALL report `diff-integrity/gate-file-changed` as a certain finding for each file under `.github/workflows/`, and each `action.yml` or `action.yaml`, that mentions `irminsul` at the base or at the head and differs between them. (provenance: code; [RFC](../rfcs/a-gate-file-is-sealed-not-scored.md)) <!-- irminsul:ignore code-references reason="the alternative spelling GitHub accepts, which this repository does not use" -->
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_changed_gate_files @sha256:c78eccb98931 -->
 - **a-gate-file-is-sealed-not-scored#adopting-change-is-not-sealed** — When the merge base holds neither an Irminsul config nor a baseline, `diff-integrity` SHALL NOT report `gate-file-changed`. (provenance: code; [RFC](../rfcs/a-gate-file-is-sealed-not-scored.md))
@@ -205,3 +200,30 @@ Two limits are deliberate, because each is a wide net on a finding that does not
 - **an-rfc-has-an-owners-part-and-an-agents-part#a-dense-owners-paragraph-is-a-hint** — `rfc-structure` SHALL report `rfc-structure/dense-paragraph`, a hint, for a paragraph of the owner's part that holds four or more code spans, and SHALL NOT report one in the agent's part. (provenance: code; [RFC](../rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md))
   <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._dense_findings @sha256:ad6379dd3432 -->
   <!-- anchor: tests/test_checks_rfc_structure.py#test_a_paragraph_of_claim_ids_in_how_it_works_is_a_hint @sha256:590155ad6360 -->
+- **claim-evidence-names-a-part#part-pin-suppresses-drift** — When an evidence entry's current hash equals its pin, keyed by the entry as written, `evidence-drift` SHALL NOT report that entry; otherwise the entry SHALL be judged by the commit-time comparison of its file, unless its part does not resolve, or its file could not be read where the entry needs it read, for a part or for a pinned whole file: such an entry is reported for that and judged for no drift. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
+  <!-- anchor: src/irminsul/checks/claim_provenance.py#ClaimProvenanceCheck._scan_evidence_drift @sha256:6c381efef045 -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_change_to_another_part_of_the_file_does_not_ask_a_pinned_part_again @sha256:86581bdd3cdf -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_doc_committed_after_its_evidence_answers_a_part_whose_pin_no_longer_matches @sha256:4904abe126f7 -->
+- **claim-evidence-names-a-part#missing-part-is-certain** — When an entry's file exists and its part does not resolve, `claim-provenance` SHALL report `claim-provenance/evidence-part-missing`, a certain finding naming the closest names the finder knows in that file, and `evidence-drift` SHALL NOT also report the entry. Where the file could not be read, so that the part can be neither found nor ruled out, or a pinned whole file has no hash to compare, it SHALL instead report `claim-provenance/evidence-unreadable`, a hint, and neither `evidence-part-missing` nor `evidence-drift` SHALL report the entry. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
+  <!-- anchor: src/irminsul/checks/claim_provenance.py#ClaimProvenanceCheck._validate_evidence @sha256:a28e9da70060 -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_renamed_function_is_a_missing_part_that_names_the_closest_and_asks_no_drift @sha256:61af15666047 -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_slug_two_headings_share_is_a_missing_part_that_says_so @sha256:f1552ac67128 -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_part_of_a_file_that_does_not_parse_is_unreadable_and_keeps_its_pin @sha256:12c26182d0b7 -->
+- **claim-evidence-names-a-part#removed-claim-reads-part-evidence** — Under `--diff <base>`, `diff-integrity` SHALL count a removed claim's `path#part` entry as existing when its file exists at head and its part resolves there, and in every other case where the entry is not gone at head, as `repointing-unresolved-evidence-is-a-repair` reads gone. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_removed_governance @sha256:4e9d5426fc3a -->
+  <!-- anchor: src/irminsul/evidence.py#EvidenceReader.gone @sha256:26549b66c48e -->
+  <!-- anchor: tests/test_part_review.py#test_removing_a_claim_whose_part_is_still_there_is_reported @sha256:e0a32ee06497 -->
+  <!-- anchor: tests/test_part_review.py#test_removing_a_claim_with_the_part_it_cited_is_allowed @sha256:cb396e105c41 -->
+  <!-- anchor: tests/test_part_review.py#test_removing_a_claim_whose_entry_is_not_gone_is_reported @sha256:48e575c51871 -->
+- **claim-evidence-names-a-part#repointing-unresolved-evidence-is-a-repair** — When only a `governs-evidence` claim's `evidence` changed and every entry the base listed but the head does not is gone at head, by a missing part or a missing file, `diff-integrity` SHALL NOT report `governing-claim-changed`, and `list review --changed` SHALL list the claim where its set of entries changed. A part whose name its file still holds without resolving, as a heading two share, is not gone. Any other change to its evidence SHALL still be reported. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_rewritten_governing_claims @sha256:f677e9afd322 -->
+  <!-- anchor: tests/test_part_review.py#test_repointing_from_a_renamed_function_is_a_repair_that_is_read @sha256:438c6f09be39 -->
+  <!-- anchor: tests/test_part_review.py#test_repointing_from_a_renamed_file_is_a_repair_that_is_read @sha256:d9ee47e6103a -->
+  <!-- anchor: tests/test_part_review.py#test_adding_an_entry_is_quiet_and_read @sha256:c59c7ad29270 -->
+  <!-- anchor: tests/test_part_review.py#test_a_name_made_ambiguous_is_not_gone @sha256:b5078e620392 -->
+  <!-- anchor: tests/test_part_review.py#test_taking_out_an_entry_whose_target_is_still_there_is_reported @sha256:d77011ffa259 -->
+  <!-- anchor: tests/test_part_review.py#test_a_trailer_naming_the_claim_answers_a_narrowed_entry @sha256:3ce1d6b8cc55 -->
+- **claim-evidence-names-a-part#drift-judged-in-every-layer** — `evidence-drift` SHALL judge the claims of every stable doc, whatever its layer. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
+  <!-- anchor: src/irminsul/checks/claim_provenance.py#ClaimProvenanceCheck.run @sha256:9c4477bc5e3a -->
+  <!-- anchor: tests/test_claim_parts.py#test_a_pinned_part_drifts_in_a_doc_of_any_layer @sha256:abe711a3fcca -->
+  <!-- anchor: tests/test_claim_part_rules.py#test_a_part_that_is_not_there_is_reported_in_every_doc_but_drift_is_judged_in_stable_ones @sha256:0f133dfdcb2e -->
