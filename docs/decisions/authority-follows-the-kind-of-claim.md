@@ -141,9 +141,8 @@ foundation and architecture layers.
   [Docs are atoms in six layers, and code has one owner](docs-are-atoms-in-six-layers-and-code-has-one-owner.md).
 - **Known limit:** a claim is kept by id and sentence alone, so a governing claim moved to
   another doc with its relation dropped or its evidence repointed is not reported.
-- Drift is judged in every layer, so a component claim is re-asked when its evidence changes;
-  a claim that pins a whole file is re-asked for a change anywhere in that file, a
-  formatting-only one aside, until it is narrowed to a part.
+- Drift is judged in every layer, so component claims are re-asked; their whole-file pins
+  re-ask on churn until they are narrowed.
 
 ## Changes
 
