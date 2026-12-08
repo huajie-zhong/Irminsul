@@ -421,7 +421,7 @@ resolves by part or by moving a bullet to the record that governs the code:
 
 | Area | Decided by | Resolves as |
 |---|---|---|
-| `checks/diff_integrity.py` | eight: gates, baseline, authority, RFC states, atoms, merge base, surface rules, Python pin | one record per function, after the three `*` functions are pulled out; the implementer checks what stays inline in `run_diff_integrity`, such as the adoption seal's two source maps, and pulls out any rule a second record decides |
+| `checks/diff_integrity.py` | eight: gates, baseline, authority, RFC states, atoms, merge base, surface rules, Python pin | one record per function, after the three `*` functions are pulled out; the implementer checks what stays inline in `run_diff_integrity`, and in `run_adoption_seal` in `checks/adoption_seal.py`, such as the adoption seal's two source maps, and pulls out any rule a second record decides |
 | pins: `anchors.py`, `checks/claim_provenance.py` | merge base (a pin answers drift), authority (only a person re-pins), code-is-named, Python pin, claim evidence | code-is-named governs writing and hashing a pin, authority governs judging drift |
 | `init/workflows/**` | gates (no `paths:` filter), CI (each calls the Action), init (`init/**`) | CI; init excludes it |
 | harness wiring in `init/` | agents (the loop's section, `.mcp.json`, the pointer files), init | agents, by part; init excludes those parts |

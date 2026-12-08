@@ -495,7 +495,13 @@ Since 2026-12-08 the three adoption-record claims cite
 `src/irminsul/checks/diff_integrity.py#DiffIntegrityPass`, and the class reaches the seal
 through three names its module imports: `adoption_seal`, `joined` and `read_change`. A line
 of that module that bound one of them to something else would ask none of the claims,
-since the class's own text would not change; only the tests of the seal would notice.
+since the class's own text would not change: the review of that move planted one, and
+only `baseline-only-shrinks` was asked.
+`test_the_pass_reaches_the_seal_through_the_modules_own_names` in
+`tests/test_adoption_validation_contract.py` fails on it since. What neither a test nor a
+claim holds: `_base_config_and_baseline` in that module runs before the seal on the same
+`JudgedChange`, whose `renames` is a `dict` and whose `config` is a model that can be
+assigned to, so a line there that changed either would change what the seal reads.
 
 ### `new-dependency-reads-a-moved-import-as-new`
 
