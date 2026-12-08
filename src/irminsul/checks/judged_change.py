@@ -1,4 +1,5 @@
-"""The change as the seals of `diff-integrity` read it, and what more than one of them uses.
+"""What the modules of `diff-integrity` share: the change as its seals read it, the helpers
+more than one of them uses, and the function that joins their tables.
 
 A seal compares a file with its content at the merge base, which a pull request cannot
 rewrite, and reads its protection there too: which folders hold sealed records, and where
