@@ -37,14 +37,6 @@ _EVIDENCE_SPELLING_SUGGESTION = (
 )
 
 
-def _is_protected_claim_node(node: DocNode, graph: DocGraph) -> bool:
-    if graph.config is None:
-        return False
-    return in_layer(graph.config, node.path, "foundation") or in_layer(
-        graph.config, node.path, "architecture"
-    )
-
-
 def _docs_root(graph: DocGraph) -> str:
     assert graph.config is not None
     return graph.config.paths.docs_root.strip("/\\")
@@ -155,8 +147,6 @@ class ClaimProvenanceCheck:
             resolved = self._resolve_node_evidence(graph, node)
             out.extend(self._validate_evidence(graph, node, resolved, wholes))
             out.extend(self._validate_body_claim_refs(node, claim_ids))
-            if not _is_protected_claim_node(node, graph):
-                continue
             # Drift is a hint about finished prose, which a draft is not yet. A planned claim
             # citing a resolved RFC is `rfc-follow-through`'s `stale-claim`.
             if node.frontmatter.status == StatusEnum.stable:

@@ -296,9 +296,9 @@ and with `--re-pin` or `--suggest` it exits 2 and writes nothing: one action per
 <!-- anchor: tests/test_cli_anchors.py#test_the_re_pin_of_a_row_runs_as_printed_when_a_path_holds_a_space @sha256:b11810f0ea13 -->
 
 A pin can be stale with no check asking about it. `claim-provenance/evidence-drift` judges
-the claims of the foundation and architecture layers alone, and reads a pin that no longer
-matches as no pin, falling back to commit times, so a doc committed after its evidence hides
-it ([checks](checks.md)). Each row's `reported_by` says which: the listing runs whichever of
+the claims of stable docs alone, in every layer, and reads a pin that no longer matches as
+no pin, falling back to commit times, so a doc committed after its evidence hides it
+([checks](checks.md)). Each row's `reported_by` says which: the listing runs whichever of
 `claim-anchor` and `claim-provenance` `checks.enabled` enables, over the same graph, so it
 names only a finding `irminsul check` reports: `claim-anchor/pinned-drift` for a stale
 anchor, `claim-provenance/evidence-drift` for each evidence entry of a claim that the finding

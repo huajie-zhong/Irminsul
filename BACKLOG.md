@@ -121,41 +121,35 @@ the marker an agent pastes binds the wrong definition. Rank a candidate whose en
 class matches the qualifier first, or say that the name is ambiguous. Found by the PR 12f
 lane and reproduced on 2026-10-28.
 
-### `component-claim-drift-unreported`
+### `a-stale-pin-behind-a-later-doc-commit-is-unreported`
 
-`claim-provenance/evidence-drift` judges only claims in the foundation and architecture
-layers (`_is_protected_claim_node`, `src/irminsul/checks/claim_provenance.py:37`). A claim
-in a component doc whose evidence changes is never re-asked, yet `anchors --re-pin --doc`
-still writes its pins, so they lag unseen and a doc-wide re-pin acknowledges code nobody
-re-read. On 2026-10-28 `irminsul anchors --re-pin --all` on a clean copy of this tree moves
-three such pins in `docs/components/adoption-record.md` (two on
-`checks/diff_integrity.py`, one on `checks/pipeline.py`) while
-`irminsul check --fail-on hint,time` exits 0. Until 2026-11-27 the re-pin, which writes, was
-the only way to see them; `irminsul anchors --stale` now lists them, and no check reports them
-still.
-
-A stale pin is also unreported in any layer when the doc was committed after the evidence:
-a pin that no longer matches falls back to the commit-time comparison
-(`_scan_evidence_drift`), so a doc touched in the same commit, or on the other
-side of a merge, hides it. The PR 12 lanes met this each time they edited a component's
-code (four stale pins after 12d, a `context.py` pin after 12f). On 2026-11-26 it reached main
-in the foundation and architecture layers too: a merge took main's `cli.py` pins for three
-claims, which no longer matched the merged file, and touched both docs, so the branch's gates
-passed; squashed onto main, the commit touched `cli.py` and not the docs, and three
-`evidence-drift` warnings appeared there. Either judge every stable
-doc's claims, or stop pinning evidence that nothing reads. The accepted RFC
-`claim-evidence-names-a-part` judges every layer, as its last step, and still skips a stale pin
-behind a later doc commit. Since 2026-11-27 `irminsul anchors --stale` lists every pin that no
-longer matches, each saying whether a check reports it, so an agent sees them without
-`--re-pin --all` rewriting them; it fails nothing, so a gate still passes over each one.
+A pin that no longer matches its evidence is reported by no check while the doc's last commit
+is no older than the evidence's: `_scan_evidence_drift` in
+`src/irminsul/checks/claim_provenance.py` reads such a pin as no pin and compares commit
+times, so a doc touched in the same commit, or on the other side of a merge, hides it. The
+PR 12 lanes met this each time they edited a component's code (four stale pins after 12d, a
+`context.py` pin after 12f). On 2026-11-26 it reached main: a merge took main's `cli.py` pins
+for three claims, which no longer matched the merged file, and touched both docs, so the
+branch's gates passed; squashed onto main, the commit touched `cli.py` and not the docs, and
+three `evidence-drift` warnings appeared there. Since 2026-11-27 `irminsul anchors --stale`
+lists every pin that no longer matches, each saying whether a check reports it, so an agent
+sees them without `--re-pin --all` rewriting them; it fails nothing, so a gate still passes
+over each one. Reporting such a pin whatever the two commit times are would change what the
+record `authority-follows-the-kind-of-claim` decides, that a pin only ever removes drift, so
+it is the owner's call.
 
 Two branches that each re-pin the same claim's evidence conflict on the pin line when merged,
 since each writes the hash of its own version of the file, and taking either side leaves a pin
 that matches neither version once the code merges; the merge commit touches the doc, so the
 fallback above keeps `evidence-drift` silent (a dogfood agent, 2026-11-26). The one right
-resolution is a re-pin after re-reading the merged file, and no gate says the pin needs one:
-`evidence-drift` skips a component claim, and the merge commit hides it in any layer.
+resolution is a re-pin after re-reading the merged file, and no gate says the pin needs one.
 `irminsul anchors --stale` lists the pin, with no check reporting it, only when someone runs it.
+
+This was the second half of `component-claim-drift-unreported`. The first half, that
+`evidence-drift` judged the foundation and architecture layers alone, closed on 2026-12-08
+with task `T15` of the RFC `claim-evidence-names-a-part`, and
+`evidence-drift-misses-component-claims`, the same gap found again on 2026-10-30, closed with
+it.
 
 ### `drift-findings-carry-no-subject`
 
@@ -246,20 +240,6 @@ in another order moves keys it did not change: `change finalize` moved `summary:
 `describes:` in `docs/components/new-list-regen.md`, and `change transition` did the same in a
 dogfood RFC (2026-10-29). Keep the author's order, or bring every doc into the canonical order
 once so later writes change only what they mean to.
-
-### `evidence-drift-misses-component-claims`
-
-`evidence-drift` skips every claim outside the foundation and architecture layers
-(`src/irminsul/checks/claim_provenance.py:113-114`), so a component claim whose evidence file
-changed is never re-asked by a plain `check`. On the trailer-step branch, 11 evidence pins in
-three component docs no longer matched their files, in `docs/components/adoption-record.md`,
-`docs/components/baseline.md` and `docs/components/change.md`. No gate reported them; a
-comparison of each pin with its file's current hash did. The branch has since re-pinned them
-after re-reading each claim, except two: both pins of `transition-applies-human-decisions` in
-`docs/components/change.md`, which still do not match `src/irminsul/change/transition.py` and
-`src/irminsul/change/finalize.py`. A claim with no pin on a cited doc still reports after a
-re-pin commit of that doc, because the commit-time comparison remains: the re-pin commit is
-later than the doc's edit, and only a commit of the claim's own doc clears it. Found 2026-10-30.
 
 ## Agent workflow
 
@@ -1345,8 +1325,9 @@ Where no pin exists, drift is a comparison of the code repository's commit time 
 last commit: the fallback of `claim-provenance/evidence-drift`, `mtime-drift`, and `list review`
 without a change. In the trial a one-word edit to the doc cleared `evidence-drift` on a claim
 that was still false, though `anchors --re-pin --all` would still have moved its pin, and took
-`list review` from three marked sentences to none. It is the second paragraph of
-`component-claim-drift-unreported`, and in this layout it is the only signal unpinned prose has.
+`list review` from three marked sentences to none. It is the fallback that
+`a-stale-pin-behind-a-later-doc-commit-is-unreported` describes, and in this layout it is the
+only signal unpinned prose has.
 
 ### `siblings-gates-deadlock-on-a-rename`
 

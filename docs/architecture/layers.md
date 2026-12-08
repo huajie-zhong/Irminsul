@@ -12,8 +12,8 @@ A docs tree has six layers, each a folder under `docs_root`. A layer answers one
 
 | Layer | Answers | Irminsul reads it for |
 |-------|---------|-----------------------|
-| `foundation` | Why the project exists, what it values, what it will not do | `foundation-readiness`, `seed`, protected claims |
-| `architecture` | How the parts fit and how data flows between them | `seed`, protected claims |
+| `foundation` | Why the project exists, what it values, what it will not do | `foundation-readiness`, `seed` |
+| `architecture` | How the parts fit and how data flows between them | `seed` |
 | `components` | What one component does; each doc claims source with `describes` | source ownership, required tests, schema leaks, `new component` |
 | `decisions` | Why a choice was made (ADRs) | live-doc scoping, `new adr` |
 | `rfcs` | What is proposed and where it is in the change lifecycle | the whole [change lifecycle](../components/change.md) |

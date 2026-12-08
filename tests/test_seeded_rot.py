@@ -187,7 +187,7 @@ CASES = (
         RENEW,
         "S carries a claim, in a component doc, whose evidence is the changed file",
         "sentence",
-        (GOVERNING_CLAIM, CLAIM_REVIEWS),
+        (EVIDENCE_DRIFT, GOVERNING_CLAIM, CLAIM_REVIEWS),
         claim="a-renewal-restarts-the-loan",
     ),
     Case(

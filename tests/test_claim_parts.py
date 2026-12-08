@@ -57,9 +57,17 @@ def _at(day: int) -> _dt.datetime:
     return _dt.datetime(2025, 1, 1 + day, 12, tzinfo=_dt.UTC)
 
 
-def _repo(tmp_path: Path, files: dict[str, str], evidence: list[str], *, pin: bool = True) -> Path:
-    """A foundation doc whose one claim cites `evidence`, each entry pinned to what it names
-    now when `pin`; the files are committed first and the doc a day later."""
+def _repo(
+    tmp_path: Path,
+    files: dict[str, str],
+    evidence: list[str],
+    *,
+    pin: bool = True,
+    doc: str = DOC,
+) -> Path:
+    """A doc, in the foundation layer unless `doc` says another, whose one claim cites
+    `evidence`, each entry pinned to what it names now when `pin`; the files are committed
+    first and the doc a day later."""
     write_config(tmp_path, source_roots=["src", "lib"], enabled=["claim-provenance"])
     for rel, text in files.items():
         write(tmp_path, rel, text)
@@ -68,8 +76,8 @@ def _repo(tmp_path: Path, files: dict[str, str], evidence: list[str], *, pin: bo
     pins = {entry: _pin(tmp_path, entry) for entry in evidence} if pin else {}
     write_doc(
         tmp_path,
-        DOC,
-        doc_id="enforcement",
+        doc,
+        doc_id=Path(doc).stem,
         body="Hints advise. <!-- claim:hints-advise -->",
         frontmatter_extra=[
             "claims:",
@@ -83,7 +91,7 @@ def _repo(tmp_path: Path, files: dict[str, str], evidence: list[str], *, pin: bo
             *(f"      {entry}: {value}" for entry, value in pins.items() if value),
         ],
     )
-    commit_all(tmp_path, "doc", when=_at(1), paths=[DOC])
+    commit_all(tmp_path, "doc", when=_at(1), paths=[doc])
     return tmp_path
 
 
@@ -273,6 +281,17 @@ def test_a_change_to_another_part_of_the_file_does_not_ask_a_pinned_part_again(
     _edit(root, "src/cli.py", "return apply(path)", "return apply(path, confirm=True)", day=3)
 
     assert _codes(root) == ["claim-provenance/evidence-drift"]
+
+
+@pytest.mark.parametrize("layer", ["components", "guides", "architecture"])
+def test_a_pinned_part_drifts_in_a_doc_of_any_layer(tmp_path: Path, layer: str) -> None:
+    root = _repo(tmp_path, {"src/cli.py": CLI}, ["src/cli.py#fix"], doc=f"docs/{layer}/widget.md")
+
+    assert _codes(root) == []
+
+    _edit(root, "src/cli.py", "return apply(path)", "return apply(path, confirm=True)")
+
+    assert _codes(root) == [DRIFT]
 
 
 def test_a_part_with_no_pin_is_asked_about_as_its_whole_file_is(tmp_path: Path) -> None:

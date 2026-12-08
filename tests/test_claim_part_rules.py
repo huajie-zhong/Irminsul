@@ -450,7 +450,7 @@ def test_evidence_that_could_not_be_read_is_reported_in_every_doc_and_asks_no_dr
     )
     _edit(root, "src/cli.py", "def check(path):", "def check(path:")
     _edit(root, "lib/util.py", "value + 1", "value + 2")
-    judged = doc == DOC and status == "stable"
+    judged = status == "stable"
 
     findings = _run(root)
 
@@ -537,14 +537,14 @@ def test_an_entry_whose_part_is_not_there_is_reported_for_that_and_the_others_ar
     [
         (DOC, "stable", [PART_MISSING, DRIFT]),
         (DOC, "draft", [PART_MISSING]),
-        ("docs/components/enforcement.md", "stable", [PART_MISSING]),
+        ("docs/components/enforcement.md", "stable", [PART_MISSING, DRIFT]),
     ],
 )
 def test_a_part_that_is_not_there_is_reported_in_every_doc_but_drift_is_judged_in_stable_ones(
     tmp_path: Path, doc: str, status: str, codes: list[str]
 ) -> None:
-    """The certain code is judged in a draft and in a component doc; the drift hint only in
-    a stable foundation or architecture doc."""
+    """The certain code is judged in a draft too; the drift hint only in a stable doc,
+    whatever its layer."""
     claim = _Claim("a", ("src/cli.py#gone", "lib/util.py"))
     root = _build(
         tmp_path, {"src/cli.py": CLI, "lib/util.py": UTIL}, [claim], doc=doc, status=status

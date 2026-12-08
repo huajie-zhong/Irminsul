@@ -62,8 +62,9 @@ foundation and architecture layers.
   the hash differs the commit-time comparison of the file applies, so a pin only ever removes
   drift. An entry with no hash to compare, because its part cannot be found in its file or
   its file could not be read, is reported for that and judged for no drift.
-- **Evidence drift is judged in every layer** (accepted, not yet implemented), landing after
-  part pins exist.
+- **Evidence drift is judged in every layer.** `evidence-drift` judges the claims of every
+  stable doc, whatever its layer. It landed after part pins, which keep a claim that names
+  one function quiet while the rest of its file changes.
 - **A divergence goes to a reader.** `list review --changed` queues each claim other than a
   report whose evidence the change touched, asking under `governs-evidence` whether the code
   still obeys it and under `review-on-divergence` which side is wrong. An entry names a file
@@ -140,8 +141,8 @@ foundation and architecture layers.
   [Docs are atoms in six layers, and code has one owner](docs-are-atoms-in-six-layers-and-code-has-one-owner.md).
 - **Known limit:** a claim is kept by id and sentence alone, so a governing claim moved to
   another doc with its relation dropped or its evidence repointed is not reported.
-- Once drift is judged in every layer, component claims start being re-asked; their whole-file
-  pins re-ask on churn until they are narrowed.
+- Drift is judged in every layer, so a component claim is re-asked when its evidence changes;
+  a whole-file pin re-asks on every change to its file until the claim is narrowed to a part.
 
 ## Changes
 
@@ -170,3 +171,6 @@ foundation and architecture layers.
 - 2026-11-29: The owner's tenth answer to that RFC: both seals ask one question, whether an
   entry is gone, and gone has to be shown, so a claim whose entry only stopped resolving is
   neither re-pointed nor removed unseen.
+- 2026-12-08: Task T15 of [Claim evidence names a part](../rfcs/claim-evidence-names-a-part.md):
+  `evidence-drift` judges the claims of every stable doc, so the Decision no longer marks
+  that bullet as not yet implemented.

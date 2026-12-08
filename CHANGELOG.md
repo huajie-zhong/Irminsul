@@ -401,6 +401,10 @@ making a feature, a refactor and an RFC-driven change in it.
     `list review --changed` and `context --after-edit` list a governing claim whose set of
     entries the change rewrote, naming what it wrote. Taking out or replacing an entry
     whose target is still there is reported as before.
+- `claim-provenance/evidence-drift` judges the claims of every stable doc, whatever its layer,
+  where it judged the foundation and architecture layers alone, so a claim in a component
+  doc, a guide or a decision record raised no drift when its evidence changed
+  ([Claim evidence names a part](docs/rfcs/claim-evidence-names-a-part.md), its task T15).
 - A language profile lists what the checks leave out or look past for its language: the
   files no doc is asked to claim, the directories and compiled files its tools write, the
   directories of installed code and the file that marks an installed environment, and its
@@ -461,6 +465,12 @@ making a feature, a refactor and an RFC-driven change in it.
   that cites a doc holding a pin can report `claim-provenance/evidence-drift`, because the doc's
   hash changed; re-read the claim and re-pin it with `irminsul anchors --re-pin --doc <doc>
   --claim <id>`.
+- A stable doc outside the foundation and architecture layers can report
+  `claim-provenance/evidence-drift` for the first time, a hint: for each claim whose evidence
+  was committed after the doc and, where the claim pins it, no longer has the pinned hash.
+  `irminsul anchors --stale` lists the pins that no longer match. Re-read each claim against
+  its evidence, then re-pin it with the command the finding prints; a claim about one
+  function is asked less often once its entry names that function, `path#part`.
 - An upgrade PR that re-creates the baseline needs
   `Irminsul-Reviewed: diff-integrity/baseline-grew <baseline path> reason="..."`.
 - An upgrade PR that bumps the Action's version in a workflow needs a `gate-file-changed` trailer
