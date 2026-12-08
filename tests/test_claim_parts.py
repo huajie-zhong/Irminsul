@@ -283,9 +283,20 @@ def test_a_change_to_another_part_of_the_file_does_not_ask_a_pinned_part_again(
     assert _codes(root) == ["claim-provenance/evidence-drift"]
 
 
-@pytest.mark.parametrize("layer", ["components", "guides", "architecture"])
-def test_a_pinned_part_drifts_in_a_doc_of_any_layer(tmp_path: Path, layer: str) -> None:
-    root = _repo(tmp_path, {"src/cli.py": CLI}, ["src/cli.py#fix"], doc=f"docs/{layer}/widget.md")
+@pytest.mark.parametrize(
+    "doc",
+    [
+        "docs/components/widget.md",
+        "docs/guides/widget.md",
+        "docs/decisions/widget.md",
+        "docs/architecture/widget.md",
+        "docs/widget.md",
+    ],
+)
+def test_a_pinned_part_drifts_in_a_doc_of_any_layer(tmp_path: Path, doc: str) -> None:
+    """A stable doc is judged wherever it is: in a layer drift was not judged in, in one it
+    was, and in no layer at all."""
+    root = _repo(tmp_path, {"src/cli.py": CLI}, ["src/cli.py#fix"], doc=doc)
 
     assert _codes(root) == []
 

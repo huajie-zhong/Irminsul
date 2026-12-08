@@ -151,6 +151,24 @@ with task `T15` of the RFC `claim-evidence-names-a-part`, and
 `evidence-drift-misses-component-claims`, the same gap found again on 2026-10-30, closed with
 it.
 
+### `a-claim-in-an-implemented-rfc-that-drifts-has-no-answer`
+
+Since 2026-12-08 `claim-provenance/evidence-drift` judges every stable doc, an implemented RFC
+among them (`ClaimProvenanceCheck.run` in `src/irminsul/checks/claim_provenance.py`). An
+implemented RFC that declares a claim in its frontmatter is asked about it when the evidence
+changes, and neither answer can be given: re-pinning the claim, as the finding says, or
+editing the doc changes the RFC, which `_sealed_rewrites` in
+`src/irminsul/checks/diff_integrity.py` reports under `--diff` as
+`diff-integrity/implemented-rfc-changed`, a certain finding whose answer is to restore the
+record. The hint then stays, and a gate run with `--fail-on hint` fails on it for good. The
+reviewer of the change that judged every layer reproduced it in a scratch repository. Nothing
+in this repository meets it: no RFC and no decision record declares a claim, and the RFC
+template has none. An accepted decision record is not caught, since a re-pin changes its
+frontmatter and its seal reads its `## Decision` section alone. Two ways out, both the
+owner's call: drift leaves an implemented RFC alone, as `rfc-structure` does because it is a
+sealed record, which narrows the requirement `drift-judged-in-every-layer`; or a change to
+an implemented RFC that moves only its claims' pins is not a change of the record.
+
 ### `drift-findings-carry-no-subject`
 
 `claim-anchor/pinned-drift` and `claim-provenance/evidence-drift` carry no target, claim or

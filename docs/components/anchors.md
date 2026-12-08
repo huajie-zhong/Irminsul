@@ -288,7 +288,7 @@ names a target. Plain output prints one row per line and a count, and `--format 
 `{"version": 1, "stale": [...]}`. It writes nothing and exits 0, since the checks are the gate
 ([Code is named in code spans and bound by anchors](../decisions/code-is-named-in-code-spans-and-bound-by-anchors.md)),
 and with `--re-pin` or `--suggest` it exits 2 and writes nothing: one action per run.
-<!-- anchor: src/irminsul/anchors.py#stale_pins @sha256:448cc3c96bb2 -->
+<!-- anchor: src/irminsul/anchors.py#stale_pins @sha256:c42135038794 -->
 <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_a_component_claims_changed_evidence @sha256:fc748e708176 -->
 <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_nothing_when_every_pin_matches @sha256:266cf2aec24d -->
 <!-- anchor: tests/test_cli_anchors.py#test_stale_with_another_action_exits_2_and_writes_nothing @sha256:f4c0c567ab07 -->
@@ -362,7 +362,7 @@ test file was read. Nothing measures how much of a function its tests guard.
   <!-- anchor: tests/test_languages_go_reader.py#test_suggest_offers_the_test_that_calls_late_fee_for_the_guide_sentence @sha256:697d9eb5462f -->
   <!-- anchor: tests/test_languages_rust_reader.py#test_suggest_offers_the_integration_test_that_calls_the_function_a_guide_names @sha256:6ed061e33ad5 -->
 - **a-pin-that-no-longer-matches-its-file-is-listed#stale-pins-are-listed** — `irminsul anchors --stale` SHALL list each anchor and each claim evidence pin, in every doc or the one `--doc` names, whose target's current hash differs from its pin, each with the command that re-pins only that pin, or that pin and the other anchors of its doc that name the same target, and SHALL exit 0. (provenance: code; [RFC](../rfcs/a-pin-that-no-longer-matches-its-file-is-listed.md))
-  <!-- anchor: src/irminsul/anchors.py#stale_pins @sha256:448cc3c96bb2 -->
+  <!-- anchor: src/irminsul/anchors.py#stale_pins @sha256:c42135038794 -->
   <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_a_component_claims_changed_evidence @sha256:fc748e708176 -->
   <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_nothing_when_every_pin_matches @sha256:266cf2aec24d -->
   <!-- anchor: tests/test_cli_anchors.py#test_stale_with_another_action_exits_2_and_writes_nothing @sha256:f4c0c567ab07 -->

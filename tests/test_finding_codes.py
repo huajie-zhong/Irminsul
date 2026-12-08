@@ -159,13 +159,13 @@ def _mtime_drift_repo(root: Path) -> Path:
 
 
 def _claim_provenance_repo(root: Path) -> Path:
-    """Evidence committed after the claiming doc, in a protected layer.
+    """Evidence committed after the claiming doc.
 
     Like `mtime-drift` and `stale-reaper`, the only kind this check fires in the
     shared corpus needs live git history, so it cannot rely on this project's
     own checkout: CI clones at depth 1, where every path shares one commit time
-    and no drift is observable. Claims are only audited in `foundation/` and
-    `architecture/`, and only on `status: stable` docs.
+    and no drift is observable. Drift is judged on `status: stable` docs alone, in
+    whatever layer.
     """
     git_init(root)
     src = root / "app" / "gate.py"

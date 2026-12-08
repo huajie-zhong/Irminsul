@@ -142,7 +142,8 @@ foundation and architecture layers.
 - **Known limit:** a claim is kept by id and sentence alone, so a governing claim moved to
   another doc with its relation dropped or its evidence repointed is not reported.
 - Drift is judged in every layer, so a component claim is re-asked when its evidence changes;
-  a whole-file pin re-asks on every change to its file until the claim is narrowed to a part.
+  a claim that pins a whole file is re-asked for a change anywhere in that file, a
+  formatting-only one aside, until it is narrowed to a part.
 
 ## Changes
 
