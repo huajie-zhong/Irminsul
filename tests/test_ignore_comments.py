@@ -6,7 +6,9 @@ from pathlib import Path
 
 from typer.testing import CliRunner
 
-from .conftest import check_codes, check_findings, write_config
+from irminsul.checks.base import AnswerKind, Finding, FindingClass, Severity
+
+from .conftest import check_codes, check_findings, load_graph, write_config
 
 runner = CliRunner()
 
@@ -15,8 +17,10 @@ _UNKNOWN_CALL = "The store opens with `load_store()`."
 _UNKNOWN_VAR = "It reads `STORE_PATH`."
 
 
-def _repo(root: Path, body: str) -> Path:
-    write_config(root, source_roots=["src"], enabled=["frontmatter", "code-references"])
+def _repo(
+    root: Path, body: str, enabled: tuple[str, ...] = ("frontmatter", "code-references")
+) -> Path:
+    write_config(root, source_roots=["src"], enabled=list(enabled))
     (root / "src").mkdir()
     (root / "src" / "app.py").write_text(
         'import os\n\nHOME = os.environ.get("APP_HOME")\n\n\ndef run():\n    return HOME\n',
@@ -208,3 +212,97 @@ def test_the_waiving_comment_is_written_in_the_grammar_the_pass_reads() -> None:
     assert match is not None
     assert match["names"].split() == ["code-references/unknown-path"]
     assert match["kind"] is None
+
+
+_DRIFTED_ANCHOR = "<!-- anchor: src/app.py#run @sha256:000000000000 -->\n"
+
+
+def test_a_comment_on_a_code_answered_another_way_waives_nothing(tmp_path: Path) -> None:
+    """A drifted pin is answered by a re-pin. A comment that names its code leaves the drift
+    reported and is reported itself, naming the answer the code declares."""
+    root = _repo(
+        tmp_path,
+        "It runs.\n"
+        '<!-- irminsul:ignore claim-anchor/pinned-drift reason="read last week" -->\n'
+        f"{_DRIFTED_ANCHOR}",
+        enabled=("frontmatter", "claim-anchor"),
+    )
+    found = {finding["code"]: finding for finding in check_findings(root)}
+    assert sorted(found) == [
+        "claim-anchor/pinned-drift",
+        "ignore-comment/unused",
+        "ignore-comment/wrong-answer",
+    ]
+    wrong = found["ignore-comment/wrong-answer"]
+    assert wrong["severity"] == "error"
+    assert "`pin`" in wrong["message"]
+    assert "irminsul explain claim-anchor/pinned-drift" in wrong["suggestion"]
+
+
+def test_a_comment_that_names_a_whole_check_is_no_wrong_answer(tmp_path: Path) -> None:
+    """No hint of `claim-anchor` is answered on its line, so a comment that names the check
+    waives nothing. It names no code, so it is unused and not a wrong answer."""
+    root = _repo(
+        tmp_path,
+        "It runs.\n"
+        '<!-- irminsul:ignore claim-anchor reason="read last week" -->\n'
+        f"{_DRIFTED_ANCHOR}",
+        enabled=("frontmatter", "claim-anchor"),
+    )
+    assert check_codes(root) == ["claim-anchor/pinned-drift", "ignore-comment/unused"]
+
+
+def test_a_comment_waives_a_code_only_where_the_code_declares_line(tmp_path: Path) -> None:
+    """Over every registered code, a finding of the code is planted twice: under a comment
+    that names the code, and under one that names its check. Either comment waives it exactly
+    when the code is a hint or time code that declares `line`, and only the comment that
+    names the code is a wrong answer where it declares anything else."""
+    from irminsul.checks.ignore_comments import (
+        CODE_CERTAIN_FINDING,
+        CODE_UNUSED,
+        CODE_WRONG_ANSWER,
+        apply_ignore_comments,
+    )
+    from irminsul.checks.pipeline import answer_of, finding_sources
+
+    sources = finding_sources()
+    codes = [(check, code) for check, source in sources.items() for code in source.classes]
+    names = [code for _, code in codes] + [check for check, _ in codes]
+    root = _repo(
+        tmp_path,
+        "".join(f'Line. <!-- irminsul:ignore {name} reason="r" -->\n\n' for name in names),
+    )
+    doc = Path("docs/components/store.md")
+    lines = [
+        number
+        for number, line in enumerate(
+            (root / doc).read_text(encoding="utf-8").splitlines(), start=1
+        )
+        if "irminsul:ignore" in line
+    ]
+    by_code, by_check = lines[: len(codes)], lines[len(codes) :]
+    planted = [
+        Finding(check, Severity.warning, "planted", code, path=doc, doc_id="store", line=line)
+        for at in (by_code, by_check)
+        for (check, code), line in zip(codes, at, strict=True)
+    ]
+
+    out = apply_ignore_comments(planted, load_graph(root), ran=set(sources))
+
+    kept = {(found.code, found.line) for found in out if found.message == "planted"}
+    problems = {(found.code, found.line) for found in out if found.message != "planted"}
+    answered_on_its_line = {}
+    for (check, code), named, whole in zip(codes, by_code, by_check, strict=True):
+        certain = sources[check].classes[code] is FindingClass.certain
+        on_line = not certain and answer_of(code).kind is AnswerKind.line
+        answered_on_its_line[code] = on_line
+        assert ((code, named) in kept) is not on_line, code
+        assert ((code, whole) in kept) is not on_line, code
+        assert ((CODE_WRONG_ANSWER, named) in problems) is (not certain and not on_line), code
+        assert (CODE_WRONG_ANSWER, whole) not in problems, code
+        assert ((CODE_CERTAIN_FINDING, named) in problems) is certain, code
+        assert ((CODE_UNUSED, named) in problems) is not on_line, code
+    assert answered_on_its_line["glossary-discipline/unused-term"]
+    assert not answered_on_its_line["glossary-discipline/unlinked-term"]
+    assert not answered_on_its_line["claim-anchor/pinned-drift"]
+    assert not answered_on_its_line["co-change/unreflected-change"]

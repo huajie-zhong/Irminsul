@@ -144,7 +144,7 @@ _PASS_SUMMARIES = {
     "diff-integrity": "A change must not quietly lower the gates it is judged by.",
     "new-dependency": "An import edge the diff introduced that the importing doc does not declare.",
     "ignore-comment": (
-        "Ignore comments must name a known hint or time finding, give a reason, and "
+        "Ignore comments must name a code answered on its line, give a reason, and "
         "suppress something."
     ),
 }

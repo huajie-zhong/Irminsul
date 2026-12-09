@@ -83,8 +83,9 @@ Then, in order:
    code does.
 3. **The claim is false and the code is wrong** — fix the code, and say so.
 4. **The claim is true and the check cannot see why** — take the answer its code
-   declares, and no other: an ignore comment on a code that declares `fix` or `pin` hides
-   the next real mismatch too.
+   declares, and no other: an ignore comment on a code that declares `fix`, `pin` or
+   `trailer` would hide the next real mismatch too, so it waives nothing and is reported
+   as `ignore-comment/wrong-answer`.
 5. **What it described is genuinely gone** — remove the claim *and* the code in the same
    change. That is the one case where removal costs nothing.
 

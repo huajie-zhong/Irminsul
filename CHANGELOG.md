@@ -85,6 +85,12 @@ making a feature, a refactor and an RFC-driven change in it.
   `ignore-start`/`ignore-end` pair covers the fenced lines between them. A comment above a fence
   used to cover the first line after the fence instead, so one that relied on that is now
   reported as unused. A comment inside a fence is still part of the example and is not read.
+- An ignore comment waives a finding only where its code declares `line` as its answer. One
+  that names a hint or time code answered by a fix, a re-pin or a trailer, such as
+  `claim-anchor/pinned-drift`, leaves the finding reported and is itself reported as
+  `ignore-comment/wrong-answer`, a certain finding that names the answer the code declares.
+  A comment that names a whole check waives that check's `line` codes and no other (task T9
+  of `every-warning-hint-has-an-answer`).
 - `code-references` asks a doc's `summary:` only its certain codes: an unknown function,
   variable or path there is no longer reported, because no ignore comment reaches a
   frontmatter line to answer it.
@@ -462,6 +468,10 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- An ignore comment on a hint or time code that does not declare `line` used to waive the
+  finding and is now `ignore-comment/wrong-answer`, an error, with the finding back in the
+  report. `irminsul explain <code>` prints the answer each code takes: remove the comment
+  and give that one.
 - Every pin into a TypeScript, JavaScript, Go or Rust file moves once, because it now hashes
   the syntax tree and not the text. Each such anchor reports `claim-anchor/pinned-drift`, and a
   claim pin on such a file stops matching; `irminsul anchors --stale` lists them all. As for

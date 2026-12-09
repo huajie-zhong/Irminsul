@@ -1,7 +1,7 @@
-"""Ignore comments — suppress a hint or time finding where a doc says why.
+"""Ignore comments — waive a finding answered on its line, where a doc says why.
 
-A doc silences one check's hint and time findings, or one such finding code, with an
-HTML comment:
+A doc waives the findings of a hint or time code that declares `line` as its answer, named
+by the code or by its check, with an HTML comment:
 
 - `<!-- irminsul:ignore code-references reason="..." -->` covers its own line, or the next
   non-blank line when the comment stands alone, and every line of a fenced block when that
@@ -9,10 +9,12 @@ HTML comment:
 - `<!-- irminsul:ignore-start code-references/unknown-symbol reason="..." -->` through the matching
   `irminsul:ignore-end` covers every line between them, fenced lines included.
 
-A comment written inside a fence is part of the example and is never read. Certain findings
-cannot be silenced this way. `irminsul check` reports comments that name only certain
-findings or nothing known, blocks left open or closed without a start, and comments that
-suppressed nothing.
+A comment written inside a fence is part of the example and is never read. A certain finding
+cannot be waived this way, and neither can a hint or time finding whose code declares a fix,
+a re-pin or a trailer: a comment there would hide the next real mismatch too. `irminsul
+check` reports comments that name only certain findings, a code that takes another answer
+or nothing known, blocks left open or closed without a start, and comments that suppressed
+nothing.
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import ClassVar, Final
 
-from irminsul.checks.base import Finding, FindingClass, FindingSource, Severity
+from irminsul.checks.base import AnswerKind, Finding, FindingClass, FindingSource, Severity
 from irminsul.docgraph import DocGraph
 from irminsul.fences import FenceTracker
 
@@ -35,6 +37,7 @@ CODE_UNUSED: Final = "ignore-comment/unused"
 CODE_UNCLOSED_BLOCK: Final = "ignore-comment/unclosed-block"
 CODE_UNMATCHED_END: Final = "ignore-comment/unmatched-end"
 CODE_NO_REASON: Final = "ignore-comment/no-reason"
+CODE_WRONG_ANSWER: Final = "ignore-comment/wrong-answer"
 
 _INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 _COMMENT_RE = re.compile(
@@ -49,7 +52,7 @@ def comment_for(code: str) -> str:
 
 
 class IgnoreCommentFilter:
-    """Ignore comments must name a known hint or time finding, give a reason, and suppress something.
+    """Ignore comments must name a code answered on its line, give a reason, and suppress something.
 
     Neither a check nor a pass: it works on the findings the others produced, through
     `apply_ignore_comments`, so it declares its codes and has nothing to run.
@@ -62,6 +65,13 @@ class IgnoreCommentFilter:
             "An ignore comment names a certain finding code, or a check whose every code is "
             "certain. Certain findings cannot be silenced from a doc; fix the finding, or "
             "remove the comment."
+        ),
+        CODE_WRONG_ANSWER: (
+            "An ignore comment names a hint or time finding code that is not answered on its "
+            "line: the code declares a fix, a re-pin or a commit trailer. A comment there would "
+            "hide the next real mismatch too, so it waives nothing and the finding is still "
+            "reported. Answer the finding as its code declares, which `irminsul explain <code>` "
+            "prints, and remove the comment."
         ),
         CODE_UNKNOWN_CHECK: (
             "An ignore comment names no known check or finding code. Correct the name, or "
@@ -93,6 +103,7 @@ class IgnoreCommentFilter:
         CODE_UNCLOSED_BLOCK: FindingClass.certain,
         CODE_UNMATCHED_END: FindingClass.certain,
         CODE_NO_REASON: FindingClass.certain,
+        CODE_WRONG_ANSWER: FindingClass.certain,
     }
 
 
@@ -117,23 +128,22 @@ class _Comment:
 def apply_ignore_comments(
     findings: list[Finding], graph: DocGraph, *, ran: Collection[str] | None = None
 ) -> list[Finding]:
-    """`findings` without the suppressed ones.
+    """`findings` without the waived ones: those of a code `_waivable` allows that a comment
+    covers.
 
     With `ran`, the names of the checks whose findings were passed, the result also
     reports misused comments: one naming a certain code or an all-certain check, one
-    naming nothing known, an unbalanced block, and one for a check that ran but
-    suppressed nothing.
+    naming a hint or time code that takes another answer, one naming nothing known, an
+    unbalanced block, and one for a check that ran but suppressed nothing. A comment that
+    names a whole check applies code by code, so it waives the codes of that check that
+    are answered on their line and no other.
     """
-    from irminsul.checks.pipeline import class_of, finding_sources
+    from irminsul.checks.pipeline import answer_of, finding_sources
 
     comments, problems = _collect(graph)
     kept: list[Finding] = []
     for finding in findings:
-        covering = (
-            [c for c in comments if c.covers(finding)]
-            if class_of(finding.code) not in (None, FindingClass.certain)
-            else []
-        )
+        covering = [c for c in comments if c.covers(finding)] if _waivable(finding.code) else []
         for comment in covering:
             comment.used = True
         if not covering:
@@ -171,6 +181,18 @@ def apply_ignore_comments(
                         f"'{name}' reports only certain findings, which cannot be ignored",
                     )
                 )
+            elif "/" in name and not _waivable(name):
+                declared = answer_of(name).kind.value
+                problems.append(
+                    _finding(
+                        comment,
+                        CODE_WRONG_ANSWER,
+                        f"'{name}' declares `{declared}` as its answer, so an ignore comment "
+                        "waives nothing",
+                        f"remove the comment and answer the finding by `{declared}`, as "
+                        f"`irminsul explain {name}` says",
+                    )
+                )
         if (
             known
             and not comment.used
@@ -187,13 +209,23 @@ def apply_ignore_comments(
     return kept + problems
 
 
+def _waivable(code: str) -> bool:
+    """Whether an ignore comment may waive a finding of `code`: the code declares `line` as
+    its answer, which only a hint or time code does. A code that declares a fix, a re-pin or
+    a trailer is answered that way alone, since a comment would go on hiding it after the
+    answer was due again."""
+    from irminsul.checks.pipeline import answer_of
+
+    return answer_of(code).kind is AnswerKind.line
+
+
 def _time_only(checks: dict[str, type[FindingSource]], name: str) -> bool:
-    """Whether every finding a name can suppress comes from elapsed time, which may be absent
+    """Whether every finding a name can waive comes from elapsed time, which may be absent
     from any one run, so a comment for it cannot be called unused."""
     check = checks[name.split("/", 1)[0]]
-    classes = [check.classes[name]] if "/" in name else list(check.classes.values())
-    suppressible = [c for c in classes if c is not FindingClass.certain]
-    return bool(suppressible) and all(c is FindingClass.time for c in suppressible)
+    codes = [name] if "/" in name else list(check.classes)
+    waivable = [code for code in codes if _waivable(code)]
+    return bool(waivable) and all(check.classes[code] is FindingClass.time for code in waivable)
 
 
 @dataclass(frozen=True)
@@ -343,7 +375,7 @@ def _scan(
         )
 
 
-def _finding(comment: _Comment, code: str, message: str) -> Finding:
+def _finding(comment: _Comment, code: str, message: str, suggestion: str | None = None) -> Finding:
     return Finding(
         check=CHECK_NAME,
         code=code,
@@ -352,5 +384,5 @@ def _finding(comment: _Comment, code: str, message: str) -> Finding:
         path=comment.path,
         doc_id=comment.doc_id,
         line=comment.line,
-        suggestion=IgnoreCommentFilter.explanations[code].split(". ", 1)[-1],
+        suggestion=suggestion or IgnoreCommentFilter.explanations[code].split(". ", 1)[-1],
     )

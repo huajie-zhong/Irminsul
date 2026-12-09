@@ -1,8 +1,8 @@
 """The shared path a check's findings take before any command reports them.
 
-First a doc's ignore comments drop the hint and time findings they cover; which ones a
-comment may drop is decided by the class a code declares, so nothing about severity
-has to be settled first. Then classes: a check chooses a severity for each finding, and
+First a doc's ignore comments drop the findings they cover whose code answers on its line;
+which ones a comment may drop is decided by the answer a code declares, so nothing about
+severity has to be settled first. Then classes: a check chooses a severity for each finding, and
 its code's class has the last word. A certain finding is an error, unless it sits on a
 draft doc *and* its code is one the check declares in `drafts_exempt` — a code reporting
 that the doc is unfinished rather than that it is wrong about something outside it. A
@@ -15,10 +15,10 @@ answers by trailer names the trailer to write.
 
 Two classes, named apart because they answer different questions:
 
-- `class_of(code)` is what the **code** declares. It is fixed for the code, so it is
-  what `explain` prints and what decides whether an ignore comment naming that code is
-  allowed at all — a comment names a code, and cannot depend on the status of whichever
-  doc it lands in.
+- `class_of(code)` is what the **code** declares. It is fixed for the code, as the answer
+  the code declares is, so it is what `explain` prints, and that answer is what decides
+  whether an ignore comment naming the code is allowed at all — a comment names a code,
+  and cannot depend on the status of whichever doc it lands in.
 - `effective_class(finding)` is what **this occurrence** enforces as, and the exit code
   follows it. Two things separate the two: the draft exemption demotes a certain finding to
   a warning, which enforces as a hint, and a trailer of the change accepts it at info, which
@@ -156,8 +156,8 @@ def audits_suppression() -> frozenset[str]:
 
 def class_of(code: str) -> FindingClass | None:
     """The class a *code* declares — a property of the message template, not of one
-    occurrence of it. `irminsul explain` prints this, and an ignore comment names a
-    code, so suppression eligibility reads this."""
+    occurrence of it. `irminsul explain` prints this, and it bounds the answer a code
+    may declare: only a hint or time code declares `line`, which an ignore comment gives."""
     return _classes().get(code)
 
 

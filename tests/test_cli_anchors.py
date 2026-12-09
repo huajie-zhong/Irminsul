@@ -302,9 +302,10 @@ def test_a_stale_pin_is_dropped_by_re_pin(tmp_path: Path) -> None:
     assert "src/util.py: sha256:" in doc.read_text(encoding="utf-8")
 
 
-def test_anchors_report_leaves_out_what_an_ignore_comment_answers(tmp_path: Path) -> None:
-    """The report is `claim-anchor`'s findings as `irminsul check` reports them. It ran the
-    check raw, so a finding a reasoned ignore comment had answered came back here."""
+def test_anchors_report_keeps_an_anchor_an_ignore_comment_names(tmp_path: Path) -> None:
+    """The report is `claim-anchor`'s findings as `irminsul check` reports them. Each of its
+    hints is answered by a re-pin or a fix, so a comment on an anchor's line waives nothing
+    and the report still lists the anchor."""
     repo = anchor_repo(tmp_path)
     doc = repo / "docs" / "components" / "c.md"
     doc.write_text(
@@ -319,7 +320,9 @@ def test_anchors_report_leaves_out_what_an_ignore_comment_answers(tmp_path: Path
     result = runner.invoke(app, ["anchors", "--format", "json", "--path", str(repo)])
 
     assert result.exit_code == 0, result.output
-    assert json.loads(result.output)["findings"] == []
+    assert [found["code"] for found in json.loads(result.output)["findings"]] == [
+        "claim-anchor/unpinned"
+    ]
 
 
 _RULES_DOC = (

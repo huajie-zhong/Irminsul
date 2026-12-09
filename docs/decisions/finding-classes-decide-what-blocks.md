@@ -126,8 +126,8 @@ status that excused every error would make one word of frontmatter the cheapest 
   prints it. A test fails on a code with no answer, and a runtime guard on a `line` code
   reported without a line or a `trailer` code reported without a subject. No new waiver is
   added.
-- **Each code takes only its declared answer** (accepted, not yet implemented). An ignore
-  comment waives only a code declared `line`; one naming any other hint or time code is
+- **Each code takes only its declared answer.** An ignore comment waives only a code
+  declared `line`; one naming any other hint or time code is
   `ignore-comment/wrong-answer`, certain. A standalone comment directly above a fenced block, or
   an `ignore-start` and `ignore-end` pair around it, covers the fenced lines.
 - **Draft leniency lives in `drafts_exempt` alone** (accepted, not yet implemented). Failing on

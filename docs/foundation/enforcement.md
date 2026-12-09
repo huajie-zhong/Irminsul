@@ -18,7 +18,7 @@ claims:
     pinned:
       pyproject.toml#project.dependencies: sha256:fdbc39214086
       pyproject.toml#project.optional-dependencies: sha256:cc4abf973bce
-      src/irminsul/checks/pipeline.py: sha256:4805565a289f
+      src/irminsul/checks/pipeline.py: sha256:8d2f365b7fe2
       src/irminsul/checks/base.py#FindingClass: sha256:e38fdecc9394
   - id: certain-findings-block
     state: enabled
@@ -32,7 +32,7 @@ claims:
     pinned:
       .github/workflows/ci.yml: sha256:18ef8c6bad1a
       irminsul.toml: sha256:4e83be9b6bc4
-      src/irminsul/checks/pipeline.py: sha256:4805565a289f
+      src/irminsul/checks/pipeline.py: sha256:8d2f365b7fe2
   - id: hints-advise
     state: implemented
     kind: advisory_checks
@@ -42,7 +42,7 @@ claims:
       - src/irminsul/checks/pipeline.py
       - src/irminsul/cli.py
     pinned:
-      src/irminsul/checks/pipeline.py: sha256:4805565a289f
+      src/irminsul/checks/pipeline.py: sha256:8d2f365b7fe2
       src/irminsul/cli.py: sha256:08bf9bd2be5c
   - id: fix-remediation-available
     state: implemented
