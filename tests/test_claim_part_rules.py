@@ -14,6 +14,7 @@ import pytest
 from irminsul.anchors import file_pin
 from irminsul.checks.base import Finding
 from irminsul.checks.claim_provenance import ClaimProvenanceCheck
+from irminsul.checks.pipeline import run_check
 from irminsul.frontmatter import read_frontmatter
 
 from .conftest import (
@@ -132,6 +133,12 @@ def _build(
 
 def _run(root: Path) -> list[Finding]:
     return ClaimProvenanceCheck().run(load_graph(root, now=_dt.date(2025, 2, 1)))
+
+
+def _reported(root: Path) -> list[Finding]:
+    """What a run reports of the check: not a draft's drift, which the check declares among
+    the codes a draft is excused."""
+    return run_check(ClaimProvenanceCheck, load_graph(root, now=_dt.date(2025, 2, 1)))
 
 
 def _codes(root: Path) -> list[str]:
@@ -452,7 +459,7 @@ def test_evidence_that_could_not_be_read_is_reported_in_every_doc_and_asks_no_dr
     _edit(root, "lib/util.py", "value + 1", "value + 2")
     judged = status == "stable"
 
-    findings = _run(root)
+    findings = _reported(root)
 
     assert sorted(f.code for f in findings) == sorted([UNREADABLE, *([DRIFT] if judged else [])])
     drift = [f.message for f in findings if f.code == DRIFT]
@@ -543,15 +550,17 @@ def test_an_entry_whose_part_is_not_there_is_reported_for_that_and_the_others_ar
 def test_a_part_that_is_not_there_is_reported_in_every_doc_but_drift_is_judged_in_stable_ones(
     tmp_path: Path, doc: str, status: str, codes: list[str]
 ) -> None:
-    """The certain code is judged in a draft too; the drift hint only in a stable doc,
-    whatever its layer."""
+    """The certain code is reported about a draft too; the drift hint only about a stable
+    doc, whatever its layer. The check asks a draft both, and the run drops the hint,
+    which the check declares as one a draft is excused."""
     claim = _Claim("a", ("src/cli.py#gone", "lib/util.py"))
     root = _build(
         tmp_path, {"src/cli.py": CLI, "lib/util.py": UTIL}, [claim], doc=doc, status=status
     )
     _edit(root, "lib/util.py", "value + 1", "value + 2")
 
-    assert sorted(_codes(root)) == sorted(codes)
+    assert sorted(f.code for f in _reported(root)) == sorted(codes)
+    assert sorted(_codes(root)) == sorted([PART_MISSING, DRIFT])
 
 
 @dataclass(frozen=True)

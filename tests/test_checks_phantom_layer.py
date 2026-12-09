@@ -52,7 +52,7 @@ def test_a_layer_under_construction_fails_no_run_until_its_index_is_stable(
     index.write_text(stable, encoding="utf-8")
     stable_exit, _ = invoke(repo, "check")
 
-    assert "phantom-layer/hollow-layer" in draft_output and "warning" in draft_output
+    assert "phantom-layer/hollow-layer" in draft_output
     assert (draft_exit, stable_exit) == (0, 1)
 
 

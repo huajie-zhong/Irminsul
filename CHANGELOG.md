@@ -54,7 +54,10 @@ making a feature, a refactor and an RFC-driven change in it.
   `phantom-layer/hollow-layer` whatever the INDEX's status: an error under a stable
   INDEX as before, and under a draft one a warning that fails no run, where it was an
   info. A fresh scaffold so prints two more warnings, on its components and RFC layers,
-  until each holds a doc.
+  until each holds a doc. A baseline made while the INDEX is a draft records the
+  finding, and `--delta` counts it as already there, so neither shows the error when
+  the INDEX turns stable with its layer still empty; `--no-baseline` and a plain
+  `check` without a baseline do.
 - A certain finding that a draft doc is excused fails no run until the doc is stable.
   It was a warning that `--fail-on hint` failed on, so a draft RFC in flight on the main
   branch failed a gate that fails on hints. Its JSON carries `effective_class: null`

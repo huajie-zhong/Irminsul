@@ -26,7 +26,7 @@ from irminsul.config import in_layer
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.evidence import Entry, resolve_entry
 from irminsul.fences import FenceTracker
-from irminsul.frontmatter import ClaimStateEnum, StatusEnum
+from irminsul.frontmatter import ClaimStateEnum
 from irminsul.git.mtime import last_commit_time_any_repo
 from irminsul.parts import split_part
 
@@ -136,6 +136,8 @@ class ClaimProvenanceCheck:
         ),
     }
 
+    drafts_exempt: ClassVar[frozenset[str]] = frozenset({CODE_EVIDENCE_DRIFT})
+
     def run(self, graph: DocGraph) -> list[Finding]:
         if graph.config is None or graph.repo_root is None:
             return []
@@ -147,10 +149,8 @@ class ClaimProvenanceCheck:
             resolved = self._resolve_node_evidence(graph, node)
             out.extend(self._validate_evidence(graph, node, resolved, wholes))
             out.extend(self._validate_body_claim_refs(node, claim_ids))
-            # Drift is a hint about finished prose, which a draft is not yet. A planned claim
-            # citing a resolved RFC is `rfc-follow-through`'s `stale-claim`.
-            if node.frontmatter.status == StatusEnum.stable:
-                out.extend(self._scan_evidence_drift(graph, node, resolved, wholes))
+            # A planned claim citing a resolved RFC is `rfc-follow-through`'s `stale-claim`.
+            out.extend(self._scan_evidence_drift(graph, node, resolved, wholes))
 
         return out
 

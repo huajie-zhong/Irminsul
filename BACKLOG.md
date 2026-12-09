@@ -17,21 +17,71 @@ before working it.
 
 The requirement `gate-fails-on-hints` of `every-warning-hint-has-an-answer` says the
 draft exemption is the only place a draft changes which findings are reported. Its
-design names four places where draft leniency was built, and task T12 (2026-12-09)
-moved them into `drafts_exempt`. Two checks still leave a draft doc out by another
-road: each reads `is_live_doc` (`src/irminsul/checks/code_spans.py`), which is stable
-guidance only. `duplicate-block/copied-block` compares the blocks of live docs
-(`_copies` in `src/irminsul/checks/duplicate_block.py`), so a block copied into or out
-of a draft is not reported. An inventory entry explained in any doc is searched in
-live docs (`_explained_findings` in `src/irminsul/checks/inventory_drift.py`), so a
-draft's mention of an undeclared flag is not reported there and a draft's explanation
-of an identity does not count.
+design names four places where draft leniency was built. Since 2026-12-09 three are
+gone (`certain_severity`, the code `layer-under-construction`, and the draft skip of
+`code-references`), and so is a fifth the design did not name, the draft skip of
+`claim-provenance/evidence-drift`: each is now a code in `drafts_exempt`. Two checks
+still leave a draft doc out by another road: each reads `is_live_doc`
+(`src/irminsul/checks/code_spans.py`), which is stable guidance only.
+`duplicate-block/copied-block`, a hint, compares the blocks of live docs (`_copies` in
+`src/irminsul/checks/duplicate_block.py`), so a block copied into or out of a draft is
+not reported. An inventory entry explained in any doc is searched in live docs
+(`_explained_findings` in `src/irminsul/checks/inventory_drift.py`), so a draft that
+writes a flag our program does not have gets no `inventory-drift/unknown-mention`,
+which is certain, and a draft's explanation of an identity does not count.
 
-Neither is leniency granted to a draft's own finding: each is the check's scope,
-current guidance, which leaves out a deprecated doc and a record as well. Reading
-drafts there and dropping the finding in the pipeline would also report a stable doc
-that copies a draft, which nothing reports today. Whether the requirement's sentence
-means these two is the owner's call before the RFC is finalized.
+Each is the check's scope, current guidance, which leaves out a deprecated doc and a
+record as well. Reading drafts there and applying `drafts_exempt` would also report a
+stable doc that copies a draft, which nothing reports today. Whether the requirement's
+sentence means these two is the owner's call before the RFC is finalized, and the
+bullet "Draft leniency lives in `drafts_exempt` alone" of
+`docs/decisions/finding-classes-decide-what-blocks.md` keeps its "(accepted, not yet
+implemented)" mark until then.
+
+### `a-finding-a-draft-is-excused-hides-when-the-doc-turns-stable`
+
+A baseline records a certain finding whatever its severity, and `--delta` and
+`context --after-edit` match a finding by its check, path and message
+(`src/irminsul/baseline.py`, `src/irminsul/delta.py`). A finding a draft is excused
+is a warning that fails no run, with the message the error will have. So it is
+recorded while it fails nothing, and hidden when the doc turns stable and it becomes
+an error. Reproduced on 2026-12-09: `irminsul init --fresh`, `irminsul baseline init`
+(4 findings recorded, two `phantom-layer/hollow-layer` and two
+`foundation-readiness/scaffold-placeholder`), then `status: stable` on
+`docs/components/INDEX.md` with nothing added. `irminsul check` exits 0 with the
+error hidden, where `--no-baseline` shows it; without a baseline, `check --delta`
+reports "0 new finding(s)" and exits 0.
+
+This held for every code in `drafts_exempt` before; a draft layer joined them on
+2026-12-09, when `phantom-layer/layer-under-construction`, a separate code at info,
+was retired. A repair would have a baseline record, and delta mode count as already
+there, only a finding that fails, which changes what
+`docs/decisions/a-baseline-holds-certain-findings-and-grows-only-by-decision.md`
+decides. The owner's call.
+
+### `a-stable-doc-turned-draft-clears-its-excused-findings-from-the-gate`
+
+Setting `status: draft` on a stable doc turns each of its findings whose code is in
+`drafts_exempt` from an error into a warning that fails no run, and since 2026-12-09
+that is so under `--fail-on hint` too. Nothing reports the flip, which
+`docs/decisions/finding-classes-decide-what-blocks.md` lists among its consequences
+("Nothing reports a stable doc becoming a draft"). A `diff-integrity` finding for a
+doc that was stable at the merge base and is a draft now would be the seal; it is a
+new code, so it takes the owner's word.
+
+### `a-re-pinned-claim-leaves-its-marked-sentences-unlisted`
+
+`irminsul list review --changed` lists the sentence of a claim whose evidence a change
+touched, read from the frontmatter, unless the claim follows its evidence. For a claim
+that follows its evidence the one question is the drift finding, and its answer is a
+re-pin after re-reading "the claim against the evidence it names". The sentences of
+the body that carry a claim's marker are listed for no claim. On 2026-12-09 a change to `src/irminsul/checks/pipeline.py` made
+three sentences of `docs/foundation/enforcement.md` marked
+`<!-- claim:certain-findings-block -->` imprecise; the claim's own text was still
+right, the pin was re-pinned, and the queue listed none of the three. A reviewer found
+them by reading the doc. Listing the marked sentences of every claim whose evidence
+the change touched would have shown them. It changes what the review queue reports,
+so it takes the owner's word.
 
 ### `another-tools-identity-that-is-no-flag-has-no-answer`
 

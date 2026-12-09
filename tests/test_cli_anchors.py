@@ -895,6 +895,30 @@ def test_reported_by_names_only_a_finding_of_an_enabled_check(tmp_path: Path) ->
     ]
 
 
+def test_a_drafts_stale_pins_are_listed_and_reported_by_nothing(tmp_path: Path) -> None:
+    """A draft is excused `evidence-drift`, so `check` reports none about it and no row says
+    one, while its stale pins are listed all the same."""
+    repo = _two_evidence_repo(tmp_path, util_after_doc=True)
+    doc = repo / "docs" / "foundation" / "rules.md"
+    text = doc.read_text(encoding="utf-8")
+    assert text.count("status: stable") == 1
+    doc.write_text(text.replace("status: stable", "status: draft"), encoding="utf-8")
+    commit_all(
+        repo,
+        "the doc is a draft",
+        when="2024-03-11T00:00:00Z",
+        paths=["docs/foundation/rules.md"],
+    )
+    assert findings_of(repo, "claim-provenance/evidence-drift") == []
+
+    rows = _stale(repo)
+
+    assert [(row["target"], row["reported_by"]) for row in rows] == [
+        ("src/mod.py", None),
+        ("src/util.py", None),
+    ]
+
+
 def test_an_anchor_whose_target_no_longer_resolves_is_not_listed(tmp_path: Path) -> None:
     """A renamed symbol or a removed file is `claim-anchor`'s certain finding, not a stale pin."""
     repo = _two_doc_repo(tmp_path)

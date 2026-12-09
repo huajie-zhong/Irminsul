@@ -602,7 +602,8 @@ def stale_pins(graph: DocGraph, doc: str | None = None) -> list[StalePin]:
     longer cites is not read, as nothing else reads it. `reported_by` names the
     `claim-anchor` or `claim-provenance` finding about the same pin in a run of those checks
     over `graph`: an `evidence-drift` finding names only the evidence that changed after the
-    doc, in the stable docs it judges, so a stale pin it does not name is reported by nothing.
+    doc, and is reported for stable docs, so a stale pin it does not name is reported by
+    nothing.
     """
     from irminsul.checks.claim_anchor import ClaimAnchorCheck
     from irminsul.checks.claim_provenance import ClaimProvenanceCheck

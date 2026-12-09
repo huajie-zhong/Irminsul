@@ -31,8 +31,8 @@ def requirement_grammar_findings(
 ) -> list[Finding]:
     """Grammar findings for one doc's parsed requirements section.
 
-    Shared by the check (warnings on a draft, errors otherwise) and the transition planner
-    (blockers) so both always agree on what "well-formed" means.
+    Shared by the check and the transition planner, which reads them as blockers, so both
+    always agree on what "well-formed" means.
     """
     out: list[Finding] = []
 
