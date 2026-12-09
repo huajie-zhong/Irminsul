@@ -1386,29 +1386,24 @@ def _owner_changes(
     """One finding for each moved file a doc that owned it still names, on that doc, quoting
     the first sentence that does. `read` gives a file at a commit and `after` as the change
     leaves it."""
-    from irminsul.ownership_moves import file_names, leftovers, owner_moves
+    from irminsul.ownership_moves import leftovers, owner_moves
 
     moves = owner_moves(graph, changed, base, read)
     owners_now = {move.file: move.after for move in moves}
     first = {(left.doc, left.file): left for left in reversed(leftovers(moves, after))}
-    out: list[Finding] = []
-    for left in sorted(first.values(), key=lambda left: (left.doc, left.line, left.file)):
-        words = left.sentence.split()
-        names = file_names(left.file)
-        named = next((i for i, word in enumerate(words) if any(n in word for n in names)), 0)
-        out.append(
-            finding(
-                CODE_OWNER_CHANGED,
-                Severity.warning,
-                left.doc,
-                f"{left.file} moved to {', '.join(owners_now[left.file])} since {base_ref}, and "
-                f'this doc still names it: "{_excerpt(words, named)}"',
-                "take the file's name out of what this doc no longer has to say about it",
-                subject=left.file,
-                line=left.line,
-            )
+    return [
+        finding(
+            CODE_OWNER_CHANGED,
+            Severity.warning,
+            left.doc,
+            f"{left.file} moved to {', '.join(owners_now[left.file])} since {base_ref}, and "
+            f'this doc still names it: "{_excerpt(left.sentence.split(), left.word)}"',
+            "take the file's name out of what this doc no longer has to say about it",
+            subject=left.file,
+            line=left.line,
         )
-    return out
+        for left in sorted(first.values(), key=lambda left: (left.doc, left.line, left.file))
+    ]
 
 
 def _implemented(meta: dict[str, object]) -> bool:

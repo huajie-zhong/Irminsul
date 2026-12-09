@@ -131,6 +131,8 @@ class Leftover:
     file: str
     line: int
     sentence: str
+    word: int
+    """Which of the sentence's words, counted from 0, names the file first."""
 
 
 def leftovers(moves: Iterable[OwnerMove], read: Callable[[str], str | None]) -> list[Leftover]:
@@ -156,9 +158,8 @@ def leftovers(moves: Iterable[OwnerMove], read: Callable[[str], str | None]) -> 
             for file in sorted(files)
         }
         for line, _, sentence in prose_sentences(body_of(text)):
-            out.extend(
-                Leftover(doc, file, line, sentence)
-                for file, pattern in named.items()
-                if pattern.search(sentence)
-            )
+            for file, pattern in named.items():
+                if (match := pattern.search(sentence)) is not None:
+                    word = len(sentence[: match.end()].split()) - 1
+                    out.append(Leftover(doc, file, line, sentence, word))
     return out

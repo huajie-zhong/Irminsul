@@ -1034,11 +1034,12 @@ def test_a_name_under_another_directory_is_not_the_moved_file(tmp_path: Path) ->
 
 
 def test_the_quote_of_a_long_sentence_holds_the_files_name(tmp_path: Path) -> None:
-    lead = "The reader that every command of this tool calls before it prints a single line"
+    """The quote starts four words before the one the finding itself read as the file's name,
+    which a longer name that merely holds it, as `metadata.py` holds `a.py`, is not."""
+    lead = "The metadata.py reader that every command of this tool calls before it prints a line"
     (found,) = _split(tmp_path, f"{lead} lives in `a.py` and reads input.")
 
-    quote = found["message"].split('"')[1]
-    assert quote.startswith("... ") and "`a.py`" in quote
+    assert found["message"].split('"')[1] == "... a line lives in `a.py` and reads input."
 
 
 def test_a_link_between_the_two_docs_does_not_answer_a_leftover_mention(tmp_path: Path) -> None:
