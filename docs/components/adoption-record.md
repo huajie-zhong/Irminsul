@@ -95,7 +95,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/mcp_server.py
     pinned:
-      src/irminsul/checks/pipeline.py: sha256:57ae11f60962
+      src/irminsul/checks/pipeline.py: sha256:609f8054eaae
       src/irminsul/context.py: sha256:fe7627a46ff2
       src/irminsul/mcp_server.py: sha256:a96dc80bc158
 ---

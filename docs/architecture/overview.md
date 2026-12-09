@@ -19,7 +19,7 @@ claims:
       src/irminsul/docgraph.py: sha256:0b14cdab3876
       src/irminsul/checks/base.py#Check: sha256:92ac33b98d45
       src/irminsul/checks/base.py#FindingSource: sha256:5627116aaf85
-      src/irminsul/checks/pipeline.py: sha256:57ae11f60962
+      src/irminsul/checks/pipeline.py: sha256:609f8054eaae
   - id: action-adds-no-logic
     state: implemented
     kind: invariant

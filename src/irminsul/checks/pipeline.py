@@ -311,8 +311,8 @@ class RunResult:
     ran: tuple[str, ...] = ()
     baseline_status: BaselineStatus = field(default_factory=BaselineStatus)
     started: _dt.datetime | None = None
-    """When the run began, which tells what it wrote from what it found already there:
-    a cached link result older than this was read by the run, not requested by it."""
+    """When the run began: a cached link result older than this was not requested by
+    this run."""
 
     @property
     def unbaselined(self) -> list[Finding]:
