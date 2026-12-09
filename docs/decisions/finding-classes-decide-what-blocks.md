@@ -142,8 +142,9 @@ status that excused every error would make one word of frontmatter the cheapest 
 - **Two certain codes that judge meaning become hints declared `line`** (accepted, not yet
   implemented): `schema-leak/pattern-match`, and a bare flag no program precedes, which
   [Derive facts and leave meaning to the reader](derive-facts-and-leave-meaning-to-the-reader.md)
-  splits out of `inventory-drift/unknown-mention`. `import-deps/hallucinated-dependency` also
-  reads a literal `importlib.import_module` call.
+  splits out of `inventory-drift/unknown-mention`.
+- **`import-deps/hallucinated-dependency` also reads a literal `importlib.import_module`
+  call.**
 
 ## Alternatives Considered
 

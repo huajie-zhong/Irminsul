@@ -193,6 +193,61 @@ def _imports_of(node: ast.Import | ast.ImportFrom, scope: tuple[str, ...]) -> tu
     return (Import(node.lineno, source, names, scope),)
 
 
+def _import_module_spellings(tree: ast.Module) -> frozenset[str]:
+    """How the module spells `importlib.import_module`: through each name an import anywhere
+    in it binds to `importlib`, and each it binds to the function itself."""
+    spelled: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                package, _, rest = alias.name.partition(".")
+                if package == "importlib" and not (rest and alias.asname):
+                    spelled.add(f"{alias.asname or package}.import_module")
+        elif isinstance(node, ast.ImportFrom) and not node.level and node.module == "importlib":
+            spelled.update(
+                alias.asname or alias.name for alias in node.names if alias.name == "import_module"
+            )
+    return frozenset(spelled)
+
+
+def _own_nodes(node: ast.stmt) -> Iterator[ast.AST]:
+    """Every node of the statement `node` that no statement nested in it holds."""
+    pending: list[ast.AST] = [node]
+    while pending:
+        for child in ast.iter_child_nodes(pending.pop()):
+            if not isinstance(child, ast.stmt):
+                yield child
+                pending.append(child)
+
+
+def _named_module(call: ast.Call) -> str | None:
+    """The module a call of `import_module` names in full by a string literal, else None. A
+    name relative to a package is not read: which package is the call's second argument, a
+    value no reader follows."""
+    named = (
+        call.args[0]
+        if call.args
+        else next((keyword.value for keyword in call.keywords if keyword.arg == "name"), None)
+    )
+    if not isinstance(named, ast.Constant) or not isinstance(named.value, str):
+        return None
+    return named.value if named.value and not named.value.startswith(".") else None
+
+
+def _dynamic_imports(
+    node: ast.stmt, spelled: frozenset[str], scope: tuple[str, ...]
+) -> list[Import]:
+    """The imports the statement `node` itself makes by calling `importlib.import_module`, one
+    of the names in `spelled`, on a literal, in the order it writes them. Each binds no name."""
+    calls = sorted(
+        (found.lineno, found.col_offset, module)
+        for found in _own_nodes(node)
+        if isinstance(found, ast.Call) and _dotted(found.func) in spelled
+        if (module := _named_module(found)) is not None
+    )
+    return [Import(line, module, (), scope) for line, _, module in calls]
+
+
 def _module_files(base: Path, parts: list[str]) -> list[Path]:
     """The two files that can hold the module `parts` names under `base`."""
     if not parts:
@@ -202,14 +257,17 @@ def _module_files(base: Path, parts: list[str]) -> list[Path]:
 
 
 class _Walk:
-    """Every definition and import of one module, read in one pass over its statements."""
+    """Every definition and import of one module, read in one pass over its statements. A call
+    of `importlib.import_module` on a string literal is an import too."""
 
     def __init__(self, tree: ast.Module | None) -> None:
         self.definitions: list[Definition] = []
         self.nodes: dict[Definition, ast.stmt] = {}
         self.imports: list[Import] = []
         self.by_statement: dict[int, tuple[Import, ...]] = {}
+        self._import_module: frozenset[str] = frozenset()
         if tree is not None:
+            self._import_module = _import_module_spellings(tree)
             self._body(tree.body, (), True, False)
 
     def _body(
@@ -238,6 +296,8 @@ class _Walk:
                 made = _imports_of(node, scope)
                 self.by_statement[id(node)] = made
                 self.imports.extend(made)
+            elif self._import_module:
+                self.imports.extend(_dynamic_imports(node, self._import_module, scope))
             if isinstance(node, ast.ClassDef):
                 self._body(node.body, (*scope, node.name), reachable, False)
             elif isinstance(node, _Function):
@@ -276,7 +336,9 @@ class PythonReading:
 
     def imports(self) -> tuple[Import, ...]:
         """Every `import` and `from` import at any depth, a deferred one inside a function
-        included, in the order `definitions` has: source order, but for a `try` statement."""
+        included, and each module a call of `importlib.import_module` names in full by a
+        string literal, which binds no name, in the order `definitions` has: source order, but
+        for a `try` statement."""
         return tuple(self._walk.imports)
 
     def places_every_import(self, importer: Path) -> bool:

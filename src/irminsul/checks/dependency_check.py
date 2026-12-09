@@ -112,13 +112,17 @@ class DependencyCheck:
     explanations: ClassVar[dict[str, str]] = {
         CODE_HALLUCINATED_DEPENDENCY: (
             "A `depends_on` entry is declared but no import relationship backs it in "
-            "code. It is judged only where an import would have shown it: the two docs "
+            "code. In Python a call of `importlib.import_module` on a string literal is "
+            "an import too. It is judged only where an import would have shown it: the two docs "
             "own code of a language in common, and every import of this doc's files of each "
             "such language can be placed. Where a path alias, another package or a missing "
             "manifest may stand between two files, or one of its files is not "
             "UTF-8 or does not parse, a missing import proves nothing and the entry is not "
             "judged. Remove the stale declaration, or verify the doc "
-            "claiming the dependent module actually covers the right files."
+            "claiming the dependent module actually covers the right files. A dependency "
+            "that is real and that no import shows, as one through a subprocess or a "
+            "registry, is no `depends_on` entry: say how it works in a sentence of the "
+            "body that links the other doc."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
@@ -126,8 +130,9 @@ class DependencyCheck:
     }
     answers: ClassVar[dict[str, Answer]] = {
         CODE_HALLUCINATED_DEPENDENCY: Answer.fix(
-            "remove the `depends_on` entry no import backs, or correct which doc owns the "
-            "imported module"
+            "remove the `depends_on` entry no import backs, correct which doc owns the "
+            "imported module, or say a dependency no import shows in a sentence of the body "
+            "that links the other doc"
         ),
     }
 

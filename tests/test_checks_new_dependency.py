@@ -82,6 +82,18 @@ def test_a_deferred_import_is_reported_too(tmp_path: Path) -> None:
     assert "added an import of shared" in finding.message
 
 
+def test_a_literal_call_of_import_module_is_reported_too(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    (root / "src" / "mylib" / "alpha.py").write_text(
+        'import importlib\n\nhelper = importlib.import_module("mylib.shared").helper\n',
+        encoding="utf-8",
+    )
+
+    [finding] = _run(root)
+
+    assert "added an import of shared" in finding.message
+
+
 def test_a_declared_dependency_is_silent(tmp_path: Path) -> None:
     root = _repo(tmp_path, alpha_depends=["shared"])
     (root / "src" / "mylib" / "alpha.py").write_text(ALPHA, encoding="utf-8")

@@ -329,6 +329,12 @@ making a feature, a refactor and an RFC-driven change in it.
   summary's `with_source_evidence` and `with_changed_tests` counts are gone.
 
 **Reading code.**
+- In Python a call of `importlib.import_module` on a string literal that names a module in
+  full is read as an import, under each name the file's imports give that function. So
+  `import-deps/hallucinated-dependency` no longer reports a `depends_on` such a call backs,
+  and `new-dependency/undeclared-new-dependency` reports one a change adds. The explanation
+  of `hallucinated-dependency` now says where a dependency no import shows belongs: in a
+  sentence of the body that links the other doc, not in `depends_on`.
 - A language's code is read through one interface. A language profile names its reader, and
   every feature that asks what a file defines, on which lines, what it imports, what a function's
   body refers to, which functions are tests or which text a pin hashes asks that reader, where

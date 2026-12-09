@@ -58,6 +58,8 @@ def _two_docs(tmp_path: Path, files: dict[str, str], a_describes: str, b_describ
         "from pkg import b",
         "from . import b",
         "from .b import x",
+        'import importlib\n\nb = importlib.import_module("pkg.b")',
+        ('from importlib import import_module\n\n\ndef load():\n    return import_module("pkg.b")'),
     ],
 )
 def test_every_python_import_form_backs_a_dependency(tmp_path: Path, importing: str) -> None:

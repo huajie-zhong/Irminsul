@@ -126,7 +126,7 @@ class References:
     """The names it binds itself: a parameter, an assignment, a loop target, a nested
     definition. A bare use of one is of its own value, not of anything imported."""
     imports: tuple[Import, ...]
-    """The imports in its body, which bind for it alone."""
+    """The imports in its body that bind a name, which bind for it alone."""
 
 
 class CodeReading(Protocol):

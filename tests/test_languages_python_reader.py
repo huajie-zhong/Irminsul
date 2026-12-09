@@ -161,6 +161,69 @@ def test_an_import_resolves_to_the_files_its_module_may_be(tmp_path: Path) -> No
     assert src / "loans" / "extra.py" in files
 
 
+DYNAMIC = """\
+import importlib
+import importlib as il
+import importlib.util
+from importlib import import_module
+from importlib import import_module as load
+
+first = importlib.import_module("loans.a")
+second = il.import_module("loans.b"), import_module(name="loans.c")
+
+
+@register(load("loans.d"))
+def late():
+    return load("loans.e")
+
+
+if importlib.import_module("loans.f"):
+    pass
+
+importlib.import_module(".rel", package=__package__)
+importlib.import_module(first)
+importlib.import_module()
+importlib.import_module("")
+other.import_module("loans.g")
+importlib.reload("loans.h")
+importlib.util.import_module("loans.i")
+
+import importlib.util as u
+from importlib import reload
+
+u.import_module("loans.j")
+reload("loans.k")
+"""
+
+
+def test_a_call_of_import_module_on_a_literal_is_an_import_that_binds_no_name(
+    tmp_path: Path,
+) -> None:
+    """Each spelling an import of the file gives `importlib.import_module`, with the module
+    named in full by a string literal, at any depth and in the scope that holds the call."""
+    reading = _read(DYNAMIC)
+
+    assert [(i.line, i.source, i.scope) for i in reading.imports() if not i.names] == [
+        (7, "loans.a", ()),
+        (8, "loans.b", ()),
+        (8, "loans.c", ()),
+        (11, "loans.d", ()),
+        (13, "loans.e", ("late",)),
+        (16, "loans.f", ()),
+    ]
+    src = tmp_path / "src"
+    assert src / "loans" / "e.py" in imported_files(reading, src / "book.py", [src])
+
+
+def test_a_call_spelled_import_module_is_no_import_where_no_import_binds_the_name() -> None:
+    reading = _read(
+        "def import_module(name):\n    return name\n\n\n"
+        'import_module("loans.a")\nimportlib.import_module("loans.b")\n'
+    )
+
+    assert reading.imports() == ()
+
+
 def test_a_body_refers_to_the_names_it_reads_and_binds_its_own() -> None:
     reading = _read()
 

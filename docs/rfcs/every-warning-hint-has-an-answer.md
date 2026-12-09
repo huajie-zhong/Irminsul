@@ -526,7 +526,7 @@ an item with no id is still `requirement-grammar/task-missing-id`.
 - **`stable-doc-links-draft-rfc`** carries the line of the link to the draft RFC and is
   declared `line`. An ignore comment there answers it while the RFC is a draft and becomes
   `ignore-comment/unused` once it is not, which asks for the comment's removal.
-- **`import-deps/hallucinated-dependency`** stays a warning declared `fix`. `imported_paths`,
+- **`import-deps/hallucinated-dependency`** stays a warning declared `fix`. `imported_files`,
   which `new-dependency` shares, also reads a call of `importlib.import_module` whose argument
   is a string literal. An entry that no import backs, such as a dependency through a
   subprocess or a registry, moves out of `depends_on` into a sentence of the body that links
@@ -1436,7 +1436,7 @@ raise `rfc-follow-through/all-tasks-done`.
 - `T15` Read the base config through one loader that falls back to the newest earlier version that loads, and merge `adoption-base-unreadable` into `base-config-unreadable` at info. (req: base-config-nearest-ancestor)
 - `T16` Delete `mtime-drift`, its setting and its seal, remove it from `checks.enabled`, add its tombstone to the accepting record, and reword or link every live mention. (req: mtime-drift-retired)
 - `T17` Let a standalone ignore comment above a fence, and a block around one, cover fenced lines, first shown by a planted test. (req: fenced-lines-ignorable)
-- `T18` Give `decision-rewritten` and `owner-changed` their trailers, narrow `owner-changed` through `_moved_file_sentences`, give `stable-doc-links-draft-rfc` its line, and read literal `importlib` imports in `imported_paths`. (req: line-less-warnings-answered)
+- `T18` Give `decision-rewritten` and `owner-changed` their trailers, narrow `owner-changed` through `_moved_file_sentences`, give `stable-doc-links-draft-rfc` its line, and read literal `importlib` imports in `imported_files`. (req: line-less-warnings-answered)
 - `T19` Report a bare flag as `inventory-drift/unattributed-mention` and make `schema-leak/pattern-match` a hint, both declared `line`. (req: meaning-codes-are-hints)
 - `T20` Retire the `foreign` field, delete its readers in `listing/command.py` and `listing/review.py`, and remove this repository's list from `docs/components/cli.md`. (req: foreign-list-retired)
 - `T21` Move the cached-link count into the run summary and retire `external-links/cached-results`. (req: cached-results-in-summary)
