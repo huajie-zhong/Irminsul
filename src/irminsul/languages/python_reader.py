@@ -30,6 +30,9 @@ class PythonModule:
     """A Python file's syntax tree, and every node in it in `ast.walk` order."""
 
     tree: ast.Module
+    spells_import_module: bool = True
+    """Whether the text holds `import_module` at all. Where it does not, no call of it is
+    looked for, which spares most files a second walk of the tree."""
 
     @cached_property
     def nodes(self) -> tuple[ast.AST, ...]:
@@ -41,7 +44,7 @@ class PythonModule:
         editor saved at its start is no part of the code, as the interpreter takes it, so it
         is dropped before the parse."""
         try:
-            return cls(ast.parse(unmarked(text)))
+            return cls(ast.parse(unmarked(text)), "import_module" in text)
         except SyntaxError:
             return None
 
@@ -193,11 +196,11 @@ def _imports_of(node: ast.Import | ast.ImportFrom, scope: tuple[str, ...]) -> tu
     return (Import(node.lineno, source, names, scope),)
 
 
-def _import_module_spellings(tree: ast.Module) -> frozenset[str]:
+def _import_module_spellings(module: PythonModule) -> frozenset[str]:
     """How the module spells `importlib.import_module`: through each name an import anywhere
     in it binds to `importlib`, and each it binds to the function itself."""
     spelled: set[str] = set()
-    for node in ast.walk(tree):
+    for node in module.nodes if module.spells_import_module else ():
         if isinstance(node, ast.Import):
             for alias in node.names:
                 package, _, rest = alias.name.partition(".")
@@ -260,15 +263,15 @@ class _Walk:
     """Every definition and import of one module, read in one pass over its statements. A call
     of `importlib.import_module` on a string literal is an import too."""
 
-    def __init__(self, tree: ast.Module | None) -> None:
+    def __init__(self, module: PythonModule | None) -> None:
         self.definitions: list[Definition] = []
         self.nodes: dict[Definition, ast.stmt] = {}
         self.imports: list[Import] = []
         self.by_statement: dict[int, tuple[Import, ...]] = {}
         self._import_module: frozenset[str] = frozenset()
-        if tree is not None:
-            self._import_module = _import_module_spellings(tree)
-            self._body(tree.body, (), True, False)
+        if module is not None:
+            self._import_module = _import_module_spellings(module)
+            self._body(module.tree.body, (), True, False)
 
     def _body(
         self, body: list[ast.stmt], scope: tuple[str, ...], reachable: bool, local: bool
@@ -324,7 +327,7 @@ class PythonReading:
 
     @cached_property
     def _walk(self) -> _Walk:
-        return _Walk(self.module.tree if self.module is not None else None)
+        return _Walk(self.module)
 
     def definitions(self) -> tuple[Definition, ...]:
         """Every function, class and method at any depth, and each name an assignment binds

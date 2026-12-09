@@ -345,7 +345,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - In Python a call of `importlib.import_module` on a string literal that names a module in
   full is read as an import, under each name the file's imports give that function. So
   `import-deps/hallucinated-dependency` no longer reports a `depends_on` such a call backs,
-  and `new-dependency/undeclared-new-dependency` reports one a change adds. The explanation
+  and `new-dependency/undeclared-new-dependency` reports one a change adds; `context` lists
+  a test that imports the file it tests that way. The explanation
   of `hallucinated-dependency` now says where a dependency no import shows belongs: in a
   sentence of the body that links the other doc, not in `depends_on`.
 - A language's code is read through one interface. A language profile names its reader, and

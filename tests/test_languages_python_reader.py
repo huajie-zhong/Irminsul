@@ -9,7 +9,7 @@ import pytest
 import irminsul
 from irminsul.inventory.base import SourceReader
 from irminsul.languages import PYTHON_PROFILE, READERS, reader_for
-from irminsul.languages.python_reader import PYTHON_READER, PythonReading
+from irminsul.languages.python_reader import PYTHON_READER, PythonModule, PythonReading
 from irminsul.languages.reader import Definition, imported_files
 
 LEDGER = """\
@@ -194,6 +194,22 @@ from importlib import reload
 u.import_module("loans.j")
 reload("loans.k")
 """
+
+
+@pytest.mark.parametrize(
+    ("text", "looked_for"),
+    [
+        ("import os\n", False),
+        ("from importlib import import_module as load\n", True),
+        ("import importlib as il\nil.import_module('a')\n", True),
+    ],
+)
+def test_a_call_of_import_module_is_looked_for_only_where_the_text_spells_it(
+    text: str, looked_for: bool
+) -> None:
+    module = PythonModule.parse(text)
+
+    assert module is not None and module.spells_import_module is looked_for
 
 
 def test_a_call_of_import_module_on_a_literal_is_an_import_that_binds_no_name(
