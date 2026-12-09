@@ -218,9 +218,11 @@ that answer it and to `diff-integrity/adoption-debt-touched`; `context --after-e
 So `co-change` asks the docs that claim a changed source file only in a run that is
 given `--source-diff`, and as a hint, which fails a gate only where the gate fails
 on hints. A paragraph anchored to the changed code, and a claim whose evidence is
-pinned, are asked about by their pin in every run, with or without a range; prose
-with neither is asked about by `co-change` alone. Review each repository's change
-set separately.
+pinned, are asked about by their pin in every run, with or without a range. Prose
+with neither is asked about by `co-change`; what else asks compares commit times,
+as `claim-provenance/evidence-drift` does for a claim with no pin and a plain
+`irminsul list review` does, and any later commit to the doc clears that. Review
+each repository's change set separately.
 
 `check --delta` refuses this layout outright rather than answering wrongly:
 `git worktree add` checks out tracked files only, so the base checkout would omit

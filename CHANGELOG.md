@@ -64,8 +64,9 @@ making a feature, a refactor and an RFC-driven change in it.
 - Under `--source-diff`, `co-change` reads the code repository's range as well. In the
   `siblings` layout a pull request in the code repository now gets
   `co-change/unreflected-change` on each doc that claims a file it changed, where the
-  range reached touch-to-own alone and only a pin, where the doc had one on that code,
-  asked the doc. A trailer on a commit of
+  range reached touch-to-own alone. A doc was asked by a pin where it had one on that
+  code, and otherwise by comparisons of commit times, which any later commit to the doc
+  clears. A trailer on a commit of
   that pull request answers it, and a trailer answers only for the range of the
   repository its commit is in. The finding is a hint, so the scaffolded workflow
   prints it and fails on it only where the gate fails on hints.

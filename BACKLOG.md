@@ -173,7 +173,8 @@ times into a component doc.
 `irminsul list review --changed` lists a doc's `summary:` when the change edited its
 body and not the summary. A change that only moves a pin in the doc counts as an
 edit there, where `co-change` reads the same doc as unchanged (`cosmetic_docs`). In
-review on 2026-12-09 most of 28 items were such summaries.
+review on 2026-12-09, 3 of 28 items were such summaries, those of `cli.md`,
+`context.md` and `init.md`.
 
 ### `another-tools-identity-that-is-no-flag-has-no-answer`
 
