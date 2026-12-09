@@ -1,4 +1,5 @@
-"""Findings rendered for machines: the `--format json` envelope and GitHub workflow commands."""
+"""Findings rendered for machines, the `--format json` envelope and GitHub workflow commands,
+and what a run's summary says beside its counts."""
 
 from __future__ import annotations
 
