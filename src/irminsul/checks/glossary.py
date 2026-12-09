@@ -26,13 +26,22 @@ _KNOWN_METADATA_KEYS = frozenset({"match", "forbidden_synonyms", "case_sensitive
 _INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 _LINK_RE = re.compile(r"!?\[[^\]\n]*\]\([^)\n]*\)")
 _REFERENCE_LINK_RE = re.compile(r"!?\[[^\]\n]*\]\[[^\]\n]*\]")
-_REFERENCE_DEFINITION_RE = re.compile(r"(?m)^ {0,3}\[[^\]\n]+\]:[^\n]*$")
-#: An address written out, in angle brackets or bare: a term inside one is part of the
-#: address, and wrapping it in a link would break it.
-_ADDRESS_RE = re.compile(
-    r"<[a-zA-Z][a-zA-Z0-9+.-]*:[^\s<>]*>|\b[a-zA-Z][a-zA-Z0-9+.-]*://[^\s<>)\]]*"
+#: A label, a destination and at most a title: a footnote, or a paragraph that opens
+#: with a bracketed word and a colon, is prose.
+_REFERENCE_DEFINITION_RE = re.compile(
+    r"(?m)^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*<?[^\s<>]+>?"
+    r"(?:[ \t]+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$"
 )
-_HEADING_LINE_RE = re.compile(r"(?m)^#{1,6}[^\n]*$")
+#: An address written out: with a scheme, in angle brackets or bare, one that opens with
+#: `www.`, or an email address. A term inside one is part of the address, and wrapping
+#: it in a link would break it.
+_ADDRESS_RE = re.compile(
+    r"<[a-zA-Z][a-zA-Z0-9+.-]*:[^\s<>]*>"
+    r"|\b[a-zA-Z][a-zA-Z0-9+.-]*://[^\s<>)\]]*"
+    r"|\bwww\.[^\s<>)\]]+"
+    r"|[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
+)
+_HEADING_LINE_RE = re.compile(r"(?m)^ {0,3}#{1,6}(?:[ \t][^\n]*)?$")
 #: An HTML comment is not rendered prose, and two kinds of it are load-bearing:
 #: `<!-- anchor: path#symbol @sha256:... -->` seals a claim, and an `irminsul:ignore`
 #: comment records why a finding was judged wrong. Auto-linking a glossary term inside
@@ -269,21 +278,22 @@ def _use_to_link(linkable: str, entry: GlossaryEntry) -> tuple[int, int] | None:
     return _earliest_match(linkable, entry.match_terms, case_sensitive=entry.case_sensitive)
 
 
-def _autolink_apply(
-    terms: tuple[str, ...], *, case_sensitive: bool, link: str
-) -> Callable[[str], str]:
-    """Wrap the first unlinked occurrence of any term with the glossary link.
+def _autolink_apply(entry: GlossaryEntry, link: str) -> Callable[[str], str]:
+    """Wrap the first unlinked occurrence of any of the entry's terms with the glossary link.
 
     Idempotent: once wrapped, the term sits inside a link that masking blanks,
-    so a re-run finds no bare occurrence and returns the text unchanged.
+    so a re-run finds no bare occurrence and returns the text unchanged. The body is
+    read as the graph holds it, without the whitespace before its first line, so the
+    use found here is the one the finding stands on.
     """
 
     def apply(text: str) -> str:
         try:
-            _raw, body = split_frontmatter(text)
+            _raw, rest = split_frontmatter(text)
         except ValueError:
             return text
-        span = _earliest_match(_masked_for_link(body), terms, case_sensitive=case_sensitive)
+        body = rest.lstrip()
+        span = _use_to_link(_masked_for_link(body), entry)
         if span is None:
             return text
         base = len(text) - len(body)
@@ -354,10 +364,12 @@ class GlossaryDisciplineCheck:
         ),
         CODE_UNLINKED_TERM: (
             "A doc uses a glossary term with metadata in its prose and links the term's "
-            "glossary entry nowhere. A use in code, a comment, a heading, a link or a "
-            "written-out address is no use here, since `irminsul fix` writes no link "
-            "there, and the glossary itself is not asked. Link the first use: "
-            "`irminsul fix --only glossary-discipline --confirm` does it."
+            "glossary entry nowhere. Code, comments, headings, links and written-out "
+            "addresses are left out as the check's patterns recognise them, the same "
+            "text `irminsul fix` writes into, and the glossary itself is not asked. Link "
+            "the first use: `irminsul fix --only glossary-discipline --confirm` does it, "
+            "and its edits are read before they are committed. In an implemented RFC the "
+            "link is itself a change to a sealed record, which `diff-integrity` refuses."
         ),
         CODE_UNUSED_TERM: (
             "A glossary entry with metadata is declared but never used or linked "
@@ -443,16 +455,13 @@ class GlossaryDisciplineCheck:
     def fixes(self, findings: list[Finding], graph: DocGraph) -> list[Fix]:
         """Wrap the first use of a glossary term with its anchor link.
 
-        Edits prose, so it requires `--confirm`. Gated on the info-level
-        unlinked-term findings already emitted for a node.
+        Edits prose, so it requires `--confirm`. Gated on the unlinked-term
+        findings already emitted for a node, so which docs are asked is the
+        detector's to say.
         """
         if graph.config is None or graph.repo_root is None:
             return []
-        flagged_paths = {
-            finding.path
-            for finding in findings
-            if finding.check == self.name and finding.severity == Severity.info
-        }
+        flagged_paths = {finding.path for finding in findings if finding.code == CODE_UNLINKED_TERM}
         if not flagged_paths:
             return []
 
@@ -467,11 +476,7 @@ class GlossaryDisciplineCheck:
 
         entries, _anti, _issues = _parse_glossary_entries(glossary_text)
         glossary_posix = glossary_rel.as_posix()
-        flagged = [
-            node
-            for node in graph.nodes.values()
-            if node.path in flagged_paths and node.path.as_posix() != glossary_posix
-        ]
+        flagged = [node for node in graph.nodes.values() if node.path in flagged_paths]
         linked = {node.id: _linked_glossary_anchors(node, glossary_rel) for node in flagged}
 
         out: list[Fix] = []
@@ -492,11 +497,7 @@ class GlossaryDisciplineCheck:
                             f"link first use of '{entry.term}' to {glossary_posix}#{anchor} "
                             f"in {node.path.as_posix()}"
                         ),
-                        apply=_autolink_apply(
-                            entry.match_terms,
-                            case_sensitive=entry.case_sensitive,
-                            link=f"{rel}#{anchor}",
-                        ),
+                        apply=_autolink_apply(entry, f"{rel}#{anchor}"),
                         requires_confirm=True,
                     )
                 )

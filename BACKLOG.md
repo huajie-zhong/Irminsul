@@ -174,30 +174,48 @@ times into a component doc.
 body and not the summary. A change that only moves a pin in the doc counts as an
 edit there, where `co-change` reads the same doc as unchanged (`cosmetic_docs`). In
 review on 2026-12-09, 3 of 28 items were such summaries, those of `cli.md`,
-`context.md` and `init.md`.
+`context.md` and `init.md`. A glossary link written into a body does the same, though
+it changes no word: the change that linked the terms queued 25 summaries.
 
-### `the-glossary-fix-waits-in-four-places`
+### `the-glossary-fix-waits-in-six-places`
 
 Task T11 of `every-warning-hint-has-an-answer` says to link the remaining glossary terms
-with `irminsul fix --confirm`. On 2026-12-09 that was done in 25 docs, and four findings
+with `irminsul fix --confirm`. On 2026-12-09 that was done in 25 docs, and six findings
 of `glossary-discipline/unlinked-term` were left, each at info. One is in
 `docs/rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md`, an implemented RFC: the link
-would be `diff-integrity/implemented-rfc-changed`, certain, which nothing answers, so the
-fix cannot be applied there at all. Three are in `docs/foundation/anti-patterns.md` and
+would be `diff-integrity/implemented-rfc-changed`, certain, which no trailer answers, so
+the fix cannot be applied there. Three are in `docs/foundation/anti-patterns.md` and
 `docs/foundation/principles.md`, whose prose an agent changes only with the owner's word.
+Two are uses of "specificity", in `docs/rfcs/a-source-file-has-one-claim.md` and in the
+Decision of `docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md`: that
+accepted RFC deletes the glossary entry, so a link written now breaks when it lands.
 For the sealed RFC the choices are that the detector and the fixer both pass over an
-implemented RFC, or that the seal reads a link as its text, as the seal on a decision
-does. The owner's call; until then the fix stays held for these four.
+implemented RFC, as `_needs_summary` in `src/irminsul/checks/frontmatter.py` already does
+for a missing summary, or that the seal reads a link as its text, as the seal on a
+decision does. The owner's call; until then the fix stays held for these six.
 
 ### `the-glossary-mask-misses-some-markdown`
 
 `_masked_for_link` in `src/irminsul/checks/glossary.py`, which the detector and the fixer
 of `glossary-discipline/unlinked-term` both read, is a set of regular expressions and not
-a Markdown parse. It does not see a setext heading, an ATX heading that is indented or
-inside a blockquote or a list item, a link whose text holds brackets or runs over a line
-break, or an HTML attribute. A term there is reported, and the fix writes its link
-there. Read in the code on 2026-12-09; a scan of this repository's docs that day found no
-setext heading, indented heading or HTML attribute that holds a glossary term.
+a Markdown parse. A term in any of these reads as prose to both, so it is reported and
+the fix writes its link there: an indented code block; a code span that runs over a line
+break or is fenced by two backticks around a single one; a setext heading; a heading
+inside a blockquote or a list item; a link whose text holds brackets or runs over a line
+break; a shortcut reference `[RFC]` whose definition is elsewhere in the doc; an HTML
+block or attribute. Seen in review on 2026-12-09, each with a doc built for it; a scan
+of this repository's docs that day found no setext heading, indented heading or HTML
+attribute that holds a glossary term. Reading the term's uses from the parsed tokens the
+graph already holds for links would close the list.
+
+### `explain-says-a-trailer-accepts-a-certain-code-that-takes-none`
+
+`irminsul explain diff-integrity/implemented-rfc-changed` prints, on its class line, that
+a certain finding is an error unless "a trailer of the change accepts it", and on the next
+line `answer: fix`. A trailer naming that code is `acknowledgement/invalid`. The class
+line is one sentence for every certain code, where only the codes declared `trailer`
+take one. Seen in review on 2026-12-09. It changes what a command prints, so it takes
+the owner's word.
 
 ### `another-tools-identity-that-is-no-flag-has-no-answer`
 
@@ -922,9 +940,8 @@ each rebase, about eight re-reads of three unchanged claims.
 change needed also wrote 60 glossary links into 40 files, stable decision records among them,
 and had to restore `docs` and redo its edits (PR 10c lane, 2026-10-28). On 2026-11-25 a clean
 tree holds 33 such fixes, every one a glossary link for an info finding; since 2026-12-09,
-when the terms were linked, it holds the four of `the-glossary-fix-waits-in-four-places`.
-Let `--confirm` leave
-info-level fixes alone unless `--only` names their check, or apply only the fixes in the files
+when the terms were linked, it holds the six of `the-glossary-fix-waits-in-six-places`.
+Let `--confirm` leave info-level fixes alone unless `--only` names their check, or apply only the fixes in the files
 the change touched. The other half of this entry, the held fixes printed one line each, was
 closed on 2026-10-31: `fix` prints one summary line and `--dry-run --confirm` lists them.
 
