@@ -16,10 +16,15 @@ from typer.testing import CliRunner
 
 from irminsul.checks import external_links as external_links_mod
 from irminsul.checks.base import Finding, Severity
-from irminsul.checks.external_links import ExternalLinksCheck, _save_cache
+from irminsul.checks.external_links import (
+    CacheReads,
+    ExternalLinksCheck,
+    _save_cache,
+    cache_reads,
+)
 from irminsul.cli import app
 
-from .conftest import git, run_check, seed_repo
+from .conftest import git, load_graph, run_check, seed_repo
 
 
 def _seed_repo(tmp_path: Path, *, enabled: bool, body_link: str) -> Path:
@@ -64,10 +69,7 @@ def test_cached_failure_emits_finding(tmp_path: Path) -> None:
     )
 
     findings = run_check(ExternalLinksCheck, repo)
-    assert [f.code for f in findings] == [
-        "external-links/unreachable",
-        "external-links/cached-results",
-    ]
+    assert [f.code for f in findings] == ["external-links/unreachable"]
     assert findings[0].severity == Severity.warning
     assert "404" in findings[0].message
     assert findings[0].doc_id == "linker"
@@ -108,9 +110,7 @@ def test_cached_success_is_not_reported_unreachable(tmp_path: Path) -> None:
         },
     )
 
-    assert [f.code for f in run_check(ExternalLinksCheck, repo)] == [
-        "external-links/cached-results"
-    ]
+    assert run_check(ExternalLinksCheck, repo) == []
 
 
 def test_delta_base_pass_reuses_the_working_tree_cache(
@@ -204,29 +204,175 @@ def _seed_cache(repo: Path, url: str, entry: dict[str, Any]) -> None:
     _save_cache(repo / ".irminsul-cache" / "external-links.json", {url: entry})
 
 
-def test_a_link_that_broke_inside_the_ttl_is_reported_as_a_cached_observation(
+def test_a_result_read_from_the_cache_is_counted_for_the_run_and_is_no_finding(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A URL answered 200, was cached, and now answers 404. A run inside the TTL reuses the
-    cached 200 without a request, so it must say that result is an old observation rather
-    than stay silent as if the link had just been verified."""
+    cached 200 without a request, so the run counts that result as an old observation
+    rather than stay silent as if the link had just been verified."""
     url = "https://example.com/moved"
     repo = _seed_repo(tmp_path, enabled=True, body_link=url)
     observed = _entry(ok=True, status=200, age=timedelta(hours=5))
     _seed_cache(repo, url, observed)
     requested = _requests(monkeypatch, 404)
 
+    reads = cache_reads(load_graph(repo))
     findings = _run(repo)
 
     assert requested == []
-    assert [f.code for f in findings] == ["external-links/cached-results"]
-    notice = findings[0]
-    assert notice.severity == Severity.info
-    assert notice.data == {
-        "count": "1",
-        "oldest_observed_at": observed["checked_at"],
+    assert findings == []
+    assert reads == CacheReads(1, datetime.fromisoformat(observed["checked_at"]))
+
+
+_URLS = ("https://example.com/a", "https://example.com/b", "https://example.com/c")
+
+
+def _three_links(tmp_path: Path, *, cached: int) -> tuple[Path, str]:
+    """A repository whose doc links three URLs, the first `cached` of them answered by
+    the cache, and the time of the oldest of those observations."""
+    repo = _seed_repo(tmp_path, enabled=True, body_link=_URLS[0])
+    doc = repo / "docs" / "components" / "linker.md"
+    doc.write_text(
+        doc.read_text(encoding="utf-8") + "".join(f"\nAnd [more]({url}).\n" for url in _URLS[1:]),
+        encoding="utf-8",
+    )
+    ages = (timedelta(hours=1), timedelta(hours=5), timedelta(hours=3))
+    entries = {
+        url: _entry(ok=True, status=200, age=age)
+        for url, age in list(zip(_URLS, ages, strict=True))[:cached]
     }
-    assert observed["checked_at"] in notice.message
+    _save_cache(repo / ".irminsul-cache" / "external-links.json", entries)
+    oldest = min((entry["checked_at"] for entry in entries.values()), default="")
+    return repo, oldest
+
+
+def _check(repo: Path, *args: str) -> Any:
+    return CliRunner().invoke(app, ["check", *args, "--path", str(repo)])
+
+
+def _note(count: int, oldest: str) -> str:
+    return (
+        f"{count} external link result(s) came from the cache, not a request in this run; "
+        f"the oldest was observed {oldest}"
+    )
+
+
+@pytest.mark.parametrize("fmt", ["plain", "github"])
+def test_the_summary_says_how_many_results_came_from_the_cache_and_the_oldest(
+    tmp_path: Path, fmt: str
+) -> None:
+    repo, oldest = _three_links(tmp_path, cached=3)
+
+    result = _check(repo, "--format", fmt)
+
+    assert result.exit_code == 0, result.output
+    assert result.output.splitlines()[-2:] == [_note(3, oldest), "0 errors, 0 warnings"]
+
+
+def test_the_json_summary_carries_the_cached_count_and_no_finding_does(tmp_path: Path) -> None:
+    repo, oldest = _three_links(tmp_path, cached=3)
+
+    result = _check(repo, "--format", "json")
+    report = json.loads(result.stdout)
+
+    assert report["findings"] == []
+    assert report["summary"] == {
+        "errors": 0,
+        "warnings": 0,
+        "info": 0,
+        "cached_links": {"count": 3, "oldest_observed_at": oldest},
+    }
+
+
+def test_only_the_results_the_run_did_not_request_are_counted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One of three links has no cached result, so it is requested, and the summary
+    counts the other two."""
+    repo, oldest = _three_links(tmp_path, cached=2)
+    requested = _requests(monkeypatch, 200)
+
+    result = _check(repo, "--format", "json")
+
+    assert requested == [_URLS[2]]
+    assert json.loads(result.stdout)["summary"]["cached_links"] == {
+        "count": 2,
+        "oldest_observed_at": oldest,
+    }
+
+
+def test_a_run_that_reads_nothing_from_the_cache_says_nothing_about_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The first run requests all three links, and the second reads what it stored."""
+    repo, _ = _three_links(tmp_path, cached=0)
+    _requests(monkeypatch, 200)
+
+    first = _check(repo, "--format", "json")
+    second = _check(repo)
+
+    assert json.loads(first.stdout)["summary"] == {"errors": 0, "warnings": 0, "info": 0}
+    assert second.output.splitlines()[0].startswith("3 external link result(s) came from")
+
+
+def test_an_expired_result_is_requested_again_and_is_not_counted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo, _ = _three_links(tmp_path, cached=3)
+    cache = repo / ".irminsul-cache" / "external-links.json"
+    entries = json.loads(cache.read_text(encoding="utf-8"))["entries"]
+    entries[_URLS[1]] = _entry(ok=True, status=200, age=timedelta(hours=200))
+    _save_cache(cache, entries)
+    requested = _requests(monkeypatch, 200)
+
+    summary = json.loads(_check(repo, "--format", "json").stdout)["summary"]
+
+    assert requested == [_URLS[1]]
+    assert summary["cached_links"] == {
+        "count": 2,
+        "oldest_observed_at": entries[_URLS[2]]["checked_at"],
+    }
+
+
+@pytest.mark.parametrize(
+    "left_out",
+    [
+        pytest.param(["--only", "frontmatter"], id="another-check-alone"),
+        pytest.param([], id="the-check-turned-off"),
+    ],
+)
+def test_a_run_that_does_not_read_the_links_counts_nothing(
+    tmp_path: Path, left_out: list[str]
+) -> None:
+    """The count is of what this run read. A run of another check alone, or one with the
+    check's requests turned off, read no link result, whatever the cache holds."""
+    repo, _ = _three_links(tmp_path, cached=3)
+    if not left_out:
+        config = repo / "irminsul.toml"
+        on = "[checks.external_links]\nenabled = true\n"
+        assert config.read_text(encoding="utf-8").count(on) == 1
+        config.write_text(
+            config.read_text(encoding="utf-8").replace(on, on.replace("true", "false")),
+            encoding="utf-8",
+        )
+
+    result = _check(repo, *left_out, "--format", "json")
+
+    assert "cached_links" not in json.loads(result.stdout)["summary"]
+
+
+def test_a_run_given_a_diff_range_still_counts_what_came_from_the_cache(tmp_path: Path) -> None:
+    """The count is a fact about the run and blames no change, so a run that leaves time
+    findings out still gives it."""
+    repo, oldest = _three_links(tmp_path, cached=3)
+    seed_repo(repo, when="2026-01-01T12:00:00")
+
+    result = _check(repo, "--diff", "HEAD", "--format", "json")
+
+    assert json.loads(result.stdout)["summary"]["cached_links"] == {
+        "count": 3,
+        "oldest_observed_at": oldest,
+    }
 
 
 def test_a_cached_failure_says_when_it_was_observed(tmp_path: Path) -> None:

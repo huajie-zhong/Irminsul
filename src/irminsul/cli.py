@@ -36,6 +36,7 @@ from irminsul.checks import (
     summarize,
 )
 from irminsul.checks.acknowledgement import trailer_block
+from irminsul.checks.external_links import CacheReads
 from irminsul.checks.render import escape_github_data, findings_json, github_annotation
 from irminsul.config import IrminsulConfig, find_config, load
 from irminsul.docgraph import ChangeRange, DocGraph, build_graph
@@ -629,7 +630,9 @@ def _report_hidden_to_github(baseline_status: Mapping[str, object], hidden: list
         pass
 
 
-def _print_summary(counts: dict[Severity, int]) -> None:
+def _print_summary(counts: dict[Severity, int], cached_links: CacheReads | None) -> None:
+    if cached_links is not None:
+        typer.echo(cached_links.note)
     parts: list[str] = [
         f"{counts[Severity.error]} error{'s' if counts[Severity.error] != 1 else ''}",
         f"{counts[Severity.warning]} warning{'s' if counts[Severity.warning] != 1 else ''}",
@@ -845,7 +848,7 @@ def check(
         _report_hidden_to_github(baseline_status, hidden)
         _print_run_notes(baseline_status, delta_status)
         _print_adoption_note(graph)
-        _print_summary(counts)
+        _print_summary(counts, result.cached_links)
     else:
         for finding in findings:
             _print_finding(finding)
@@ -853,7 +856,7 @@ def check(
         _print_adoption_note(graph)
         for line in trailer_block(findings):
             typer.echo(line)
-        _print_summary(counts)
+        _print_summary(counts, result.cached_links)
 
     raise typer.Exit(code=1 if fail else 0)
 

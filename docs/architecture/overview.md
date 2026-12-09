@@ -19,7 +19,7 @@ claims:
       src/irminsul/docgraph.py: sha256:0b14cdab3876
       src/irminsul/checks/base.py#Check: sha256:92ac33b98d45
       src/irminsul/checks/base.py#FindingSource: sha256:5627116aaf85
-      src/irminsul/checks/pipeline.py: sha256:e4a66bd798bf
+      src/irminsul/checks/pipeline.py: sha256:12bd95e74e44
   - id: action-adds-no-logic
     state: implemented
     kind: invariant
@@ -30,7 +30,7 @@ claims:
       - src/irminsul/cli.py#check
     pinned:
       action.yml: sha256:565555652eab
-      src/irminsul/cli.py#check: sha256:5020dd1644bf
+      src/irminsul/cli.py#check: sha256:5a072a460f28
 ---
 
 # Architecture overview

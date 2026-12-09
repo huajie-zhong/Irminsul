@@ -23,17 +23,21 @@ def findings_json(
 
     Given the run the findings came from, it also reports what that run left unreported,
     the `baseline` object and, in a repository that has an adoption record, the `adoption`
-    object, so no surface that reports a run can leave either out.
+    object, so no surface that reports a run can leave either out, and its summary says
+    how many link results the run read from the cache.
     """
     counts = summarize(findings)
+    summary: dict[str, object] = {
+        "errors": counts[Severity.error],
+        "warnings": counts[Severity.warning],
+        "info": counts[Severity.info],
+    }
+    if run is not None and run.cached_links is not None:
+        summary["cached_links"] = run.cached_links.as_json()
     payload: dict[str, object] = {
         "version": 1,
         "findings": finding_records(findings, graph),
-        "summary": {
-            "errors": counts[Severity.error],
-            "warnings": counts[Severity.warning],
-            "info": counts[Severity.info],
-        },
+        "summary": summary,
     }
     if run is not None:
         payload["baseline"] = run.baseline_report()

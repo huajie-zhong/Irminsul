@@ -62,6 +62,7 @@ from irminsul.checks.base import (
 )
 from irminsul.checks.co_change import CoChangePass
 from irminsul.checks.diff_integrity import DiffIntegrityPass
+from irminsul.checks.external_links import CacheReads, ExternalLinksCheck, cache_reads
 from irminsul.checks.history_depth import HistoryDepthPass
 from irminsul.checks.ignore_comments import IgnoreCommentFilter, apply_ignore_comments, comment_for
 from irminsul.checks.new_dependency import NewDependencyPass
@@ -309,6 +310,9 @@ class RunResult:
     hidden: list[Finding] = field(default_factory=list)
     ran: tuple[str, ...] = ()
     baseline_status: BaselineStatus = field(default_factory=BaselineStatus)
+    cached_links: CacheReads | None = None
+    """What `external-links` answered from its cache, for the summary: a fact of the run
+    that nothing answers, so it is not among the findings."""
 
     @property
     def unbaselined(self) -> list[Finding]:
@@ -428,12 +432,15 @@ def run_checks(
     if graph.config is None:
         raise ValueError("a DocGraph with no config has no checks to run")
     names = select_checks(graph.config, only)
+    # Read before the checks run: the run stores each result it requests, which would
+    # read as cached afterwards.
+    cached_links = cache_reads(graph) if ExternalLinksCheck.name in names else None
     raw: list[Finding] = []
     for name in names:
         raw.extend(REGISTRY[name]().run(graph))
     raw.extend(pass_findings(graph, names))
     findings = sort_findings(finish(raw, graph, ran=names, diff=graph.change is not None))
-    result = RunResult(findings, ran=tuple(names))
+    result = RunResult(findings, ran=tuple(names), cached_links=cached_links)
     return result.with_baseline(graph) if baseline else result
 
 

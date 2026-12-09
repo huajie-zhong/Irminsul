@@ -13,9 +13,10 @@ scaffolded config). When enabled:
 - Stores results back to the cache; failure entries get a shorter (1 hour) TTL
   so transient errors don't poison the cache.
 - A result read from the cache is an observation from its `checked_at` time, not a
-  check of the link now, and the findings say so: an unreachable finding built from a
-  cached entry carries its observation time, and a run that answered any URL from the
-  cache adds one info finding naming how many and the oldest observation.
+  check of the link now, and the run says so: an unreachable finding built from a
+  cached entry carries its observation time, and `cache_reads` gives the run's
+  summary how many results came from the cache and the oldest observation. That
+  count is no finding, since nothing answers it.
 
 `asyncio.run` is called once inside the check so the Typer CLI stays sync. `httpx` is
 imported only where a request is made, so starting the CLI never loads it, and every
@@ -28,6 +29,7 @@ from __future__ import annotations
 import asyncio
 import datetime as _dt
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -153,7 +155,72 @@ async def _check_urls(
 
 
 CODE_UNREACHABLE = "external-links/unreachable"
-CODE_CACHED_RESULTS = "external-links/cached-results"
+
+
+@dataclass(frozen=True)
+class CacheReads:
+    """The link results a run answers from the cache, not by a request, and when the
+    oldest of them was observed."""
+
+    count: int
+    oldest: _dt.datetime
+
+    @property
+    def note(self) -> str:
+        return (
+            f"{self.count} external link result(s) came from the cache, not a request in "
+            f"this run; the oldest was observed {self.oldest.isoformat()}"
+        )
+
+    def as_json(self) -> dict[str, object]:
+        return {"count": self.count, "oldest_observed_at": self.oldest.isoformat()}
+
+
+def _cache_file(graph: DocGraph, cache_path: str) -> Path:
+    # Resolved against `state_root`, not `repo_root`: under `--delta` the
+    # base pass walks a scratch worktree that is deleted on teardown, so a
+    # cache anchored there would miss every entry and then be thrown away.
+    assert graph.repo_root is not None
+    return (graph.state_root or graph.repo_root) / cache_path
+
+
+def _linked(graph: DocGraph) -> dict[str, list[tuple[str, Path, int]]]:
+    """Each http or https URL the docs link, with the doc and line of each doc's first
+    link to it: a URL is requested once and reported per doc, where an ignore comment
+    on that line answers it."""
+    out: dict[str, list[tuple[str, Path, int]]] = {}
+    for node in graph.nodes.values():
+        reported: set[str] = set()
+        for link in node.links:
+            href = link.href
+            if not is_external(href) or href in reported:
+                continue
+            if not href.lower().startswith(("http://", "https://")):
+                continue
+            reported.add(href)
+            out.setdefault(href, []).append((node.id, node.path, node.file_line(link.line)))
+    return out
+
+
+def cache_reads(graph: DocGraph) -> CacheReads | None:
+    """What a run of `external-links` over `graph`, made now, answers from its cache:
+    every linked URL whose cached result has not expired. None where the check is off
+    or no result is read. It is asked before the run, which stores what it requests.
+    """
+    if graph.config is None or graph.repo_root is None:
+        return None
+    settings = graph.config.checks.external_links
+    if not settings.enabled:
+        return None
+    cache = _load_cache(_cache_file(graph, settings.cache_path))
+    observed = [
+        when
+        for url in _linked(graph)
+        if (entry := cache.get(url)) is not None
+        and not _is_stale(entry, settings.ttl_hours)
+        and (when := _observed_at(entry)) is not None
+    ]
+    return CacheReads(len(observed), min(observed)) if observed else None
 
 
 class ExternalLinksCheck:
@@ -166,24 +233,14 @@ class ExternalLinksCheck:
             "checked. When the result came from the cache, the message and `data` say when "
             "it was observed. Fix the URL, or remove the link if the resource is gone."
         ),
-        CODE_CACHED_RESULTS: (
-            "Some external links were not requested in this run because a cached result had "
-            "not expired. A cached result is what the link returned when it was observed, "
-            "not its state now, so a link that broke since then goes unreported until its "
-            "entry expires. Delete the cache file, or lower `ttl_hours`, to request them again."
-        ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
         CODE_UNREACHABLE: FindingClass.time,
-        CODE_CACHED_RESULTS: FindingClass.time,
     }
     answers: ClassVar[dict[str, Answer]] = {
         CODE_UNREACHABLE: Answer.line(
             "a link that is right but refuses automated requests keeps a reasoned ignore comment "
             "on its line"
-        ),
-        CODE_CACHED_RESULTS: Answer.fix(
-            "delete the cache file, or lower `ttl_hours`, to request every link again"
         ),
     }
 
@@ -195,28 +252,9 @@ class ExternalLinksCheck:
         if not settings.enabled:
             return []
 
-        # Resolved against `state_root`, not `repo_root`: under `--delta` the
-        # base pass walks a scratch worktree that is deleted on teardown, so a
-        # cache anchored there would miss every entry and then be thrown away.
-        cache_path = (graph.state_root or graph.repo_root) / settings.cache_path
+        cache_path = _cache_file(graph, settings.cache_path)
         cache = _load_cache(cache_path)
-
-        # Collect (node, url) pairs. Same url referenced from multiple docs gets
-        # checked once but reported per-doc, at the first line of that doc naming it, so
-        # an ignore comment there answers it.
-        url_to_locations: dict[str, list[tuple[str, Path, int]]] = {}
-        for node in graph.nodes.values():
-            reported: set[str] = set()
-            for link in node.links:
-                href = link.href
-                if not is_external(href) or href in reported:
-                    continue
-                if not href.lower().startswith(("http://", "https://")):
-                    continue
-                reported.add(href)
-                url_to_locations.setdefault(href, []).append(
-                    (node.id, node.path, node.file_line(link.line))
-                )
+        url_to_locations = _linked(graph)
 
         urls_needing_check = [
             url
@@ -231,17 +269,11 @@ class ExternalLinksCheck:
             _save_cache(cache_path, cache)
 
         out: list[Finding] = []
-        cached: list[_dt.datetime] = []
         for url, locations in url_to_locations.items():
             entry = cache.get(url)
-            if entry is None:
+            if entry is None or entry.get("ok"):
                 continue
             from_cache = url not in fresh
-            when = _observed_at(entry)
-            if from_cache and when is not None:
-                cached.append(when)
-            if entry.get("ok"):
-                continue
             observed_at = str(entry.get("checked_at"))
             data = {
                 "url": url,
@@ -268,27 +300,5 @@ class ExternalLinksCheck:
                         data=data,
                     )
                 )
-
-        if cached:
-            oldest = min(cached).isoformat()
-            out.append(
-                Finding(
-                    check=self.name,
-                    code=CODE_CACHED_RESULTS,
-                    severity=Severity.info,
-                    message=(
-                        f"{len(cached)} external link result(s) came from the cache, not a "
-                        f"request in this run; the oldest was observed {oldest}"
-                    ),
-                    suggestion=(
-                        "a cached result is an earlier observation; delete the cache file "
-                        "to request every link again"
-                    ),
-                    data={
-                        "count": str(len(cached)),
-                        "oldest_observed_at": oldest,
-                    },
-                )
-            )
 
         return out

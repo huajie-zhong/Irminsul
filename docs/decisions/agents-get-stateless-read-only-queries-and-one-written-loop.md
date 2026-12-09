@@ -44,6 +44,11 @@ retires:
     matches:
       - context --change
     guidance: Run `irminsul change status <id>` for an RFC's evidence report.
+  - id: cached-results-code
+    kind: concept
+    matches:
+      - external-links/cached-results
+    guidance: A run that reads link results from the cache says how many, and when the oldest was observed, in its summary; it is no finding.
 ---
 
 # Agents get stateless read-only queries and one written loop
@@ -148,7 +153,7 @@ rate-limited and makes a run depend on the network.
   implemented). For each input path it lists every stable decision record with an item in that
   file, and the `Irminsul-Reviewed` trailers of the commits that changed it, the newest five with
   a count of the rest, read from git history on every call, so nothing is stored.
-- **The cached-link count joins the run's summary** (accepted, not yet implemented), with its
+- **The cached-link count joins the run's summary**, with its
   oldest observation, and `external-links/cached-results` goes.
 
 ## Alternatives Considered

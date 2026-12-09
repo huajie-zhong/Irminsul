@@ -46,6 +46,12 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- `external-links/cached-results` is retired. It was an info finding on every run that
+  read a link result from the cache, and nothing answered it but deleting a valid
+  cache. The count and the time of the oldest observation are now a line before the
+  counts of `check`, in the plain and GitHub formats, and `cached_links` in the
+  `summary` of `--format json`. A run given `--diff` says it too, where the finding,
+  being a time finding, was left out.
 - `mtime-drift` is deleted, with its two codes and the setting
   `overrides.mtime_drift_days`. It asked about a doc whose source was committed 30 days
   or more after it, and an edit to the doc was its only answer. `co-change` asks about
@@ -572,6 +578,10 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- A reader of `--format json` that looked for the finding
+  `external-links/cached-results` reads `summary.cached_links` instead, an object with
+  `count`, a number, and `oldest_observed_at`; the key is absent when the run read
+  nothing from the cache.
 - Delete `mtime-drift` from `checks.enabled` and the `[overrides]` table from
   `irminsul.toml`: a config that keeps either does not load, and the error says the
   check is gone. The scaffold wrote both, so every adopted repository has them. The
