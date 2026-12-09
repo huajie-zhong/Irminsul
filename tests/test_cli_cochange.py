@@ -25,6 +25,7 @@ from .conftest import (
     git,
     git_init,
     invoke,
+    load_graph,
     write,
 )
 
@@ -234,8 +235,6 @@ def test_cochange_reads_no_changed_file_that_is_no_doc(tmp_path: Path) -> None:
     and a note outside the docs tree, which owns no code, is not read."""
     from irminsul.checks.change_range import resolve_change_range
     from irminsul.checks.co_change import cosmetic_docs
-    from irminsul.config import find_config, load
-    from irminsul.docgraph import build_graph
 
     repo_root, _ = _seed_repo(tmp_path)
     write(repo_root, "notes/n.md", "A note.\n")
@@ -245,9 +244,9 @@ def test_cochange_reads_no_changed_file_that_is_no_doc(tmp_path: Path) -> None:
         path = repo_root / rel
         path.write_text(path.read_text(encoding="utf-8") + "\n\n", encoding="utf-8")
     commit_all(repo_root, "touch both")
-    config = load(find_config(repo_root))
-    change = resolve_change_range(repo_root, config, base)
-    graph = build_graph(repo_root, config, change=change)
+    graph = load_graph(repo_root)
+    assert graph.config is not None
+    change = resolve_change_range(repo_root, graph.config, base)
 
     assert set(touched) <= change.changed
     assert cosmetic_docs(graph, repo_root, change) == {"docs/components/alpha.md"}
