@@ -475,6 +475,22 @@ _SRC = 'source_roots = ["src"]\n'
             id="source-root-replaced-by-its-parent",
         ),
         pytest.param(
+            'source_roots = ["src", "tests"]\n',
+            _SRC + 'test_roots = ["tests"]\n',
+            {"src/a.py": "A = 1\n", "tests/helpers.py": "H = 1\n", "tests/test_x.py": "X = 1\n"},
+            [],
+            [("source-excluded", "warning")],
+            id="source-root-turned-into-a-test-root",
+        ),
+        pytest.param(
+            'source_roots = ["src", "lib"]\n',
+            'source_roots = ["src", "./lib/"]\n',
+            {"src/a.py": "A = 1\n", "lib/b.py": "B = 1\n"},
+            [],
+            [],
+            id="source-root-respelled",
+        ),
+        pytest.param(
             'source_roots = ["src", "lib"]\n',
             _SRC,
             {".gitignore": "generated/\n", "src/a.py": "A = 1\n", "lib/generated/b.py": "B = 1\n"},
@@ -554,6 +570,14 @@ _SRC = 'source_roots = ["src"]\n'
             [("extra-doc-removed", "warning")],
             id="extra-doc-removed-with-its-file",
         ),
+        pytest.param(
+            _SRC + 'extra_docs = ["NOTES.md"]\n',
+            _SRC + 'extra_docs = ["./NOTES.md"]\n',
+            {"NOTES.md": "Notes.\n"},
+            [],
+            [],
+            id="extra-doc-respelled",
+        ),
     ],
 )
 def test_a_narrowing_is_certain_only_while_the_files_it_drops_are_on_disk(
@@ -591,7 +615,26 @@ def test_files_dropped_names_the_files_and_the_setting(tmp_path: Path) -> None:
     [dropped] = findings_of(tmp_path, "diff-integrity/files-dropped", "--diff", base)
 
     assert dropped["message"].endswith(", leaving lib/a.py, lib/b.py, lib/c.py and 2 more on disk")
+    assert dropped["suggestion"].startswith("restore it, or remove the files in the same change")
     assert "diff-integrity/files-dropped irminsul.toml paths.source_roots" in dropped["suggestion"]
+
+
+def test_a_removed_test_root_drops_only_the_files_it_made_tests(tmp_path: Path) -> None:
+    """A file that a source root holds as well is a test by its name or not at all, so the
+    test root's going takes the closed rule from the named test and changes nothing for
+    the helper beside it."""
+    _repo(tmp_path)
+    write(tmp_path, "tests/helpers.py", "H = 1\n")
+    write(tmp_path, "tests/test_a.py", "A = 1\n")
+    both = 'source_roots = ["."]\ntest_roots = ["tests"]\n'
+    write(tmp_path, "irminsul.toml", _paths_config(both))
+    base = commit_all(tmp_path, "base")
+    write(tmp_path, "irminsul.toml", _paths_config('source_roots = ["."]\n'))
+    commit_all(tmp_path, "narrow")
+
+    [dropped] = findings_of(tmp_path, "diff-integrity/files-dropped", "--diff", base)
+
+    assert dropped["message"].endswith(", leaving tests/test_a.py on disk")
 
 
 def _settings(model: type[BaseModel], prefix: str = "") -> Iterator[tuple[str, Any]]:

@@ -1270,6 +1270,24 @@ def test_a_base_config_that_does_not_load_is_read_as_the_newest_earlier_one_that
     assert found == expected
 
 
+def test_a_base_whose_config_was_deleted_is_read_as_holding_none(tmp_path: Path) -> None:
+    """Only a file that does not load is read back through its history: a base with no
+    `irminsul.toml` has no setting to compare, whatever an earlier commit held."""
+    _config_history(tmp_path, _warns_at(200))
+    (tmp_path / "irminsul.toml").unlink()
+    base = commit_all(tmp_path, "the config is deleted")
+    write(tmp_path, "irminsul.toml", _warns_at(400))
+    commit_all(tmp_path, "a config again")
+
+    found = [
+        f["code"]
+        for f in check_findings(tmp_path, "--diff", base)
+        if f["check"] == "diff-integrity"
+    ]
+
+    assert found == []
+
+
 def test_a_base_no_version_of_whose_config_loads_fails_no_run(tmp_path: Path) -> None:
     """No change can repair its own base, so the one that repairs the file is not failed
     for it, under any gate."""
@@ -1803,6 +1821,63 @@ def test_a_claim_is_downgraded_when_it_asked_for_review_at_the_base_and_follows_
     assert [f["code"] for f in found] == expected
 
 
+def _as_gadget(doc: str) -> str:
+    """The widget doc's text as a second doc, which declares the same claims."""
+    return doc.replace("id: widget\ntitle: Widget", "id: gadget\ntitle: Gadget").replace(
+        "# Widget", "# Gadget"
+    )
+
+
+_GADGET = "docs/components/gadget.md"
+
+
+@pytest.mark.parametrize(
+    ("relation", "expected"),
+    [
+        pytest.param("follows-evidence", [(_DOWNGRADED, _GADGET)], id="lowered-on-the-way"),
+        pytest.param(None, [], id="as-it-was"),
+        pytest.param("governs-evidence", [], id="raised-on-the-way"),
+    ],
+)
+def test_a_claim_moved_to_another_doc_is_judged_where_it_is_declared_now(
+    tmp_path: Path, relation: str | None, expected: list[tuple[str, str]]
+) -> None:
+    """Moving is not removing, so a move is no way round the downgrade: the claim of the
+    same id and sentence in another doc is the same claim."""
+    _repo(tmp_path)
+    write(tmp_path, "src/widget.py", "def run():\n    return 1\n")
+    write(tmp_path, "docs/components/widget.md", _ANCHORED)
+    base = commit_all(tmp_path, "the claim at the base")
+    write(tmp_path, "docs/components/widget.md", _ANCHORED.replace(_CLAIMS_BLOCK, ""))
+    write(tmp_path, _GADGET, _as_gadget(_related(relation)))
+    commit_all(tmp_path, "the claim moves")
+
+    found = [
+        (f["code"], f["path"])
+        for f in check_findings(tmp_path, "--diff", base)
+        if f["check"] == "diff-integrity"
+    ]
+
+    assert found == expected
+
+
+def test_a_moved_claim_that_was_downgraded_says_where_it_came_from(tmp_path: Path) -> None:
+    _repo(tmp_path)
+    write(tmp_path, "src/widget.py", "def run():\n    return 1\n")
+    write(tmp_path, "docs/components/widget.md", _ANCHORED)
+    base = commit_all(tmp_path, "the claim at the base")
+    write(tmp_path, "docs/components/widget.md", _ANCHORED.replace(_CLAIMS_BLOCK, ""))
+    write(tmp_path, _GADGET, _as_gadget(_related("follows-evidence")))
+    commit_all(tmp_path, "the claim moves")
+
+    [found] = findings_of(tmp_path, _DOWNGRADED, "--diff", base)
+
+    assert found["message"].startswith(
+        "claim 'widget-runs', moved here from docs/components/widget.md, asked for review"
+    )
+    assert f"{_DOWNGRADED} {_GADGET} widget-runs" in found["suggestion"]
+
+
 def test_a_downgraded_claim_is_a_hint_that_names_the_claim(tmp_path: Path) -> None:
     base = _claim_change(tmp_path, _ANCHORED, _related("follows-evidence"))
 
@@ -2080,6 +2155,37 @@ def test_a_trailer_naming_the_claim_ends_a_governing_claim_with_its_code(tmp_pat
     ] == ["info"]
 
 
+@pytest.mark.parametrize(
+    ("moved", "said"),
+    [
+        pytest.param(
+            ("relation: governs-evidence", "relation: follows-evidence"),
+            "claim 'widget-stateless', moved here from docs/components/widget.md, stopped "
+            "governing its evidence",
+            id="relation",
+        ),
+        pytest.param(
+            ("state: implemented", "state: planned"),
+            "governing claim 'widget-stateless', moved here from docs/components/widget.md, "
+            "had its state changed",
+            id="state",
+        ),
+    ],
+)
+def test_a_governing_claim_moved_to_another_doc_may_not_be_weakened_on_the_way(
+    tmp_path: Path, moved: tuple[str, str], said: str
+) -> None:
+    base = _governing_repo(tmp_path)
+    write(tmp_path, "docs/components/widget.md", _without_claims(_GOVERNING))
+    write(tmp_path, _GADGET, _as_gadget(_GOVERNING.replace(*moved)))
+    commit_all(tmp_path, "move the contract and loosen it")
+
+    [found] = findings_of(tmp_path, "diff-integrity/governing-claim-changed", "--diff", base)
+
+    assert (found["path"], found["severity"]) == (_GADGET, "error")
+    assert found["message"].startswith(said)
+
+
 def test_moving_a_governing_claim_to_another_doc_is_not_a_removal(tmp_path: Path) -> None:
     base = _governing_repo(tmp_path)
     write(tmp_path, "docs/components/widget.md", _without_claims(_GOVERNING))
@@ -2092,7 +2198,11 @@ def test_moving_a_governing_claim_to_another_doc_is_not_a_removal(tmp_path: Path
     )
     commit_all(tmp_path, "move the contract to the doc that now owns it")
 
-    assert "diff-integrity/governing-claim-removed" not in check_codes(tmp_path, "--diff", base)
+    assert [
+        f["code"]
+        for f in check_findings(tmp_path, "--diff", base)
+        if f["check"] == "diff-integrity"
+    ] == []
 
 
 _GATE_FILE = "diff-integrity/gate-file-changed"

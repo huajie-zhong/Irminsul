@@ -31,6 +31,10 @@ can answer.
   evidence entry whose target is still there, each of which stops it governing what it
   governed at the base. Re-pointing an entry that names nothing any more is a repair, and
   adding one lets go of nothing: neither is reported, and the review queue lists the claim;
+- a claim that asked for review at the base follows its evidence now: a hint, since
+  the change may be right that the sentence only reports what the code does. For this
+  and for the governing rule above, a claim moved to another doc is the same claim and
+  is judged where it is declared now;
 - an `inventory:` entry kept its kind and source but asks less than it did — it dropped
   `explained_in`, dropped `complete`, or gained an `omit`. The removal seal keys on
   `(kind, source)` alone, so a contract could otherwise be hollowed out in place.
@@ -187,13 +191,15 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "`diff-integrity/files-dropped` instead."
     ),
     CODE_FILES_DROPPED: (
-        "The change narrowed a setting that says which files the checks read, and files "
-        "it stops them reading are still on disk: a source root removed while it holds "
-        "files no remaining root reaches, a test root removed while it holds test files "
-        "no remaining test root reaches, `paths.test_patterns` emptied while files only "
-        "they named as tests are there, or a file removed from `paths.extra_docs` that "
-        "still exists. Restore the setting, or remove the files in the same change. The "
-        "finding names the files, and its subject is the setting's dotted name."
+        "The change narrowed a setting that names files, and files it covered are still "
+        "on disk with nothing the change keeps covering them: a source root removed "
+        "while it holds files no remaining source or test root reaches, which the checks "
+        "stop reading; a test root removed while it holds test files no remaining test "
+        "root reaches, which leaves them outside the rule that every test has an owner; "
+        "`paths.test_patterns` emptied while files only they named as tests are there, "
+        "which the checks now read as source; or a file removed from `paths.extra_docs` "
+        "that still exists. Restore the setting, or remove the files in the same change. "
+        "The finding names the files, and its subject is the setting's dotted name."
     ),
     CODE_GATE_FILE_CHANGED: (
         "The change added, deleted, renamed or edited a file under `.github/workflows/`, "
@@ -384,7 +390,7 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
         "if the file holds no guidance that must stay true, add this trailer"
     ),
     CODE_FILES_DROPPED: Answer.trailer(
-        "if the checks are to stop reading those files on purpose, add this trailer and say why"
+        "if those files are to be left out on purpose, add this trailer and say why"
     ),
     CODE_RULES_NARROWED: Answer.trailer(
         "if nothing documented depended on the rule, add this trailer"
@@ -435,9 +441,9 @@ def _base_config_and_baseline(judged: JudgedChange) -> list[Finding]:
                 CODE_BASE_CONFIG_UNREADABLE,
                 Severity.info,
                 CONFIG_FILENAME,
-                f"no version of {CONFIG_FILENAME} at or before {base_ref} loads, so config "
-                "changes, sealed folders and the adoption record are judged by this "
-                "change's own config",
+                f"no version of {CONFIG_FILENAME} that this checkout holds at or before "
+                f"{base_ref} loads, so config changes, sealed folders and the adoption "
+                "record are judged by this change's own config",
                 "review the config changes by hand",
             )
         )
@@ -554,8 +560,9 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
                 ends.gone,
             )
         )
-        out.extend(_rewritten_governing_claims(path, old, surviving, base_ref, ends.gone))
-        out.extend(_downgraded_claims(path, old, surviving, base_ref))
+        claims = _claims_then_and_now(path, old, surviving, declared[1], after)
+        out.extend(_rewritten_governing_claims(claims, base_ref, ends.gone))
+        out.extend(_downgraded_claims(claims, base_ref))
         if new is None or was_renamed:
             # A renamed sealed record is the `sealed_layers` sweep's business: it finds
             # the record at its new path through the same rename map and says where it
@@ -721,23 +728,27 @@ def _sealed_rewrites(
     return out
 
 
-def _declared_now(graph: DocGraph) -> tuple[set[tuple[str, str | None]], set[object], set[object]]:
+def _declared_now(
+    graph: DocGraph,
+) -> tuple[set[tuple[str, str | None]], dict[tuple[object, object], str], set[object]]:
     """Every anchor, claim, and inventory entry the head tree declares, in any doc.
 
     Gathered tree-wide rather than per-doc so splitting a doc, which moves declarations
     from one file to another, is not read as deleting them — but each is identified by
     its *content*, not by its name. `Claim.id` is unique only within one document, so
     matching on the bare id would let an unrelated doc reusing a name mask a real removal.
+    A claim is given with the doc that declares it, the first by path where several do.
     """
     from irminsul.anchors import parse_anchors
 
     anchors: set[tuple[str, str | None]] = set()
-    claims: set[object] = set()
+    claims: dict[tuple[object, object], str] = {}
     kinds: set[object] = set()
-    for node in graph.nodes.values():
+    for node in sorted(graph.nodes.values(), key=lambda node: node.path.as_posix()):
         anchors.update((a.path, a.symbol) for a in parse_anchors(node.body))
         for claim in getattr(node.frontmatter, "claims", None) or []:
-            claims.add((getattr(claim, "id", None), getattr(claim, "claim", None)))
+            key = (getattr(claim, "id", None), getattr(claim, "claim", None))
+            claims.setdefault(key, node.path.as_posix())
         for entry in getattr(node.frontmatter, "inventory", None) or []:
             kinds.add((getattr(entry, "kind", None), getattr(entry, "source", None)))
     return anchors, claims, kinds
@@ -749,7 +760,7 @@ def _removed_governance(
     path: str,
     old: str,
     new: str,
-    declared: tuple[set[tuple[str, str | None]], set[object], set[object]],
+    declared: tuple[set[tuple[str, str | None]], dict[tuple[object, object], str], set[object]],
     base_ref: str,
     source_displays: list[str],
     gone: Callable[[str], bool],
@@ -791,7 +802,7 @@ def _removed_governance(
         )
 
     old_meta, new_meta = frontmatter_of(old), frontmatter_of(new)
-    kept_claims = live_claims | {
+    kept_claims = set(live_claims) | {
         (claim.get("id"), claim.get("claim")) for claim in _entries_of(new_meta, "claims")
     }
     # Content identity is what makes a doc *split* readable as a move rather than a
@@ -1026,10 +1037,61 @@ _FOLLOWS: Final = "follows-evidence"
 _REVIEWS: Final = "review-on-divergence"
 
 
+@dataclass(frozen=True)
+class _ClaimNow:
+    """A claim a doc declared at the base, beside what it is now."""
+
+    before: dict[str, object]
+    after: dict[str, object]
+    path: str
+    """The doc that declares it now."""
+    moved_from: str | None
+    """The doc that declared it at the base, where that is another one."""
+
+    @property
+    def named(self) -> str:
+        origin = f", moved here from {self.moved_from}," if self.moved_from else ""
+        return f"claim '{self.before.get('id')}'{origin}"
+
+
+def _claims_then_and_now(
+    path: str,
+    old: str,
+    new: str,
+    declared: Mapping[tuple[object, object], str],
+    read: Callable[[str], str | None],
+) -> list[_ClaimNow]:
+    """Each claim `path` declared at the base that the tree still declares, beside what
+    it is now: the entry of the same id in this doc or, for one this doc no longer has,
+    the claim of the same id and sentence that another doc declares, which is the same
+    claim moved. Moving is not removing, so a move may lower no relation either.
+    """
+    here = {claim.get("id"): claim for claim in _entries_of(frontmatter_of(new), "claims")}
+    out: list[_ClaimNow] = []
+    for before in _entries_of(frontmatter_of(old), "claims"):
+        key = (before.get("id"), before.get("claim"))
+        if (kept := here.get(key[0])) is not None:
+            out.append(_ClaimNow(before, kept, path, None))
+            continue
+        holder = declared.get(key)
+        if holder is None or holder == path:
+            continue
+        text = read(holder)
+        if text is None:
+            continue
+        out.extend(
+            _ClaimNow(before, moved, holder, path)
+            for moved in _entries_of(frontmatter_of(text), "claims")
+            if (moved.get("id"), moved.get("claim")) == key
+        )
+    return out
+
+
 def _rewritten_governing_claims(
-    path: str, old: str, new: str, base_ref: str, gone: Callable[[str], bool]
+    claims: list[_ClaimNow], base_ref: str, gone: Callable[[str], bool]
 ) -> list[Finding]:
-    """Governing claims whose wording or authority changed since the base.
+    """Governing claims whose wording or authority changed since the base, in the doc
+    that declares each now.
 
     Protection is judged from the claim *at the base*: reading `relation` from the
     version under review would let a change downgrade its own protection and then edit
@@ -1043,15 +1105,12 @@ def _rewritten_governing_claims(
     review queue lists the claim either way. Taking out or replacing an entry whose
     target is still there is reported.
     """
-    after_by_id = {claim.get("id"): claim for claim in _entries_of(frontmatter_of(new), "claims")}
     out: list[Finding] = []
-    for before in _entries_of(frontmatter_of(old), "claims"):
+    for claim in claims:
+        before, after = claim.before, claim.after
         if before.get("relation") != _GOVERNS:
             continue
         claim_id = before.get("id")
-        after = after_by_id.get(claim_id)
-        if after is None:
-            continue  # removal is `claim-removed`'s business, not this one
         changed = [
             field
             for field in ("claim", "evidence", "state", "kind")
@@ -1071,9 +1130,8 @@ def _rewritten_governing_claims(
                 finding(
                     CODE_GOVERNING_CLAIM_CHANGED,
                     Severity.error,
-                    path,
-                    f"governing claim '{claim_id}' had its {changed_field} changed "
-                    f"since {base_ref}",
+                    claim.path,
+                    f"governing {claim.named} had its {changed_field} changed since {base_ref}",
                     "restore it",
                     subject=str(claim_id),
                 )
@@ -1083,8 +1141,8 @@ def _rewritten_governing_claims(
                 finding(
                     CODE_GOVERNING_CLAIM_CHANGED,
                     Severity.error,
-                    path,
-                    f"claim '{claim_id}' stopped governing its evidence since {base_ref}",
+                    claim.path,
+                    f"{claim.named} stopped governing its evidence since {base_ref}",
                     f"restore `relation: {_GOVERNS}`",
                     subject=str(claim_id),
                 )
@@ -1092,27 +1150,27 @@ def _rewritten_governing_claims(
     return out
 
 
-def _downgraded_claims(path: str, old: str, new: str, base_ref: str) -> list[Finding]:
+def _downgraded_claims(claims: list[_ClaimNow], base_ref: str) -> list[Finding]:
     """Claims that asked for a review at the base, by stating so or stating no relation,
     and follow their evidence now.
 
     The relation is read at the base, as the governing rules read it, so removing a
     claim that already followed its evidence is not reported: the downgrade was the
-    decision, and it was asked about when it was made."""
-    now = {claim.get("id"): claim for claim in _entries_of(frontmatter_of(new), "claims")}
+    decision, and it was asked about when it was made. A claim moved to another doc is
+    reported there."""
     return [
         finding(
             CODE_CLAIM_DOWNGRADED,
             Severity.warning,
-            path,
-            f"claim '{claim.get('id')}' asked for review when it and its evidence part at "
-            f"{base_ref}, and follows its evidence now",
+            claim.path,
+            f"{claim.named} asked for review when it and its evidence part at {base_ref}, "
+            "and follows its evidence now",
             f"restore `relation: {_REVIEWS}`",
-            subject=str(claim.get("id")),
+            subject=str(claim.before.get("id")),
         )
-        for claim in _entries_of(frontmatter_of(old), "claims")
-        if claim.get("relation", _REVIEWS) == _REVIEWS
-        and now.get(claim.get("id"), {}).get("relation") == _FOLLOWS
+        for claim in claims
+        if claim.before.get("relation", _REVIEWS) == _REVIEWS
+        and claim.after.get("relation") == _FOLLOWS
     ]
 
 
@@ -1261,9 +1319,9 @@ class _Disk:
     sides: Sides
 
     def dropped(self, setting: str, entry: object) -> list[str]:
-        """The files that removing `entry` from `setting`, or emptying it, stops the
-        checks reading though the change leaves them on disk; none for a setting that
-        names no files."""
+        """The files that removing `entry` from `setting`, or emptying it, leaves on
+        disk with nothing the change keeps covering them; none for a setting that names
+        no files."""
         reads = _SEALS[setting].reads
         return reads(self, entry) if reads is not None else []
 
@@ -1273,9 +1331,9 @@ class _Disk:
         return SourceTree(self.sides.repo_root, self.old.model_copy(update={"paths": paths}))
 
     def under_source_root(self, root: object) -> list[str]:
-        """Files under a source root that no source root of the change reaches. A root
-        replaced by one that holds it drops nothing."""
-        reached = {path for path, _ in self.kept.files}
+        """Files under a source root that no root of the change reaches. A root replaced
+        by one that holds it, a test root among them, drops nothing."""
+        reached = {path for path, _ in (*self.kept.files, *self.kept.test_walk.files)}
         was = self._walked(source_roots=[str(root)])
         return sorted(display for path, display in was.files if path not in reached)
 
@@ -1299,10 +1357,9 @@ class _Disk:
         emptied, governs as source. One the enabled languages' conventions or a test
         root still makes a test is not dropped."""
         closed = self.kept.test_displays
-        walked = {display for _, display in self.kept.files} | closed
         return sorted(
             display
-            for display in walked
+            for display in {display for _, display in self.kept.files}
             if is_test_path(display, self.old)
             and not governed_as_test(display, self.new, in_test_root=display in closed)
         )
@@ -1319,18 +1376,18 @@ class _Seal:
     `weaker` is that change: a number `raised`; a flag turned `false` or `true`; a list
     `narrowed` by losing an entry, `added` to (which for an exclude narrows what is read), or
     `emptied`; `any-change` at all; a list of tables losing the entry its `identity` fields
-    name (`removal-by-identity`); or `set-or-narrowed`, a list that unset reads what no
-    list is known to cover, so setting it, or dropping an entry from it, narrows. An
+    name (`removal-by-identity`); or `set-or-narrowed`, a list that unset stands for a
+    default, so setting it, or dropping an entry from it, is taken to narrow. An
     `inert` setting gates nothing, so no change to it is reported and it needs no code.
 
     `reads` is for a setting that names files: it gives the files a weakening of it
-    leaves on disk and unread, and a weakening that leaves any is `files-dropped` in
+    leaves on disk and uncovered, and a weakening that leaves any is `files-dropped` in
     place of the seal's own code.
 
     `identity` also lets each entry kept on both sides have its own fields compared. A
     finding's subject is the setting's dotted name, or with `cites_entry` the entry it lost,
-    which is what a trailer names to answer it. `normalize` reads a value the way the
-    setting's users do, so a respelling is no change.
+    which is what a trailer names to answer it. `normalize` reads a value, or each
+    entry of a list, the way the setting's users do, so a respelling is no change.
     """
 
     weaker: _Weaker
@@ -1346,15 +1403,21 @@ class _Seal:
 _SEALS: Final[dict[str, _Seal]] = {
     "project_name": _Seal("inert"),
     "paths.docs_root": _Seal("any-change", CODE_CHECK_DISABLED, normalize=repo_path),
-    "paths.source_roots": _Seal("narrowed", CODE_SOURCE_EXCLUDED, reads=_Disk.under_source_root),
+    "paths.source_roots": _Seal(
+        "narrowed", CODE_SOURCE_EXCLUDED, normalize=repo_path, reads=_Disk.under_source_root
+    ),
     "paths.source_includes": _Seal("added", CODE_SOURCE_EXCLUDED),
     "paths.source_excludes": _Seal("added", CODE_SOURCE_EXCLUDED),
     "paths.honor_gitignore": _Seal("true", CODE_SOURCE_EXCLUDED),
     "paths.test_patterns": _Seal(
         "emptied", CODE_SOURCE_EXCLUDED, reads=_Disk.named_by_test_patterns
     ),
-    "paths.test_roots": _Seal("narrowed", CODE_SOURCE_EXCLUDED, reads=_Disk.under_test_root),
-    "paths.extra_docs": _Seal("narrowed", CODE_EXTRA_DOC_REMOVED, reads=_Disk.extra_doc),
+    "paths.test_roots": _Seal(
+        "narrowed", CODE_SOURCE_EXCLUDED, normalize=repo_path, reads=_Disk.under_test_root
+    ),
+    "paths.extra_docs": _Seal(
+        "narrowed", CODE_EXTRA_DOC_REMOVED, normalize=repo_path, reads=_Disk.extra_doc
+    ),
     "paths.sources": _Seal("removal-by-identity", CODE_SETTING_WEAKENED, identity=("name",)),
     "paths.sources.path": _Seal("any-change", CODE_SETTING_WEAKENED),
     "paths.sources.ref": _Seal("any-change", CODE_SETTING_WEAKENED),
@@ -1410,7 +1473,7 @@ def _config_weakening(
     The schema is walked rather than listed, so a field added to it is compared from the
     day it exists: unsealed, it is a hint until somebody gives it a direction. Each finding
     names the setting it is about as its subject, which a trailer names to answer it.
-    `dropped` gives the files a narrowing of a setting leaves on disk and unread.
+    `dropped` gives the files a narrowing of a setting leaves on disk and uncovered.
     """
     out: list[Finding] = []
     for change in _changes(old, new):
@@ -1503,9 +1566,11 @@ def _weakenings(seal: _Seal, change: _Change) -> list[tuple[str, object]]:
             if seal.normalize is None or seal.normalize(was) != seal.normalize(now):
                 return [(f"{shown} changed from {was!r} to {now!r}", None)]
         case "added":
-            return [(f"{item!r} was added to {shown}", item) for item in _only_in(now, was)]
+            added = _only_in(now, was, seal.normalize)
+            return [(f"{item!r} was added to {shown}", item) for item in added]
         case "narrowed":
-            return [(f"{item!r} was removed from {shown}", item) for item in _only_in(was, now)]
+            removed = _only_in(was, now, seal.normalize)
+            return [(f"{item!r} was removed from {shown}", item) for item in removed]
         case "set-or-narrowed":
             if was is None:
                 return [(f"{shown} was set to {now!r} where it was unset", None)]
@@ -1521,8 +1586,15 @@ def _weakenings(seal: _Seal, change: _Change) -> list[tuple[str, object]]:
     return []
 
 
-def _only_in(entries: list[Any], other: list[Any]) -> list[Any]:
-    return [item for item in dict.fromkeys(entries) if item not in other]
+def _only_in(
+    entries: list[Any], other: list[Any], read: Callable[[Any], object] | None = None
+) -> list[Any]:
+    """The entries the other list does not hold, each once, with an entry read by
+    `read` where the setting has a spelling to see through."""
+    if read is None:
+        return [item for item in dict.fromkeys(entries) if item not in other]
+    held = [read(item) for item in other]
+    return [item for item in dict.fromkeys(entries) if read(item) not in held]
 
 
 def _by_identity(

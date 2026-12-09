@@ -89,6 +89,41 @@ the marked sentences of every claim whose evidence the change touched would have
 shown them. It changes what the review queue reports,
 so it takes the owner's word.
 
+### `protected-paths-unset-is-not-the-widest-reading`
+
+The requirement `setting-directions` of `every-warning-hint-has-an-answer` seals
+`checks.schema_leak.protected_paths` as weaker "when set or narrowed", on the reasoning
+that unset means every doc in the components layer, so a list can only read less. The
+first half is so and the second is not: `SchemaLeakCheck.run`
+(`src/irminsul/checks/schema_leak.py`) reads an unset list as the components layer
+alone, and a list replaces that, so `["docs/**/*.md"]` reads more. Since 2026-12-09,
+when the direction was built as decided, setting that wider list where none was set is
+the certain `diff-integrity/setting-weakened`, and taking it away again, which narrows
+the check back to the components layer, is reported by nothing, where every change to
+the setting used to be `unreviewed-setting-change`. Two repairs: `any-change`, which
+asks for a trailer either way, or comparing the globs each side stands for, with the
+default written out. Either changes what the requirement decides. The owner's call.
+
+### `files-dropped-reads-the-working-tree-under-committed-only`
+
+`diff-integrity/files-dropped` finds the files a removed source root or test root
+leaves behind by walking the working tree (`_Disk` in
+`src/irminsul/checks/diff_integrity.py` reads `graph.source`), also under
+`--committed-only`, whose range ends at `HEAD`. So an untracked file under a root the
+commits removed makes the finding certain in a run that judges the commits alone,
+where `paths.extra_docs` is read at `HEAD` through `Sides.holds`. Seen in review on
+2026-12-09. In the `siblings` layout the finding names such a file by its display
+path, which does not say which root it is under.
+
+### `an-unused-trailer-does-not-say-its-subject-is-missing`
+
+A trailer that names the right code and path and leaves out the subject the finding
+has, as `diff-integrity/claim-downgraded docs/a.md` with no claim id, matches nothing
+and is `acknowledgement/unused`. Its message names the code to use when the code is the
+wrong one (`_codes_on` in `src/irminsul/checks/acknowledgement.py`) and says nothing
+when the subject is what is missing, though a finding on that path and code is open.
+Seen in review on 2026-12-09.
+
 ### `another-tools-identity-that-is-no-flag-has-no-answer`
 
 `inventory-drift` reports a flag written with no program before it as the hint

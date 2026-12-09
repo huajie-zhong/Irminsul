@@ -114,7 +114,8 @@ def _base_config(sides: Sides, text: str | None) -> IrminsulConfig | None:
 
     No change can repair its own base, so the change that repairs the file is compared
     with the configuration from before it broke, and a setting it loosens beside the
-    repair is still seen. One read per version, and none while the base loads."""
+    repair is still seen. One read per version walked, and none while the base loads
+    or holds no such file."""
     loaded = parsed_config(text)
     if text is None or loaded is not None:
         return loaded

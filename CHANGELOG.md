@@ -58,14 +58,17 @@ making a feature, a refactor and an RFC-driven change in it.
   follows-evidence` on a claim that asked for a review at the merge base, by
   `review-on-divergence` stated or left out, is reported under the claim's id, and a
   trailer naming the id answers it. Before, a claim could stop asking for a review with
-  no finding.
+  no finding. A claim moved to another doc in the same change is judged in that doc,
+  and so is a governing claim, which a move with a lowered relation used to release.
 - `diff-integrity/files-dropped`, certain, is new. A change that removes a source root
   or a test root, empties `paths.test_patterns` or drops a file from `paths.extra_docs`
   was the hint `source-excluded` or `extra-doc-removed` whatever it left behind. It is
   `files-dropped` while files the setting made the checks read are still on disk and
   nothing the change keeps reaches them, and the finding names up to three of them. A
   trailer naming the setting's dotted name answers it. The same narrowing of something
-  already gone, or removed in the same change, stays the hint.
+  already gone, or removed in the same change, stays the hint, and so does a source
+  root turned into a test root. A root or an extra doc that is only respelled, as
+  `./lib/` for `lib`, is no longer reported at all.
 - Four settings have a direction, where each was the hint
   `diff-integrity/unreviewed-setting-change` whichever way it moved.
   `checks.schema_leak.protected_paths` set or losing an entry,
