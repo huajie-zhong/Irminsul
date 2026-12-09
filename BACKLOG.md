@@ -13,6 +13,21 @@ before working it.
 
 ## Enforcement and correctness
 
+### `a-draft-that-names-another-tools-flag-is-never-review-shipped`
+
+`shipped_draft_evidence` (`src/irminsul/listing/review.py`) returns nothing for a draft RFC
+one of whose code spans holds a flag the code does not declare, and it reads every span
+alike: `git status --porcelain` in a draft keeps it out of the `review-shipped` items of
+`list lifecycle --queue`, though the flag is git's. The inventory `foreign` list used to
+exempt the flags it named; it was retired with task T20 of
+`every-warning-hint-has-an-answer` (2026-12-09), since it also hid a wrong flag of this
+project's own program. `inventory-drift` already tells whose program a span invokes,
+through `_invoker` in `src/irminsul/checks/inventory_drift.py`, and skips another
+program's flags; `CodeResolver.strip_program` (`src/irminsul/code_references.py`), which
+this function reads, is a second reader of the same question that sees through no
+launcher. One reader for both would let the queue skip another program's flags as the
+check does.
+
 ### `a-name-that-waives-nothing-hides-beside-one-that-waived`
 
 `apply_ignore_comments` (`src/irminsul/checks/ignore_comments.py`) calls a comment unused

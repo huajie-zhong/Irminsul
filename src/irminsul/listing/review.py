@@ -122,9 +122,7 @@ class ReviewItem:
     """The functions and classes the sentence names that the change touched, and where."""
 
 
-def shipped_draft_evidence(
-    resolver: CodeResolver, node: DocNode, foreign: frozenset[str] = frozenset()
-) -> list[str] | None:
+def shipped_draft_evidence(resolver: CodeResolver, node: DocNode) -> list[str] | None:
     """Live identities a draft names, or None when it names something absent or too little."""
     from irminsul.checks.code_spans import code_spans
 
@@ -134,7 +132,6 @@ def shipped_draft_evidence(
         for kind, regexes in resolver.mentions.items():
             live = resolver.surfaces.get(kind, {})
             named = [m.group(0) for regex in regexes for m in regex.finditer(text)]
-            named = [identity for identity in named if identity not in foreign]
             if any(identity not in live for identity in named):
                 return None
             present.update(named)

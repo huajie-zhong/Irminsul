@@ -224,17 +224,13 @@ def _accepted_backlog_items(config: IrminsulConfig, graph: DocGraph) -> list[_Qu
     return out
 
 
-def _shipped_draft_items(
-    repo_root: Path, config: IrminsulConfig, graph: DocGraph
-) -> list[_QueueItem]:
+def _shipped_draft_items(repo_root: Path, graph: DocGraph) -> list[_QueueItem]:
     """Draft RFCs whose code spans name at least two live identities and nothing absent.
 
     That is evidence the proposal may already have shipped, never a recommended state.
-    Flags a `cli-options` entry lists as `foreign` do not count.
     """
     from irminsul.code_references import CodeResolver
     from irminsul.frontmatter import RfcStateEnum
-    from irminsul.inventory import kind_capabilities
     from irminsul.listing.review import shipped_draft_evidence
 
     drafts = [
@@ -246,16 +242,9 @@ def _shipped_draft_items(
     if not drafts:
         return []
     resolver = CodeResolver(graph.source)
-    foreign = frozenset(
-        flag
-        for node in graph.nodes.values()
-        for entry in node.frontmatter.inventory
-        if kind_capabilities(entry.kind, config).mention_patterns
-        for flag in entry.foreign
-    )
     out: list[_QueueItem] = []
     for node in drafts:
-        evidence = shipped_draft_evidence(resolver, node, foreign)
+        evidence = shipped_draft_evidence(resolver, node)
         if evidence is None:
             continue
         out.append(
@@ -295,7 +284,7 @@ def list_lifecycle(repo_root: Path, config: IrminsulConfig, *, fmt: str, queue: 
         dict.fromkeys(
             [_to_queue_item(f) for f in findings]
             + _accepted_backlog_items(config, graph)
-            + _shipped_draft_items(repo_root, config, graph)
+            + _shipped_draft_items(repo_root, graph)
         ),
         key=lambda i: (i.priority, i.target_path),
     )

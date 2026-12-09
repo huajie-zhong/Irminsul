@@ -308,6 +308,29 @@ def test_draft_naming_only_live_identities_is_queued_as_possibly_shipped(tmp_pat
     assert "--strict" in shipped[0]["reason"]
 
 
+def test_a_draft_that_names_another_tools_flag_is_not_queued_as_possibly_shipped(
+    tmp_path: Path,
+) -> None:
+    """A flag the code does not declare counts as something absent, whichever program the span
+    invokes, and no list exempts it."""
+    root = _repo(tmp_path)
+    write(
+        root,
+        "docs/rfcs/0001-shipped.md",
+        _doc(
+            "0001-shipped",
+            "Adds `--strict` and `irminsul check --format json`, like `git status --porcelain`.",
+            status="draft",
+            extra="rfc_state: draft\naffects: []\n",
+        ),
+    )
+    result = runner.invoke(
+        app, ["list", "lifecycle", "--queue", "--format", "json", "--path", str(root)]
+    )
+    assert result.exit_code == 0, result.output
+    assert [i for i in json.loads(result.output) if i["kind"] == "review-shipped"] == []
+
+
 def test_an_identity_named_in_plain_prose_is_code(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     write(

@@ -204,7 +204,6 @@ class InventoryEntry(BaseModel):
 
     `explained_in` checks the prose instead of the frontmatter: each live identity must
     be named in a code span of this doc (`self`) or of any live doc (`any`).
-    `foreign` lists flags that belong to other tools.
     """
 
     model_config = ConfigDict(extra="forbid")
@@ -215,7 +214,6 @@ class InventoryEntry(BaseModel):
     complete: bool = False
     omit: list[str] = Field(default_factory=list)
     explained_in: Literal["self", "any"] | None = None
-    foreign: list[str] = Field(default_factory=list)
 
 
 class DocFrontmatter(BaseModel):
@@ -324,6 +322,10 @@ RETIRED_INVENTORY_FIELDS: Final[dict[str, str]] = {
     "fingerprints": (
         "delete it and bind the symbol with an anchor, which pins its normalized shape; "
         "`irminsul anchors --suggest` names the file"
+    ),
+    "foreign": (
+        "delete it and answer a mention of another tool's flag with an ignore comment naming "
+        "`inventory-drift/unattributed-mention` on the line that names it"
     ),
 }
 """Keys of an `inventory:` entry no longer read, each with what replaces it."""

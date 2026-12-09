@@ -125,7 +125,7 @@ its change connects to.
   uncommitted lines count. Only marked items show unless `--all` is given, and JSON reports both
   counts. A `context` packet lists the claims that cite its paths as evidence and the docs that
   name code in them, each with a count of its sentences, not this queue.
-- **`foreign` is deleted** (accepted, not yet implemented). A span that invokes this project's
+- **`foreign` is deleted.** A span that invokes this project's
   program stays `inventory-drift/unknown-mention`, certain; a bare flag no program precedes is
   `inventory-drift/unattributed-mention`, a hint an ignore comment on its line answers. This
   replaces "with `foreign` naming other tools' identities" above.

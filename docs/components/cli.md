@@ -39,11 +39,6 @@ inventory:
   - kind: cli-options
     source: src/irminsul/cli.py
     explained_in: any
-    foreign:
-      - --detach
-      - --find-renames
-      - --name-only
-      - --porcelain
   - kind: cli
     source: src/irminsul/cli.py
     complete: true

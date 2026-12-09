@@ -155,8 +155,7 @@ class InventoryDriftCheck:
         CODE_UNKNOWN_MENTION: (
             "A doc in the scope of an explained entry names, in a code span that invokes one "
             "of this project's own programs, something shaped like an identity of that kind "
-            "(by the kind's mention pattern) that the code does not declare. Correct it, or "
-            "list another tool's identity under `foreign`."
+            "(by the kind's mention pattern) that the code does not declare. Correct it."
         ),
         CODE_UNATTRIBUTED_MENTION: (
             "A doc in the scope of an explained entry names, in a code span with no program "
@@ -387,7 +386,7 @@ class InventoryDriftCheck:
         if not capabilities.mention_patterns:
             return out
         mentions = [mention_regex(pattern) for pattern in capabilities.mention_patterns]
-        known = set(by_identity) | set(entry.foreign)
+        known = set(by_identity)
         reported: set[tuple[str, str, bool]] = set()
         for doc in scope:
             for span, program in self._attributed_spans(doc):
@@ -418,7 +417,7 @@ class InventoryDriftCheck:
                             doc_id=doc.id,
                             line=doc.file_line(span.body_line),
                             suggestion=(
-                                f"Correct it, or list it under 'foreign' in {node.path.as_posix()}"
+                                "Correct it"
                                 if ours
                                 else "Correct it if it is meant to be this project's"
                             ),

@@ -509,6 +509,13 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- An inventory entry's `foreign` list is retired and reported as
+  `frontmatter/retired-field`, an error. Delete it, and answer a flag of another tool
+  that a doc names alone with an ignore comment naming
+  `inventory-drift/unattributed-mention` on its line. A flag the list hid after one of
+  this project's own programs is `inventory-drift/unknown-mention` again, and a draft RFC
+  that names a listed flag is no longer queued as `review-shipped` by
+  `list lifecycle --queue`, since the flag is not one the code declares.
 - `schema-leak/pattern-match`, and an undeclared flag written with no program before it,
   were errors and are now warnings: a run fails on them only under `--fail-on hint`.
 - `diff-integrity/owner-changed` now stands on the doc that owned the moved file, and only

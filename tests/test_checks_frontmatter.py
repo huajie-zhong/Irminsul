@@ -144,6 +144,22 @@ def test_a_retired_inventory_key_is_reported_and_the_doc_still_loads(tmp_path: P
     assert graph.nodes["alpha"].frontmatter.inventory[0].items == ["alpha"]
 
 
+def test_a_foreign_list_is_a_retired_key_that_names_the_ignore_comment(tmp_path: Path) -> None:
+    repo = _doc_repo(
+        tmp_path,
+        "inventory:\n  - kind: cli\n    items: [alpha]\n    foreign: [--gone]\n",
+    )
+
+    findings = _retired(repo)
+
+    assert [f.data for f in findings] == [{"field": "inventory.foreign"}]
+    assert findings[0].severity == Severity.error
+    assert findings[0].line == 8
+    assert "'foreign'" in findings[0].message
+    assert "ignore comment" in (findings[0].suggestion or "")
+    assert load_graph(repo).nodes["alpha"].frontmatter.inventory[0].items == ["alpha"]
+
+
 def _missing_summary(repo: Path) -> list:
     return [f for f in _run(repo) if f.code == "frontmatter/missing-summary"]
 

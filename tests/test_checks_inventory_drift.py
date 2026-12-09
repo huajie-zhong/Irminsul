@@ -209,7 +209,7 @@ def test_omitted_identity_needs_no_explanation(tmp_path: Path) -> None:
     assert _run(repo) == []
 
 
-def test_unknown_flag_mention_is_reported_unless_foreign(tmp_path: Path) -> None:
+def test_a_retired_foreign_list_does_not_hide_an_unknown_flag_mention(tmp_path: Path) -> None:
     body = "Use `--profile` and `--strict`; `--scope` was renamed, and `tool check --gone` is too."
     repo = _options_repo(tmp_path, explained_in="self", body=body)
     findings = _run(repo)
@@ -224,7 +224,7 @@ def test_unknown_flag_mention_is_reported_unless_foreign(tmp_path: Path) -> None
         body=body,
         entry_extra=["    omit: [--help]", "    foreign: [--gone]"],
     )
-    assert _codes(_run(repo2)) == [("inventory-drift/unattributed-mention", "--scope")]
+    assert _codes(_run(repo2)) == _codes(findings)
 
 
 def test_another_programs_options_are_not_measured_against_ours(tmp_path: Path) -> None:
