@@ -498,8 +498,9 @@ making a feature, a refactor and an RFC-driven change in it.
 
 **Upgrading.**
 - `diff-integrity/owner-changed` now stands on the doc that owned the moved file, and only
-  while that doc still names the file. Correct or remove the sentence, or add the trailer
-  the warning prints, which names the file.
+  while that doc still names the file. Take the file's name out of what the doc no longer
+  has to say, and answer a sentence that rightly still names it with the trailer the
+  warning prints, which names the file.
 - A change to code whose owning doc is only re-pinned now reports
   `co-change/unreflected-change`, where the re-pin used to count as updating the doc. Add
   the trailer the warning prints once the doc is re-read and still right.

@@ -995,6 +995,52 @@ def test_a_moved_file_the_old_owner_no_longer_names_is_not_reported(tmp_path: Pa
     assert findings_of(tmp_path, _OWNER_CHANGED, "--diff", base) == []
 
 
+_SENTENCE = "The parser lives in `a.py` and reads input."
+
+
+def _split(tmp_path: Path, sentence: str) -> list[dict[str, Any]]:
+    """The `owner-changed` findings of a split that leaves `sentence` in the old owner where
+    its sentence about the moved file stood."""
+    base = _owned_repo(tmp_path)
+    write(tmp_path, "docs/components/small.md", _SMALL)
+    write(tmp_path, _BIG, _read(tmp_path, _BIG).replace(_SENTENCE, sentence))
+    commit_all(tmp_path, "split")
+    return findings_of(tmp_path, _OWNER_CHANGED, "--diff", base)
+
+
+def test_a_sentence_corrected_to_say_where_the_file_went_still_names_it(tmp_path: Path) -> None:
+    found = _split(tmp_path, "The parser, `a.py`, is now described by [Small](small.md).")
+
+    assert [(f["severity"], f["line"]) for f in found] == [("warning", 12)]
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        pytest.param("A backup is kept as `a.py.bak`.", id="a-longer-name-the-name-opens"),
+        pytest.param("Every plugin ships its own `a.py`.", id="the-bare-name-of-another-file"),
+        pytest.param("The writer is new. <!-- once a.py -->", id="a-comment-inside-a-line"),
+    ],
+)
+def test_a_name_shared_with_another_file_or_opening_a_longer_one_is_reported(
+    tmp_path: Path, sentence: str
+) -> None:
+    """The reading is by name, so it cannot tell these from a sentence about the moved file."""
+    assert [f["severity"] for f in _split(tmp_path, sentence)] == ["warning"]
+
+
+def test_a_name_under_another_directory_is_not_the_moved_file(tmp_path: Path) -> None:
+    assert _split(tmp_path, "The tests keep their own `tests/a.py`.") == []
+
+
+def test_the_quote_of_a_long_sentence_holds_the_files_name(tmp_path: Path) -> None:
+    lead = "The reader that every command of this tool calls before it prints a single line"
+    (found,) = _split(tmp_path, f"{lead} lives in `a.py` and reads input.")
+
+    quote = found["message"].split('"')[1]
+    assert quote.startswith("... ") and "`a.py`" in quote
+
+
 def test_a_link_between_the_two_docs_does_not_answer_a_leftover_mention(tmp_path: Path) -> None:
     base = _owned_repo(tmp_path)
     write(tmp_path, "docs/components/small.md", _SMALL + "\nSplit from [Big](big.md).\n")

@@ -518,8 +518,9 @@ an item with no id is still `requirement-grammar/task-missing-id`.
   correction such as a typo. A changed decision still needs a superseding record; the reviewer
   reads which of the two the trailer claims.
 - **`owner-changed`** is reported only while the old owner's body still names the moved file,
-  through `leftovers`, the reader `_moved_file_sentences` of `list review --changed` lists those
-  sentences from, so the rule has one implementation. It is reported on the old doc, its subject the moved file,
+  through `leftovers`, the reader `_moved_file_sentences` of `list review --changed` lists
+  those sentences from, so the rule has one implementation. It is reported on the old doc,
+  its subject the moved file,
   quoting the first sentence that names it, and declared `trailer`: a mention re-read and found
   right is acknowledged, and a stale one is edited away, which clears it. The earlier draft's
   route, a link between the two docs, goes: a link says nothing about the old prose.

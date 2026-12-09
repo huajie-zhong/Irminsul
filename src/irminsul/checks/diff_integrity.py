@@ -155,9 +155,10 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     CODE_OWNER_CHANGED: (
         "A source file moved from one doc's `describes` to another's, and the doc that "
         "owned it still names it in a sentence, which the finding quotes; `irminsul list "
-        "review --changed` lists every such sentence. Correct or remove what the old owner "
-        "says, which clears the finding. A sentence that is still right, as one that names "
-        "a neighbour's file, is acknowledged by the trailer that names the file."
+        "review --changed` lists every such sentence. The finding stands while any sentence "
+        "of that doc names the file, so take the name out of what the doc no longer has to "
+        "say. A sentence that rightly still names it, as one that says where the file went, "
+        "is acknowledged by the trailer that names the file."
     ),
     CODE_CHECK_DISABLED: (
         "The change removed a check from `checks.enabled`, or moved `paths.docs_root` so "
@@ -298,7 +299,8 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
         "it; if this only corrects the wording or carries out that RFC, add this trailer"
     ),
     CODE_OWNER_CHANGED: Answer.trailer(
-        "if you re-read what this doc still says about the file and it is right, add this trailer"
+        "if you re-read each sentence of this doc that still names the file and it is right, "
+        "add this trailer"
     ),
     CODE_BASE_CONFIG_UNREADABLE: Answer.fix(
         "review the config changes by hand; it ends once the change that repairs the config merges"
@@ -1384,24 +1386,29 @@ def _owner_changes(
     """One finding for each moved file a doc that owned it still names, on that doc, quoting
     the first sentence that does. `read` gives a file at a commit and `after` as the change
     leaves it."""
-    from irminsul.ownership_moves import leftovers, owner_moves
+    from irminsul.ownership_moves import file_names, leftovers, owner_moves
 
     moves = owner_moves(graph, changed, base, read)
     owners_now = {move.file: move.after for move in moves}
     first = {(left.doc, left.file): left for left in reversed(leftovers(moves, after))}
-    return [
-        finding(
-            CODE_OWNER_CHANGED,
-            Severity.warning,
-            left.doc,
-            f"{left.file} moved to {', '.join(owners_now[left.file])} since {base_ref}, and "
-            f'this doc still names it: "{_excerpt(left.sentence.split(), 0)}"',
-            "correct or remove what this doc still says about the file",
-            subject=left.file,
-            line=left.line,
+    out: list[Finding] = []
+    for left in sorted(first.values(), key=lambda left: (left.doc, left.line, left.file)):
+        words = left.sentence.split()
+        names = file_names(left.file)
+        named = next((i for i, word in enumerate(words) if any(n in word for n in names)), 0)
+        out.append(
+            finding(
+                CODE_OWNER_CHANGED,
+                Severity.warning,
+                left.doc,
+                f"{left.file} moved to {', '.join(owners_now[left.file])} since {base_ref}, and "
+                f'this doc still names it: "{_excerpt(words, named)}"',
+                "take the file's name out of what this doc no longer has to say about it",
+                subject=left.file,
+                line=left.line,
+            )
         )
-        for left in sorted(first.values(), key=lambda left: (left.doc, left.line, left.file))
-    ]
+    return out
 
 
 def _implemented(meta: dict[str, object]) -> bool:
