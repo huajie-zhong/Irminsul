@@ -131,10 +131,12 @@ def test_seeded_docs_parse_cleanly(tmp_path: Path) -> None:
     assert graph.missing_frontmatter == []
 
 
-def test_day_one_fresh_seeded_repo_reports_zero_findings(tmp_path: Path) -> None:
-    """The acceptance contract for the scaffold: a freshly initialized and
-    seeded repo must start life with 0 errors and 0 warnings under the
-    configured profile. Day-one warnings teach adopters to ignore warnings."""
+def test_day_one_fresh_seeded_repo_passes_the_strictest_gate(tmp_path: Path) -> None:
+    """The acceptance contract for the scaffold: a freshly initialized and seeded repo
+    starts life with no error and nothing that fails a run, even one that fails on hints
+    and time findings. Its only warnings name the layers it has not filled yet, which a
+    draft INDEX is excused until it is stable. A day-one warning that asked for nothing
+    would teach adopters to ignore warnings."""
     repo = _fresh_repo(tmp_path)
     assert _seed_no_interactive(repo).exit_code == 0
 
@@ -142,12 +144,20 @@ def test_day_one_fresh_seeded_repo_reports_zero_findings(tmp_path: Path) -> None
 
     result = runner.invoke(
         app,
-        ["check", "--format", "json", "--path", str(repo)],
+        ["check", "--format", "json", "--fail-on", "hint,time", "--path", str(repo)],
     )
     assert result.exit_code == 0, result.output
     report = json.loads(result.output)
     assert report["summary"]["errors"] == 0
-    assert report["summary"]["warnings"] == 0, report["findings"]
+    warnings = [
+        (finding["code"], finding["path"], finding["effective_class"])
+        for finding in report["findings"]
+        if finding["severity"] == "warning"
+    ]
+    assert warnings == [
+        ("phantom-layer/hollow-layer", "docs/components/INDEX.md", None),
+        ("phantom-layer/hollow-layer", "docs/rfcs/INDEX.md", None),
+    ]
 
 
 def test_seed_interactive_prompts(tmp_path: Path) -> None:
