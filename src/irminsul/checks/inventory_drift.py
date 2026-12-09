@@ -14,6 +14,7 @@ anchor's to catch, not this check's.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterator
 from typing import ClassVar, Final
 
@@ -30,7 +31,9 @@ from irminsul.languages import LANGUAGE_REGISTRY
 def _invoker(text: str) -> str | None:
     """The program this code span invokes, or `None` when it invokes none: the span opens
     with a flag, assigns a value as `enabled = ["--gone"]` does in a TOML or YAML example,
-    names launchers alone, or is empty.
+    names launchers alone, or is empty. A label before a command, as `Usage:` or the `run:`
+    of a workflow step, and the variables set for it, as `FOO=1`, are read past: the program
+    is the command after them.
 
     Whose program it is decides how an undeclared flag of the span is judged. After one of
     this project's own programs it is a wrong flag of ours. After somebody else's program
@@ -48,9 +51,22 @@ def _invoker(text: str) -> str | None:
     unmeasured. `_invoked_program` sees through a launcher and a path before the comparison.
     """
     tokens = text.strip().lstrip("$#").split()
+    if len(tokens) > 1 and _LABEL.fullmatch(tokens[0]) and _COMMAND_WORD.fullmatch(tokens[1]):
+        tokens = tokens[1:]
+    while tokens and _VARIABLE_SET.fullmatch(tokens[0]):
+        tokens = tokens[1:]
     if not tokens or tokens[0].startswith("-") or _is_assignment(tokens):
         return None
     return _invoked_program(tokens)
+
+
+#: A label before a command: `Usage:`, or the `run:` of a workflow step.
+_LABEL: Final = re.compile(r"[A-Za-z][\w-]*:")
+#: A word a command line can open with, which the `["--gone",` after a YAML key is not.
+_COMMAND_WORD: Final = re.compile(r"[\w./\\~+=-]+")
+#: A variable set for the command that follows, as the `FOO=1` of `FOO=1 tool`. A value that
+#: opens a list, a table or a string is an assignment in a TOML example instead.
+_VARIABLE_SET: Final = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=[^\s\[{\"']*")
 
 
 #: Commands of the shell that run *another* command, so the program being invoked is further
@@ -97,7 +113,9 @@ def _invoked_program(tokens: list[str]) -> str | None:
         if head in launchers:
             index += 1
             while index < len(tokens) and (
-                tokens[index].startswith("-") or tokens[index] in _LAUNCHER_VERBS
+                tokens[index].startswith("-")
+                or tokens[index] in _LAUNCHER_VERBS
+                or _VARIABLE_SET.fullmatch(tokens[index])
             ):
                 index += 1
             continue
@@ -153,13 +171,14 @@ class InventoryDriftCheck:
             "`explained_in: any`. Explain it where a reader would look, or add it to `omit`."
         ),
         CODE_UNKNOWN_MENTION: (
-            "A doc in the scope of an explained entry names, in a code span that invokes one "
-            "of this project's own programs, something shaped like an identity of that kind "
-            "(by the kind's mention pattern) that the code does not declare. Correct it."
+            "A doc in the scope of an explained entry names, in a code span, something shaped "
+            "like an identity of that kind (by the kind's mention pattern) that the code does "
+            "not declare: a flag after one of this project's own programs, or an identity that "
+            "is no flag, after one of them or with no program before it. Correct it."
         ),
         CODE_UNATTRIBUTED_MENTION: (
             "A doc in the scope of an explained entry names, in a code span with no program "
-            "before it, something shaped like an identity of that kind (by the kind's mention "
+            "before it, a flag shaped like an identity of that kind (by the kind's mention "
             "pattern) that the code does not declare. It may be another tool's, as git's "
             "`--no-verify` is, which only a reader can tell. Correct one that is meant to be "
             "this project's."
@@ -398,18 +417,21 @@ class InventoryDriftCheck:
                         # The head token itself is exempt: a span that *is* the identity
                         # invokes nothing, whatever its shape.
                         continue
-                    if flag in known or (doc.path.as_posix(), flag, ours) in reported:
+                    # Only a flag is any tool's: an identity of another shape is one the
+                    # kind's own pattern found, so it is certain with no program before it too.
+                    certain = ours or not flag.startswith("-")
+                    if flag in known or (doc.path.as_posix(), flag, certain) in reported:
                         continue
-                    reported.add((doc.path.as_posix(), flag, ours))
+                    reported.add((doc.path.as_posix(), flag, certain))
                     named = f"code span names {entry.kind} '{flag}'"
                     out.append(
                         Finding(
                             check=self.name,
-                            code=CODE_UNKNOWN_MENTION if ours else CODE_UNATTRIBUTED_MENTION,
-                            severity=Severity.error if ours else Severity.warning,
+                            code=CODE_UNKNOWN_MENTION if certain else CODE_UNATTRIBUTED_MENTION,
+                            severity=Severity.error if certain else Severity.warning,
                             message=(
                                 f"{named} but the code does not declare it"
-                                if ours
+                                if certain
                                 else f"{named} with no program before it, and the code does "
                                 "not declare it"
                             ),
@@ -418,7 +440,7 @@ class InventoryDriftCheck:
                             line=doc.file_line(span.body_line),
                             suggestion=(
                                 "Correct it"
-                                if ours
+                                if certain
                                 else "Correct it if it is meant to be this project's"
                             ),
                             data={"identity": flag},

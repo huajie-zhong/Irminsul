@@ -13,6 +13,40 @@ before working it.
 
 ## Enforcement and correctness
 
+### `another-tools-identity-that-is-no-flag-has-no-answer`
+
+`inventory-drift` reports a flag written with no program before it as the hint
+`inventory-drift/unattributed-mention`, which an ignore comment answers, and an
+identity of another shape with no program before it as
+`inventory-drift/unknown-mention`, certain (`_explained_findings` in
+`src/irminsul/checks/inventory_drift.py`). A kind whose
+`surface.rules.mention_pattern` finds names that are no flags, as this repository's
+`config-keys` does in `docs/components/config.md`, so leaves a sentence that rightly
+names another tool's identity of that shape one answer, to write it after that
+tool's name in the same code span, which a dotted key or a task name seldom reads
+well with. The inventory `foreign` list was the other answer, and task T20 of
+`every-warning-hint-has-an-answer` retired it (2026-12-09). The RFC speaks of flags
+only: its requirement `meaning-codes-are-hints` says "a flag", while its table says
+`unknown-mention` is narrowed to a span that invokes this project's program, which is
+not so for such an identity. No doc of this repository is in that position today.
+
+Making a bare identity of any shape the hint closes the dead end and changes a
+finding's class beyond what the requirement says, so it is the owner's call: in this
+repository a config key that `config.md` misspells would become a hint an ignore
+comment can waive, where it is an error.
+
+### `a-span-reader-that-reads-shell-shallowly-misses-three-shapes`
+
+`_invoker` in `src/irminsul/checks/inventory_drift.py` says which program a code span
+invokes, reading only the spellings this project's docs use. Three shapes it reads
+wrongly, all older than the hint for a flag written alone (seen in the review of the
+pull request for tasks T5, T19 and T20 of `every-warning-hint-has-an-answer`,
+2026-12-09): `sudo -u root tool --gone` takes `root`, the value of sudo's flag, for the
+program, and `"tool" --gone` takes the quoted name for another program, so neither
+wrong flag of ours is judged; and in `tool check | grep --count` the flag after the
+pipe is judged as ours, a certain finding on grep's flag. Each is a guess about shell
+the reader does not make today; a doc that needs one of them reworded has that fix.
+
 ### `a-draft-that-names-another-tools-flag-is-never-review-shipped`
 
 `shipped_draft_evidence` (`src/irminsul/listing/review.py`) returns nothing for a draft RFC

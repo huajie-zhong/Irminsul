@@ -50,11 +50,13 @@ making a feature, a refactor and an RFC-driven change in it.
   definition pattern is a leaked type or an example of what a user writes, and only a
   reader can tell which. An example keeps an ignore comment on its line, or directly
   above its fence.
-- A code span that names an undeclared identity of an explained inventory kind with no
+- A code span that names an undeclared flag of an explained inventory kind with no
   program before it, as `--no-verify` written alone, is the new hint
   `inventory-drift/unattributed-mention`, which an ignore comment on its line answers.
-  `inventory-drift/unknown-mention`, still an error, is now only a span that invokes one
-  of this project's own programs.
+  `inventory-drift/unknown-mention`, still an error, is a flag after one of this
+  project's own programs, or an identity that is no flag. A label or a variable before
+  a command is read past, so `Note: pip install --upgrade thing` is pip's and is no
+  longer reported, and `env FOO=1` before this project's program no longer hides it.
 - `parent-child/index-too-long` is reported on the line of the INDEX's first heading and
   takes an ignore comment there, for an index that needs its length. It carried no line,
   so nothing answered it but shortening the index.

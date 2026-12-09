@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from irminsul.checks.base import Severity
 from irminsul.checks.inventory_drift import InventoryDriftCheck
 
@@ -310,6 +312,60 @@ def test_a_flag_after_launchers_alone_has_no_program_before_it(tmp_path: Path) -
     )
 
     assert _codes(_run(repo)) == [("inventory-drift/unattributed-mention", "--gone")]
+
+
+def _spans_repo(tmp_path: Path, *spans: str) -> Path:
+    shown = ", ".join(f"`{span}`" for span in spans)
+    return _options_repo(
+        tmp_path, explained_in="self", body=f"Use `--profile`, `--strict`.\n\nRun {shown}."
+    )
+
+
+@pytest.mark.parametrize(
+    "span",
+    [
+        "FOO=1 tool check --gone",
+        "FOO=1 BAR=2 tool --gone",
+        "env FOO=1 tool --gone",
+        "Usage: tool check --gone",
+        "run: FOO=1 tool --gone",
+    ],
+)
+def test_a_variable_or_a_label_before_our_program_does_not_hide_it(
+    tmp_path: Path, span: str
+) -> None:
+    """The program is the command after them, so a wrong flag of ours stays certain."""
+    found = _run(_spans_repo(tmp_path, span))
+
+    assert _codes(found) == [("inventory-drift/unknown-mention", "--gone")]
+
+
+@pytest.mark.parametrize("span", ["FOO=1 --gone", "args: --gone", "tool: --gone"])
+def test_a_flag_after_a_variable_or_a_label_alone_has_no_program_before_it(
+    tmp_path: Path, span: str
+) -> None:
+    found = _run(_spans_repo(tmp_path, span))
+
+    assert _codes(found) == [("inventory-drift/unattributed-mention", "--gone")]
+
+
+@pytest.mark.parametrize(
+    "span",
+    ['enabled=["--gone", "--other"]', 'args: ["--gone", "--other"]', "args: [--gone, --other]"],
+)
+def test_every_flag_of_a_list_in_a_config_example_is_judged(tmp_path: Path, span: str) -> None:
+    """The word after a key is no command, so the list's first flag is not read as a program
+    whose arguments the others are."""
+    found = _run(_spans_repo(tmp_path, span))
+
+    assert _codes(found) == [
+        ("inventory-drift/unattributed-mention", "--gone"),
+        ("inventory-drift/unattributed-mention", "--other"),
+    ]
+
+
+def test_a_label_before_another_program_leaves_its_flags_to_that_program(tmp_path: Path) -> None:
+    assert _run(_spans_repo(tmp_path, "Note: pip install --upgrade thing")) == []
 
 
 def test_an_invocation_is_unattributable_without_a_program_name(tmp_path: Path) -> None:
