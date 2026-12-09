@@ -12,11 +12,12 @@ from typer.testing import CliRunner
 
 from irminsul.checks.frontmatter import FrontmatterCheck
 from irminsul.checks.globs import GlobsCheck
+from irminsul.checks.pipeline import run_check as reported
 from irminsul.checks.uniqueness import UniquenessCheck
 from irminsul.cli import app
 from irminsul.frontmatter import read_frontmatter
 
-from .conftest import check_findings, cli_output, load_graph, run_check, write_config
+from .conftest import check_findings, cli_output, load_graph, write_config
 
 runner = CliRunner()
 
@@ -42,7 +43,7 @@ def test_new_adr_creates_file(tmp_path: Path) -> None:
 def test_new_adr_passes_frontmatter_check(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     runner.invoke(app, ["new", "adr", "Test Decision", "--path", str(repo)])
-    findings = run_check(FrontmatterCheck, repo)
+    findings = reported(FrontmatterCheck, load_graph(repo))
     errors = [f for f in findings if f.severity.value == "error"]
     assert errors == [], errors
 
@@ -83,7 +84,7 @@ def test_new_component_creates_file(tmp_path: Path) -> None:
 def test_new_component_passes_frontmatter_check(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     runner.invoke(app, ["new", "component", "Foo Bar", "--path", str(repo)])
-    findings = run_check(FrontmatterCheck, repo)
+    findings = reported(FrontmatterCheck, load_graph(repo))
     errors = [f for f in findings if f.severity.value == "error"]
     assert errors == [], errors
 
@@ -157,7 +158,7 @@ def test_new_component_describes_and_tests_populate_frontmatter(tmp_path: Path) 
     assert node.frontmatter.recommended_tests == ["tests/test_composer.py"]
     assert node.retired_fields == ()
 
-    errors = [f for f in FrontmatterCheck().run(graph) if f.severity.value == "error"]
+    errors = [f for f in reported(FrontmatterCheck, graph) if f.severity.value == "error"]
     assert errors == [], errors
 
 
@@ -464,8 +465,8 @@ def test_new_component_from_surface_doc_passes_checks(tmp_path: Path) -> None:
         ],
     )
     graph = load_graph(repo)
-    for check in (FrontmatterCheck(), GlobsCheck(), UniquenessCheck()):
-        errors = [f for f in check.run(graph) if f.severity.value == "error"]
+    for check in (FrontmatterCheck, GlobsCheck, UniquenessCheck):
+        errors = [f for f in reported(check, graph) if f.severity.value == "error"]
         assert errors == [], (check, errors)
 
 

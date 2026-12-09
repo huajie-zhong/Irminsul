@@ -59,8 +59,13 @@ def test_a_certain_finding_fails_whatever_fail_on_says() -> None:
     assert result.failed({FindingClass.time})
 
 
+def test_a_certain_finding_a_draft_is_excused_fails_no_run() -> None:
+    excused = RunResult([_finding("orphans/orphan-doc", Severity.warning)])
+    assert not excused.failed({FindingClass.hint, FindingClass.time})
+
+
 def test_a_hint_fails_only_when_asked_and_info_never() -> None:
-    warning = RunResult([_finding("orphans/orphan-doc", Severity.warning)])
+    warning = RunResult([_finding("code-references/unknown-symbol", Severity.warning)])
     info = RunResult([_finding("claim-anchor/unpinned", Severity.info)])
     assert not warning.failed()
     assert warning.failed({FindingClass.hint})
