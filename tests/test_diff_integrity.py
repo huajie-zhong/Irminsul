@@ -649,6 +649,37 @@ def test_a_bare_re_pin_of_an_implemented_rfc_trips_no_seal(tmp_path: Path) -> No
     assert _RFC_CHANGED not in check_codes(tmp_path, "--diff", base)
 
 
+@pytest.mark.parametrize("ending", ["\n", "\r\n", "\r"], ids=["lf", "crlf", "cr"])
+@pytest.mark.parametrize(
+    "selector",
+    [[], ["--anchor", "src/a.py#run"], ["--claim", "runs"]],
+    ids=["bare", "anchor", "claim"],
+)
+def test_a_re_pin_of_an_implemented_rfc_trips_no_seal_in_any_line_ending(
+    tmp_path: Path, ending: str, selector: list[str]
+) -> None:
+    """The check reads both versions with every line ending as a newline, so the re-pin
+    has to write what it writes for a file that ends its lines with one."""
+    git_init(tmp_path)
+    git(tmp_path, "config", "core.autocrlf", "false")
+    write_config(tmp_path, source_roots=["src"], enabled=["claim-provenance"])
+    write(tmp_path, "src/a.py", "def run():\n    return 1\n")
+    record = tmp_path / _RFC_PATH
+    record.parent.mkdir(parents=True, exist_ok=True)
+    stale = _PINNED_RFC.replace("\n", ending).encode("utf-8")
+    record.write_bytes(stale)
+    base = commit_all(tmp_path, "an implemented RFC whose pins are stale", when=_AT)
+
+    code, output = invoke(tmp_path, "anchors", "--re-pin", "--doc", _RFC_PATH, *selector)
+    assert code == 0, output
+    commit_all(tmp_path, "re-pin the record", when=_AT + _dt.timedelta(days=1))
+
+    after = record.read_bytes()
+    assert after != stale
+    assert b"\r" not in after.replace(ending.encode("utf-8"), b"\n")
+    assert _RFC_CHANGED not in check_codes(tmp_path, "--diff", base)
+
+
 _GOOD_ADR = "docs/decisions/0001-good-adr.md"
 _BETTER_ADR = "docs/decisions/0001-better.md"
 _LINKING_RFC = (

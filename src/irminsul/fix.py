@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from irminsul.atomic import write_atomic
+from irminsul.atomic import read_lf, write_atomic
 from irminsul.checks.base import Fix
 
 
@@ -52,7 +52,7 @@ def apply_fixes(
             if not abs_path.exists() and all(fix.creates for fix in path_fixes):
                 text = ""
             else:
-                text = abs_path.read_bytes().decode("utf-8").replace("\r\n", "\n")
+                text = read_lf(abs_path)
             updated = text
             for fix in path_fixes:
                 updated = fix.apply(updated)

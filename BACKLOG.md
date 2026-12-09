@@ -240,31 +240,6 @@ into that form. Leaving a marker whose pin is current as written would let the s
 such a respacing again. That changes what the command writes and counts, so it is the
 owner's call.
 
-### `a-fix-sees-lone-carriage-returns`
-
-`apply_fixes` in `src/irminsul/fix.py` turns `\r\n` into `\n` before it hands a file's text
-to a fix and leaves a carriage return that ends a line on its own, where its docstring says
-a fix sees the text with LF endings. `irminsul anchors --re-pin` writes through it. On a file
-whose lines end in a lone carriage return, run on 2026-12-08, a re-pin that rewrites a
-marker joins the lines by a newline and drops the ending of the last line, and one that
-writes a claim's pin lays the frontmatter out without the indentation it had, because the
-YAML writer reads the indentation from lines split at a newline.
-
-`check --diff` reads both versions with every line ending as a newline, so in an
-implemented RFC `diff-integrity/implemented-rfc-changed` reports such a re-pin. There is a
-way through: writing the record's line endings as newlines is no change to it, and a re-pin
-after that is not reported. Of six re-pins tried, bare, with `--anchor` and with
-`--claim`, each on a file with a last line ending and without one, four were reported: all
-but the bare one and the `--anchor` one on a file with no last line ending. The same six
-pass on a file that ends its lines with a newline or with a carriage return and a newline.
-The reviewer of pull request #39 found the dropped ending; the message of commit `40118cf`
-says it closed the case, and it did not.
-
-With `apply_fixes` turning a lone carriage return into a newline too, all six passed in a
-scratch copy. The file then comes back with newlines, because `_line_ending` in
-`src/irminsul/atomic.py` knows `\r\n` and `\n`, so whether to write back the carriage
-returns the file had is the part to decide.
-
 ### `drift-findings-carry-no-subject`
 
 `claim-anchor/pinned-drift` and `claim-provenance/evidence-drift` carry no target, claim or

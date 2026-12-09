@@ -114,7 +114,13 @@ making a feature, a refactor and an RFC-driven change in it.
   it, so running `irminsul anchors --re-pin` inside one is not reported. A pin is no change, and
   neither is what the re-pin writes with one: an anchor marker in the spacing it gives one, the
   frontmatter laid out again where a claim's pin changed, and lines joined by a newline where it
-  rewrote a marker. Any other edit still is, and no trailer answers it.
+  rewrote a marker. Any other edit still is, and no trailer answers it. Two rare re-pins are
+  still reported, which `docs/components/checks.md` names under its limits: one that deletes
+  a YAML comment holding an anchor marker, and a second one that brings a pin back.
+- `irminsul fix` and `irminsul anchors --re-pin` read a file that ends its lines with a
+  carriage return alone as they read any other: the fix is handed newlines, and the file is
+  written back with its carriage returns. A re-pin of such a file dropped the ending of its
+  last line, or laid its frontmatter out without the indentation it had.
 - `diff-integrity/anchor-removed` no longer lets an anchor go because its target stopped
   resolving. A change that added an end marker nothing opens, a second heading with the
   anchored slug or a syntax error beside the anchored code, and deleted the anchor with it,

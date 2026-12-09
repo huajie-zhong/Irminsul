@@ -142,14 +142,20 @@ def test_apply_fixes_excludes_noop_fix_from_written(tmp_path: Path) -> None:
 def test_apply_fixes_writes_each_file_with_the_line_endings_it_had(tmp_path: Path) -> None:
     (tmp_path / "crlf.md").write_bytes(b"one\r\ntwo\r\n")
     (tmp_path / "lf.md").write_bytes(b"one\ntwo\n")
-    fixes = [
-        Fix(Path(name), "append a line", lambda text: text + "three\n")
-        for name in ("crlf.md", "lf.md")
-    ]
+    (tmp_path / "cr.md").write_bytes(b"one\rtwo\r")
+    seen: list[str] = []
+
+    def append(text: str) -> str:
+        seen.append(text)
+        return text + "three\n"
+
+    fixes = [Fix(Path(name), "append a line", append) for name in ("crlf.md", "lf.md", "cr.md")]
 
     result = apply_fixes(tmp_path, fixes, dry_run=False)
 
     assert result.errors == []
+    assert seen == ["one\ntwo\n"] * 3
+    assert (tmp_path / "cr.md").read_bytes() == b"one\rtwo\rthree\r"
     assert (tmp_path / "crlf.md").read_bytes() == b"one\r\ntwo\r\nthree\r\n"
     assert (tmp_path / "lf.md").read_bytes() == b"one\ntwo\nthree\n"
 
