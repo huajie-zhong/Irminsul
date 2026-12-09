@@ -55,8 +55,8 @@ making a feature, a refactor and an RFC-driven change in it.
   mask both read gains patterns for an address written out with a scheme, with `www.`
   or as an email address, for a reference link `[text][ref]` and for a reference
   definition, where the fixer used to write a link into each, and its heading pattern
-  takes up to three spaces of indent and needs a space after the hashes, so a line
-  that opens `#12` is prose. The patterns are not a Markdown parse: a form
+  takes up to three spaces of indent and needs a space, a tab or the end of the line
+  after the hashes, so a line that opens `#12` is prose. The patterns are not a Markdown parse: a form
   they do not recognise is still read as prose, reported and linked.
 - `external-links/cached-results` is retired. It was an info finding on every run that
   read a link result from the cache, and nothing answered it but deleting a valid

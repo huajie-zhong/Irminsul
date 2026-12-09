@@ -111,7 +111,7 @@ is `src/irminsul/init/workflows/siblings/docs-pr.yml.j2`.
 
 That workflow fires on the docs repo's pull requests. The two repositories have
 separate histories, so a pull request in the code repo makes no diff here and
-starts nothing here: without a second workflow, a code change is judged by nothing
+starts nothing here: without a second workflow, no gate runs on a code change
 until somebody happens to open a docs pull request.
 
 `irminsul init --topology siblings` writes that second workflow to
