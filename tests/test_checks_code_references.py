@@ -4,12 +4,22 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from irminsul.checks import pipeline
 from irminsul.checks.code_references import CodeReferencesCheck
 from irminsul.config import load
 from irminsul.inventory.base import SourceReader
 from irminsul.source_tree import SourceTree
 
-from .conftest import check_findings, commit_all, git_init, run_check, write, write_config
+from .conftest import (
+    check_codes,
+    check_findings,
+    commit_all,
+    git_init,
+    load_graph,
+    run_check,
+    write,
+    write_config,
+)
 
 CLI_SRC = """\
 from typing import Annotated
@@ -57,7 +67,7 @@ def _repo(root: Path, body: str, *, layer: str = "components") -> Path:
 
 
 def _found(root: Path) -> list[tuple[str, str, str]]:
-    findings = run_check(CodeReferencesCheck, root)
+    findings = pipeline.run_check(CodeReferencesCheck, load_graph(root))
     return [(f.code.split("/", 1)[1], (f.data or {})["name"], f.severity.value) for f in findings]
 
 
@@ -91,6 +101,53 @@ def test_a_draft_is_asked_the_certain_codes_and_not_the_hints(tmp_path: Path) ->
         ("unknown-command", "publish", "error"),
         ("unknown-option", "--dry-run", "error"),
     ]
+
+
+def test_the_check_asks_a_draft_every_code_and_the_pipeline_drops_its_hints(
+    tmp_path: Path,
+) -> None:
+    """The check reads no status: what a draft is excused is declared in `drafts_exempt`."""
+    root = _repo(tmp_path, "Call `load_graph()`, set `TOOL_ROOT` and see `src/gone.py`.")
+    doc = root / "docs" / "components" / "usage.md"
+    doc.write_text(
+        doc.read_text(encoding="utf-8").replace("status: stable", "status: draft"),
+        encoding="utf-8",
+    )
+
+    asked = sorted(finding.code for finding in run_check(CodeReferencesCheck, root))
+
+    assert asked == [
+        "code-references/unknown-env-var",
+        "code-references/unknown-path",
+        "code-references/unknown-symbol",
+    ]
+    assert _found(root) == []
+
+
+def test_a_draft_keeps_the_ignore_comment_its_hint_will_need(tmp_path: Path) -> None:
+    """The hint is dropped after ignore comments are read, so a comment written while the
+    doc is a draft is not reported as unused, and it answers the hint once the doc is
+    stable."""
+    comment = (
+        "<!-- irminsul:ignore code-references/unknown-symbol "
+        'reason="defined by the plugin a user writes" -->'
+    )
+    root = _repo(tmp_path, f"{comment}\nCall `load_graph()`.")
+    doc = root / "docs" / "components" / "usage.md"
+    stable = doc.read_text(encoding="utf-8")
+
+    doc.write_text(stable.replace("status: stable", "status: draft"), encoding="utf-8")
+    on_draft = check_codes(root)
+    doc.write_text(stable, encoding="utf-8")
+    on_stable = check_codes(root)
+
+    doc.write_text(stable.replace(comment, ""), encoding="utf-8")
+    uncommented = check_codes(root)
+
+    assert "code-references/unknown-symbol" in uncommented
+    for codes in (on_draft, on_stable):
+        assert "ignore-comment/unused" not in codes
+        assert "code-references/unknown-symbol" not in codes
 
 
 def test_a_draft_record_is_not_read(tmp_path: Path) -> None:

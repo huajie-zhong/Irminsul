@@ -13,6 +13,26 @@ before working it.
 
 ## Enforcement and correctness
 
+### `two-checks-leave-a-draft-out-by-reading-live-docs-only`
+
+The requirement `gate-fails-on-hints` of `every-warning-hint-has-an-answer` says the
+draft exemption is the only place a draft changes which findings are reported. Its
+design names four places where draft leniency was built, and task T12 (2026-12-09)
+moved them into `drafts_exempt`. Two checks still leave a draft doc out by another
+road: each reads `is_live_doc` (`src/irminsul/checks/code_spans.py`), which is stable
+guidance only. `duplicate-block/copied-block` compares the blocks of live docs
+(`_copies` in `src/irminsul/checks/duplicate_block.py`), so a block copied into or out
+of a draft is not reported. An inventory entry explained in any doc is searched in
+live docs (`_explained_findings` in `src/irminsul/checks/inventory_drift.py`), so a
+draft's mention of an undeclared flag is not reported there and a draft's explanation
+of an identity does not count.
+
+Neither is leniency granted to a draft's own finding: each is the check's scope,
+current guidance, which leaves out a deprecated doc and a record as well. Reading
+drafts there and dropping the finding in the pipeline would also report a stable doc
+that copies a draft, which nothing reports today. Whether the requirement's sentence
+means these two is the owner's call before the RFC is finalized.
+
 ### `another-tools-identity-that-is-no-flag-has-no-answer`
 
 `inventory-drift` reports a flag written with no program before it as the hint

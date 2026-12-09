@@ -6,7 +6,8 @@ severity has to be settled first. Then classes: a check chooses a severity for e
 its code's class has the last word. A certain finding is an error, unless it sits on a
 draft doc *and* its code is one the check declares in `drafts_exempt` — a code reporting
 that the doc is unfinished rather than that it is wrong about something outside it. A
-hint or time finding is never an error. Given a diff range, time findings are left out,
+hint or time finding is never an error, and one whose code is in `drafts_exempt` is not
+reported about a draft doc at all. Given a diff range, time findings are left out,
 because a change cannot have caused them. Then the acknowledgement step: a trailer of the
 change accepts a finding whose code declares `trailer`. Last, each code's declared answer:
 `answer_of` says how a correct doc turns a finding green, and the suggestion of a finding
@@ -195,6 +196,8 @@ def apply_classes(findings: list[Finding], graph: DocGraph, *, diff: bool = Fals
                 finding = replace(finding, severity=severity)
         elif finding_class is not None:
             if diff and finding_class is FindingClass.time:
+                continue
+            if finding.code in _drafts_exempt() and _on_draft(finding, graph):
                 continue
             if finding.severity is Severity.error:
                 finding = replace(finding, severity=Severity.warning)

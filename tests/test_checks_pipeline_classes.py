@@ -90,6 +90,30 @@ def test_the_severity_a_check_picks_for_a_certain_finding_is_never_the_last_word
     assert classed.severity is reported
 
 
+@pytest.mark.parametrize(
+    ("status", "code", "reported"),
+    [
+        ("draft", "code-references/unknown-symbol", False),
+        ("stable", "code-references/unknown-symbol", True),
+        ("draft", "duplicate-block/copied-block", True),
+    ],
+)
+def test_a_hint_is_dropped_only_about_a_draft_and_only_when_its_code_is_drafts_exempt(
+    tmp_path: Path, status: str, code: str, reported: bool
+) -> None:
+    graph = load_graph(_repo(tmp_path, status, _UNFINISHED))
+    finding = Finding(
+        check=code.split("/")[0],
+        code=code,
+        severity=Severity.warning,
+        message="planted",
+        path=Path("docs/components/w.md"),
+        doc_id="w",
+    )
+
+    assert bool(apply_classes([finding], graph)) is reported
+
+
 def test_a_draft_rfc_that_declares_an_unknown_component_is_an_error(
     fixture_repo: Callable[[str], Path],
 ) -> None:

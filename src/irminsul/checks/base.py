@@ -166,10 +166,12 @@ class FindingSource(Protocol):
     """A named producer of findings, which is all `irminsul explain` and the finding-code
     registry need to describe its codes.
 
-    A source may also declare `drafts_exempt: ClassVar[frozenset[str]]`, the certain
-    codes that report a doc as unfinished rather than as wrong about something outside
-    it. Only those are demoted to warnings on a draft doc: a half-written doc may be
-    half-written, but it may not point at a symbol that does not exist. It may declare
+    A source may also declare `drafts_exempt: ClassVar[frozenset[str]]`, the codes a
+    draft doc is excused. A certain code belongs there when it reports a doc as unfinished
+    rather than as wrong about something outside it, and only those are demoted to warnings
+    on a draft doc: a half-written doc may be half-written, but it may not name a command
+    that does not exist. A hint belongs there when it asks about a name the draft may be
+    about to introduce, and is then not reported about a draft doc. It may declare
     `audits_suppression` the same way, the codes that report on a suppression marker,
     `flags: ClassVar[frozenset[CheckFlag]]`, and `answers: ClassVar[dict[str, Answer]]`, the
     answer of every hint and time code it explains and of each certain code a trailer

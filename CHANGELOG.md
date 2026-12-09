@@ -46,6 +46,10 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- An ignore comment that a draft doc carries for a hint of `code-references` is no
+  longer `ignore-comment/unused`. The check asks a draft its hints too, and the run
+  drops them after the ignore comments are read: which hints a draft is not asked is
+  declared in `drafts_exempt`, beside the certain codes a draft is excused.
 - `phantom-layer/layer-under-construction` is retired. A layer with only an INDEX is
   `phantom-layer/hollow-layer` whatever the INDEX's status: an error under a stable
   INDEX as before, and under a draft one a warning that fails no run, where it was an

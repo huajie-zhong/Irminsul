@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity, carries_certain_findings
-from irminsul.checks.code_spans import code_spans, is_guidance, is_live_doc
+from irminsul.checks.code_spans import code_spans, is_guidance
 from irminsul.checks.file_paths import FileIndex, named_path, path_suffixes
 from irminsul.docgraph import DocGraph
 from irminsul.frontmatter import entry_line
@@ -85,6 +85,9 @@ class CodeReferencesCheck:
             "span."
         ),
     }
+    drafts_exempt: ClassVar[frozenset[str]] = frozenset(
+        {CODE_UNKNOWN_SYMBOL, CODE_UNKNOWN_ENV_VAR, CODE_UNKNOWN_PATH}
+    )
     classes: ClassVar[dict[str, FindingClass]] = {
         CODE_UNKNOWN_COMMAND: FindingClass.certain,
         CODE_UNKNOWN_OPTION: FindingClass.certain,
@@ -123,14 +126,10 @@ class CodeReferencesCheck:
             for identity in resolver.surfaces.get(kind, {})
             if identity.startswith("--")
         }
-        # `advisory` says whether the hints are asked too. A draft is asked only the
-        # certain codes: a command or option that does not exist is wrong in any doc, while
-        # a name no source defines may be one the draft is about to introduce.
         sources: list[_Source] = []
         for node in sorted(graph.nodes.values(), key=lambda n: n.path.as_posix()):
             if not (is_guidance(node, graph.config) and carries_certain_findings(node)):
                 continue
-            advisory = is_live_doc(node, graph.config)
             for span in code_spans(node.body):
                 sources.append(
                     _Source(
@@ -138,7 +137,7 @@ class CodeReferencesCheck:
                         node.id,
                         span.text,
                         node.file_line(span.body_line),
-                        advisory,
+                        True,
                         span.fenced,
                     )
                 )
