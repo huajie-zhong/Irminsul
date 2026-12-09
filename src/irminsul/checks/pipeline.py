@@ -225,7 +225,7 @@ def finish(
     every finding takes before it is reported.
 
     Ignore comments go first because which findings a comment may silence is decided by
-    the class a code declares, never by the severity a check chose, so classifying first
+    the answer a code declares, never by the severity a check chose, so classifying first
     would change nothing. `ran` names the registered checks whose findings these are and
     turns on the audit of misused comments and trailers; `diff` leaves out time findings. The
     acknowledgement step follows classes, so the info it gives an accepted finding is the last
