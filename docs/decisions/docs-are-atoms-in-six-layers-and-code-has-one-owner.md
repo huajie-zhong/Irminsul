@@ -108,9 +108,9 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   and the doc still loads; an implemented RFC, being sealed, is passed over. A near miss of a
   canonical field is `frontmatter/misspelled-field`. A key Irminsul no longer reads is
   `frontmatter/retired-field`, naming its replacement: `tests` (`recommended_tests`),
-  `superseded_by` (delete it), `requires_env` (an `env-vars` inventory entry) and an inventory
-  entry's `fingerprints` (an anchor) and `foreign` (an ignore comment on the line that names
-  another tool's flag). Both are certain.
+  `superseded_by` (delete it), `requires_env` (an `env-vars` inventory entry), an inventory
+  entry's `fingerprints` (an anchor) and its `foreign` (an ignore comment on the line that
+  names another tool's flag). Both are certain.
 - **Folders own their docs.** A folder's index doc owns every doc beside it, so there is no
   `children:` list, an INDEX need not list its folder, and `orphans` counts a doc beside an
   INDEX as owned. The generated agent manifest is the complete list. A parent INDEX keeping a
