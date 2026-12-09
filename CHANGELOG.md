@@ -70,7 +70,8 @@ making a feature, a refactor and an RFC-driven change in it.
   open, and `irminsul new rfc` scaffolds its example with one. `change status` and
   `change verify` print "4 of 7 tasks done" where they printed the declared count, and
   say a list with no box on any item is not tracked. A task with no box is still
-  valid and counts as open.
+  valid and counts as open. The suggestion of `requirement-grammar/task-missing-id`
+  shows the id after the checkbox.
 - `rfc-follow-through/all-tasks-done`, certain, is new: an accepted RFC whose every
   task is ticked is asked to be finalized. `change finalize`, `change verify` and
   `change status` count it as no blocker, this RFC's or another's.
