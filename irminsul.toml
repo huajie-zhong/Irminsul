@@ -24,7 +24,6 @@ enabled = [
     "agents-manifest",
     "rfc-lifecycle",
     "retired-references",
-    "mtime-drift",
     "stale-reaper",
     "orphans",
     "supersession",
@@ -63,9 +62,6 @@ glossary_path = "docs/GLOSSARY.md"
 
 [checks.parent_child]
 length_warning_lines = 300
-
-[overrides]
-mtime_drift_days = 30
 
 [languages]
 enabled = ["python"]

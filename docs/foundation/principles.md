@@ -60,7 +60,7 @@ Every fact a doc can state falls into one of two buckets:
 
 What Irminsul therefore checks:
 
-- **Governance of the non-derivable.** Code is authoritative for the *what* it can be made to prove; it is emphatically not authoritative for *why*, nor for a *what* that only a reader can piece together. The *why* — rationale, invariants, "the CLI is thin because…", design tensions — is exactly what rots silently and what no compiler ever checks. Claim provenance (claims↔evidence) and why-freshness (anchored claims, mtime drift, and the review queue) are the real product.
+- **Governance of the non-derivable.** Code is authoritative for the *what* it can be made to prove; it is emphatically not authoritative for *why*, nor for a *what* that only a reader can piece together. The *why* — rationale, invariants, "the CLI is thin because…", design tensions — is exactly what rots silently and what no compiler ever checks. Claim provenance (claims↔evidence) and why-freshness (anchored claims and the review queue) are the real product.
 - **Structure of the doc graph.** Coverage, orphans, layering, uniqueness, glossary. These are facts about the documentation *system*, underivable from any single source file.
 - **The boundary itself.** A doc names the code it means in code spans, and an `inventory:` entry checks a list it curates against the code, so a derivable fact is linked or derived rather than copied ([Derive facts and leave meaning to the reader](../decisions/derive-facts-and-leave-meaning-to-the-reader.md)). Keeping each fact in its category is arguably Irminsul's highest-leverage role.
 

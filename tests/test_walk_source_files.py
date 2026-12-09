@@ -358,8 +358,8 @@ def test_resolve_display_path_round_trips_the_walks_own_spelling(tmp_path: Path)
 def test_resolve_display_path_prefers_the_walked_sibling_file(tmp_path: Path) -> None:
     """The resolver answers the way the walk does. A docs-repo file that no
     source root covers is never walked, so the spelling it shares with a
-    sibling source file names the sibling one — the file `describes:`,
-    `coverage` and `mtime-drift` already read. Reading the docs-repo file
+    sibling source file names the sibling one — the file `describes:`
+    and `coverage` already read. Reading the docs-repo file
     instead sent `claims[].evidence` to a different file than every other
     subsystem, with nothing reported."""
     docs = tmp_path / "docs"

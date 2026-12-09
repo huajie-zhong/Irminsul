@@ -437,9 +437,23 @@ def run_checks(
     return result.with_baseline(graph) if baseline else result
 
 
+_DELETED_CHECKS: Final = {
+    "mtime-drift": (
+        "was deleted: `co-change`, pins and `irminsul list review --changed` ask about a doc "
+        "whose source changed, so remove the name"
+    ),
+}
+
+
 def describe_unknown_checks(names: Collection[str]) -> str:
-    """Each name, with the registered check it most resembles, for an error message."""
-    return ", ".join(f"'{name}'{did_you_mean(name, REGISTRY)}" for name in names)
+    """Each name, with the registered check it most resembles or what became of a deleted
+    one, for an error message."""
+    return ", ".join(
+        f"'{name}' {_DELETED_CHECKS[name]}"
+        if name in _DELETED_CHECKS
+        else f"'{name}'{did_you_mean(name, REGISTRY)}"
+        for name in names
+    )
 
 
 class UnknownCheckError(UserError, ValueError):

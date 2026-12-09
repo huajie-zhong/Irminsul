@@ -15,7 +15,7 @@ claims:
       - docs/components/checks.md#the-checks-by-what-they-govern
     pinned:
       src/irminsul/checks/parent_child.py: sha256:3ef94857623d
-      docs/components/checks.md#the-checks-by-what-they-govern: sha256:5e77e06df867
+      docs/components/checks.md#the-checks-by-what-they-govern: sha256:f8eed465376d
   - id: schema-leak-enabled
     state: enabled
     kind: ci_gate
@@ -69,7 +69,7 @@ Without the rule, that overlap is a duplicate claim, and the parent could name `
 
 ## Parent-Child Consistency in Component Folders
 
-Hierarchical describes solves source-file coverage. It does not solve *fact* consistency: a parent index doc and its children can both be currently aligned with their source paths while saying contradictory things about overlapping concerns. Mtime drift won't catch this.
+Hierarchical describes solves source-file coverage. It does not solve *fact* consistency: a parent index doc and its children can both be currently aligned with their source paths while saying contradictory things about overlapping concerns. Nothing that compares a doc with its sources catches this.
 
 ### The Doctrine (Primary Principle)
 

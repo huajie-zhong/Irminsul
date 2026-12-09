@@ -9,7 +9,15 @@ from typer.testing import CliRunner
 
 from irminsul.cli import app
 
-from .conftest import cli_output
+from .conftest import (
+    check_findings,
+    cli_output,
+    commit_all,
+    component_doc,
+    git_init,
+    write,
+    write_config,
+)
 
 runner = CliRunner()
 
@@ -124,6 +132,21 @@ def test_check_names_checks_enabled_when_the_split_lists_remain(tmp_path: Path) 
     assert result.exit_code == 2
     assert "checks.soft_deterministic no longer exist" in result.output
     assert "checks.enabled" in result.output
+
+
+def test_check_says_the_check_is_gone_when_the_overrides_table_remains(tmp_path: Path) -> None:
+    """A config from before `mtime-drift` was deleted is told why its table is refused."""
+    (tmp_path / "irminsul.toml").write_text(
+        'project_name = "moved"\n[paths]\ndocs_root = "docs"\n[overrides]\nmtime_drift_days = 30\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "docs").mkdir()
+
+    result = runner.invoke(app, ["check", "--path", str(tmp_path)])
+
+    assert result.exit_code == 2
+    assert "[overrides] table no longer exists" in result.output
+    assert "mtime-drift" in result.output
 
 
 def test_check_good_fixture_config_still_loads(
@@ -565,3 +588,19 @@ def test_check_runs_over_a_source_file_that_is_not_utf8(
     result = runner.invoke(app, ["check", "--path", str(repo)])
     assert result.exception is None or isinstance(result.exception, SystemExit), result.exception
     assert result.exit_code == 0, result.stdout
+
+
+def test_a_doc_whose_source_was_committed_forty_days_after_it_is_not_asked_about(
+    tmp_path: Path,
+) -> None:
+    write_config(tmp_path, source_roots=["app"])
+    write(tmp_path, "app/thing.py", "x = 1\n")
+    write(tmp_path, "docs/components/thing.md", component_doc("thing", "app/thing.py"))
+    git_init(tmp_path)
+    commit_all(tmp_path, "the doc", when="2024-01-01T12:00:00Z", paths=["docs", "irminsul.toml"])
+    commit_all(tmp_path, "the source", when="2024-02-10T12:00:00Z", paths=["app"])
+
+    findings = check_findings(tmp_path, "--fail-on", "hint,time")
+
+    assert [f["code"] for f in findings if "drift" in f["code"]] == []
+    assert not any("mtime-drift" in f["message"] for f in findings)

@@ -117,6 +117,44 @@ def test_the_split_check_lists_point_at_checks_enabled(tmp_path: Path) -> None:
     assert "checks.enabled" in message
 
 
+def test_the_overrides_table_is_refused_with_a_message_that_the_check_is_gone(
+    tmp_path: Path,
+) -> None:
+    p = tmp_path / CONFIG_FILENAME
+    p.write_text("[overrides]\nmtime_drift_days = 30\n")
+    with pytest.raises(ConfigError) as excinfo:
+        load(p)
+    message = str(excinfo.value)
+    assert "[overrides] table no longer exists" in message
+    assert "`mtime-drift` check" in message
+    assert "co-change" in message
+
+
+def test_a_check_deleted_from_the_registry_is_named_as_deleted_not_as_a_misspelling(
+    tmp_path: Path,
+) -> None:
+    p = tmp_path / CONFIG_FILENAME
+    p.write_text('[checks]\nenabled = ["frontmatter", "mtime-drift"]\n')
+    with pytest.raises(ConfigError) as excinfo:
+        load(p)
+    message = str(excinfo.value)
+    assert "'mtime-drift' was deleted" in message
+    assert "remove the name" in message
+    assert "co-change" in message
+    assert "did you mean" not in message
+
+
+def test_a_snapshot_still_reads_the_overrides_table_and_the_deleted_check() -> None:
+    snapshot = parse_snapshot(
+        {
+            "overrides": {"mtime_drift_days": 30},
+            "checks": {"enabled": ["frontmatter", "mtime-drift"]},
+        }
+    )
+
+    assert snapshot.checks.enabled == ["frontmatter", "mtime-drift"]
+
+
 def test_unknown_top_level_key_rejected(tmp_path: Path) -> None:
     p = tmp_path / CONFIG_FILENAME
     p.write_text("mystery_field = 42\n")

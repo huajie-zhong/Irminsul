@@ -241,8 +241,8 @@ def verify_single_repo_topology(repo_root: Path, config: IrminsulConfig) -> None
         f"belong(s) to a different git repository than {repo_root}. "
         "`git worktree add` checks out tracked files only, so the base "
         "checkout would omit them and every finding over them would be "
-        "reported as new. Re-run `check` without --delta, and use mtime-drift "
-        "as the cross-repository signal."
+        "reported as new. Re-run `check` without --delta, and say what the "
+        "other repository changed with `check --diff <base> --source-diff <ref>`."
     )
 
 

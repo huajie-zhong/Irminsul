@@ -157,8 +157,8 @@ def _claim_findings(repo_root: Path) -> list[str]:
 
 
 def test_claim_evidence_uses_the_source_root_relative_spelling(tmp_path: Path) -> None:
-    """One spelling for the whole tool. `describes:`, the source walk and
-    `mtime-drift` all address a sibling source file by its source-root-relative
+    """One spelling for the whole tool. `describes:` and the source walk
+    address a sibling source file by its source-root-relative
     display path, and `claims[].evidence` now reads the same spelling — so a
     claim on `../code/src/core.py` is written `core.py`, exactly as the doc
     glob writes it."""
@@ -343,29 +343,6 @@ def test_mtime_uses_the_sibling_code_repos_own_history(tmp_path: Path) -> None:
     )
     assert git_time is not None
     assert git_time.sha == expected_sha
-
-
-def test_mtime_drift_crosses_the_repo_boundary(tmp_path: Path) -> None:
-    """The doc's commit time comes from the docs repo and the source's from the
-    code repo — drift between them must still be measurable."""
-    from irminsul.checks.mtime_drift import MtimeDriftCheck
-
-    repo_root = _build_siblings(tmp_path, doc_when=_dt.datetime(2024, 1, 1, tzinfo=_dt.UTC))
-
-    findings = [f for f in run_check(MtimeDriftCheck, repo_root) if "drift" in f.message]
-    assert len(findings) == 1
-    assert findings[0].doc_id == "core"
-
-
-def test_no_drift_when_both_repos_moved_together(tmp_path: Path) -> None:
-    """The mirror of the drift case: a doc and its sibling-repo source that were
-    committed at the same time must not be reported."""
-    from irminsul.checks.mtime_drift import MtimeDriftCheck
-
-    when = _dt.datetime(2024, 1, 1, tzinfo=_dt.UTC)
-    repo_root = _build_siblings(tmp_path, doc_when=when, code_when=when)
-
-    assert [f for f in run_check(MtimeDriftCheck, repo_root) if "drift" in f.message] == []
 
 
 def test_code_edits_invisible_to_the_docs_diff_is_a_known_limit(tmp_path: Path) -> None:

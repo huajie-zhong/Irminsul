@@ -31,8 +31,8 @@ implements:
 
 # Anchored prose claims
 
-This component pins a prose claim to the code it describes. Where `mtime-drift` asks
-the blunt question "did anything under this doc change?", an anchor asks the precise
+This component pins a prose claim to the code it describes. Where `co-change` asks
+the blunt question "did a file this doc claims change?", an anchor asks the precise
 one: "did *this symbol* change since this paragraph was last verified?"
 
 ## How it stays precise
@@ -333,7 +333,7 @@ finding names only the evidence that changed after the doc.
 ## Scope & Limitations
 
 Anchors are opt-in — only paragraphs that carry a marker are checked; everything else
-stays on the coarse mtime net. A marker is plain text, so `irminsul:part` written in a
+is left to `co-change` and the review queue, which ask by file and by name. A marker is plain text, so `irminsul:part` written in a
 string of a file counts as one; only in Markdown is a marker in a fenced block or a code
 span left out, as an example. A key or a marker name that holds a space or an `@` cannot be
 written in an anchor. `--suggest` searches the configured source roots for

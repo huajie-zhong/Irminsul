@@ -163,8 +163,8 @@ def resolve_display_path(repo_root: Path, source_roots: list[str], display: str)
     so it answers the way the walk does. A file the walk returns from a root
     outside `repo_root` — the code repo of the `siblings` layout — is what its
     source-root-relative display means, even when the docs repo holds a file
-    of the same name that no root covers: `describes:`, `coverage` and
-    `mtime-drift` already read the walked file, and `claims[].evidence` has to
+    of the same name that no root covers: `describes:` and `coverage`
+    already read the walked file, and `claims[].evidence` has to
     mean the same one. A spelling the walk never emits — the docs tree,
     `irminsul.toml`, a workflow under `.github/`, which the walk prunes even
     inside a sibling root — is repo-relative. A sibling file the walk excludes

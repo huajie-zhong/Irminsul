@@ -73,11 +73,11 @@ def test_the_same_kind_in_a_different_file_is_new() -> None:
 
 
 def test_a_meaningful_figure_changing_is_new() -> None:
-    """The figure *is* the violation here. Blanking every digit flattened `widened from 30
-    to 100` and `widened from 30 to 3650` to one string, so a worse weakening of the gate
+    """The figure *is* the violation here. Blanking every digit flattened `widened from 300
+    to 1000` and `widened from 300 to 3000` to one string, so a worse weakening of the gate
     read as the one already recorded."""
-    base = [_finding("mtime_drift_days was widened from 30 to 100")]
-    head = [_finding("mtime_drift_days was widened from 30 to 3650")]
+    base = [_finding("length_warning_lines was widened from 300 to 1000")]
+    head = [_finding("length_warning_lines was widened from 300 to 3000")]
 
     result = compute_delta(head, base)
 

@@ -28,8 +28,7 @@ entry expected to close the gap, so the change that closes one fails here until 
 `today`.
 
 The fixture is committed on a fixed day in 2024 and the edit is uncommitted, which reads as
-today, so `mtime-drift` sees an owning doc more than its 30 days behind the source in every
-case. A doc committed within that threshold would not get the finding.
+today, so a claim whose evidence an edit touches counts as changed after its doc.
 
 That a sentence is false after its edit is not taken on trust: each edit carries a probe, an
 expression run against the fixture's code, and the value it gives while the sentence holds.
@@ -70,7 +69,6 @@ DECISION = "docs/decisions/a-loan-is-renewed-at-most-twice.md"
 README = "README.md"
 
 CO_CHANGE = "co-change/unreflected-change"
-MTIME_DRIFT = "mtime-drift/drift-detected"
 PINNED_DRIFT = "claim-anchor/pinned-drift"
 EVIDENCE_DRIFT = "claim-provenance/evidence-drift"
 #: The review-queue marker of a claim whose evidence the change touched.
@@ -216,7 +214,7 @@ CASES = (
         LENGTH,
         "S names no code, in the doc that owns the file",
         "doc",
-        (CO_CHANGE, MTIME_DRIFT),
+        (CO_CHANGE,),
         closes=BACKLOG_NO_CODE,
     ),
     Case(
@@ -226,7 +224,7 @@ CASES = (
         EARLY,
         "S names no code, and another paragraph of its doc is anchored to the changed function",
         "doc",
-        (PINNED_DRIFT, CO_CHANGE, MTIME_DRIFT),
+        (PINNED_DRIFT, CO_CHANGE),
         closes=BACKLOG_NO_CODE,
     ),
     Case(
@@ -557,7 +555,7 @@ def test_a_one_word_edit_elsewhere_in_the_owning_doc_clears_the_warning(
 ) -> None:
     """Today's behaviour, and the gap `BACKLOG.md` records as
     `connected-doc-hides-unconnected-sections`: `co-change` asks for any edit to the owning
-    doc, so one word changed in another section answers it, and `mtime-drift` with it, while
+    doc, so one word changed in another section answers it, while
     the sentence the code made false stays as it was. The gate then passes, and the review
     queue holds only the doc's summary, which the writer's edit may have made stale: the
     reworded sentence is the writer's own, which `list review --written` lists."""
@@ -566,7 +564,7 @@ def test_a_one_word_edit_elsewhere_in_the_owning_doc_clears_the_warning(
     before = _views(root)
     replace_text(root, case.edit.path, case.edit.old, case.edit.new)
     warned = _judge(root, _since(root, before), case.doc, case.sentence)
-    assert warned == _seen("doc", CO_CHANGE, MTIME_DRIFT)
+    assert warned == _seen("doc", CO_CHANGE)
 
     replace_text(root, case.doc, "keeps no record", "holds no record")
 
@@ -576,18 +574,11 @@ def test_a_one_word_edit_elsewhere_in_the_owning_doc_clears_the_warning(
     assert invoke(root, "check", "--diff", "HEAD", "--fail-on", "hint,time")[0] == 0
 
 
-@pytest.mark.parametrize(
-    ("days_later", "seen"),
-    [(1, _seen("miss")), (40, _seen("doc", MTIME_DRIFT))],
-    ids=["the next day", "past the mtime-drift threshold"],
-)
-def test_a_change_committed_in_the_sibling_code_repository(
-    tmp_path: Path, days_later: int, seen: Seen
-) -> None:
+def test_a_change_committed_in_the_sibling_code_repository(tmp_path: Path) -> None:
     """Today's behaviour in the `siblings` layout: the three views read the docs
     repository's own change, so a sentence of the owning doc that a commit in the code
-    repository made false is reported by nothing, until the code is more than
-    `mtime-drift`'s 30 days ahead of the doc, and then only the doc is named."""
+    repository made false is reported by none of them. `check` asks the doc when it is
+    given the code repository's range as `--source-diff`."""
     docs = _build_siblings(tmp_path, doc_when=SEEDED, code_when=SEEDED)
     doc, sentence = "docs/components/core.md", "`f()` returns 1."
     replace_text(docs, doc, "The core module.", f"The core module. {sentence}")
@@ -597,6 +588,6 @@ def test_a_change_committed_in_the_sibling_code_repository(
 
     code = docs.parent / "code"
     replace_text(code, "src/core.py", "return 1", "return 2")
-    commit_all(code, "f returns 2", when=SEEDED + _dt.timedelta(days=days_later))
+    commit_all(code, "f returns 2", when=SEEDED + _dt.timedelta(days=1))
 
-    assert _judge(docs, _since(docs, before), doc, sentence) == seen
+    assert _judge(docs, _since(docs, before), doc, sentence) == _seen("miss")

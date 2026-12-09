@@ -1584,19 +1584,10 @@ edited, and the gate there reads the docs repository's `HEAD` with an empty rang
 the change made wrong, corrected in a docs pull request, still leaves the warning standing:
 the trailer is its one answer, with the correction as its reason.
 
-### `mtime-drift-is-the-only-cross-repository-signal`
-
-`docs/guides/private-docs.md:206` names mtime drift as the cross-repository signal. Task T16 of
-`every-warning-hint-has-an-answer` deletes that check and T22 makes `co-change` read the source
-range in its place. Land T22 first or both in one change: T16 alone leaves this layout with pins
-and nothing else. T22 also reads the trailers of the source range, which nothing reads today:
-in the code repository's pull request the doc cannot be edited, so a trailer is the one
-answer there, and a doc that is wrong has none.
-
 ### `siblings-time-signals-clear-on-any-doc-commit`
 
 Where no pin exists, drift is a comparison of the code repository's commit time with the doc's
-last commit: the fallback of `claim-provenance/evidence-drift`, `mtime-drift`, and `list review`
+last commit: the fallback of `claim-provenance/evidence-drift` and `list review`
 without a change. In the trial a one-word edit to the doc cleared `evidence-drift` on a claim
 that was still false, though `anchors --re-pin --all` would still have moved its pin, and took
 `list review` from three marked sentences to none. It is the fallback that
@@ -1616,10 +1607,11 @@ same name when one exists, and say so in the guide.
 
 `history-depth` asks the docs repository alone (`history_state(git, repo_root)`,
 `src/irminsul/checks/history_depth.py:76`). With the code repository cloned at depth 1 and the
-docs repository whole, every source file read as changed at the tip: two false
-`mtime-drift/drift-detected`, exit 1 under `--fail-on hint`, and no
-`history-depth/shallow-clone`. The generated workflows set `fetch-depth: 0`, so only a
-hand-written checkout meets it. Ask each declared source too.
+docs repository whole, every source file read as changed at the tip, and there was no
+`history-depth/shallow-clone`. The trial saw it as two false findings of `mtime-drift`, a
+check deleted on 2026-12-09; the fallback of `claim-provenance/evidence-drift` reads the
+same commit times and was not re-run. The generated workflows set `fetch-depth: 0`, so
+only a hand-written checkout meets it. Ask each declared source too.
 
 ### `siblings-paths-have-two-spellings`
 

@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # mtime drift needs full history
+          fetch-depth: 0   # the checks that read history need it
       - uses: {{ action_repository }}@{{ action_ref }}
         with:
           diff: {% raw %}origin/${{ github.base_ref }}{% endraw %}

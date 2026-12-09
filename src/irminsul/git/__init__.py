@@ -1,4 +1,4 @@
-"""Git lookups shared by checks and reports (mtime-drift, stale-reaper, etc.)."""
+"""Git lookups shared by checks and reports (stale-reaper, claim-provenance, etc.)."""
 
 from irminsul.git.mtime import (
     GitTime,

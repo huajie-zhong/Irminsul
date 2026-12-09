@@ -133,35 +133,10 @@ def _inventory_drift_repo(root: Path) -> Path:
     return root
 
 
-def _mtime_drift_repo(root: Path) -> Path:
-    git_init(root)
-    src = root / "app" / "thing.py"
-    src.parent.mkdir(parents=True)
-    src.write_text("x = 1\n", encoding="utf-8")
-    doc = root / "docs" / "components" / "thing.md"
-    doc.parent.mkdir(parents=True)
-    doc.write_text(
-        "---\nid: thing\ntitle: Thing\n"
-        "status: stable\ndescribes:\n  - app/thing.py\n---\n\n# Thing\n",
-        encoding="utf-8",
-    )
-    write_config(
-        root,
-        project_name="codes-mtime-drift",
-        source_roots=["app"],
-        enabled=["mtime-drift"],
-        extra="[overrides]\nmtime_drift_days = 30\n",
-    )
-    old = _dt.datetime(2020, 1, 1, tzinfo=_dt.UTC)
-    commit_all(root, "doc", when=old, paths=["docs/components/thing.md", "irminsul.toml"])
-    commit_all(root, "source", paths=["app/thing.py"])
-    return root
-
-
 def _claim_provenance_repo(root: Path) -> Path:
     """Evidence committed after the claiming doc.
 
-    Like `mtime-drift` and `stale-reaper`, the only kind this check fires in the
+    Like `stale-reaper`, the only kind this check fires in the
     shared corpus needs live git history, so it cannot rely on this project's
     own checkout: CI clones at depth 1, where every path shares one commit time
     and no drift is observable. Drift is judged on `status: stable` docs alone, in
@@ -265,7 +240,6 @@ _SPECIAL_REPO_BUILDERS: dict[str, Callable[[Path], Path]] = {
     "claim-provenance": _claim_provenance_repo,
     "external-links": _external_links_repo,
     "inventory-drift": _inventory_drift_repo,
-    "mtime-drift": _mtime_drift_repo,
     "stale-reaper": _stale_reaper_repo,
 }
 

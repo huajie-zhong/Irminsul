@@ -59,7 +59,7 @@ def test_turning_a_check_off_through_its_own_key_is_an_error(tmp_path: Path) -> 
 
 def test_widening_a_threshold_is_an_error(tmp_path: Path) -> None:
     base = _config_repo(tmp_path)
-    _reconfigure(tmp_path, "[overrides]\nmtime_drift_days = 3650\n")
+    _reconfigure(tmp_path, "[checks.parent_child]\nlength_warning_lines = 3000\n")
 
     assert "diff-integrity/setting-weakened" in check_codes(tmp_path, "--diff", base)
 
@@ -67,21 +67,25 @@ def test_widening_a_threshold_is_an_error(tmp_path: Path) -> None:
 def test_narrowing_a_threshold_is_not(tmp_path: Path) -> None:
     """The seal is on asking less, not on touching the file."""
     base = _config_repo(tmp_path)
-    _reconfigure(tmp_path, "[overrides]\nmtime_drift_days = 3\n")
+    _reconfigure(tmp_path, "[checks.parent_child]\nlength_warning_lines = 30\n")
 
     assert "diff-integrity/setting-weakened" not in check_codes(tmp_path, "--diff", base)
 
 
 def test_a_trailer_accepts_a_widened_threshold(tmp_path: Path) -> None:
     base = _config_repo(tmp_path)
-    write(tmp_path, "irminsul.toml", _CONFIG + _ENABLED + "[overrides]\nmtime_drift_days = 3650\n")
+    write(
+        tmp_path,
+        "irminsul.toml",
+        _CONFIG + _ENABLED + "[checks.parent_child]\nlength_warning_lines = 3000\n",
+    )
     commit_all(
         tmp_path,
-        "widen the drift threshold\n\n"
+        "widen the length threshold\n\n"
         + reviewed(
             _WEAKENED,
             "irminsul.toml",
-            "overrides.mtime_drift_days",
+            "checks.parent_child.length_warning_lines",
             reason="this tree is archival",
         ),
     )
@@ -175,14 +179,14 @@ _OLD_RULE = {"kind": "routes", "glob": "src/*.py", "pattern": r"^ROUTE = (\w+)"}
     ("before", "after", "expected"),
     [
         pytest.param(
-            {"overrides": {"mtime_drift_days": 30}},
-            {"overrides": {"mtime_drift_days": 3650}},
-            [("setting-weakened", "overrides.mtime_drift_days")],
+            {"checks": {"parent_child": {"length_warning_lines": 300}}},
+            {"checks": {"parent_child": {"length_warning_lines": 3000}}},
+            [("setting-weakened", "checks.parent_child.length_warning_lines")],
             id="raised",
         ),
         pytest.param(
-            {"overrides": {"mtime_drift_days": 30}},
-            {"overrides": {"mtime_drift_days": 3}},
+            {"checks": {"parent_child": {"length_warning_lines": 300}}},
+            {"checks": {"parent_child": {"length_warning_lines": 30}}},
             [],
             id="raised-other-way",
         ),
@@ -390,14 +394,16 @@ def test_a_setting_no_seal_judges_is_reported_when_it_changes(
 
 def test_each_finding_names_the_setting_it_is_about() -> None:
     after = {
-        "overrides": {"mtime_drift_days": 3650},
-        "checks": {"stale_reaper": {"deprecated_threshold_days": 999}},
+        "checks": {
+            "parent_child": {"length_warning_lines": 3000},
+            "stale_reaper": {"deprecated_threshold_days": 999},
+        },
         "frameworks": {"command_names": ["tool"]},
     }
 
     assert _seal({}, after) == [
+        ("setting-weakened", "checks.parent_child.length_warning_lines"),
         ("setting-weakened", "checks.stale_reaper.deprecated_threshold_days"),
-        ("setting-weakened", "overrides.mtime_drift_days"),
         ("unreviewed-setting-change", "frameworks.command_names"),
     ]
 

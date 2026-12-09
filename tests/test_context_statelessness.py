@@ -14,7 +14,7 @@ from pathlib import Path
 from irminsul.config import find_config, load
 from irminsul.context import build_context_report
 
-from .conftest import commit_all, git_init, seed_repo
+from .conftest import commit_all, git_init, seed_repo, write_doc
 
 _OLD = _dt.datetime(2024, 1, 1, tzinfo=_dt.UTC)
 _LATER = _dt.datetime(2025, 1, 1, tzinfo=_dt.UTC)
@@ -38,7 +38,7 @@ def _repo(root: Path, *, checks: str) -> Path:
     (components / "beta.md").write_text(_doc("beta", []), encoding="utf-8")
     (root / "irminsul.toml").write_text(
         'project_name = "stateless"\n[paths]\ndocs_root = "docs"\nsource_roots = ["src"]\n'
-        f"[checks]\nenabled = {checks}\n[overrides]\nmtime_drift_days = 30\n",
+        f"[checks]\nenabled = {checks}\n",
         encoding="utf-8",
     )
     return root
@@ -69,9 +69,24 @@ def test_a_second_call_sees_ownership_moved_between_calls(tmp_path: Path) -> Non
 
 
 def test_a_second_call_sees_a_commit_made_between_calls(tmp_path: Path) -> None:
-    """Git history is repository state too: a commit that makes the owning doc lag its
-    source must reach the next call in the same process, as it does in the MCP server."""
-    root = _repo(tmp_path / "r", checks='["mtime-drift"]')
+    """Git history is repository state too: a commit of the evidence a claim cites, after the
+    doc, must reach the next call in the same process, as it does in the MCP server."""
+    root = _repo(tmp_path / "r", checks='["claim-provenance"]')
+    write_doc(
+        root,
+        "docs/foundation/rules.md",
+        doc_id="rules",
+        body="Thing is one. <!-- claim:thing-is-one -->",
+        frontmatter_extra=[
+            "claims:",
+            "  - id: thing-is-one",
+            "    state: implemented",
+            "    kind: invariant",
+            "    claim: Thing is one.",
+            "    evidence:",
+            "      - src/thing.py",
+        ],
+    )
     seed_repo(root, "seed", when=_OLD)
 
     def drift() -> list[str]:
@@ -88,11 +103,11 @@ def test_a_second_call_sees_a_commit_made_between_calls(tmp_path: Path) -> None:
     source.write_text(source.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     commit_all(root, "the source alone, a year on", when=_LATER, paths=["src/thing.py"])
 
-    assert drift() == ["mtime-drift/drift-detected"]
+    assert drift() == ["claim-provenance/evidence-drift"]
 
 
 def test_context_calls_write_nothing_into_the_repository(tmp_path: Path) -> None:
-    root = _repo(tmp_path / "r", checks='["frontmatter", "mtime-drift", "external-links"]')
+    root = _repo(tmp_path / "r", checks='["frontmatter", "external-links"]')
     seed_repo(root, "seed")
 
     def snapshot() -> dict[str, tuple[int, int]]:

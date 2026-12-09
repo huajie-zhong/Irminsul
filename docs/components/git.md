@@ -22,7 +22,7 @@ agree on what "last changed" and "the current change" mean. One command reads gi
 its own: `check --delta` checks out the base revision in a temporary worktree.
 
 `mtime.py` answers when a file last changed, for the checks that compare commit times,
-such as `mtime-drift` and `claim-provenance`. A lookup walks up from the file's resolved
+such as `claim-provenance` and `stale-reaper`. A lookup walks up from the file's resolved
 path to its nearest `.git`, so a source file in a sibling repository reports that
 repository's history, and a path with no history returns an empty time instead of raising.
 A path that `git status` lists, whether staged, unstaged, or untracked and not ignored,

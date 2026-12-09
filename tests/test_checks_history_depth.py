@@ -58,7 +58,7 @@ def _remove_git_dir(root: Path) -> None:
 
 
 def test_a_shallow_clone_is_an_error_when_a_check_reads_history(tmp_path: Path) -> None:
-    origin = _repo(tmp_path / "origin", '["frontmatter", "mtime-drift"]')
+    origin = _repo(tmp_path / "origin", '["frontmatter", "stale-reaper"]')
     (origin / "docs" / "components" / "widget.md").write_text(
         "---\nid: widget\ntitle: Widget\nstatus: stable\nsummary: A test doc.\n---\n\n# Widget\n\nMore.\n",
         encoding="utf-8",
@@ -76,18 +76,18 @@ def test_a_shallow_clone_is_an_error_when_a_check_reads_history(tmp_path: Path) 
 
     result = runner.invoke(app, ["check", "--path", str(shallow)])
     assert "history-depth/shallow-clone" in result.output
-    assert "mtime-drift" in result.output
+    assert "stale-reaper" in result.output
     assert result.exit_code == 1
 
 
 def test_a_full_clone_says_nothing_about_history_depth(tmp_path: Path) -> None:
-    root = _repo(tmp_path / "full", '["frontmatter", "mtime-drift"]')
+    root = _repo(tmp_path / "full", '["frontmatter", "stale-reaper"]')
     assert "history-depth" not in _codes(root)
 
 
 def test_no_history_is_only_a_hint(tmp_path: Path) -> None:
     root = tmp_path / "loose"
-    _repo(root, '["frontmatter", "mtime-drift"]')
+    _repo(root, '["frontmatter", "stale-reaper"]')
     _remove_git_dir(root)
 
     result = runner.invoke(app, ["check", "--path", str(root)])
@@ -98,7 +98,7 @@ def test_no_history_is_only_a_hint(tmp_path: Path) -> None:
 def test_no_history_offers_its_own_answer_rather_than_disabling_checks(tmp_path: Path) -> None:
     """Disabling a check answers this finding with a gate weakening of its own."""
     root = tmp_path / "loose"
-    _repo(root, '["frontmatter", "mtime-drift"]')
+    _repo(root, '["frontmatter", "stale-reaper"]')
     _remove_git_dir(root)
 
     result = runner.invoke(app, ["check", "--format", "json", "--path", str(root)])
@@ -177,7 +177,7 @@ def test_a_shallow_clone_is_never_pre_existing_under_delta(tmp_path: Path) -> No
     """The scratch worktree `--delta` checks the base out into is as shallow as the clone,
     so the base run reports the same finding. It is not debt — the checks that read
     history are blind on both sides — so it stays new and the run still fails."""
-    shallow = _shallow_clone(tmp_path, '["frontmatter", "mtime-drift"]')
+    shallow = _shallow_clone(tmp_path, '["frontmatter", "stale-reaper"]')
     doc = shallow / "docs" / "components" / "widget.md"
     doc.write_text(doc.read_text(encoding="utf-8") + "\nEdited.\n", encoding="utf-8")
 
@@ -191,7 +191,7 @@ def test_a_baseline_never_records_or_hides_a_shallow_clone(tmp_path: Path) -> No
     """The finding says the checkout cannot answer the checks that read history. A
     baseline written in a shallow CI checkout recorded it, and every later shallow run was
     then green with those checks blind — the silence this pass exists to break."""
-    shallow = _shallow_clone(tmp_path, '["frontmatter", "mtime-drift"]')
+    shallow = _shallow_clone(tmp_path, '["frontmatter", "stale-reaper"]')
 
     result = runner.invoke(app, ["baseline", "init", "--path", str(shallow)])
     assert result.exit_code == 0, result.output
@@ -217,7 +217,7 @@ def test_list_baseline_calls_an_entry_that_hides_nothing_fixed(tmp_path: Path) -
     """`list baseline` called an entry hidden whenever a live finding matched it. A
     hand-written `history-depth` entry hides nothing, so it read as hidden while `check`
     counted it stale and `irminsul baseline update` would remove it; one rule now decides both."""
-    shallow = _shallow_clone(tmp_path, '["frontmatter", "mtime-drift"]')
+    shallow = _shallow_clone(tmp_path, '["frontmatter", "stale-reaper"]')
     message = next(
         f["message"]
         for f in json.loads(

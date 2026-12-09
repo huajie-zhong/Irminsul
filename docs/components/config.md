@@ -51,7 +51,6 @@ A new check registers once, in `REGISTRY` in `src/irminsul/checks/__init__.py`, 
 | `checks.rfc_follow_through.accepted_threshold_days` | Days an accepted RFC may sit with none of the docs it names committed after it |
 | `checks.glossary_discipline.glossary_path` | The canonical [glossary](../GLOSSARY.md) |
 | `checks.parent_child.length_warning_lines` | INDEX body length that triggers a warning |
-| `overrides.mtime_drift_days` | How far a doc may trail its described source before `mtime-drift` warns |
 | `languages.enabled` | Language profiles to apply |
 | `frameworks.enabled`, `frameworks.command_names` | Framework packs whose surfaces are extracted, and the program names docs use to invoke commands |
 | `surface.rules` | Config-declared surface kinds, each a `kind`, `globs`, `pattern`, `identity`, optional `guard` and optional `mention_pattern`, in the shape of a [framework pack](surface.md)'s rules |

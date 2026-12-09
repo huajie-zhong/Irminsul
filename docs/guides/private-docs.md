@@ -217,8 +217,7 @@ that answer it and to `diff-integrity/adoption-debt-touched`; `context --after-e
 `list review --changed` and the rest of `diff-integrity` still see this repo alone.
 So a source change whose doc was not updated is reported only by a run that is
 given `--source-diff`, and as a hint, which fails a gate only where the gate fails
-on hints. Review each repository's change set separately, and use mtime drift as
-the broader cross-repository signal.
+on hints. Review each repository's change set separately.
 
 `check --delta` refuses this layout outright rather than answering wrongly:
 `git worktree add` checks out tracked files only, so the base checkout would omit

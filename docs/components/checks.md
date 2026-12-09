@@ -40,7 +40,6 @@ owns_tests:
   - tests/test_checks_glossary.py
   - tests/test_checks_history_depth.py
   - tests/test_checks_links.py
-  - tests/test_checks_mtime_drift.py
   - tests/test_checks_new_dependency.py
   - tests/test_checks_orphans.py
   - tests/test_checks_parent_child.py
@@ -99,7 +98,7 @@ Checks consume a [DocGraph](docgraph.md) and return `Finding` records with sever
 - **Layer discipline** — `boundary`, `schema-leak`, `foundation-readiness`, `glossary-discipline`, `duplicate-block`, `prose-file-reference`
 - **Prose against code** — `claim-provenance`, `claim-anchor`, `code-references`, `inventory-drift`, `import-deps`
 - **Records and lifecycle** — `rfc-lifecycle`, `rfc-follow-through`, `requirement-grammar`, `change-binding`, `adr-structure`, `rfc-structure`, `retired-references`, `agents-manifest`
-- **Elapsed time and the outside world** — `mtime-drift`, `stale-reaper`, `external-links`
+- **Elapsed time and the outside world** — `stale-reaper`, `external-links`
 
 ## What a check declares
 
@@ -186,7 +185,7 @@ The trailer step is the one place an `Irminsul-Reviewed` commit trailer accepts 
 The range every diff pass reads is resolved once, by `resolve_change_range` in `checks/change_range.py`, and carried on the graph: git supplies the merge base and the changed paths, and `after_text` and `after_paths` there give `co-change`, `diff-integrity`, `new-dependency` and the review queue the same after side — the working-tree text and the files git tracks or would add, or `HEAD` under `--committed-only` — while under `--source-diff` `source_ranges` in `adoption.py` reads each sibling source repository's own range. So this component depends on `git` and `adoption-record`.
 
 **`diff-integrity` reads protection from the base, never from the change under review.** Which folders hold sealed records, where the baseline lives, and whether a claim governs its evidence all come from the merge base; otherwise a change could lower its own protection in one commit and edit freely in the next ([RFCs have four states, and git history seals decided records](../decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md)). `JudgedChange` in `checks/judged_change.py` is the change as every seal reads it, the configuration the merge base holds beside the change's own, so that rule is written once. The seal on the adoption record, in `checks/adoption_seal.py`, reads the change through it and imports nothing else of the pass, which is what lets the record's claims cite that seal without the others ([adoption record](adoption-record.md)). Every setting is sealed under its dotted name: `_SEALS` in `checks/diff_integrity.py` says which way each known setting weakens, and the schema is walked rather than listed, so a setting outside the map is still reported from the day it is added rather than sealed by somebody remembering to ([A change may not lower its own gates](../decisions/a-change-may-not-lower-its-own-gates.md)).
-<!-- anchor: src/irminsul/checks/diff_integrity.py#_SEALS @sha256:e0bf05ca7ed8 -->
+<!-- anchor: src/irminsul/checks/diff_integrity.py#_SEALS @sha256:918e3767f3d3 -->
 <!-- anchor: src/irminsul/checks/judged_change.py#JudgedChange @sha256:f1f7f1d0067d -->
 
 A narrowing of a setting that names files is judged against the disk. `_Disk` in `checks/diff_integrity.py` reads what the base's configuration read in the tree the change leaves: the files under a source root or a test root the change removed, the files `paths.test_patterns` named as tests before it was emptied, and a file removed from `paths.extra_docs`. Where one of those files is still there and nothing the change keeps reaches it, the finding is `diff-integrity/files-dropped`, certain, in place of the hint `source-excluded` or `extra-doc-removed`, and it names the files. What such a file loses differs by setting: a source root's and an extra doc's are no longer read, a test root's are no longer held to the rule that every test has an owner, and a pattern's are read as source. A root removed with its files, a root replaced by one that holds it, a test root among them, a root left holding only what gitignore excludes, and patterns whose files the enabled languages still name as tests each stay the hint, and a root or an extra doc that is only respelled, as `./lib/` for `lib`, is no change.
@@ -286,7 +285,7 @@ A Python dependency made by a call of `importlib.import_module` on a string lite
 <!-- anchor: tests/test_claim_parts.py#test_a_pinned_part_drifts_in_a_doc_of_any_layer @sha256:abe711a3fcca -->
 <!-- anchor: tests/test_claim_part_rules.py#test_a_part_that_is_not_there_is_reported_in_every_doc_but_drift_is_judged_in_stable_ones @sha256:cb507b3972f8 -->
 
-Two limits are deliberate, because each is a wide net on a finding that does not fail a default run, and narrowing one would report things that are not wrong, which is what teaches an author to reach for an ignore comment. `code-references` treats a name as defined when it appears as a whole identifier anywhere in a source file, so a name surviving only in a comment or a string still resolves. And a doc's freshness is its commit time, so a commit that touches a doc for any reason — a formatting sweep, a mass rename — resets `mtime-drift` and `stale-reaper` for it, and so does an uncommitted edit ([Git helpers](git.md)). Anchors are the precise instrument; the commit clock is the coarse net behind them.
+Two limits are deliberate, because each is a wide net on a finding that does not fail a default run, and narrowing one would report things that are not wrong, which is what teaches an author to reach for an ignore comment. `code-references` treats a name as defined when it appears as a whole identifier anywhere in a source file, so a name surviving only in a comment or a string still resolves. And a doc's freshness is its commit time, so a commit that touches a doc for any reason — a formatting sweep, a mass rename — resets `stale-reaper` and the commit-time fallback of `claim-provenance/evidence-drift` for it, and so does an uncommitted edit ([Git helpers](git.md)). Anchors are the precise instrument; the commit clock is the coarse net behind them.
 
 `code-references` judges a code span in a doc's `summary:` at that doc, by that doc's rules: a live doc's summary is read and a decision record's or RFC's is not, as their bodies are not. A summary is asked only the certain codes, because its line is frontmatter, where no ignore comment reaches, so a hint there would have no answer. It skips the generated table in `docs/AGENTS.md`, which repeats every summary and which `irminsul fix` rewrites, so a finding there could only name a sentence that lives, and can only be answered, in another doc.
 

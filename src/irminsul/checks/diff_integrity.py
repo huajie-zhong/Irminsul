@@ -1435,7 +1435,6 @@ _SEALS: Final[dict[str, _Seal]] = {
     "checks.glossary_discipline.glossary_path": _Seal("any-change", CODE_SETTING_WEAKENED),
     "checks.parent_child.length_warning_lines": _Seal("raised", CODE_SETTING_WEAKENED),
     "surface.rules": _Seal("removal-by-identity", CODE_RULES_NARROWED, identity=("kind", "globs")),
-    "overrides.mtime_drift_days": _Seal("raised", CODE_SETTING_WEAKENED),
     "languages.enabled": _Seal("narrowed", CODE_SOURCE_EXCLUDED),
     "frameworks.enabled": _Seal("set-or-narrowed", CODE_RULES_NARROWED),
     **{

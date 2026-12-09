@@ -417,12 +417,6 @@ class Checks(BaseModel):
         )
 
 
-class Overrides(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    mtime_drift_days: int = 30
-
-
 class Frameworks(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -551,11 +545,21 @@ class IrminsulConfig(BaseModel):
     project_name: str = "untitled"
     paths: Paths = Field(default_factory=Paths)
     checks: Checks = Field(default_factory=Checks)
-    overrides: Overrides = Field(default_factory=Overrides)
     languages: Languages = Field(default_factory=Languages)
     frameworks: Frameworks = Field(default_factory=Frameworks)
     surface: SurfaceSettings = Field(default_factory=SurfaceSettings)
     layers: Layers = Field(default_factory=lambda: Layers.model_validate({}))
+
+    @model_validator(mode="before")
+    @classmethod
+    def _no_overrides_table(cls, data: object) -> object:
+        if isinstance(data, dict) and "overrides" in data:
+            raise ValueError(
+                "the [overrides] table no longer exists: its one setting, `mtime_drift_days`, "
+                "went with the `mtime-drift` check, so delete the table. `co-change`, pins and "
+                "`irminsul list review --changed` ask about a doc whose source changed."
+            )
+        return data
 
 
 _SNAPSHOT = {"snapshot": True}

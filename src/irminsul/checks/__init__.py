@@ -38,7 +38,6 @@ from irminsul.checks.globs import GlobsCheck
 from irminsul.checks.glossary import GlossaryDisciplineCheck
 from irminsul.checks.inventory_drift import InventoryDriftCheck
 from irminsul.checks.links import LinksCheck
-from irminsul.checks.mtime_drift import MtimeDriftCheck
 from irminsul.checks.orphans import OrphansCheck
 from irminsul.checks.owned_tests import TestOwnershipCheck
 from irminsul.checks.parent_child import ParentChildCheck
@@ -67,7 +66,6 @@ REGISTRY: dict[str, type[Check]] = {
     RetiredReferencesCheck.name: RetiredReferencesCheck,
     AdrStructureCheck.name: AdrStructureCheck,
     RfcStructureCheck.name: RfcStructureCheck,
-    MtimeDriftCheck.name: MtimeDriftCheck,
     OrphansCheck.name: OrphansCheck,
     StaleReaperCheck.name: StaleReaperCheck,
     SupersessionCheck.name: SupersessionCheck,

@@ -7,7 +7,6 @@ source_roots = ["app"]
 [checks]
 enabled = [
     "retired-references",
-    "mtime-drift",
     "stale-reaper",
     "orphans",
     "supersession",

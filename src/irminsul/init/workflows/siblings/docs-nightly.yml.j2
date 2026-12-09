@@ -6,9 +6,9 @@ name: docs-nightly
 #
 # Siblings layout: both repos are checked out under one parent directory so
 # that `source_roots` resolve through `../`, and the Action's `path` input points
-# irminsul at the docs checkout. Nightly is where the cross-repository signal
-# lives — mtime drift compares this repo's doc history against the code repo's
-# own history.
+# irminsul at the docs checkout. A change to the code repo asks the docs about it
+# through `co-change`, which the code repo's own pull-request workflow runs with
+# `source-diff`.
 
 on:
   schedule:

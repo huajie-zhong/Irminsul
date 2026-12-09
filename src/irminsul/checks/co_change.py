@@ -3,7 +3,7 @@
 A pass, not a registered graph check: it needs the changed-file set of the range on the
 graph, from the merge base to the working tree, which only `--diff <base>` or
 `context --after-edit` supplies; with no base, `--after-edit` judges the uncommitted work
-against `HEAD`. It reads the diff itself, where `mtime-drift` compares commit times.
+against `HEAD`. It reads the diff itself.
 Under `--source-diff` it reads each sibling source repository's range the same way, so a
 doc here is asked about code changed there.
 Ownership is resolved through the exact `describes` glob logic the uniqueness check uses

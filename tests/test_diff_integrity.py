@@ -1199,6 +1199,41 @@ def test_removing_a_check_this_version_no_longer_has_is_still_reported(tmp_path:
     assert "diff-integrity/base-config-unreadable" not in codes
 
 
+def test_deleting_mtime_drift_and_its_setting_is_one_check_disabled_a_trailer_answers(
+    tmp_path: Path,
+) -> None:
+    """The upgrade an adopter makes: the base config enables a check this version no longer
+    has and sets its table, and the head deletes both."""
+    _repo(tmp_path)
+    write(
+        tmp_path,
+        "irminsul.toml",
+        _CONFIG
+        + '[checks]\nenabled = ["frontmatter", "mtime-drift"]\n'
+        + "[overrides]\nmtime_drift_days = 30\n",
+    )
+    base = commit_all(tmp_path, "base")
+    write(tmp_path, "irminsul.toml", _CONFIG + '[checks]\nenabled = ["frontmatter"]\n')
+    commit_all(tmp_path, "delete the check and its setting")
+
+    found = [
+        (f["code"], f["severity"], f.get("subject"))
+        for f in check_findings(tmp_path, "--diff", base)
+        if f["check"] == "diff-integrity"
+    ]
+    assert found == [("diff-integrity/check-disabled", "error", "mtime-drift")]
+
+    answer = "answer it\n\n" + reviewed(
+        "diff-integrity/check-disabled",
+        "irminsul.toml",
+        "mtime-drift",
+        reason="the check was deleted",
+    )
+    git(tmp_path, "commit", "--allow-empty", "-qm", answer)
+
+    assert severities_of(tmp_path, "diff-integrity/check-disabled", "--diff", base) == ["info"]
+
+
 _NOT_TOML = "project_name = 'r'\nthis is not toml\n"
 _REFUSED = (
     _CONFIG

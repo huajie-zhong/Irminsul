@@ -106,7 +106,7 @@ comment can answer them: `co-change/unreflected-change` and `claim-provenance/ev
   change a `co-change` warning belongs to.
 - **Record reviewed hints in the baseline.** Rejected: the baseline holds certain findings for
   adoption, not reviews of hints.
-- **Fold the diff signal into `mtime-drift`.** Rejected: a time threshold cannot tell a change
+- **Fold the diff signal into [`mtime-drift`](finding-classes-decide-what-blocks.md).** Rejected: a time threshold cannot tell a change
   that reached the doc from one that did not.
 
 ## Consequences

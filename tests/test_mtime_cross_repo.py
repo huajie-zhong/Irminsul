@@ -72,48 +72,6 @@ def test_last_commit_time_any_repo_cross_repo_no_git(tmp_path: Path) -> None:
     assert result is None
 
 
-def test_mtime_drift_cross_repo_no_git_emits_error(tmp_path: Path) -> None:
-    """MtimeDriftCheck emits an error finding for cross-repo source with no .git."""
-    from irminsul.checks.base import Severity
-    from irminsul.checks.mtime_drift import MtimeDriftCheck
-    from irminsul.docgraph import build_graph
-
-    # Build a docs repo structure
-    docs_root = tmp_path / "docs-repo"
-    (docs_root / "docs" / "components").mkdir(parents=True)
-
-    # Create a source file in a sibling dir with no .git
-    code_dir = tmp_path / "code-no-git" / "src"
-    code_dir.mkdir(parents=True)
-    (code_dir / "app.py").write_text("# code")
-
-    # Write a valid doc that describes the cross-repo source
-    (docs_root / "docs" / "components" / "app.md").write_text(
-        "---\nid: app\ntitle: App\nstatus: stable\ndescribes:\n  - app.py\n---\n\n# App\n"
-    )
-
-    # Write irminsul.toml pointing at the sibling code dir
-    rel_source = Path("../code-no-git/src").as_posix()
-    (docs_root / "irminsul.toml").write_text(
-        f'project_name = "test"\n[paths]\ndocs_root = "docs"\nsource_roots = ["{rel_source}"]\n'
-    )
-
-    from irminsul.config import find_config, load
-
-    config = load(find_config(docs_root))
-    # Enable mtime-drift
-    config = config.model_copy(
-        update={"checks": config.checks.model_copy(update={"enabled": ["mtime-drift"]})}
-    )
-    graph = build_graph(docs_root, config)
-
-    findings = MtimeDriftCheck().run(graph)
-
-    error_findings = [f for f in findings if f.severity == Severity.error]
-    assert error_findings, f"expected error finding for cross-repo no-git; got {findings}"
-    assert any("no git history" in f.message for f in error_findings)
-
-
 def _monorepo(tmp_path: Path) -> tuple[Path, Path]:
     """A git repo whose irminsul root is a subfolder, not the repo root.
 

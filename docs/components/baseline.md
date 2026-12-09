@@ -28,7 +28,7 @@ claims:
       - src/irminsul/checks/judged_change.py
     pinned:
       src/irminsul/baseline.py: sha256:250bd0a339a1
-      src/irminsul/checks/diff_integrity.py: sha256:376136962a29
+      src/irminsul/checks/diff_integrity.py: sha256:561c2fb23c28
       src/irminsul/checks/judged_change.py: sha256:49f13903e4ea
 ---
 
@@ -56,7 +56,7 @@ Where the baseline grandfathers a repository's whole backlog once, `--delta` ans
 
 When the base names the same tree as the working tree, every finding would be pre-existing and the run would exit 0 having checked nothing, so it exits 2. `--delta` is not the gate; plain `irminsul check` is, and `check --diff HEAD` judges the same edits as a change ([A change is judged from its merge base to the working tree](../decisions/a-change-is-judged-from-its-merge-base-to-the-working-tree.md)).
 
-`--delta` refuses, with exit 2, any configured tree that answers to another git repository: the `siblings` layout's code repository ([private docs](../guides/private-docs.md)), or a docs root that is a submodule. `git worktree add` checks out tracked files only, so the base would hold none of that tree and every finding over it would come back as new. Comparing across that boundary is refused rather than attempted, because one `--delta-base` cannot name a point in a second repository's history: run `check` without `--delta` there, and read `mtime-drift` as the cross-repository signal.
+`--delta` refuses, with exit 2, any configured tree that answers to another git repository: the `siblings` layout's code repository ([private docs](../guides/private-docs.md)), or a docs root that is a submodule. `git worktree add` checks out tracked files only, so the base would hold none of that tree and every finding over it would come back as new. Comparing across that boundary is refused rather than attempted, because one `--delta-base` cannot name a point in a second repository's history: run `check` without `--delta` there, and give it `--source-diff` so that `co-change` reads what the other repository changed.
 
 ## Scope & Limitations
 

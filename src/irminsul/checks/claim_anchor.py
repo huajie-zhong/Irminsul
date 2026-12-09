@@ -5,7 +5,7 @@ are checked. A marker pointing at a missing file or symbol is an error (the clai
 anchors at something that does not exist); a pinned hash that no longer matches the
 symbol's normalized body is a warning (the code changed — re-read and re-pin); an
 unpinned anchor is an info nudge to establish a baseline. Un-anchored prose is left
-to the coarse `mtime-drift` net.
+to `co-change` and the review queue.
 """
 
 from __future__ import annotations

@@ -409,7 +409,7 @@ def test_context_after_edit_tool_marks_a_finding_that_waits_for_the_commits_trai
 
 def test_check_tool_sees_a_commit_made_between_calls(tmp_path: Path) -> None:
     """The server lives for a whole editor session, so git history read for one call must
-    not answer the next: a commit that makes a doc lag its source has to show up."""
+    not answer the next: a commit of the evidence a claim cites, after the doc, has to show up."""
     import datetime as _dt
 
     root = tmp_path / "r"
@@ -418,15 +418,16 @@ def test_check_tool_sees_a_commit_made_between_calls(tmp_path: Path) -> None:
     (root / "docs" / "components").mkdir(parents=True)
     (root / "docs" / "components" / "thing.md").write_text(
         "---\nid: thing\ntitle: Thing\nstatus: stable\ndescribes:\n  - app/thing.py\n"
-        "---\n\n# Thing\n\nThe thing.\n",
+        "claims:\n  - id: thing-is-one\n    state: implemented\n    kind: invariant\n"
+        "    claim: Thing is one.\n    evidence:\n      - app/thing.py\n"
+        "---\n\n# Thing\n\nThing is one. <!-- claim:thing-is-one -->\n",
         encoding="utf-8",
     )
     write_config(
         root,
         project_name="mcp-git",
         source_roots=["app"],
-        enabled=["mtime-drift"],
-        extra="[overrides]\nmtime_drift_days = 30\n",
+        enabled=["claim-provenance"],
     )
     old = _dt.datetime(2024, 1, 1, tzinfo=_dt.UTC)
     seed_repo(root, "seed", when=old)
@@ -440,7 +441,7 @@ def test_check_tool_sees_a_commit_made_between_calls(tmp_path: Path) -> None:
     (root / "app" / "thing.py").write_text("X = 2\n", encoding="utf-8")
     commit_all(root, "change the source without the doc")
 
-    assert codes() == ["mtime-drift/drift-detected"]
+    assert codes() == ["claim-provenance/evidence-drift"]
 
 
 def test_check_json_audits_ignore_comments(fixture_repo: Callable[[str], Path]) -> None:

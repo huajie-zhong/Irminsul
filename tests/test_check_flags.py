@@ -23,7 +23,6 @@ SRC = Path(__file__).resolve().parents[1] / "src" / "irminsul"
 EXPECTED: dict[CheckFlag, set[str]] = {
     CheckFlag.opt_in: {"agents-manifest"},
     CheckFlag.reads_history: {
-        "mtime-drift",
         "stale-reaper",
         "claim-provenance",
         "rfc-follow-through",
@@ -93,7 +92,7 @@ def test_the_scan_finds_a_planted_list() -> None:
     planted = (
         'OPT_IN = ("agents-manifest",)\n'
         'MIXED = frozenset({"links", "not-a-check"})\n'
-        'class C:\n    HISTORY: Final = frozenset({"mtime-drift", "stale-reaper"})\n'
+        'class C:\n    HISTORY: Final = frozenset({"claim-provenance", "stale-reaper"})\n'
         'EMPTY = ()\nOTHER = ["links", 3]\n'
     )
     assert hand_kept_lists(planted, set(REGISTRY)) == ["OPT_IN", "HISTORY"]

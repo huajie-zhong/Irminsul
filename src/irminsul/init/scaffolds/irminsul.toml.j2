@@ -40,8 +40,5 @@ glossary_path = {{ defaults.checks.glossary_discipline.glossary_path | tojson }}
 [checks.parent_child]
 length_warning_lines = {{ defaults.checks.parent_child.length_warning_lines | tojson }}
 
-[overrides]
-mtime_drift_days = {{ defaults.overrides.mtime_drift_days | tojson }}
-
 [languages]
 enabled = [{{ languages | map("toml_string") | join(", ") }}]

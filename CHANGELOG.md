@@ -46,6 +46,13 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- `mtime-drift` is deleted, with its two codes and the setting
+  `overrides.mtime_drift_days`. It asked about a doc whose source was committed 30 days
+  or more after it, and an edit to the doc was its only answer. `co-change` asks about
+  such a doc in the change that edits the source, a pin asks where its paragraph is
+  anchored or its claim's evidence is pinned, and `irminsul list review --changed` lists
+  the sentences to re-read. A doc that still presents the check or the setting as live
+  is `retired-references/retired-reference`.
 - Under `--source-diff`, `co-change` reads the code repository's range as well. In the
   `siblings` layout a pull request in the code repository now gets
   `co-change/unreflected-change` on each doc that claims a file it changed, where the
@@ -565,6 +572,13 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- Delete `mtime-drift` from `checks.enabled` and the `[overrides]` table from
+  `irminsul.toml`: a config that keeps either does not load, and the error says the
+  check is gone. The scaffold wrote both, so every adopted repository has them. The
+  change that deletes them reports `diff-integrity/check-disabled` under `--diff`;
+  answer it with the trailer the finding prints, which names `mtime-drift`. In the
+  `siblings` layout, the code repository's pull-request workflow already passes
+  `source-diff`, which is where a code change now asks its docs.
 - A reader of `--format json` that took `effective_class: "hint"` on a certain finding
   to mean a draft's unfinished section now reads `null` there; `class` and `severity`
   are unchanged.

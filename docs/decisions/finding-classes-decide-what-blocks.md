@@ -22,8 +22,6 @@ governs:
   - src/irminsul/cli.py#_failing_classes
   - src/irminsul/cli.py#explain_command
   - checks.enabled
-  - src/irminsul/checks/mtime_drift.py
-  - overrides.mtime_drift_days
   - paths.source_roots
   - paths.source_includes
   - paths.source_excludes
@@ -66,6 +64,12 @@ retires:
     matches:
       - phantom-layer/layer-under-construction
     guidance: A hollow layer is `phantom-layer/hollow-layer` whatever its INDEX's status; under a draft INDEX it is a warning that fails no run.
+  - id: mtime-drift
+    kind: concept
+    matches:
+      - mtime-drift
+      - overrides.mtime_drift_days
+    guidance: A doc whose source changed is asked about by `co-change` in the change that edits the source, by a pin where its paragraph is anchored or its claim's evidence is pinned, and by `irminsul list review --changed`.
 ---
 
 # Finding classes decide what blocks
@@ -140,10 +144,9 @@ status that excused every error would make one word of frontmatter the cheapest 
   the doc is stable. `certain_severity` goes, `phantom-layer/hollow-layer` joins the exemption in
   place of `layer-under-construction`, and the draft skip in `code-references` becomes a
   declaration the pipeline applies. This replaces "`--fail-on hint` still fails on them" above.
-- **`mtime-drift` is deleted** (accepted, not yet implemented), with
+- **`mtime-drift` is deleted**, with
   `overrides.mtime_drift_days`: `co-change`, pins and `list review --changed` already ask about
-  a doc whose source changed, and its tombstone joins this record in the change that removes
-  the check.
+  a doc whose source changed, and its tombstone is in this record.
 - **Two certain codes that judge meaning become hints declared `line`**:
   `schema-leak/pattern-match`, and a bare flag no program precedes, which
   [Derive facts and leave meaning to the reader](derive-facts-and-leave-meaning-to-the-reader.md)

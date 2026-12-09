@@ -81,7 +81,6 @@ Every check is deterministic and makes no LLM call. Each finding has a class: a 
 - **RFC lifecycle** — every RFC declares its state, and `resolved_by`/`implements` resolve; under `--diff`, `diff-integrity` reports an implemented RFC that changed
 - **Retired references** — current docs do not present a command or concept an ADR retired as live
 - **Agents manifest** (opt-in) — the generated section of `docs/AGENTS.md` matches the actual tree
-- **mtime-drift** — a doc's last commit lags behind the sources it describes
 - **orphans** — docs that nothing links to or claims
 - **stale-reaper** — deprecated docs that have aged past the staleness threshold
 - **supersession** — a doc another one `supersedes` is deprecated

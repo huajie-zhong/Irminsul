@@ -51,5 +51,5 @@ Because the harness files are static constants with no drift check, a later chan
 ## Implemented requirements
 
 - **a-gate-file-is-sealed-not-scored#scaffold-without-path-filter** — `irminsul init` SHALL write a `docs-pr.yml` whose `pull_request` trigger has no `paths:` or `paths-ignore:` filter, in both repository layouts. (provenance: code; [RFC](../rfcs/a-gate-file-is-sealed-not-scored.md)) <!-- irminsul:ignore code-references reason="a workflow irminsul init writes into the target repository, not one of this repository" -->
-  <!-- anchor: src/irminsul/init/workflows/same-repo/docs-pr.yml.j2 @sha256:6baaba29b86d -->
-  <!-- anchor: src/irminsul/init/workflows/siblings/docs-pr.yml.j2 @sha256:c4499deccb6f -->
+  <!-- anchor: src/irminsul/init/workflows/same-repo/docs-pr.yml.j2 @sha256:80ee55461863 -->
+  <!-- anchor: src/irminsul/init/workflows/siblings/docs-pr.yml.j2 @sha256:cc504bcd858d -->

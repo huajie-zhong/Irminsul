@@ -20,13 +20,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: {{ docs_checkout_path }}
-          fetch-depth: 0   # mtime drift needs full history
+          fetch-depth: 0   # the checks that read history need it
 {% if code_repo_spec %}
       - uses: actions/checkout@v4
         with:
           repository: {{ code_repo_spec }}
           path: {{ code_checkout_path }}
-          fetch-depth: 0   # mtime drift reads the code repo's own history
+          fetch-depth: 0   # the checks that read history read the code repo's own
           # A private code repo also needs a credential here, e.g.
           # token: {% raw %}${{ secrets.CODE_REPO_TOKEN }}{% endraw %}
 {% else %}
