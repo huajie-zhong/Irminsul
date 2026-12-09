@@ -72,6 +72,48 @@ before. Nothing reports the flip, which
 doc that was stable at the merge base and is a draft now would be the seal; it is a
 new code, so it takes the owner's word.
 
+### `a-flag-found-inside-a-programs-name-is-judged-as-no-programs`
+
+`_explained_findings` in `src/irminsul/checks/inventory_drift.py` leaves a flag of
+another program's span unjudged unless the flag is the span's head token, and tests
+that with `flag not in program`, which on two strings asks whether the flag is a part
+of the program's name. So `foo--gone --gone` is reported as
+`inventory-drift/unattributed-mention`, "in a span attributed to no program", though
+`_invoker` attributed the span to `foo--gone`, and `python -m --gone` is reported the
+same way with the program `--gone`. Probed on 2026-12-09; both spans are contrived.
+Comparing the flag with the program for equality would leave both unjudged, as
+another program's. It changes what the check reports, so it takes the owner's word.
+
+### `three-task-lists-the-parser-reads-short`
+
+`parse_tasks` in `src/irminsul/docgraph_index.py` reads three lists as holding fewer
+tasks than a reader sees. Probed on 2026-12-09:
+
+- A `## Tasks` heading with an HTML comment after it on its line is no tasks section,
+  so the count, `requirement-grammar` on its items and
+  `rfc-follow-through/all-tasks-done` read nothing.
+- An item indented by one to three spaces, which Markdown still reads as an item of
+  the list, is skipped. A list with such an item unticked and every other item ticked
+  is `all-tasks-done`.
+- Two items with one id are two tasks, so a list with a repeated id and every box
+  ticked raises `all-tasks-done` beside `requirement-grammar/task-duplicate-id`.
+
+The first two are older than checkboxes, and since them they decide a certain
+finding. Each repair changes what a check reports, so it takes the owner's word.
+
+### `a-corrected-sentence-leaves-its-copies-in-strings-and-templates`
+
+A sentence corrected in a doc can have copies the review queue does not read:
+`list review --changed` reads the docs and the guidance files, and a message in a
+Python string or a comment in a scaffolded workflow is in neither. On 2026-12-09 a
+change corrected "a code change is judged by nothing" in
+`docs/guides/private-docs.md` and left the same words in
+`src/irminsul/init/command.py` and in
+`src/irminsul/init/workflows/siblings/for-code-repo/code-pr.yml.j2`, which a reviewer
+found by searching for them. A queue item for a sentence the change removed that
+still stands elsewhere in the tree would have shown both. It is a new kind of item
+in the review queue, so it takes the owner's word.
+
 ### `a-change-to-a-components-tests-or-doc-alone-reminds-of-no-rfc`
 
 `list review --changed` and `context --after-edit` remind of an accepted RFC's open
