@@ -547,7 +547,7 @@ def test_an_entry_whose_part_is_not_there_is_reported_for_that_and_the_others_ar
         ("docs/components/enforcement.md", "stable", [PART_MISSING, DRIFT]),
     ],
 )
-def test_a_part_that_is_not_there_is_reported_in_every_doc_but_drift_is_judged_in_stable_ones(
+def test_a_part_that_is_not_there_is_reported_in_every_doc_and_a_drafts_drift_is_dropped_by_the_run(
     tmp_path: Path, doc: str, status: str, codes: list[str]
 ) -> None:
     """The certain code is reported about a draft too; the drift hint only about a stable
