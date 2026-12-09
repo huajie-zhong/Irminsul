@@ -7,7 +7,7 @@ from pathlib import Path
 from irminsul.checks.base import Severity
 from irminsul.checks.inventory_drift import InventoryDriftCheck
 
-from .conftest import run_check, write, write_config, write_doc
+from .conftest import check_findings, run_check, write, write_config, write_doc
 
 CLI_SRC = """\
 import typer
@@ -214,8 +214,8 @@ def test_unknown_flag_mention_is_reported_unless_foreign(tmp_path: Path) -> None
     repo = _options_repo(tmp_path, explained_in="self", body=body)
     findings = _run(repo)
     assert _codes(findings) == [
+        ("inventory-drift/unattributed-mention", "--scope"),
         ("inventory-drift/unknown-mention", "--gone"),
-        ("inventory-drift/unknown-mention", "--scope"),
     ]
 
     repo2 = _options_repo(
@@ -224,7 +224,7 @@ def test_unknown_flag_mention_is_reported_unless_foreign(tmp_path: Path) -> None
         body=body,
         entry_extra=["    omit: [--help]", "    foreign: [--gone]"],
     )
-    assert _codes(_run(repo2)) == [("inventory-drift/unknown-mention", "--scope")]
+    assert _codes(_run(repo2)) == [("inventory-drift/unattributed-mention", "--scope")]
 
 
 def test_another_programs_options_are_not_measured_against_ours(tmp_path: Path) -> None:
@@ -252,13 +252,64 @@ def test_a_wrapped_command_keeps_its_first_lines_owner(tmp_path: Path) -> None:
     assert _run(repo) == []
 
 
-def test_a_bare_flag_is_still_ours(tmp_path: Path) -> None:
-    """Nothing else can own a span that invokes no program, so the attribution rule must
-    not become a way to have an unknown flag ignored by writing it alone."""
+def test_a_bare_flag_may_be_any_tools_so_it_is_a_hint_on_its_line(tmp_path: Path) -> None:
+    """No program precedes it, so only a reader can tell whose flag it is. It is still
+    reported: writing an unknown flag alone must not be a way to have it ignored."""
     repo = _options_repo(
-        tmp_path, explained_in="self", body="Use `--profile`, `--strict`, `--nope`."
+        tmp_path, explained_in="self", body="Use `--profile`, `--strict`.\n\nSkip with `--nope`."
     )
-    assert _codes(_run(repo)) == [("inventory-drift/unknown-mention", "--nope")]
+
+    (found,) = _run(repo)
+
+    assert (found.code, found.severity, found.line) == (
+        "inventory-drift/unattributed-mention",
+        Severity.warning,
+        17,
+    )
+
+
+_NO_VERIFY = "Hooks are skipped by `--no-verify`."
+_WAIVER = '<!-- irminsul:ignore inventory-drift/unattributed-mention reason="a flag of git" -->'
+
+
+def test_an_ignore_comment_above_a_bare_flag_of_another_tool_answers_it(tmp_path: Path) -> None:
+    repo = _options_repo(
+        tmp_path, explained_in="self", body=f"Use `--profile`, `--strict`.\n\n{_NO_VERIFY}"
+    )
+    reported = {f["code"] for f in check_findings(repo, "--only", "inventory-drift")}
+    assert reported == {"inventory-drift/unattributed-mention"}
+
+    repo = _options_repo(
+        tmp_path / "answered",
+        explained_in="self",
+        body=f"Use `--profile`, `--strict`.\n\n{_WAIVER}\n{_NO_VERIFY}",
+    )
+    assert check_findings(repo, "--only", "inventory-drift") == []
+
+
+def test_a_wrong_flag_of_ours_is_not_hidden_behind_the_same_flag_written_alone(
+    tmp_path: Path,
+) -> None:
+    """Each code is reported once for a doc and a flag, so a comment that answers the bare
+    mention leaves the invocation of our own program an error."""
+    repo = _options_repo(
+        tmp_path,
+        explained_in="self",
+        body="Use `--profile`, `--strict`.\n\nSee `--gone`, as in `tool check --gone`, and `--gone`.",
+    )
+
+    assert [(f.code, f.severity) for f in _run(repo)] == [
+        ("inventory-drift/unattributed-mention", Severity.warning),
+        ("inventory-drift/unknown-mention", Severity.error),
+    ]
+
+
+def test_a_flag_after_launchers_alone_has_no_program_before_it(tmp_path: Path) -> None:
+    repo = _options_repo(
+        tmp_path, explained_in="self", body="Use `--profile`, `--strict`.\n\nRun `sudo --gone`."
+    )
+
+    assert _codes(_run(repo)) == [("inventory-drift/unattributed-mention", "--gone")]
 
 
 def test_an_invocation_is_unattributable_without_a_program_name(tmp_path: Path) -> None:
@@ -309,14 +360,14 @@ def test_another_program_behind_a_launcher_is_still_theirs(tmp_path: Path) -> No
 
 def test_a_config_assignment_is_not_an_invocation(tmp_path: Path) -> None:
     """A flag inside a TOML or YAML example is not an argument to another program, so it
-    stays ours to judge."""
+    is judged, and no program precedes it, so it is a hint."""
     repo = _options_repo(
         tmp_path,
         explained_in="self",
         body='Use `--profile` and `--strict`.\n\n```toml\nenabled = ["--gone"]\n```',
     )
 
-    assert _codes(_run(repo)) == [("inventory-drift/unknown-mention", "--gone")]
+    assert _codes(_run(repo)) == [("inventory-drift/unattributed-mention", "--gone")]
 
 
 def _ruby_env_repo(tmp_path: Path, config_extra: str = "") -> Path:

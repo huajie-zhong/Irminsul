@@ -46,6 +46,15 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- `schema-leak/pattern-match` is a hint, where it was certain: a line that matches a
+  definition pattern is a leaked type or an example of what a user writes, and only a
+  reader can tell which. An example keeps an ignore comment on its line, or directly
+  above its fence.
+- A code span that names an undeclared identity of an explained inventory kind with no
+  program before it, as `--no-verify` written alone, is the new hint
+  `inventory-drift/unattributed-mention`, which an ignore comment on its line answers.
+  `inventory-drift/unknown-mention`, still an error, is now only a span that invokes one
+  of this project's own programs.
 - `parent-child/index-too-long` is reported on the line of the INDEX's first heading and
   takes an ignore comment there, for an index that needs its length. It carried no line,
   so nothing answered it but shortening the index.
@@ -500,6 +509,8 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- `schema-leak/pattern-match`, and an undeclared flag written with no program before it,
+  were errors and are now warnings: a run fails on them only under `--fail-on hint`.
 - `diff-integrity/owner-changed` now stands on the doc that owned the moved file, and only
   while that doc still names the file. Take the file's name out of what the doc no longer
   has to say, and answer a sentence that rightly still names it with the trailer the

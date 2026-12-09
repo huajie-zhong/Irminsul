@@ -132,6 +132,20 @@ A fact about a check that other code acts on is a `CheckFlag` the check declares
 <!-- anchor: tests/test_checks_parent_child.py#test_a_long_index_with_no_heading_is_reported_on_its_first_line @sha256:2e9a1cf5fa08 -->
 <!-- anchor: tests/test_checks_parent_child.py#test_a_comment_above_the_first_heading_answers_a_long_index_while_it_is_long @sha256:3290e1727fa1 -->
 
+<!-- irminsul:ignore inventory-drift/unattributed-mention reason="a flag of git, the example this paragraph gives of a flag written alone" -->
+An explained inventory entry of a kind with a mention pattern, as `cli-options`, makes a finding of a code span that names something shaped like one of its identities which the code does not declare, and the program the span invokes decides which finding. After one of this project's own programs, seen through a launcher and a path, it is `inventory-drift/unknown-mention`, certain: a flag our program does not have. After another program it is that program's, and is not judged. With no program before it, as a flag written alone, a value assigned in a TOML example or a flag after launchers alone, it is `inventory-drift/unattributed-mention`, a hint declared `line`: `--no-verify` alone may be git's, which only a reader can tell, so a reasoned ignore comment on its line answers it. Each of the two is reported once for a doc and an identity, at the first span, so a comment that answers a flag written alone does not hide the same flag after this project's program.
+<!-- anchor: tests/test_checks_inventory_drift.py#test_a_bare_flag_may_be_any_tools_so_it_is_a_hint_on_its_line @sha256:4952ddfd44cd -->
+<!-- anchor: tests/test_checks_inventory_drift.py#test_an_ignore_comment_above_a_bare_flag_of_another_tool_answers_it @sha256:7822fe297150 -->
+<!-- anchor: tests/test_checks_inventory_drift.py#test_a_wrong_flag_of_ours_is_not_hidden_behind_the_same_flag_written_alone @sha256:bd699f98cdaa -->
+<!-- anchor: tests/test_checks_inventory_drift.py#test_a_flag_after_launchers_alone_has_no_program_before_it @sha256:eb4706425ef6 -->
+<!-- anchor: tests/test_checks_inventory_drift.py#test_a_config_assignment_is_not_an_invocation @sha256:139f9e5f51d7 -->
+<!-- anchor: tests/test_checks_inventory_drift.py#test_our_own_cli_is_recognised_behind_a_launcher_or_a_path @sha256:ea1bf64151df -->
+<!-- anchor: tests/test_checks_inventory_drift.py#test_another_programs_options_are_not_measured_against_ours @sha256:bceefb8b34ff -->
+
+`schema-leak/pattern-match` is a hint declared `line`: a line that matches a definition pattern is a leaked type or an example of what a user writes, and only a reader can tell which. An example keeps a reasoned ignore comment on its line, or directly above its fence, which covers every line of the fence. A run therefore fails on a leak only under `--fail-on hint`, which this repository's gate passes.
+<!-- anchor: tests/test_checks_schema_leak.py#test_a_model_in_a_fence_is_a_hint_that_fails_a_run_only_under_fail_on_hint @sha256:1fc6c017b21b -->
+<!-- anchor: tests/test_checks_schema_leak.py#test_an_ignore_comment_above_the_fence_answers_a_users_model @sha256:b7a6eee013a9 -->
+
 `adr-structure` and `rfc-structure` each name the sections their record requires and read them through `section_gaps` in `src/irminsul/checks/sections.py`, which reports a required level-2 section that is absent, repeated, or, when the list says it must be substantive, empty apart from comments and marked prompts. `adr-structure` requires substance of `## Decision` alone, so a record may leave the other four to the template's comments; `rfc-structure` requires it of every owner's section its weight asks for, and does not report a repeated one.
 
 ## What a run consists of

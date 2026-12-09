@@ -16,7 +16,7 @@ from typing import ClassVar
 
 from pathspec import GitIgnoreSpec
 
-from irminsul.checks.base import Finding, FindingClass, Severity
+from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.config import layer_prefix
 from irminsul.docgraph import DocGraph
 from irminsul.fences import FenceTracker
@@ -46,16 +46,24 @@ CODE_PATTERN_MATCH = "schema-leak/pattern-match"
 
 class SchemaLeakCheck:
     name: ClassVar[str] = "schema-leak"
-    default_severity: ClassVar[Severity] = Severity.error
+    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_PATTERN_MATCH: (
-            "A protected doc's code block contains a type/schema definition pattern "
-            "(class, struct, interface, ...). Move the definition into code and derive it "
-            "via `irminsul surface`, or reference it instead of restating it."
+            "A line of a protected doc, in its prose or in a code block, matches a type/schema "
+            "definition pattern (class, struct, interface, ...). Move the definition into code "
+            "and derive it via `irminsul surface`, or reference it instead of restating it. "
+            "An example of what a user writes matches too, which only a reader can tell from "
+            "a leaked definition."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
-        CODE_PATTERN_MATCH: FindingClass.certain,
+        CODE_PATTERN_MATCH: FindingClass.hint,
+    }
+    answers: ClassVar[dict[str, Answer]] = {
+        CODE_PATTERN_MATCH: Answer.line(
+            "an example of what a user writes keeps a reasoned ignore comment on its line, or "
+            "directly above its fence"
+        ),
     }
 
     def run(self, graph: DocGraph) -> list[Finding]:
@@ -94,7 +102,7 @@ class SchemaLeakCheck:
                                 Finding(
                                     check=self.name,
                                     code=CODE_PATTERN_MATCH,
-                                    severity=Severity.error,
+                                    severity=Severity.warning,
                                     message=(
                                         f"schema-leak: line matches "
                                         f"{profile.name}:/{_truncate_pattern(pattern)}/ -- "

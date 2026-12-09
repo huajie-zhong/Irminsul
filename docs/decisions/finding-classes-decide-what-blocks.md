@@ -139,8 +139,8 @@ status that excused every error would make one word of frontmatter the cheapest 
   `overrides.mtime_drift_days`: `co-change`, pins and `list review --changed` already ask about
   a doc whose source changed, and its tombstone joins this record in the change that removes
   the check.
-- **Two certain codes that judge meaning become hints declared `line`** (accepted, not yet
-  implemented): `schema-leak/pattern-match`, and a bare flag no program precedes, which
+- **Two certain codes that judge meaning become hints declared `line`**:
+  `schema-leak/pattern-match`, and a bare flag no program precedes, which
   [Derive facts and leave meaning to the reader](derive-facts-and-leave-meaning-to-the-reader.md)
   splits out of `inventory-drift/unknown-mention`.
 - **`import-deps/hallucinated-dependency` also reads a literal `importlib.import_module`

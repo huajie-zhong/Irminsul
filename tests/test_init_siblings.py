@@ -20,7 +20,7 @@ from irminsul.cli import app
 from irminsul.init import command as init_command
 from irminsul.init.command import _posix_join, ci_code_checkout_path, parse_code_repo
 
-from .conftest import cli_output
+from .conftest import cli_output, severities_of
 
 runner = CliRunner()
 _yaml = YAML(typ="safe")
@@ -469,9 +469,7 @@ def test_siblings_selected_language_activates_schema_leak(tmp_path: Path) -> Non
         encoding="utf-8",
     )
 
-    check_result = runner.invoke(app, ["check", "--path", str(repo)])
-    assert check_result.exit_code == 1, check_result.stdout
-    assert "schema-leak" in check_result.stdout
+    assert severities_of(repo, "schema-leak/pattern-match") == ["warning"]
 
 
 def test_siblings_requires_code_repo_when_non_interactive(tmp_path: Path) -> None:

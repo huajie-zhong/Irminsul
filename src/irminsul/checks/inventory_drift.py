@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 from typing import ClassVar, Final
 
-from irminsul.checks.base import Finding, FindingClass, Fix, Severity
+from irminsul.checks.base import Answer, Finding, FindingClass, Fix, Severity
 from irminsul.checks.code_spans import CodeSpan, code_spans, is_live_doc, mention_regex, names_token
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.frontmatter import InventoryEntry
@@ -27,18 +27,20 @@ from irminsul.inventory.programs import program_names
 from irminsul.languages import LANGUAGE_REGISTRY
 
 
-def _foreign_head(text: str, programs: tuple[str, ...]) -> str | None:
-    """The program this code span invokes, when it is not one of ours.
+def _invoker(text: str) -> str | None:
+    """The program this code span invokes, or `None` when it invokes none: the span opens
+    with a flag, assigns a value as `enabled = ["--gone"]` does in a TOML or YAML example,
+    names launchers alone, or is empty.
 
-    `None` means nothing else can own what the span names: it opens with a flag, with one
-    of this project's own program names, or with nothing at all. Otherwise the span is an
-    invocation of somebody else's program, and the arguments after that program name
-    describe *its* surface — the `--upgrade` in `pip install --upgrade irminsul` is pip's,
-    and measuring it against our inventory reports a true sentence as a lie.
+    Whose program it is decides how an undeclared flag of the span is judged. After one of
+    this project's own programs it is a wrong flag of ours. After somebody else's program
+    it describes *their* surface: the `--upgrade` in `pip install --upgrade irminsul` is
+    pip's, and measuring it against our inventory reports a true sentence as a lie. With no
+    program before it, it may be any tool's, which only a reader can tell.
 
-    When the project's own program names are unknown, an invocation cannot be attributed
-    to anyone, and a certain finding needs better ground than a guess;
-    `frameworks.command_names` supplies them where no package manifest does.
+    When the project's own program names are unknown, no invocation is known to be ours,
+    and a certain finding needs better ground than a guess; `frameworks.command_names`
+    supplies them where no package manifest does.
 
     Comparing the first token to the program names literally would read our own CLI's
     documented spellings, `python -m irminsul`, `uv run irminsul` and
@@ -46,14 +48,9 @@ def _foreign_head(text: str, programs: tuple[str, ...]) -> str | None:
     unmeasured. `_invoked_program` sees through a launcher and a path before the comparison.
     """
     tokens = text.strip().lstrip("$#").split()
-    if not tokens or tokens[0].startswith("-"):
+    if not tokens or tokens[0].startswith("-") or _is_assignment(tokens):
         return None
-    if _is_assignment(tokens):
-        # `enabled = ["--gone"]` in a TOML or YAML example invokes nothing, so there is no
-        # other program for its flags to belong to.
-        return None
-    invoked = _invoked_program(tokens)
-    return None if invoked is None or invoked in programs else invoked
+    return _invoked_program(tokens)
 
 
 #: Commands of the shell that run *another* command, so the program being invoked is further
@@ -122,6 +119,7 @@ CODE_UNDECLARED_LIVE_ITEM = "inventory-drift/undeclared-live-item"
 CODE_STALE_OMIT = "inventory-drift/stale-omit"
 CODE_UNEXPLAINED_LIVE_ITEM = "inventory-drift/unexplained-live-item"
 CODE_UNKNOWN_MENTION = "inventory-drift/unknown-mention"
+CODE_UNATTRIBUTED_MENTION = "inventory-drift/unattributed-mention"
 
 
 class InventoryDriftCheck:
@@ -155,9 +153,17 @@ class InventoryDriftCheck:
             "`explained_in: any`. Explain it where a reader would look, or add it to `omit`."
         ),
         CODE_UNKNOWN_MENTION: (
-            "A doc in the scope of an explained entry names, in a code span, something shaped "
-            "like an identity of that kind (by the kind's mention pattern) that the code does "
-            "not declare. Correct it, or list another tool's identity under `foreign`."
+            "A doc in the scope of an explained entry names, in a code span that invokes one "
+            "of this project's own programs, something shaped like an identity of that kind "
+            "(by the kind's mention pattern) that the code does not declare. Correct it, or "
+            "list another tool's identity under `foreign`."
+        ),
+        CODE_UNATTRIBUTED_MENTION: (
+            "A doc in the scope of an explained entry names, in a code span with no program "
+            "before it, something shaped like an identity of that kind (by the kind's mention "
+            "pattern) that the code does not declare. It may be another tool's, as git's "
+            "`--no-verify` is, which only a reader can tell. Correct one that is meant to be "
+            "this project's."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
@@ -168,6 +174,12 @@ class InventoryDriftCheck:
         CODE_STALE_OMIT: FindingClass.certain,
         CODE_UNEXPLAINED_LIVE_ITEM: FindingClass.certain,
         CODE_UNKNOWN_MENTION: FindingClass.certain,
+        CODE_UNATTRIBUTED_MENTION: FindingClass.hint,
+    }
+    answers: ClassVar[dict[str, Answer]] = {
+        CODE_UNATTRIBUTED_MENTION: Answer.line(
+            "another tool's identity keeps a reasoned ignore comment on its line"
+        ),
     }
 
     def run(self, graph: DocGraph) -> list[Finding]:
@@ -315,7 +327,7 @@ class InventoryDriftCheck:
         return spans
 
     def _attributed_spans(self, node: DocNode) -> Iterator[tuple[CodeSpan, str | None]]:
-        """Each of this doc's code spans, with the foreign program it invokes, if any.
+        """Each of this doc's code spans, with the program it invokes, if any.
 
         A fenced command wrapped over several lines arrives here as one span per line,
         and the later lines carry no program name of their own, so each inherits the
@@ -325,10 +337,10 @@ class InventoryDriftCheck:
         carrying = False
         for span in self._spans_for(node):
             text = span.text.strip()
-            foreign = inherited if carrying else _foreign_head(text, self._programs)
+            program = inherited if carrying else _invoker(text)
             carrying = text.endswith("\\")
-            inherited = foreign
-            yield span, foreign
+            inherited = program
+            yield span, program
 
     def _explained_findings(
         self,
@@ -376,30 +388,39 @@ class InventoryDriftCheck:
             return out
         mentions = [mention_regex(pattern) for pattern in capabilities.mention_patterns]
         known = set(by_identity) | set(entry.foreign)
-        reported: set[tuple[str, str]] = set()
+        reported: set[tuple[str, str, bool]] = set()
         for doc in scope:
-            for span, foreign in self._attributed_spans(doc):
+            for span, program in self._attributed_spans(doc):
+                ours = program in self._programs
                 for match in (m for regex in mentions for m in regex.finditer(span.text)):
                     flag = match.group(0)
-                    if foreign is not None and flag not in foreign:
+                    if program is not None and not ours and flag not in program:
                         # An argument of somebody else's command describes their surface.
                         # The head token itself is exempt: a span that *is* the identity
                         # invokes nothing, whatever its shape.
                         continue
-                    if flag in known or (doc.path.as_posix(), flag) in reported:
+                    if flag in known or (doc.path.as_posix(), flag, ours) in reported:
                         continue
-                    reported.add((doc.path.as_posix(), flag))
+                    reported.add((doc.path.as_posix(), flag, ours))
+                    named = f"code span names {entry.kind} '{flag}'"
                     out.append(
                         Finding(
                             check=self.name,
-                            code=CODE_UNKNOWN_MENTION,
-                            severity=Severity.error,
-                            message=f"code span names {entry.kind} '{flag}' but the code does not declare it",
+                            code=CODE_UNKNOWN_MENTION if ours else CODE_UNATTRIBUTED_MENTION,
+                            severity=Severity.error if ours else Severity.warning,
+                            message=(
+                                f"{named} but the code does not declare it"
+                                if ours
+                                else f"{named} with no program before it, and the code does "
+                                "not declare it"
+                            ),
                             path=doc.path,
                             doc_id=doc.id,
                             line=doc.file_line(span.body_line),
                             suggestion=(
                                 f"Correct it, or list it under 'foreign' in {node.path.as_posix()}"
+                                if ours
+                                else "Correct it if it is meant to be this project's"
                             ),
                             data={"identity": flag},
                         )

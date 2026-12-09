@@ -230,7 +230,7 @@ def test_configured_kind_with_mention_pattern_reports_unknown_mentions(tmp_path:
     )
     findings = run_check(InventoryDriftCheck, repo)
     assert [(f.code, (f.data or {}).get("identity")) for f in findings] == [
-        ("inventory-drift/unknown-mention", "task:deploy")
+        ("inventory-drift/unattributed-mention", "task:deploy")
     ]
 
 

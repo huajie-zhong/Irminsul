@@ -20,12 +20,12 @@ claims:
     state: enabled
     kind: ci_gate
     relation: follows-evidence
-    claim: Schema-leak detection is enabled in this repository and its findings are certain, so CI fails on them.
+    claim: "Schema-leak detection is enabled in this repository; its findings are hints, and CI fails on them because the gate runs with `--fail-on hint`."
     evidence:
       - src/irminsul/checks/schema_leak.py
       - .github/workflows/ci.yml
     pinned:
-      src/irminsul/checks/schema_leak.py: sha256:ba86a7c46f94
+      src/irminsul/checks/schema_leak.py: sha256:620b51bc62bc
       .github/workflows/ci.yml: sha256:18ef8c6bad1a
 ---
 
@@ -83,7 +83,7 @@ Without doctrine, no mechanical check rescues this — every parent accumulates 
 
 Two checks make the highest-frequency doctrine violations costly and visible:
 
-1. **Schema/code-leak detection.** `schema-leak` flags type and schema definitions in any components doc, parent or child, and it is enabled here with certain findings, so CI fails on a leak. An unlabelled fence is read rather than skipped, because that is exactly where a leaked schema would hide. <!-- claim:schema-leak-enabled -->
+1. **Schema/code-leak detection.** `schema-leak` flags type and schema definitions in any components doc, parent or child, and it is enabled here. Its findings are hints, since only a reader can tell a leaked definition from an example of what a user writes, and CI fails on one because this repository's gate runs with `--fail-on hint`. An unlabelled fence is read rather than skipped, because that is exactly where a leaked schema would hide. <!-- claim:schema-leak-enabled -->
 2. **No broad globs in a parent.** A parent index doc lists explicit files, so the parent-child check reports a directory wildcard in its `describes` as a hint. <!-- claim:parent-child-check-available -->
 
 ### The Honest Limit
