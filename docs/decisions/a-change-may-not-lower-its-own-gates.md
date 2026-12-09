@@ -30,6 +30,11 @@ retires:
       - filter-unreadable
       - filter-not-compared
     guidance: A changed gate file is reported as `diff-integrity/gate-file-changed`; a commit trailer naming the file's path accepts it.
+  - id: adoption-base-unreadable-code
+    kind: concept
+    matches:
+      - diff-integrity/adoption-base-unreadable
+    guidance: A base `irminsul.toml` that does not load is read as the newest earlier version that loads; where none loads, `diff-integrity/base-config-unreadable` says so at info.
 ---
 
 # A change may not lower its own gates
@@ -93,8 +98,8 @@ exit status cannot be listed.
   and `checks.external_links.cache_path` on any change, each `setting-weakened` that way and
   nothing the other. A narrowing that drops files still on disk is
   `diff-integrity/files-dropped`, certain.
-- **A base config that does not load is compared through the newest earlier one that loads**
-  (accepted, not yet implemented), read back through the commits that changed `irminsul.toml`;
+- **A base config that does not load is compared through the newest earlier one that loads**,
+  read back through the commits that changed `irminsul.toml`;
   only when none loads is `base-config-unreadable` reported, at info, and
   `adoption-base-unreadable` merges into it.
 

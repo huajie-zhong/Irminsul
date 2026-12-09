@@ -259,6 +259,15 @@ def commit_trailers(
     return out
 
 
+def commits_that_changed(git: GitReader, repo_root: Path, ref: str, path: str) -> list[str]:
+    """The commits reachable from `ref` that changed a project-relative file, newest
+    first, and none where git cannot read its history."""
+    result = _run_git(git, repo_root, "log", "--format=%H", ref, "--", path)
+    if result.returncode != 0:
+        return []
+    return result.stdout.split()
+
+
 def files_changed_after(
     git: GitReader, repo_root: Path, commit: str, head: str, base: str
 ) -> frozenset[str] | None:

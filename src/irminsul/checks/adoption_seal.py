@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Final
 from irminsul.adoption import AdoptionRecord, parse_record
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.judged_change import JudgedChange, finding, frontmatter_of, repo_path
-from irminsul.config import CONFIG_FILENAME, IrminsulConfig, docs_root_prefix
+from irminsul.config import IrminsulConfig, docs_root_prefix
 from irminsul.docgraph import DocGraph
 from irminsul.git.changes import exists_at_ref, tracked_paths_at_ref
 from irminsul.source_map import (
@@ -37,7 +37,6 @@ CODE_ADOPTION_EXCEPTION_REVIVED: Final = "diff-integrity/adoption-exception-revi
 CODE_ADOPTION_DEBT_NOT_HISTORICAL: Final = "diff-integrity/adoption-debt-not-historical"
 CODE_ADOPTION_RECORD_REMOVED: Final = "diff-integrity/adoption-record-removed"
 CODE_ADOPTION_SOURCE_REBOUND: Final = "diff-integrity/adoption-source-rebound"
-CODE_ADOPTION_BASE_UNREADABLE: Final = "diff-integrity/adoption-base-unreadable"
 CODE_ADOPTION_DEBT_ALREADY_OWNED: Final = "diff-integrity/adoption-debt-already-owned"
 CODE_ADOPTION_DEBT_NOT_MANAGED: Final = "diff-integrity/adoption-debt-not-managed"
 CODE_ADOPTION_PIN_NOT_ON_REF: Final = "diff-integrity/adoption-pin-not-on-ref"
@@ -83,14 +82,6 @@ EXPLANATIONS: Final[Mapping[str, str]] = {
         "reported when a configured root is missing from the checkout: then which files "
         "exist is unknown, and `adoption-record/source-unverifiable` says so instead."
     ),
-    CODE_ADOPTION_BASE_UNREADABLE: (
-        "The adoption record holds entries and the `irminsul.toml` at the merge base does "
-        "not load, so what counted as an owner there cannot be read. Ownership is a "
-        "declaration plus the rule that accepts it, and half that rule is configuration — "
-        "so judging the base by this change's configuration would decide whether an "
-        "exception retired using rules the base never had. Repair the configuration at the "
-        "base, or rebase onto a commit whose configuration loads."
-    ),
     CODE_ADOPTION_RECORD_REMOVED: (
         "The change deletes an adoption record that still holds entries. That hands back "
         "the coarse covered-directory guess the record replaced, and lets the next change "
@@ -119,7 +110,6 @@ EXPLANATIONS: Final[Mapping[str, str]] = {
 CLASSES: Final[Mapping[str, FindingClass]] = {
     CODE_ADOPTION_RECORD_GREW: FindingClass.certain,
     CODE_ADOPTION_SOURCE_REBOUND: FindingClass.certain,
-    CODE_ADOPTION_BASE_UNREADABLE: FindingClass.certain,
     CODE_ADOPTION_DEBT_ALREADY_OWNED: FindingClass.certain,
     CODE_ADOPTION_DEBT_NOT_MANAGED: FindingClass.certain,
     CODE_ADOPTION_PIN_NOT_ON_REF: FindingClass.certain,
@@ -151,7 +141,6 @@ def run_adoption_seal(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
     changed, source_changed = change.changed, change.source_changed
     base_ref, base = change.base, change.merge_base
     before, after = sides.before, sides.after
-    base_text, base_config = judged.base_text, judged.base_config
     sealing, ratchet = judged.sealing, judged.ratchet
     renamed_from = judged.renamed_from
     listed_before = judged.listed_before
@@ -224,11 +213,6 @@ def run_adoption_seal(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
                 # one working tree and a sibling repository is cloned into it once.
                 base_map=build_source_map(base_tree, base_parsed),
                 head_map=graph.source_map,
-                # Whether `sealing` really is the base's configuration or the fallback to this
-                # change's own. A base that never had one is the adopting story and is decided
-                # by `adopting`; a base that had one that will not load is the case where the
-                # seal would otherwise judge the base by rules the base never had.
-                base_rules_known=base_text is None or base_config is not None,
                 # Anchoring is an adopting-time obligation, so it is computed only for the
                 # change that writes the record. Afterwards the pin cannot move and entries
                 # cannot be added, so the fact established here is preserved by the seal
@@ -402,7 +386,6 @@ def _adoption_seal(
     renamed_from: dict[str, str],
     base_map: SourceMap,
     head_map: SourceMap,
-    base_rules_known: bool,
     unanchored: tuple[tuple[str, str, str], ...],
     source_deleted: frozenset[str],
 ) -> list[Finding]:
@@ -437,24 +420,6 @@ def _adoption_seal(
     """
     base_paths, head_paths = set(base.unowned), set(head.unowned)
     out: list[Finding] = []
-    if base_paths and not base_rules_known:
-        # Reported rather than worked around, and the rest of the seal still runs: the
-        # findings it can reach are still worth having, and suppressing them because one
-        # input is degraded would trade a loud limitation for a quiet one.
-        out.append(
-            finding(
-                CODE_ADOPTION_BASE_UNREADABLE,
-                Severity.error,
-                head_path,
-                f"the record holds {len(base_paths)} entr"
-                f"{'y' if len(base_paths) == 1 else 'ies'} and the {CONFIG_FILENAME} at "
-                f"{base_ref} does not load, so what counted as an owner there cannot be read "
-                "and whether an exception retired cannot be decided",
-                f"repair the {CONFIG_FILENAME} at {base_ref}, or rebase onto a commit whose "
-                "configuration loads; the base's ownership rules are not this change's to "
-                "supply",
-            )
-        )
     if removed and base_paths:
         out.append(
             finding(

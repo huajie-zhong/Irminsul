@@ -1199,6 +1199,95 @@ def test_removing_a_check_this_version_no_longer_has_is_still_reported(tmp_path:
     assert "diff-integrity/base-config-unreadable" not in codes
 
 
+_NOT_TOML = "project_name = 'r'\nthis is not toml\n"
+_REFUSED = (
+    _CONFIG
+    + '[checks]\nenabled = ["frontmatter"]\n'
+    + '[checks.parent_child]\nlength_warning_lines = "many"\n'
+)
+_WEAKENED = ("diff-integrity/setting-weakened", "error")
+_UNREADABLE = ("diff-integrity/base-config-unreadable", "info")
+
+
+def _warns_at(lines: int) -> str:
+    """A config that loads, with the length at which `parent-child` warns."""
+    return (
+        _CONFIG
+        + '[checks]\nenabled = ["frontmatter"]\n'
+        + f"[checks.parent_child]\nlength_warning_lines = {lines}\n"
+    )
+
+
+def _config_history(root: Path, *versions: str) -> str:
+    """A repository whose `irminsul.toml` held each of `versions` in turn, one commit
+    each, and the commit of the last."""
+    _repo(root)
+    base = ""
+    for number, text in enumerate(versions, start=1):
+        write(root, "irminsul.toml", text)
+        base = commit_all(root, f"config version {number}")
+    return base
+
+
+@pytest.mark.parametrize(
+    ("versions", "lines", "expected"),
+    [
+        pytest.param([_warns_at(200), _NOT_TOML], 200, [], id="repaired"),
+        pytest.param(
+            [_warns_at(200), _NOT_TOML], 400, [_WEAKENED], id="loosened-beside-the-repair"
+        ),
+        pytest.param([_warns_at(200), _REFUSED], 400, [_WEAKENED], id="a-value-the-schema-refuses"),
+        pytest.param(
+            [_warns_at(200), _warns_at(400), _NOT_TOML, _REFUSED],
+            400,
+            [],
+            id="the-newest-that-loads",
+        ),
+        pytest.param(
+            [_warns_at(400), _warns_at(200), _NOT_TOML],
+            400,
+            [_WEAKENED],
+            id="not-the-oldest",
+        ),
+        pytest.param([_NOT_TOML, _REFUSED], 400, [_UNREADABLE], id="none-loads"),
+    ],
+)
+def test_a_base_config_that_does_not_load_is_read_as_the_newest_earlier_one_that_loads(
+    tmp_path: Path, versions: list[str], lines: int, expected: list[tuple[str, str]]
+) -> None:
+    """The change that repairs the file is compared with the config from before it broke,
+    and the base is reported unreadable, at info, only where no version loads."""
+    base = _config_history(tmp_path, *versions)
+    write(tmp_path, "irminsul.toml", _warns_at(lines))
+    commit_all(tmp_path, "repair the config")
+
+    found = [
+        (f["code"], f["severity"])
+        for f in check_findings(tmp_path, "--diff", base)
+        if f["check"] == "diff-integrity"
+    ]
+
+    assert found == expected
+
+
+def test_a_base_no_version_of_whose_config_loads_fails_no_run(tmp_path: Path) -> None:
+    """No change can repair its own base, so the one that repairs the file is not failed
+    for it, under any gate."""
+    base = _config_history(tmp_path, _NOT_TOML)
+    write(tmp_path, "irminsul.toml", _warns_at(400))
+    commit_all(tmp_path, "repair the config")
+
+    [found] = findings_of(tmp_path, _UNREADABLE[0], "--diff", base)
+    code, _ = invoke(tmp_path, "check", "--diff", base, "--fail-on", "hint,time")
+
+    assert (found["class"], found["effective_class"], found["path"]) == (
+        "hint",
+        None,
+        "irminsul.toml",
+    )
+    assert code == 0
+
+
 def test_trailers_naming_the_settings_allow_them(tmp_path: Path) -> None:
     base = _config_repo(tmp_path)
     write(

@@ -24,7 +24,13 @@ from irminsul.config import CONFIG_FILENAME, IrminsulConfig, parse_snapshot
 from irminsul.docgraph import ChangeRange, DocGraph
 from irminsul.evidence import Sides
 from irminsul.frontmatter_edit import split_frontmatter
-from irminsul.git.changes import GitChangesError, files_at_ref, renamed_paths
+from irminsul.git.changes import (
+    GitChangesError,
+    commits_that_changed,
+    file_at_ref,
+    files_at_ref,
+    renamed_paths,
+)
 
 CHECK_NAME: Final = "diff-integrity"
 
@@ -41,14 +47,15 @@ class JudgedChange:
     base_text: str | None
     """The configuration file at the merge base, None where the base holds none."""
     base_config: IrminsulConfig | None
-    """That file loaded, None where the base holds none or it does not load."""
+    """That file loaded or, where it does not load, the newest earlier version of it that
+    does. None where the base holds none, or no version loads."""
     renames: dict[str, str]
     """The paths git reports the change renamed, old to new."""
 
     @property
     def sealing(self) -> IrminsulConfig:
-        """The configuration protection is read from: the merge base's, or the change's own
-        where the base holds none that loads."""
+        """The configuration protection is read from: the one the merge base is read with,
+        or the change's own where there is none."""
         return self.base_config or self.config
 
     @cached_property
@@ -96,9 +103,30 @@ def read_change(graph: DocGraph, change: ChangeRange) -> JudgedChange | None:
         change=change,
         sides=sides,
         base_text=base_text,
-        base_config=parsed_config(base_text),
+        base_config=_base_config(sides, base_text),
         renames=renamed_paths(git, repo_root, base, change.head),
     )
+
+
+def _base_config(sides: Sides, text: str | None) -> IrminsulConfig | None:
+    """The configuration the merge base is read with: its own, or the newest earlier
+    version that loads where its own does not.
+
+    No change can repair its own base, so the change that repairs the file is compared
+    with the configuration from before it broke, and a setting it loosens beside the
+    repair is still seen. One read per version, and none while the base loads."""
+    loaded = parsed_config(text)
+    if text is None or loaded is not None:
+        return loaded
+    git, repo_root = sides.git, sides.repo_root
+    try:
+        for commit in commits_that_changed(git, repo_root, sides.base, CONFIG_FILENAME):
+            earlier = parsed_config(file_at_ref(git, repo_root, commit, CONFIG_FILENAME))
+            if earlier is not None:
+                return earlier
+    except GitChangesError:
+        pass
+    return None
 
 
 def joined[Row](own: Mapping[str, Row], other: Mapping[str, Row]) -> dict[str, Row]:

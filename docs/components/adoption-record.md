@@ -43,21 +43,21 @@ claims:
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
       src/irminsul/adoption.py: sha256:172d868df4d6
-      src/irminsul/checks/adoption_seal.py: sha256:fc423b1617ce
-      src/irminsul/checks/judged_change.py: sha256:613a3c11cc76
+      src/irminsul/checks/adoption_seal.py: sha256:4659435cbbbb
+      src/irminsul/checks/judged_change.py: sha256:6067cc74d2dc
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: adoption-exception-does-not-return
     state: implemented
     kind: invariant
     relation: governs-evidence
-    claim: A recorded file that had an owning doc at the base of the diff is governed normally at the head, whether or not anyone took its path out of the record; whether it had one is judged by the configuration at the base, so widening a root at the head cannot retract an owner the base had.
+    claim: A recorded file that had an owning doc at the base of the diff is governed normally at the head, whether or not anyone took its path out of the record; whether it had one is judged by the configuration at the base, read as the newest earlier version that loads where the base's own does not, so widening a root at the head cannot retract an owner the base had. Where no version loads, the head's configuration judges it and `diff-integrity/base-config-unreadable` says so.
     evidence:
       - src/irminsul/checks/adoption_seal.py
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:fc423b1617ce
-      src/irminsul/checks/judged_change.py: sha256:613a3c11cc76
+      src/irminsul/checks/adoption_seal.py: sha256:4659435cbbbb
+      src/irminsul/checks/judged_change.py: sha256:6067cc74d2dc
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: cross-repo-debt-is-pinned
     state: implemented
@@ -82,8 +82,8 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:fc423b1617ce
-      src/irminsul/checks/judged_change.py: sha256:613a3c11cc76
+      src/irminsul/checks/adoption_seal.py: sha256:4659435cbbbb
+      src/irminsul/checks/judged_change.py: sha256:6067cc74d2dc
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: record-validity-is-asked-on-every-path
     state: implemented
@@ -153,8 +153,12 @@ because ownership is a declaration plus the rule that accepts it. Read through t
 configuration, a change could delete an owner and, in the same commit, widen
 `paths.source_roots`, which decides whether a test-root file answers to the test policy; the
 retired exception would come back with nothing reporting it, since widening a root is not a
-weakening. So a base whose `irminsul.toml` does not load, while the record holds entries, is
-`diff-integrity/adoption-base-unreadable` rather than a quiet fallback to the head's rules.
+weakening. So a base whose `irminsul.toml` does not load is read with the newest earlier
+version of the file that loads, the rules the base last had. Only where no version loads
+does the seal fall back to the head's rules, and `diff-integrity/base-config-unreadable`
+says so, at info: no change can repair its own base.
+<!-- anchor: tests/test_adoption_validation_contract.py#test_a_base_whose_config_does_not_load_is_not_judged_by_the_head_s_rules @sha256:8f3b2215c113 -->
+<!-- anchor: tests/test_adoption_validation_contract.py#test_a_base_no_version_of_whose_config_loads_is_reported_once_at_info @sha256:50442acfb0cd -->
 
 This is a property of the pull-request gate, and only of it. A plain `irminsul check` has
 no base to compare against, so it reads the record as written — which is why the

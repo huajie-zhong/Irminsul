@@ -290,9 +290,12 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "only reports what the code does, name the claim in a trailer."
     ),
     CODE_BASE_CONFIG_UNREADABLE: (
-        "The config at the base of the diff does not load with this version, so config "
-        "weakening is not compared and sealed folders come from the change's own config. "
-        "Review the config changes by hand."
+        "The config at the base of the diff does not load with this version, and no "
+        "earlier version of it does, so config weakening is not compared, and sealed "
+        "folders and the rules the adoption record is judged by come from the change's "
+        "own config. A base config that does not load while an earlier version does is "
+        "read as that version, and nothing is reported. Review the config changes by "
+        "hand."
     ),
 }
 _CLASSES: Final[Mapping[str, FindingClass]] = {
@@ -430,10 +433,11 @@ def _base_config_and_baseline(judged: JudgedChange) -> list[Finding]:
         out.append(
             finding(
                 CODE_BASE_CONFIG_UNREADABLE,
-                Severity.warning,
+                Severity.info,
                 CONFIG_FILENAME,
-                f"the {CONFIG_FILENAME} at {base_ref} does not load, so config changes and "
-                "sealed folders are judged by this change's own config",
+                f"no version of {CONFIG_FILENAME} at or before {base_ref} loads, so config "
+                "changes, sealed folders and the adoption record are judged by this "
+                "change's own config",
                 "review the config changes by hand",
             )
         )

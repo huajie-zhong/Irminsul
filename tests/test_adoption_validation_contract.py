@@ -124,19 +124,14 @@ def test_widening_source_roots_cannot_revive_a_retired_exception(repo: Path) -> 
 def test_a_base_whose_config_does_not_load_is_not_judged_by_the_head_s_rules(
     repo: Path,
 ) -> None:
-    """The fallback the other direction, and the one that predates the rule above.
+    """The same defect reached through a different door: a base whose configuration does
+    not load has no rules of its own to be asked about with.
 
-    `diff-integrity` reads the configuration at the merge base and falls back to the
-    change's own when it will not load, reporting a warning. For most of what the seal does
-    that is a reasonable degradation. For the adoption record it is the defect one test up,
-    reached through a different door: the base's ownership rules are *unknown*, so judging
-    them by the head's is guessing, and a warning is not enough when the answer decides
-    whether an exception retired.
-
-    Reachable only from a base that committed a configuration that does not load, which
-    fails its own run with exit 2 — so in a repository whose check is required this state
-    cannot be merged. That is a repository setting, not something this tool enforces, so the
-    tool says what it cannot decide rather than relying on it.
+    It is read with the newest earlier version that loads, here the one the repository
+    adopted under, so the widened root revives nothing unseen. Reachable only from a base
+    that committed a configuration that does not load, which fails its own run with exit
+    2, so in a repository whose check is required this state cannot be merged; that is a
+    repository setting, not something this tool enforces.
     """
     _adopt(repo)
     write(repo, "docs/components/alpha.md", _OWNER)
@@ -150,7 +145,38 @@ def test_a_base_whose_config_does_not_load_is_not_judged_by_the_head_s_rules(
 
     errors = _gate(repo, base)
 
-    assert any("adoption-base-unreadable" in error for error in errors), errors
+    assert "diff-integrity/adoption-exception-revived tests/helpers.py" in errors
+
+
+def test_a_base_no_version_of_whose_config_loads_is_reported_once_at_info(
+    tmp_path: Path,
+) -> None:
+    """With no earlier version to read, the base is judged by the change's own rules, and
+    one finding says so for the config seal and the adoption seal alike. It is info: the
+    change that repairs the file cannot alter its own base."""
+    root = tmp_path / "ws"
+    root.mkdir()
+    git_init(root, branch="main")
+    write(root, "docs/decisions/INDEX.md", DECISIONS_INDEX)
+    write(root, "src/a.py", "def a() -> int:\n    return 1\n")
+    write(root, "tests/helpers.py", "def helper() -> int:\n    return 1\n")
+    commit_all(root, "code before any config")
+    write(root, "irminsul.toml", _config('["src"]'))
+    result = runner.invoke(app, ["adoption", "init", "--path", str(root)])
+    assert result.exit_code == 0, result.output
+    write(root, "irminsul.toml", "project_name = 'ws'\nthis is not toml\n")
+    base = commit_all(root, "a record, and a config that never loaded")
+    write(root, "irminsul.toml", _config('["src", "tests"]'))
+    commit_all(root, "a config that loads")
+
+    result = runner.invoke(app, ["check", "--diff", base, "--format", "json", "--path", str(root)])
+    unreadable = [
+        (f["code"], f["severity"])
+        for f in json.loads(result.output)["findings"]
+        if "unreadable" in f["code"]
+    ]
+
+    assert unreadable == [("diff-integrity/base-config-unreadable", "info")]
 
 
 # ---------------------------------- 2. no entry point may report a clean unreadable record

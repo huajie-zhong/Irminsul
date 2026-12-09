@@ -46,6 +46,14 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A base `irminsul.toml` that does not load is read as the newest earlier version of
+  it that loads, by the config seal and the adoption seal alike. The change that
+  repaired the file got `diff-integrity/base-config-unreadable` and, with an adoption
+  record, the certain `adoption-base-unreadable`, which no change could clear since
+  none alters its own base, and a setting it loosened beside the repair was not
+  compared. Now the repair is compared with the config from before it broke.
+  `base-config-unreadable` is reported only where no version loads, at info where it
+  was a warning, and `diff-integrity/adoption-base-unreadable` is retired.
 - `diff-integrity/claim-downgraded`, a hint, is new. A change that sets `relation:
   follows-evidence` on a claim that asked for a review at the merge base, by
   `review-on-divergence` stated or left out, is reported under the claim's id, and a
