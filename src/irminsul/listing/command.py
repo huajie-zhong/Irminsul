@@ -328,7 +328,7 @@ def _print(findings: list[Finding], graph: DocGraph, fmt: str) -> None:
     else:
         for f in findings:
             loc = f.path.as_posix() if f.path else "<repo>"
-            typer.echo(f"{loc}: {f.message}")
+            typer.echo(f"{loc if f.line is None else f'{loc}:{f.line}'}: {f.message}")
         if not findings:
             typer.echo("(none)")
 

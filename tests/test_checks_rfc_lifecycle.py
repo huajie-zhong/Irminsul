@@ -6,7 +6,15 @@ from pathlib import Path
 
 from irminsul.checks.rfc_lifecycle import RfcLifecycleCheck
 
-from .conftest import check_codes, invoke_json, load_graph, run_check, write_config, write_doc
+from .conftest import (
+    check_codes,
+    invoke,
+    invoke_json,
+    load_graph,
+    run_check,
+    write_config,
+    write_doc,
+)
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -143,6 +151,19 @@ def test_the_lifecycle_queue_lists_a_doc_that_links_a_draft_rfc_twice_once(tmp_p
     assert [item["target_path"] for item in queue if item["kind"] == "review-state"] == [
         "docs/components/widget.md"
     ]
+
+
+def test_the_lifecycle_listing_tells_two_links_of_one_doc_apart_by_their_lines(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path)
+    _write_rfc(repo, state="draft")
+    _widget(repo, f"Open: {_RFC_LINK}.\n\nShipped: {_RFC_LINK}.\n")
+
+    _, output = invoke(repo, "list", "lifecycle")
+
+    rows = [row.split(": ")[0] for row in output.splitlines() if "widget.md" in row]
+    assert rows == ["docs/components/widget.md:9", "docs/components/widget.md:11"]
 
 
 def test_an_implemented_rfc_needs_no_seal(tmp_path: Path) -> None:

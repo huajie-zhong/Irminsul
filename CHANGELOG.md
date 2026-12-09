@@ -52,6 +52,8 @@ making a feature, a refactor and an RFC-driven change in it.
   mention that is still right. It used to stand on the new owner for every move, whatever
   the old owner said, and nothing answered it. The sentences are the `moved-file` items of
   `list review --changed`, read by one function.
+- A row of `irminsul list lifecycle`, and of `list undocumented`, carries its finding's
+  line where it has one, as `path:line: message`.
 - `check --diff` with a base that does not resolve, such as `origin/main` in a repository with no
   remote, still exits 2 and now says to pass a ref that exists there, such as the base commit or
   `HEAD~1`, or to fetch the base (`fetch-depth: 0` in CI).
