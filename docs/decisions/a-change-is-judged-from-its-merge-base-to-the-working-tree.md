@@ -87,7 +87,7 @@ comment can answer them: `co-change/unreflected-change` and `claim-provenance/ev
   is about.
 - **A change that only moves pins does not update a doc for `co-change`.** `co-change` also
   reads the code repository's range given as `--source-diff`, answered by a trailer on a
-  commit of that range (accepted, not yet implemented).
+  commit of that range.
 
 ## Alternatives Considered
 

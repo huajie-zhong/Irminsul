@@ -56,8 +56,9 @@ jobs:
       # `diff: HEAD` is the docs repository comparing with itself: nothing is
       # under review there, so that range is empty on purpose, and it needs no
       # knowledge of the docs default branch. `source-diff` is the range that
-      # matters here — this pull request's own — and it is what lets touch-to-own
-      # see that a recorded unowned file was edited.
+      # matters here — this pull request's own — and it is what lets co-change ask
+      # the docs that claim a changed file, and touch-to-own see that a recorded
+      # unowned file was edited.
       - uses: {{ action_repository }}@{{ action_ref }}
         with:
           path: {{ docs_checkout_path }}

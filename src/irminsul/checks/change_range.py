@@ -19,7 +19,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from irminsul.config import IrminsulConfig
-from irminsul.docgraph import ChangeRange
+from irminsul.docgraph import ChangeRange, SourceRange
 from irminsul.errors import UserError
 from irminsul.git.changes import (
     ChangedPaths,
@@ -52,11 +52,11 @@ def resolve_change_range(
     since = changed_since(git, repo_root, base, committed_only=committed_only)
     if since is None:
         raise ChangeRangeError(_diff_failure_reason(git, repo_root, base))
-    source_changed: frozenset[str] = frozenset()
+    sources: list[SourceRange] = []
     if source_refs:
-        from irminsul.adoption import source_changed_displays
+        from irminsul.adoption import source_ranges
 
-        source_changed, unreadable_roots = source_changed_displays(
+        sources, unreadable_roots = source_ranges(
             repo_root, config, source_refs, committed_only=committed_only
         )
         if unreadable_roots:
@@ -67,13 +67,13 @@ def resolve_change_range(
                 "everything, so this exits rather than reporting a clean run; check the "
                 "checkout has that ref and full history."
             )
-    return range_of(base, since, source_changed, committed_only=committed_only)
+    return range_of(base, since, tuple(sources), committed_only=committed_only)
 
 
 def range_of(
     base: str,
     since: ChangedPaths,
-    source_changed: frozenset[str] = frozenset(),
+    sources: tuple[SourceRange, ...] = (),
     *,
     committed_only: bool = False,
 ) -> ChangeRange:
@@ -84,7 +84,7 @@ def range_of(
         changed=since.changed,
         merge_base=since.merge_base,
         uncommitted=since.uncommitted,
-        source_changed=source_changed,
+        sources=sources,
     )
 
 

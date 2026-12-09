@@ -4,13 +4,15 @@ A finding whose code declares `trailer` says something a reader can re-read and 
 right, such as a doc that did not change with the code it claims. A trailer on a commit of the
 change names the finding by code, path and subject and gives a reason. The step accepts the
 finding at info under its own code, quoting the reason. A trailer covers the changes made up
-to its own commit, so a later change to a file the finding is about lapses it.
+to its own commit, so a later change to a file the finding is about lapses it. Under
+`--source-diff` the trailers of each sibling source repository's range are read as well,
+and a trailer answers only for what the range of its own repository changed.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Iterable
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Final
@@ -59,6 +61,9 @@ class Trailer:
     changed_after: frozenset[str]
     """What the range changes in commits after this one, which its writer cannot have
     re-read the finding's files against."""
+    elsewhere: frozenset[str] = frozenset()
+    """What the range of another repository changed. A commit of this one is neither
+    before nor after that change, so its trailer answers no finding about it."""
 
 
 @dataclass(frozen=True)
@@ -260,26 +265,53 @@ def apply_acknowledgements(
 
 
 def reviewed_trailers(git: GitReader, repo_root: Path, change: ChangeRange) -> list[Trailer]:
-    """The `Irminsul-Reviewed` trailers in the range, each with what later changes touched.
+    """The `Irminsul-Reviewed` trailers in the range, and in the range of each sibling
+    source repository, each with what later changes of its own repository touched.
 
     Work not yet committed is later than every commit. When git cannot say what changed
     after a commit, everything in the range counts as later, so a trailer whose reach is
     unknown acknowledges nothing.
     """
+    everywhere = change.changed | change.source_changed
+    out = _trailers_in(
+        git, repo_root, change.base, change.commit, change.changed, change.uncommitted
+    )
+    for source in change.sources:
+        out += _trailers_in(
+            git,
+            source.git_root,
+            source.base,
+            change.commit,
+            source.changed,
+            source.uncommitted,
+            source.displays,
+        )
+    return [replace(trailer, elsewhere=everywhere - own) for trailer, own in out]
+
+
+def _trailers_in(
+    git: GitReader,
+    repo_root: Path,
+    base: str,
+    head: str,
+    changed: frozenset[str],
+    uncommitted: frozenset[str],
+    spelled: Callable[[frozenset[str]], frozenset[str]] = frozenset,
+) -> list[tuple[Trailer, frozenset[str]]]:
+    """The trailers of one repository's range, each beside what that range changed.
+    `spelled` turns the repository's paths into the spellings its findings use."""
     from irminsul.git.changes import GitChangesError, commit_trailers, files_changed_after
 
     try:
-        read = commit_trailers(git, repo_root, change.base, change.commit, TRAILER_KEY)
+        read = commit_trailers(git, repo_root, base, head, TRAILER_KEY)
         changed_after: dict[str, frozenset[str]] = {}
         for commit, _ in read:
             if commit not in changed_after:
-                after = files_changed_after(git, repo_root, commit, change.commit, change.base)
-                changed_after[commit] = (
-                    change.changed if after is None else after | change.uncommitted
-                )
+                after = files_changed_after(git, repo_root, commit, head, base)
+                changed_after[commit] = changed if after is None else spelled(after) | uncommitted
     except GitChangesError:
         return []
-    return [Trailer(commit, value, changed_after[commit]) for commit, value in read]
+    return [(Trailer(commit, value, changed_after[commit]), changed) for commit, value in read]
 
 
 def _read(trailer: Trailer, graph: DocGraph) -> _Named | _Problem:
@@ -334,7 +366,9 @@ def _matches(finding: Finding, named: _Named) -> bool:
 
 def _judge(finding: Finding, hits: list[_Named], graph: DocGraph) -> Finding:
     about = about_of(finding)
-    live = [hit for hit in hits if not set(about) & hit.trailer.changed_after]
+    pending = graph.change.pending if graph.change is not None else frozenset()
+    lapses = [(hit, _lapse(hit.trailer, about, pending)) for hit in hits]
+    live = [hit for hit, lapse in lapses if lapse is None]
     if live:
         quoted = "; ".join(f'{hit.trailer.commit}: "{hit.reason}"' for hit in live)
         return replace(
@@ -348,17 +382,22 @@ def _judge(finding: Finding, hits: list[_Named], graph: DocGraph) -> Finding:
                 REASON: "; ".join(hit.reason for hit in live),
             },
         )
-    uncommitted = graph.change.uncommitted if graph.change is not None else frozenset()
     note = "; ".join(
-        f"{hit.trailer.commit}, which predates the change to "
-        + ", ".join(
-            shown_path(path, uncommitted) for path in about if path in hit.trailer.changed_after
-        )
-        + ": that trailer does not count"
-        for hit in hits
+        f"{hit.trailer.commit}, which {lapse}: that trailer does not count" for hit, lapse in lapses
     )
     own = finding.suggestion
     return replace(finding, suggestion=note if own is None else f"{own} ({note})")
+
+
+def _lapse(trailer: Trailer, about: tuple[str, ...], pending: frozenset[str]) -> str | None:
+    """Why `trailer` does not cover a finding about `about`, or None where it does."""
+    elsewhere = [path for path in about if path in trailer.elsewhere]
+    if elsewhere:
+        return f"is not a commit of the repository that changed {', '.join(elsewhere)}"
+    later = [shown_path(path, pending) for path in about if path in trailer.changed_after]
+    if later:
+        return f"predates the change to {', '.join(later)}"
+    return None
 
 
 def _invalid(trailer: Trailer, problem: _Problem) -> Finding:

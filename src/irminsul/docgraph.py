@@ -12,6 +12,7 @@ from __future__ import annotations
 import datetime as _dt
 import os
 import posixpath
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path, PurePosixPath
@@ -116,6 +117,34 @@ class GuidanceFile:
         return headings_of(self.tokens)
 
 
+def source_displays(prefixes: Iterable[str], paths: Iterable[str]) -> frozenset[str]:
+    """The display spelling of each of a source repository's `paths` that lies under one
+    of its configured roots, which sit at `prefixes` in it: the path from that root, as a
+    `describes` glob names the file."""
+    under = [f"{prefix}/" if prefix else "" for prefix in prefixes]
+    return frozenset(
+        path[len(prefix) :] for path in paths for prefix in under if path.startswith(prefix)
+    )
+
+
+@dataclass(frozen=True)
+class SourceRange:
+    """The range `--source-diff` names in one sibling source repository, read as this
+    repository's own is, with its files in display spellings."""
+
+    git_root: Path
+    base: str
+    prefixes: tuple[str, ...]
+    """Where each configured root sits in that repository."""
+    changed: frozenset[str]
+    uncommitted: frozenset[str]
+    """The changed files that repository's commits do not hold."""
+
+    def displays(self, paths: Iterable[str]) -> frozenset[str]:
+        """That repository's `paths` as this one spells them."""
+        return source_displays(self.prefixes, paths)
+
+
 @dataclass(frozen=True)
 class ChangeRange:
     """The diff range a run judges; `checks.change_range` resolves it from git."""
@@ -131,14 +160,26 @@ class ChangeRange:
     branch moving on is never part of the change."""
     uncommitted: frozenset[str] = frozenset()
     """The changed paths the commits do not hold; empty when the range ends at a commit."""
-    source_changed: frozenset[str] = frozenset()
-    """What `--source-diff` says a sibling source repository changed, in display
-    spellings. It reaches touch-to-own over recorded debt and nothing else."""
+    sources: tuple[SourceRange, ...] = ()
+    """The range of each sibling source repository that `--source-diff` names. Each ends
+    where this one does: at its working tree, or at its `HEAD` when `head` is a commit.
+    `co-change` and the trailer step read each as they read this repository's own, and
+    touch-to-own over recorded debt reads what they changed."""
 
     @property
     def commit(self) -> str:
         """The commit to read commit-bound facts at: trailers, and the commits after one."""
         return self.head or "HEAD"
+
+    @property
+    def source_changed(self) -> frozenset[str]:
+        """What the sibling source repositories changed, in display spellings."""
+        return frozenset[str]().union(*(source.changed for source in self.sources))
+
+    @property
+    def pending(self) -> frozenset[str]:
+        """Every changed file no commit holds yet, here or in a sibling source repository."""
+        return self.uncommitted.union(*(source.uncommitted for source in self.sources))
 
 
 @dataclass

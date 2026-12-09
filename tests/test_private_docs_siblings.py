@@ -21,14 +21,25 @@ from __future__ import annotations
 
 import datetime as _dt
 from pathlib import Path
+from typing import Any
 
+import pytest
 from typer.testing import CliRunner
 
 from irminsul.cli import app
 from irminsul.git.mtime import last_commit_time_any_repo
 from irminsul.git.reader import GitReader
 
-from .conftest import commit_all, git, run_check, seed_repo, write_config
+from .conftest import (
+    commit_all,
+    findings_of,
+    git,
+    reviewed,
+    run_check,
+    seed_repo,
+    write,
+    write_config,
+)
 
 runner = CliRunner()
 
@@ -369,3 +380,170 @@ def test_code_edits_invisible_to_the_docs_diff_is_a_known_limit(tmp_path: Path) 
     result = runner.invoke(app, ["context", "--after-edit", "--path", str(repo_root)])
     assert result.exit_code == 0, result.output
     assert "core.py" not in result.output
+
+
+_UNREFLECTED = "co-change/unreflected-change"
+_CORE_DOC = "docs/components/core.md"
+_CORE_2 = "def f():\n    return 2\n"
+_CORE_3 = "def f():\n    return 3\n"
+
+
+def _two_repositories(tmp_path: Path) -> tuple[Path, Path, str]:
+    """The docs repository, the code repository, and the code repository's commit before any
+    change: the base a pull request there is read from."""
+    docs = _build_siblings(tmp_path)
+    code = docs.parent / "code"
+    return docs, code, git(code, "rev-parse", "HEAD")
+
+
+def _asked(docs: Path, *args: str) -> list[dict[str, Any]]:
+    """What `co-change` asks under `check <args>`, read from this repository."""
+    return findings_of(docs, _UNREFLECTED, *args)
+
+
+def test_a_code_change_in_the_other_repository_asks_the_doc_that_claims_it(tmp_path: Path) -> None:
+    """The docs repository's own range is empty in the code repository's pull request, so the
+    range `--source-diff` names is the one that says `core.py` changed."""
+    docs, code, base = _two_repositories(tmp_path)
+    write(code, "src/core.py", _CORE_2)
+    commit_all(code, "f returns two")
+
+    [found] = _asked(docs, "--diff", "HEAD", "--source-diff", base)
+
+    assert (found["path"], found["severity"]) == (_CORE_DOC, "warning")
+    assert found["message"].endswith("the doc did not: core.py")
+    assert f"{_UNREFLECTED} {_CORE_DOC}" in found["suggestion"]
+    assert _asked(docs, "--diff", "HEAD") == []
+
+
+def test_a_trailer_on_a_commit_of_the_code_repository_answers_its_change(tmp_path: Path) -> None:
+    """The doc cannot be edited in the code repository's pull request, so a trailer on one of
+    its commits is the answer there."""
+    docs, code, base = _two_repositories(tmp_path)
+    write(code, "src/core.py", _CORE_2)
+    trailer = reviewed("co-change", _CORE_DOC, reason="the doc names no return value")
+    commit = commit_all(code, f"f returns two\n\n{trailer}")
+
+    [found] = _asked(docs, "--diff", "HEAD", "--source-diff", base)
+
+    assert found["severity"] == "info"
+    assert found["message"].endswith(
+        f'core.py; acknowledged in {commit[:7]}: "the doc names no return value"'
+    )
+    assert (
+        findings_of(docs, "acknowledgement/unused", "--diff", "HEAD", "--source-diff", base) == []
+    )
+
+
+@pytest.mark.parametrize(
+    ("later", "severity"),
+    [
+        pytest.param("src/core.py", "warning", id="the-claimed-file"),
+        pytest.param("src/other.py", "info", id="another-file-of-the-root"),
+        pytest.param("README.md", "info", id="a-file-outside-the-root"),
+    ],
+)
+def test_a_later_change_to_the_claimed_file_in_the_code_repository_lapses_its_trailer(
+    tmp_path: Path, later: str, severity: str
+) -> None:
+    docs, code, base = _two_repositories(tmp_path)
+    write(code, "src/core.py", _CORE_2)
+    signed = commit_all(code, f"f returns two\n\n{reviewed('co-change', _CORE_DOC)}")
+    write(code, later, _CORE_3)
+    commit_all(code, "a later commit")
+
+    [found] = _asked(docs, "--diff", "HEAD", "--source-diff", base)
+
+    assert found["severity"] == severity
+    if severity == "warning":
+        assert f"{signed[:7]}, which predates the change to core.py" in found["suggestion"]
+
+
+def test_uncommitted_work_in_the_code_repository_is_later_than_its_trailer(tmp_path: Path) -> None:
+    """As in this repository: work no commit holds lapses every trailer, the finding marks the
+    file, and a run that judges commits alone does not read it."""
+    docs, code, base = _two_repositories(tmp_path)
+    write(code, "src/core.py", _CORE_2)
+    commit_all(code, f"f returns two\n\n{reviewed('co-change', _CORE_DOC)}")
+    write(code, "src/core.py", _CORE_3)
+
+    [found] = _asked(docs, "--diff", "HEAD", "--source-diff", base)
+    [committed] = _asked(docs, "--diff", "HEAD", "--source-diff", base, "--committed-only")
+
+    assert found["severity"] == "warning"
+    assert found["message"].endswith("the doc did not: core.py (uncommitted)")
+    assert "in the message of the commit that carries core.py" in found["suggestion"]
+    assert committed["severity"] == "info"
+
+
+def test_a_trailer_of_this_repository_does_not_answer_the_other_ones_change(tmp_path: Path) -> None:
+    """A commit here is neither before nor after a change there, so nothing shows its writer
+    re-read the doc against that change."""
+    docs, code, base = _two_repositories(tmp_path)
+    docs_base = git(docs, "rev-parse", "HEAD")
+    write(code, "src/core.py", _CORE_2)
+    commit_all(code, "f returns two")
+    write(docs, "tests/.keep", "kept\n")
+    signed = commit_all(docs, f"a note\n\n{reviewed('co-change', _CORE_DOC)}")
+
+    [found] = _asked(docs, "--diff", docs_base, "--source-diff", base)
+
+    assert found["severity"] == "warning"
+    assert (
+        f"{signed[:7]}, which is not a commit of the repository that changed core.py"
+        in found["suggestion"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("doc_edit", "expected"),
+    [
+        pytest.param("The core module, which returns two.", [], id="words"),
+        pytest.param(
+            "The core module.\n",
+            ["the doc changed only in pins or whitespace: core.py"],
+            id="whitespace-only",
+        ),
+    ],
+)
+def test_a_doc_edited_in_this_repositorys_range_ships_with_the_other_ones_change(
+    tmp_path: Path, doc_edit: str, expected: list[str]
+) -> None:
+    """With both ranges given, a doc whose words changed here shipped with the code changed
+    there, as in one repository."""
+    docs, code, base = _two_repositories(tmp_path)
+    docs_base = git(docs, "rev-parse", "HEAD")
+    write(code, "src/core.py", _CORE_2)
+    commit_all(code, "f returns two")
+    doc = docs / _CORE_DOC
+    text = doc.read_text(encoding="utf-8")
+    assert text.count("The core module.") == 1
+    write(docs, _CORE_DOC, text.replace("The core module.", doc_edit))
+    commit_all(docs, "the doc follows")
+
+    found = _asked(docs, "--diff", docs_base, "--source-diff", base)
+
+    assert [f["message"].split(" but ", 1)[1] for f in found] == expected
+
+
+def test_a_doc_that_claims_a_file_in_each_repository_is_asked_once_for_each(tmp_path: Path) -> None:
+    """One finding for each repository's range, so each has a trailer that can answer it: the
+    one on a commit of the repository whose file it is about."""
+    docs, code, base = _two_repositories(tmp_path)
+    write_config(docs, project_name="private-docs", source_roots=["../code/src", "scripts"])
+    write(docs, "scripts/tool.py", "X = 1\n")
+    write(docs, _CORE_DOC, _DOC.format(claim="core.py\n  - scripts/tool.py"))
+    docs_base = commit_all(docs, "a root in this repository too")
+    write(code, "src/core.py", _CORE_2)
+    commit_all(code, "f returns two")
+    write(docs, "scripts/tool.py", "X = 2\n")
+    commit_all(docs, f"x is two\n\n{reviewed('co-change', _CORE_DOC)}")
+
+    found = _asked(docs, "--diff", docs_base, "--source-diff", base)
+
+    assert sorted(
+        (f["message"].split("did not: ", 1)[1].split(";")[0], f["severity"]) for f in found
+    ) == [
+        ("core.py", "warning"),
+        ("scripts/tool.py", "info"),
+    ]

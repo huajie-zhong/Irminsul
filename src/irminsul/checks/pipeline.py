@@ -244,7 +244,7 @@ def _with_answer(findings: list[Finding], graph: DocGraph) -> list[Finding]:
     ignore comment, and `trailer` the trailer and where it goes; `fix` and `pin` suggestions
     already name the act. An accepted finding, which is already signed off, gets none."""
     change = graph.change
-    uncommitted = change.uncommitted if change is not None else frozenset()
+    uncommitted = change.pending if change is not None else frozenset()
     out: list[Finding] = []
     for finding in findings:
         answer = answer_of(finding.code)

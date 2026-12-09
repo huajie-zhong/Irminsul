@@ -123,11 +123,24 @@ cannot commit there.
 It runs the gate on the docs checkout with two ranges. `diff: HEAD` is the docs
 repo's uncommitted work, which a clean checkout lacks, so that range is empty on
 purpose. `source-diff` is the pull request's own range, resolved in each
-cross-repo source root's own repository, and it reaches exactly one rule,
-`diff-integrity/adoption-debt-touched`: editing recorded ownership debt means
-documenting it in the same change. Everything else the gate reports about source
-files, such as a new file with no owner, comes from walking the tree and needs no
-range.
+cross-repo source root's own repository, and it reaches two rules. `co-change`
+asks each doc that claims a file the pull request changed to be re-read, as it
+does inside one repository. `diff-integrity/adoption-debt-touched` says that
+editing recorded ownership debt means documenting it in the same change.
+Everything else the gate reports about source files, such as a new file with no
+owner, comes from walking the tree and needs no range.
+
+The doc lives here and the pull request there, so the doc cannot ship with the
+code in that pull request. A reader who re-read the doc and found it still right
+says so with the trailer the warning prints, on a commit of the code repo's pull
+request. A trailer answers only for the range of the repository its commit is in:
+a commit here is neither before nor after a change there, so nothing would show
+that its writer re-read the doc against that change. A doc the change made wrong
+is corrected in a pull request here, which the code repo's gate does not read, so
+its warning takes the trailer as well, with the correction named as the reason.
+<!-- anchor: tests/test_private_docs_siblings.py#test_a_code_change_in_the_other_repository_asks_the_doc_that_claims_it @sha256:357cf5b41157 -->
+<!-- anchor: tests/test_private_docs_siblings.py#test_a_trailer_on_a_commit_of_the_code_repository_answers_its_change @sha256:b887d6663d7a -->
+<!-- anchor: tests/test_private_docs_siblings.py#test_a_trailer_of_this_repository_does_not_answer_the_other_ones_change @sha256:d9ffdce81199 -->
 
 `--source-diff` is refused without a range in the docs repo too, because
 `diff-integrity` runs only when this repo has one, and a ref the code checkout
@@ -199,11 +212,12 @@ earlier lack it, so a workflow they wrote installs the CLI with `pip` instead.
 ## Scope & Limitations
 
 Git diff-based views inspect only the repository where Irminsul was invoked.
-`--source-diff` supplies the sibling repo's range, but only to
-`diff-integrity/adoption-debt-touched`; `context --after-edit`, `co-change` and the
-rest of `diff-integrity` still see this repo alone. So strict co-change enforcement
-is not a cross-repository gate: a source change whose doc was not updated is not
-reported. Review each repository's change set separately, and use mtime drift as
+`--source-diff` supplies the sibling repo's range to `co-change`, to the trailers
+that answer it and to `diff-integrity/adoption-debt-touched`; `context --after-edit`,
+`list review --changed` and the rest of `diff-integrity` still see this repo alone.
+So a source change whose doc was not updated is reported only by a run that is
+given `--source-diff`, and as a hint, which fails a gate only where the gate fails
+on hints. Review each repository's change set separately, and use mtime drift as
 the broader cross-repository signal.
 
 `check --delta` refuses this layout outright rather than answering wrongly:

@@ -1564,20 +1564,25 @@ the docs repository is.
 
 ### `siblings-change-views-read-the-docs-repository-only`
 
-Every view of a change reads the docs repository's range alone: `co-change` (`change.changed`,
-`src/irminsul/checks/co_change.py:69`), `new-dependency`
-(`src/irminsul/checks/new_dependency.py:117`), `list review --changed`, `change verify`, and the
-trailers (`reviewed_trailers`, `src/irminsul/checks/acknowledgement.py:248`). `--source-diff`
-(`src/irminsul/cli.py:731`) reaches only `diff-integrity/adoption-debt-touched`, as the Scope of
-`docs/guides/private-docs.md` says. In the trial a commit in the code repository made three
+Most views of a change read the docs repository's range alone: `new-dependency`
+(`run_new_dependency` in `src/irminsul/checks/new_dependency.py`), `list review --changed`,
+`change verify` and `context --after-edit`. Since 2026-12-09 `--source-diff` reaches
+`co-change` and the trailers that answer it (`reviewed_trailers` in
+`src/irminsul/checks/acknowledgement.py`) beside `diff-integrity/adoption-debt-touched`, as the
+Scope of `docs/guides/private-docs.md` says. In the trial, made before that, a commit in the
+code repository made three
 sentences and two claims false: `list review --changed` printed "0 items", `check --diff` with
 `--source-diff` reported no `co-change`, and `change verify` read the RFC that commit
 implemented as not started. Only a pinned architecture claim and one anchor reported. The
 single-repository control reported `co-change/unreflected-change` and
 `new-dependency/undeclared-new-dependency` for the same edit. `list review --changed` and
 `change verify` do not say that a declared source was left out. Say so in both first; then give
-every view of a change the source range, with a trailer read from the repository whose commit
-it is on.
+the remaining views of a change the source range.
+
+One gap stays in what was built. In the code repository's pull request the doc cannot be
+edited, and the gate there reads the docs repository's `HEAD` with an empty range, so a doc
+the change made wrong, corrected in a docs pull request, still leaves the warning standing:
+the trailer is its one answer, with the correction as its reason.
 
 ### `mtime-drift-is-the-only-cross-repository-signal`
 

@@ -41,7 +41,7 @@ from irminsul.errors import UserError
 
 if TYPE_CHECKING:
     from irminsul.config import IrminsulConfig
-    from irminsul.docgraph import DocGraph
+    from irminsul.docgraph import DocGraph, SourceRange
     from irminsul.git.reader import GitReader
     from irminsul.source_map import SourceMap
     from irminsul.source_tree import SourceTree
@@ -1026,18 +1026,18 @@ def _binding_problems(record: AdoptionRecord, resolution: SourceMap) -> list[Deb
     return out
 
 
-def source_changed_displays(
+def source_ranges(
     repo_root: Path,
     config: IrminsulConfig,
     refs: Mapping[str | None, str],
     *,
     committed_only: bool = False,
-) -> tuple[frozenset[str], list[str]]:
-    """Display paths a source repository changed since `base_ref`, and the roots it failed on.
+) -> tuple[list[SourceRange], list[str]]:
+    """The range of each source repository that `refs` gives a base, and the roots it failed on.
 
     The docs repository's own diff cannot see this. `source_roots` reach into another
     repository with its own history, so a pull request there produces no docs-repo diff at
-    all, and touch-to-own — the rule that says editing recorded debt means documenting it —
+    all, and the rules that read a change, `co-change` and touch-to-own over recorded debt,
     would have nothing to read.
 
     `refs` maps a declared source name to the base ref to read in that repository, with `None`
@@ -1052,19 +1052,22 @@ def source_changed_displays(
     nothing for the same reason a docs-only run contributes nothing for it — no range was
     given for it.
 
-    Each repository is read as the docs repository is: from the merge base to its working
-    tree, or to its `HEAD` under `committed_only`.
+    Each repository is read once, however many configured roots it holds, as the docs
+    repository is: from the merge base to its working tree, or to its `HEAD` under
+    `committed_only`.
     """
+    from irminsul.docgraph import SourceRange, source_displays
     from irminsul.git.changes import changed_since
     from irminsul.git.reader import GitReader
     from irminsul.source_map import build_source_map
     from irminsul.source_tree import SourceTree
 
     git = GitReader()
-    changed: set[str] = set()
-    failed: list[str] = []
+    failed: set[str] = set()
+    asked: dict[tuple[Path, str], list[SourceBoundary]] = {}
     resolution = build_source_map(SourceTree(repo_root, config), AdoptionRecord())
-    for boundary in cross_repo_source_boundaries(repo_root, config):
+    boundaries = cross_repo_source_boundaries(repo_root, config)
+    for boundary in boundaries:
         source = resolution.source_of_root(boundary.root)
         base_ref = refs.get(source) if source is not None else None
         if base_ref is None:
@@ -1072,18 +1075,26 @@ def source_changed_displays(
         if base_ref is None:
             continue
         if boundary.git_root is None:
-            failed.append(boundary.root)
+            failed.add(boundary.root)
             continue
-        since = changed_since(git, boundary.git_root, base_ref, committed_only=committed_only)
+        asked.setdefault((boundary.git_root, base_ref), []).append(boundary)
+    ranges: list[SourceRange] = []
+    for (git_root, base_ref), roots in asked.items():
+        since = changed_since(git, git_root, base_ref, committed_only=committed_only)
         if since is None:
-            failed.append(boundary.root)
+            failed.update(boundary.root for boundary in roots)
             continue
-        prefix = f"{boundary.prefix}/" if boundary.prefix else ""
-        for path in since.changed:
-            if prefix and not path.startswith(prefix):
-                continue
-            changed.add(path[len(prefix) :])
-    return frozenset(changed), failed
+        prefixes = tuple(boundary.prefix for boundary in roots)
+        ranges.append(
+            SourceRange(
+                git_root,
+                base_ref,
+                prefixes,
+                source_displays(prefixes, since.changed),
+                source_displays(prefixes, since.uncommitted),
+            )
+        )
+    return ranges, [boundary.root for boundary in boundaries if boundary.root in failed]
 
 
 def unowned_managed_files(graph: DocGraph) -> list[str]:
@@ -1401,7 +1412,7 @@ __all__ = [
     "recorded_debt",
     "retire_adoption",
     "shrink_adoption",
-    "source_changed_displays",
+    "source_ranges",
     "unowned_managed_files",
     "unpinnable_entries",
     "verified_debt",

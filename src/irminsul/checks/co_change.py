@@ -4,6 +4,8 @@ A pass, not a registered graph check: it needs the changed-file set of the range
 graph, from the merge base to the working tree, which only `--diff <base>` or
 `context --after-edit` supplies; with no base, `--after-edit` judges the uncommitted work
 against `HEAD`. It reads the diff itself, where `mtime-drift` compares commit times.
+Under `--source-diff` it reads each sibling source repository's range the same way, so a
+doc here is asked about code changed there.
 Ownership is resolved through the exact `describes` glob logic the uniqueness check uses
 (`resolve_claims` / `most_specific_claims`), so "who owns this file?" has one answer
 everywhere. Findings are hints, so `--fail-on hint` makes them fail the run like any other
@@ -66,12 +68,19 @@ class CoChangePass:
         change, repo_root = graph.change, graph.repo_root
         if change is None or repo_root is None:
             return []
-        return run_co_change(
-            graph,
-            change.changed,
-            cosmetic_docs(graph, repo_root, change),
-            change.uncommitted,
-        )
+        cosmetic = cosmetic_docs(graph, repo_root, change)
+        # One finding for each repository's range, since a trailer answers only for the
+        # range of the repository its commit is in.
+        return [
+            *run_co_change(graph, change.changed, cosmetic, change.uncommitted),
+            *(
+                finding
+                for source in change.sources
+                for finding in run_co_change(
+                    graph, source.changed, cosmetic, source.uncommitted, docs=change.changed
+                )
+            ),
+        ]
 
 
 def cosmetic_docs(graph: DocGraph, repo_root: Path, change: ChangeRange) -> frozenset[str]:
@@ -105,6 +114,8 @@ def run_co_change(
     changed: frozenset[str],
     cosmetic: frozenset[str] = frozenset(),
     uncommitted: frozenset[str] = frozenset(),
+    *,
+    docs: frozenset[str] | None = None,
 ) -> list[Finding]:
     """Warn for each owning doc whose claimed sources changed without it.
 
@@ -119,6 +130,10 @@ def run_co_change(
     pins a re-pin moves. They do not count as having shipped with the code: one blank line
     in the owning doc, or the re-pin that answers its drift, would otherwise satisfy this
     check, making the cheapest way to pass it an edit that says nothing.
+
+    `docs` is the changed set an owning doc is looked for in, where `changed` is not it:
+    a sibling source repository's range holds no doc of this repository, so a doc ships
+    with code changed there by changing in this repository's own range.
     """
     if graph.config is None or graph.repo_root is None:
         return []
@@ -127,6 +142,7 @@ def run_co_change(
     # whole source tree: faster on large repos, and a deleted claimed file
     # (absent from any walk) still triggers enforcement on its owning doc.
     claims_by_file = resolve_claims(graph, sorted(changed))
+    shipped = (changed if docs is None else docs) - cosmetic
 
     unreflected_by_doc: dict[str, tuple[DocNode, list[str]]] = {}
     for source_file in sorted(changed):
@@ -134,7 +150,7 @@ def run_co_change(
         if not claims:
             continue  # unclaimed file — nothing owns it, nothing to enforce
         owners = {node.path.as_posix(): node for node, _, _ in most_specific_claims(claims)}
-        if any(doc_path in changed and doc_path not in cosmetic for doc_path in owners):
+        if any(doc_path in shipped for doc_path in owners):
             continue  # an owning doc shipped in the same change
         for doc_path, node in owners.items():
             _, files = unreflected_by_doc.setdefault(doc_path, (node, []))

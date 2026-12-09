@@ -46,6 +46,13 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- Under `--source-diff`, `co-change` reads the code repository's range as well. In the
+  `siblings` layout a pull request in the code repository now gets
+  `co-change/unreflected-change` on each doc that claims a file it changed, where the
+  range reached touch-to-own alone and nothing asked the doc. A trailer on a commit of
+  that pull request answers it, and a trailer answers only for the range of the
+  repository its commit is in. The finding is a hint, so the scaffolded workflow
+  prints it and fails on it only where the gate fails on hints.
 - A base `irminsul.toml` that does not load is read as the newest earlier version of
   it that loads, by the config seal and the adoption seal alike. The change that
   repaired the file got `diff-integrity/base-config-unreadable` and, with an adoption

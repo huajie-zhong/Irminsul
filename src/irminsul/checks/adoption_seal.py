@@ -128,11 +128,10 @@ ANSWERS: Final[Mapping[str, Answer]] = {
 def run_adoption_seal(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
     """What the change did to the adoption record, and to the files it excepts.
 
-    `change.source_changed` is what a sibling source repository changed, in display
-    spellings, and it reaches exactly one rule: touch-to-own over recorded debt. Every other
-    seal of the pass judges this repository's own diff, and widening those would answer a
-    question nobody asked — `co-change` across a repository boundary is its own open design,
-    not a side effect of this field.
+    `change.source_changed` is what the sibling source repositories changed, in display
+    spellings, and of this pass's seals it reaches exactly one rule: touch-to-own over
+    recorded debt. Every other seal of the pass judges this repository's own diff, and
+    widening those would answer a question nobody asked.
     """
     config = judged.config
     change = judged.change
