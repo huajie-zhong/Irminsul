@@ -262,8 +262,9 @@ The check, the review queue and the seals ask what an entry names in one place,
 `src/irminsul/evidence.py`: `resolve_entry` splits it and resolves it on disk for the
 check, and `EvidenceReader` reads it at the two ends of a change for the review queue and
 the seals of `diff-integrity`, finding a part in a file's text at a commit through
-`resolve_revision`, which hashes it as `resolve` hashes the file on disk. Both seals ask
-it one question, `gone`. The re-pin and the stale listing hash an entry themselves, through
+`resolve_revision`, which hashes it as `resolve` hashes the file on disk. The two seals on
+claims ask it one question, `gone`, and the seal on a removed anchor asks the same of what
+the anchor resolves to, `Resolution.gone`. The re-pin and the stale listing hash an entry themselves, through
 `split_part` and `file_pin`.
 <!-- anchor: tests/test_parts.py#test_a_part_that_does_not_resolve_says_whether_its_file_still_holds_the_name @sha256:a3e81a4ee37a -->
 <!-- anchor: tests/test_part_review.py#test_removing_a_claim_whose_entry_is_not_gone_is_reported @sha256:48e575c51871 -->

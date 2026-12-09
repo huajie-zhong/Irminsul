@@ -115,6 +115,12 @@ making a feature, a refactor and an RFC-driven change in it.
   neither is what the re-pin writes with one: an anchor marker in the spacing it gives one, the
   frontmatter laid out again where a claim's pin changed, and lines joined by a newline where it
   rewrote a marker. Any other edit still is, and no trailer answers it.
+- `diff-integrity/anchor-removed` no longer lets an anchor go because its target stopped
+  resolving. A change that added an end marker nothing opens, a second heading with the
+  anchored slug or a syntax error beside the anchored code, and deleted the anchor with it,
+  was reported as nothing. The seal now asks what the two seals on claims ask, whether the
+  target is gone, and the message says whether the code is still there or only stopped
+  resolving.
 - A decision record no longer excuses anything. A weakened setting, a removed check, a changed
   gate file, a grown baseline, or a removed or reworded claim needs a trailer naming it, and an
   added decision record answers none of them. A changed decision still needs a superseding record,

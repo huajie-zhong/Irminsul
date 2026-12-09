@@ -85,7 +85,8 @@ foundation and architecture layers.
   too, since that is the change a contract exists to stop. Any other claim whose sentence
   changed, a report apart, is `diff-integrity/claim-reworded`, a hint.
 - **Other declarations about surviving code are not removed silently.** Certain:
-  `diff-integrity/anchor-removed` while the anchored symbol still resolves;
+  `diff-integrity/anchor-removed` while what the anchor names is not gone, as gone is
+  read above;
   `diff-integrity/claim-removed` while none of the claim's evidence is gone, as gone is
   read above;
   `diff-integrity/inventory-removed` while the entry's source still matches files; and
@@ -102,7 +103,7 @@ foundation and architecture layers.
   `removed-sentence`, for whoever reviews the change.
 - **The mechanism is derived, never declared, and protection follows relation, not layer.**
 - **A trailer answers a removed anchor and a removed inventory entry.** A removed anchor whose
-  symbol still resolves, named `path#symbol`, and a removed inventory entry whose source still
+  target is not gone, named `path#symbol`, and a removed inventory entry whose source still
   matches, named `source#kind`, have a trailer as their answer.
 - **A claim downgrade is reported** (accepted, not yet implemented). A claim whose relation
   moves from `review-on-divergence` to `follows-evidence` is `diff-integrity/claim-downgraded`,
@@ -179,3 +180,6 @@ foundation and architecture layers.
   a trailer answers a removed anchor and a removed inventory entry, so the Decision says the
   two have that excuse, where it said they had none. The claim downgrade, task T10, keeps its
   mark in a bullet of its own.
+- 2026-12-08: `diff-integrity/anchor-removed` reads gone as the two seals on claims do, which
+  the owner asked for on 2026-11-29: an anchor whose target only stopped resolving is not
+  taken for one whose code went.

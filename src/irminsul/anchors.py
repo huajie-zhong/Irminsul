@@ -90,6 +90,19 @@ class Resolution:
     """Whether the file's finder read it and found no such name: a missing part that is
     known to be gone, where one the file still holds without resolving is not."""
 
+    @property
+    def gone(self) -> bool:
+        """Whether it is known that nothing is left for the target to name: its file is
+        missing, its file's type has no finder and no marker names the part, or the file's
+        finder read it and found no such name. Gone has to be shown. A name the file still
+        holds and cannot resolve, as a heading two share or a marker left open, is not gone,
+        since the remedy is in the file; neither is a part of a file that could not be read,
+        which may be in what was not read. So a target is either gone or still there, and
+        one that fails to resolve in a way nothing here foresaw is still there."""
+        if self.status in ("missing_file", "unsupported"):
+            return True
+        return self.status == "missing_symbol" and self.absent
+
 
 def parse_anchors(body: str) -> list[Anchor]:
     """Find anchor markers in a doc body, skipping fenced code blocks."""

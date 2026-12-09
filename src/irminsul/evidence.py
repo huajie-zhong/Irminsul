@@ -158,18 +158,10 @@ class EvidenceReader:
         return resolve_revision(target, text, part, self.reader)
 
     def gone(self, entry: str) -> bool:
-        """Whether it is known that nothing is left for `entry` to name after the change:
-        its file is missing, its file's type has no finder and no marker names the part,
-        or the file's finder read it and found no such name. Gone has to be shown. A name
-        the file still holds and cannot resolve, as a heading two share or a marker left
-        open, is not gone, since the remedy is in the file; neither is a part of a file
-        that could not be read, which may be in what was not read. Both seals ask this
-        one question, so an entry is either gone or still there, and one that fails to
-        resolve in a way nothing here foresaw is still there."""
-        found = self.after(entry)
-        if found.status in ("missing_file", "unsupported"):
-            return True
-        return found.status == "missing_symbol" and found.absent
+        """Whether it is known that nothing is left for `entry` to name after the change,
+        as `Resolution.gone` reads it. The seals on claims ask this one question, and the
+        seal on anchors asks the same of what an anchor resolves to."""
+        return self.after(entry).gone
 
     def part_changed(self, entry: str) -> bool:
         """Whether the part `entry` names may differ between the two ends of the change:

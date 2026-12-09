@@ -189,11 +189,14 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "nothing to weaken."
     ),
     CODE_ANCHOR_REMOVED: (
-        "An `<!-- anchor: ... -->` marker was deleted while the code it pinned is "
-        "still there. An anchor is how a doc asks to be told when that code changes, "
-        "so removing it silences the question instead of answering it. Restore the "
-        "marker, or, when the paragraph it bound is gone on purpose, name the anchor in "
-        "a trailer as `path#symbol`, or as the path alone when it bound a whole file."
+        "An `<!-- anchor: ... -->` marker was deleted while the code it pinned is not "
+        "known to be gone: it still resolves, or it stopped resolving in a way that does "
+        "not show the code went, as a heading two now share, a marker left open or a file "
+        "that no longer parses. An anchor is how a doc asks to be told when that code "
+        "changes, so removing it silences the question instead of answering it. Restore "
+        "the marker, or, when the paragraph it bound is gone on purpose, or the code went "
+        "and nothing can show it, name the anchor in a trailer as `path#symbol`, or as the "
+        "path alone when it bound a whole file."
     ),
     CODE_CLAIM_REMOVED: (
         "A `claims:` entry was deleted while none of the evidence it cited is gone: "
@@ -723,17 +726,22 @@ def _removed_governance(
     for anchor in parse_anchors(_body(old)):
         if (anchor.path, anchor.symbol) in surviving:
             continue
-        if resolve(repo_root, anchor).status != "ok":
+        found = resolve(repo_root, anchor)
+        if found.gone:
             continue
-        named = f"{anchor.path}#{anchor.symbol}" if anchor.symbol else anchor.path
+        still = (
+            "that code is still there"
+            if found.status == "ok"
+            else "its target stopped resolving, which does not show the code is gone"
+        )
         out.append(
             finding(
                 CODE_ANCHOR_REMOVED,
                 Severity.error,
                 path,
-                f"anchor on '{named}' was removed while that code is still there",
+                f"anchor on '{anchor.target}' was removed while {still}",
                 "restore the anchor",
-                subject=named,
+                subject=anchor.target,
             )
         )
 

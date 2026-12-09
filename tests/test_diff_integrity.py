@@ -1167,6 +1167,161 @@ def test_removing_an_anchor_with_its_code_is_allowed(tmp_path: Path) -> None:
     assert "diff-integrity/anchor-removed" not in check_codes(root, "--diff", base)
 
 
+_RUNS = "def run():\n    return 1\n"
+_GUIDE = (
+    "---\nid: guide\ntitle: Guide\nstatus: stable\nsummary: A test doc.\n---\n\n"
+    "# Guide\n\n## Run\n\nIt runs.\n"
+)
+
+
+def _drop_the_anchor(root: Path, target: str, anchor: str, before: str, after: str | None) -> str:
+    """A doc anchored on `anchor`; one change then leaves `target` as `after`, or deletes it,
+    and drops the anchor. Returns the commit before that change."""
+    _repo(root)
+    doc = (
+        "---\nid: widget\ntitle: Widget\nstatus: stable\nsummary: A test doc.\n---\n\n"
+        f"# Widget\n\nIt runs.\n<!-- anchor: {anchor} -->\n"
+    )
+    write(root, target, before)
+    write(root, "docs/components/widget.md", doc)
+    base = commit_all(root, "anchored doc")
+    if after is None:
+        (root / target).unlink()
+    else:
+        write(root, target, after)
+    write(root, "docs/components/widget.md", doc.replace(f"\n<!-- anchor: {anchor} -->", ""))
+    commit_all(root, "change the target and drop the anchor")
+    return base
+
+
+@pytest.mark.parametrize(
+    ("target", "anchor", "before", "after"),
+    [
+        pytest.param(
+            "src/widget.py",
+            "src/widget.py#run",
+            _RUNS,
+            _RUNS + "# irminsul:end run\n",
+            id="a-marker-closed-and-never-opened",
+        ),
+        pytest.param(
+            "src/widget.py",
+            "src/widget.py#run",
+            _RUNS,
+            _RUNS + "def (\n",
+            id="a-part-of-a-file-that-no-longer-parses",
+        ),
+        pytest.param(
+            "src/widget.py",
+            "src/widget.py",
+            _RUNS,
+            _RUNS + "def (\n",
+            id="a-whole-file-that-no-longer-parses",
+        ),
+        pytest.param(
+            "docs/guide.md",
+            "docs/guide.md#run",
+            _GUIDE,
+            _GUIDE + "\n## Run\n\nAgain.\n",
+            id="a-heading-two-now-share",
+        ),
+    ],
+)
+def test_removing_an_anchor_whose_target_only_stopped_resolving_is_an_error(
+    tmp_path: Path, target: str, anchor: str, before: str, after: str
+) -> None:
+    """Gone has to be shown: a target that fails to resolve is still there until its file is
+    missing or its file's finder read it and found no such name."""
+    base = _drop_the_anchor(tmp_path, target, anchor, before, after)
+
+    [found] = findings_of(tmp_path, _ANCHOR_GONE, "--diff", base)
+
+    assert found["severity"] == "error"
+    assert found["subject"] == anchor
+    assert "stopped resolving" in found["message"]
+
+
+def test_removing_a_whole_file_anchor_whose_file_survives_is_an_error(tmp_path: Path) -> None:
+    base = _drop_the_anchor(tmp_path, "src/widget.py", "src/widget.py", _RUNS, _RUNS)
+
+    [found] = findings_of(tmp_path, _ANCHOR_GONE, "--diff", base)
+
+    assert found["severity"] == "error"
+    assert "still there" in found["message"]
+
+
+@pytest.mark.parametrize(
+    ("target", "anchor", "before", "after"),
+    [
+        pytest.param("src/widget.py", "src/widget.py", _RUNS, None, id="a-whole-file-deleted"),
+        pytest.param(
+            "src/widget.py", "src/widget.py#run", _RUNS, None, id="a-part-of-a-file-deleted"
+        ),
+        pytest.param(
+            "docs/guide.md",
+            "docs/guide.md#run",
+            _GUIDE,
+            _GUIDE.replace("## Run", "## Walk"),
+            id="a-heading-renamed",
+        ),
+        pytest.param(
+            "data/widget.txt",
+            "data/widget.txt#run",
+            "It runs.\n",
+            "It runs.\n",
+            id="a-part-of-a-file-whose-type-has-no-finder",
+        ),
+    ],
+)
+def test_removing_an_anchor_whose_target_is_gone_is_allowed(
+    tmp_path: Path, target: str, anchor: str, before: str, after: str | None
+) -> None:
+    base = _drop_the_anchor(tmp_path, target, anchor, before, after)
+
+    assert findings_of(tmp_path, _ANCHOR_GONE, "--diff", base) == []
+
+
+def test_removing_an_anchor_on_a_directory_is_allowed(tmp_path: Path) -> None:
+    """An anchor names a file, so one on a directory never resolved, and correcting it removes
+    an anchor on nothing."""
+    base = _drop_the_anchor(tmp_path, "src/widget.py", "src", _RUNS, _RUNS)
+
+    assert findings_of(tmp_path, _ANCHOR_GONE, "--diff", base) == []
+
+
+def test_a_trailer_answers_an_anchor_whose_code_went_from_a_file_that_cannot_be_read(
+    tmp_path: Path,
+) -> None:
+    """The function is gone, and what is left of its file does not parse, so nothing can show
+    it: the removal is reported, and a reader who knows signs it off."""
+    _repo(tmp_path)
+    doc = (
+        "---\nid: widget\ntitle: Widget\nstatus: stable\nsummary: A test doc.\n---\n\n"
+        "# Widget\n\nIt runs.\n<!-- anchor: src/widget.py#run -->\n"
+    )
+    write(tmp_path, "src/widget.py", _RUNS)
+    write(tmp_path, "docs/components/widget.md", doc)
+    base = commit_all(tmp_path, "anchored doc")
+    write(tmp_path, "src/widget.py", "def (\n")
+    write(
+        tmp_path,
+        "docs/components/widget.md",
+        doc.replace("\n<!-- anchor: src/widget.py#run -->", ""),
+    )
+    commit_all(
+        tmp_path,
+        "delete the function and its paragraph\n\n"
+        + reviewed(
+            _ANCHOR_GONE,
+            "docs/components/widget.md",
+            "src/widget.py#run",
+            reason="run was deleted",
+        ),
+    )
+
+    assert severities_of(tmp_path, _ANCHOR_GONE, "--diff", base) == ["info"]
+
+
 def test_removing_a_claim_whose_evidence_survives_is_an_error(tmp_path: Path) -> None:
     root, base = _anchored_repo(tmp_path)
     stripped = (

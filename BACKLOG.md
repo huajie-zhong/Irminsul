@@ -399,37 +399,6 @@ there. Two statuses would say it without a flag. `missing_symbol` is read by `ru
 `src/irminsul/checks/claim_provenance.py` and `UNRESOLVED` and `EvidenceReader.gone` in
 `src/irminsul/evidence.py`, each of which would name both.
 
-### `a-removed-anchor-is-let-go-when-its-target-only-stopped-resolving`
-
-`diff-integrity/anchor-removed` reports an anchor deleted while its code is still there,
-and `_removed_governance` in `src/irminsul/checks/diff_integrity.py` reads "still there"
-as `resolve(repo_root, anchor).status == "ok"`. So a target that only stopped resolving is
-taken for gone. Run on 2026-11-29: a doc anchors `src/cli.py#fix`; the change adds the one
-line `# irminsul:end fix` under the untouched function and deletes the anchor;
-`check --diff <base>` reports nothing, where deleting the anchor alone is `anchor-removed`.
-A second heading with the anchored slug, a marker opened twice and a file left with a
-syntax error would do the same. The two seals on claims had this chain and since pull
-request #31 ask one question, `EvidenceReader.gone` in `src/irminsul/evidence.py`, under
-which a part is gone only where its file is missing or its finder read the file and found
-no such name. The owner said on 2026-11-29 that the anchor seal should ask it too.
-
-A first fix (pull request #34, closed unmerged) made it ask `EvidenceReader.gone`, and its
-review found three things to settle first. One is settled: `anchor-removed` had no trailer
-answer, so where the code is truly gone and its file cannot be read, as a function deleted
-beside valid Python 3.14 syntax that Python 3.12 cannot parse, the finding said the code was
-still there and nothing could answer it; since 2026-12-08 a trailer naming the anchor as
-`path#symbol` answers it (`answers` in `DiffIntegrityPass`). Two are left:
-
-- `EvidenceReader` reads a path as claim evidence is read, through the source roots, with
-  no `..` and with a directory counted as there, while `claim-anchor` joins the anchor's
-  path to the repository root in `resolve`. An anchor on `../code/src/widget.py#run` could
-  be deleted unseen, and correcting an anchor on a directory, as `claim-anchor/missing-file`
-  asks, raised `anchor-removed`. The seal should read `resolve` and its `absent`.
-- No test removed a whole-file anchor, so two ways of breaking the changed line passed.
-  `test_a_trailer_naming_the_bare_path_accepts_a_removed_whole_file_anchor` in
-  `tests/test_acknowledgement.py` now removes one whose file is still there; none removes
-  one whose file can no longer be read.
-
 ### `a-name-spelled-with-colons-is-compared-as-written`
 
 `_defined` in `src/irminsul/parts.py` decides whether a file still holds a name by

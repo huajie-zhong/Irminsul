@@ -152,6 +152,14 @@ Three removal seals are answered by a trailer, and each names what was removed a
 <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_removal_of_an_implemented_rfc_is_info_quoting_its_reason @sha256:5ec3dfb4c8cd -->
 <!-- anchor: tests/test_acknowledgement.py#test_the_same_removal_with_no_trailer_is_an_error @sha256:1896cbdf355a -->
 
+`diff-integrity/anchor-removed` lets an anchor go only when what it named is gone, which it reads as the two seals on claims read it, through `Resolution.gone`: the file is missing, its type has no finder and no marker names the part, or the file's finder read it and found no such name. A target that only stopped resolving is still there, as a heading two now share, a marker closed and never opened or a file that no longer parses, because none of those shows the code went, and the finding says which of the two it met. An anchor on a directory never named a file, so removing it is correcting it. Where the code did go from a file that can no longer be read, nothing can show it, and the trailer is the answer.
+<!-- anchor: src/irminsul/anchors.py#Resolution.gone @sha256:841db3a9d779 -->
+<!-- anchor: tests/test_diff_integrity.py#test_removing_an_anchor_whose_target_only_stopped_resolving_is_an_error @sha256:45f141620637 -->
+<!-- anchor: tests/test_diff_integrity.py#test_removing_a_whole_file_anchor_whose_file_survives_is_an_error @sha256:7e774f971581 -->
+<!-- anchor: tests/test_diff_integrity.py#test_removing_an_anchor_whose_target_is_gone_is_allowed @sha256:ae401cfb2b9a -->
+<!-- anchor: tests/test_diff_integrity.py#test_removing_an_anchor_on_a_directory_is_allowed @sha256:6c9b84eaf0ac -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_trailer_answers_an_anchor_whose_code_went_from_a_file_that_cannot_be_read @sha256:e51066c2e296 -->
+
 `diff-integrity/implemented-rfc-changed` asks whether a pin, and the form a re-pin writes one in, are all that tell an implemented RFC from what it was: `with_pins_of` gives the old version the pins of the new one as `anchors --re-pin` would have written them, and the two are then compared whole. So running the re-pin inside one is no change to the record: a re-pin says someone re-read the prose and changes no word of it, and a claim there that drifted would otherwise have no answer. The re-pin writes more than a hash, and each of these is passed over: a claim's `pinned` map, with the whole frontmatter as the YAML writer writes it where a map changed; a marker in the re-pin's own form, which it gives every marker it resolves whether or not the pin moved; and the file's lines joined by a newline where a marker was rewritten ([anchors](anchors.md)). Any other edit is still an error, which no trailer answers: a word of prose, a marker spaced any other way, frontmatter laid out again where no claim's pin changed, which is what two re-pins leave when the second brings a pin back to the hash it had. `without_pins`, the reading a pin hashes a doc through and `decision-rewritten` reads a `## Decision` through, compares words and would not do here: under it an anchor marker reads as the words that spell it, so a marker swapped for those words would read as the same record, and so would a comment added under a claim's pins.
 <!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:4db14115d4d3 -->
 <!-- anchor: tests/test_diff_integrity.py#test_moving_an_anchors_pin_in_an_implemented_rfc_is_not_a_change @sha256:202993da3f29 -->
@@ -236,8 +244,8 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   <!-- anchor: tests/test_claim_parts.py#test_a_slug_two_headings_share_is_a_missing_part_that_says_so @sha256:f1552ac67128 -->
   <!-- anchor: tests/test_claim_parts.py#test_a_part_of_a_file_that_does_not_parse_is_unreadable_and_keeps_its_pin @sha256:12c26182d0b7 -->
 - **claim-evidence-names-a-part#removed-claim-reads-part-evidence** — Under `--diff <base>`, `diff-integrity` SHALL count a removed claim's `path#part` entry as existing when its file exists at head and its part resolves there, and in every other case where the entry is not gone at head, as `repointing-unresolved-evidence-is-a-repair` reads gone. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_removed_governance @sha256:76af8f4a5bd0 -->
-  <!-- anchor: src/irminsul/evidence.py#EvidenceReader.gone @sha256:26549b66c48e -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_removed_governance @sha256:952ec4692b42 -->
+  <!-- anchor: src/irminsul/evidence.py#EvidenceReader.gone @sha256:6ef7a1c4b4ea -->
   <!-- anchor: tests/test_part_review.py#test_removing_a_claim_whose_part_is_still_there_is_reported @sha256:e0a32ee06497 -->
   <!-- anchor: tests/test_part_review.py#test_removing_a_claim_with_the_part_it_cited_is_allowed @sha256:cb396e105c41 -->
   <!-- anchor: tests/test_part_review.py#test_removing_a_claim_whose_entry_is_not_gone_is_reported @sha256:48e575c51871 -->
