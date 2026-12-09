@@ -144,6 +144,7 @@ def finding(
     *,
     subject: str | None = None,
     about: tuple[str, ...] = (),
+    line: int | None = None,
 ) -> Finding:
     return Finding(
         check=CHECK_NAME,
@@ -151,6 +152,7 @@ def finding(
         severity=severity,
         message=message,
         path=Path(path),
+        line=line,
         suggestion=suggestion,
         subject=subject,
         about=tuple(dict.fromkeys(about)),

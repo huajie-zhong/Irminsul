@@ -153,9 +153,11 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "naming this record says which of the two it is."
     ),
     CODE_OWNER_CHANGED: (
-        "Source files moved from one doc's `describes` to another's. Remove what the old "
-        "owner still says about them, or link the two docs; `irminsul list review "
-        "--changed` lists the old owner's sentences that name the files."
+        "A source file moved from one doc's `describes` to another's, and the doc that "
+        "owned it still names it in a sentence, which the finding quotes; `irminsul list "
+        "review --changed` lists every such sentence. Correct or remove what the old owner "
+        "says, which clears the finding. A sentence that is still right, as one that names "
+        "a neighbour's file, is acknowledged by the trailer that names the file."
     ),
     CODE_CHECK_DISABLED: (
         "The change removed a check from `checks.enabled`, or moved `paths.docs_root` so "
@@ -295,8 +297,8 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
         "a changed decision needs a superseding record, unless an accepted RFC already made "
         "it; if this only corrects the wording or carries out that RFC, add this trailer"
     ),
-    CODE_OWNER_CHANGED: Answer.fix(
-        "remove what the old owner still says about the moved files, or link the two docs"
+    CODE_OWNER_CHANGED: Answer.trailer(
+        "if you re-read what this doc still says about the file and it is right, add this trailer"
     ),
     CODE_BASE_CONFIG_UNREADABLE: Answer.fix(
         "review the config changes by hand; it ends once the change that repairs the config merges"
@@ -533,7 +535,7 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
             base_ref,
         )
     )
-    out.extend(_owner_changes(graph, changed, base, base_ref, _read))
+    out.extend(_owner_changes(graph, changed, base, base_ref, _read, after))
     head_text = after(CONFIG_FILENAME)
     head_config = parsed_config(head_text) if head_text is not None else IrminsulConfig()
     if CONFIG_FILENAME in changed and base_config is not None and head_config is not None:
@@ -1376,26 +1378,30 @@ def _owner_changes(
     changed: frozenset[str],
     base: str,
     base_ref: str,
-    read: Callable[[str, str], str | None] | None = None,
+    read: Callable[[str, str], str | None],
+    after: Callable[[str], str | None],
 ) -> list[Finding]:
-    from irminsul.ownership_moves import owner_moves
+    """One finding for each moved file a doc that owned it still names, on that doc, quoting
+    the first sentence that does. `read` gives a file at a commit and `after` as the change
+    leaves it."""
+    from irminsul.ownership_moves import leftovers, owner_moves
 
-    grouped: dict[tuple[tuple[str, ...], tuple[str, ...]], list[str]] = {}
-    for move in owner_moves(graph, changed, base, read):
-        grouped.setdefault((move.before, move.after), []).append(move.file)
-    out: list[Finding] = []
-    for (before, after), files in sorted(grouped.items()):
-        shown = ", ".join(files[:3]) + (f", and {len(files) - 3} more" if len(files) > 3 else "")
-        out.append(
-            finding(
-                CODE_OWNER_CHANGED,
-                Severity.warning,
-                after[0],
-                f"{shown} moved from {', '.join(before)} to {', '.join(after)} since {base_ref}",
-                "remove what the old owner still says about these files, or link the two docs",
-            )
+    moves = owner_moves(graph, changed, base, read)
+    owners_now = {move.file: move.after for move in moves}
+    first = {(left.doc, left.file): left for left in reversed(leftovers(moves, after))}
+    return [
+        finding(
+            CODE_OWNER_CHANGED,
+            Severity.warning,
+            left.doc,
+            f"{left.file} moved to {', '.join(owners_now[left.file])} since {base_ref}, and "
+            f'this doc still names it: "{_excerpt(left.sentence.split(), 0)}"',
+            "correct or remove what this doc still says about the file",
+            subject=left.file,
+            line=left.line,
         )
-    return out
+        for left in sorted(first.values(), key=lambda left: (left.doc, left.line, left.file))
+    ]
 
 
 def _implemented(meta: dict[str, object]) -> bool:

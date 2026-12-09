@@ -7,7 +7,8 @@ reports a duplicate claim, yet the old owner's prose about the file can stay beh
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +17,7 @@ from irminsul.config import docs_root_prefix
 from irminsul.docgraph import DocGraph
 from irminsul.frontmatter_edit import split_frontmatter
 from irminsul.git.changes import GitChangesError, file_at_ref, files_at_ref
+from irminsul.sentences import body_of, prose_sentences
 
 
 @dataclass(frozen=True)
@@ -119,3 +121,44 @@ def _frontmatter(text: str, fallback_id: str) -> tuple[str, list[str]]:
 def file_names(display: str) -> list[str]:
     """How prose names a source file: its path, and its file name."""
     return [display, Path(display).name]
+
+
+@dataclass(frozen=True)
+class Leftover:
+    """A sentence a file's previous owner still has that names the file."""
+
+    doc: str
+    file: str
+    line: int
+    sentence: str
+
+
+def leftovers(moves: Iterable[OwnerMove], read: Callable[[str], str | None]) -> list[Leftover]:
+    """What each doc that owned a moved file, and does not now, still says about it: every
+    sentence of its body that names the file as `file_names` spells it, once for each moved
+    file it names. `read` gives a doc's text as the change leaves it, or None for a doc that
+    is gone. They come doc by doc, and within a doc in the order it holds them.
+    """
+    files_by_doc: dict[str, set[str]] = {}
+    for move in moves:
+        for doc in move.before:
+            if doc not in move.after:
+                files_by_doc.setdefault(doc, set()).add(move.file)
+    out: list[Leftover] = []
+    for doc, files in sorted(files_by_doc.items()):
+        text = read(doc)
+        if text is None:
+            continue
+        named = {
+            file: re.compile(
+                "|".join(rf"(?<![\w/.-]){re.escape(name)}(?![\w-])" for name in file_names(file))
+            )
+            for file in sorted(files)
+        }
+        for line, _, sentence in prose_sentences(body_of(text)):
+            out.extend(
+                Leftover(doc, file, line, sentence)
+                for file, pattern in named.items()
+                if pattern.search(sentence)
+            )
+    return out

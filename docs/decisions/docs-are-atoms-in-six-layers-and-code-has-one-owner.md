@@ -150,10 +150,10 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   a setting that two stable decision records' `governs:` cover is
   `uniqueness/duplicate-governance`, certain, through the same matcher and `!` exclusions as one
   claim per source file.
-- **Two findings gain an answer** (accepted, not yet implemented). `owner-changed` is reported
-  only while the old owner's prose still names the moved file, read by the review queue's
-  sentence reader, and a trailer answers it; and `glossary-discipline/unlinked-term` reads the
-  body its fixer links, so every use it reports can be linked.
+- **Two findings gain an answer.** `owner-changed` is reported only while the old owner's
+  prose still names the moved file, read by the review queue's sentence reader, and a
+  trailer answers it. `glossary-discipline/unlinked-term` reads the body its fixer links, so
+  every use it reports can be linked (accepted, not yet implemented).
 - A trailer naming the adoption record answers `adoption-record-removed`.
 
 ## Alternatives Considered

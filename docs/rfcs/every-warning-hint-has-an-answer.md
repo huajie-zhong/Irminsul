@@ -518,8 +518,8 @@ an item with no id is still `requirement-grammar/task-missing-id`.
   correction such as a typo. A changed decision still needs a superseding record; the reviewer
   reads which of the two the trailer claims.
 - **`owner-changed`** is reported only while the old owner's body still names the moved file,
-  through the sentence reader `list review --changed` already uses, `_moved_file_sentences`, so
-  the rule has one implementation. It is reported on the old doc, its subject the moved file,
+  through `leftovers`, the reader `_moved_file_sentences` of `list review --changed` lists those
+  sentences from, so the rule has one implementation. It is reported on the old doc, its subject the moved file,
   quoting the first sentence that names it, and declared `trailer`: a mention re-read and found
   right is acknowledged, and a stale one is edited away, which clears it. The earlier draft's
   route, a link between the two docs, goes: a link says nothing about the old prose.
@@ -1436,7 +1436,7 @@ raise `rfc-follow-through/all-tasks-done`.
 - `T15` Read the base config through one loader that falls back to the newest earlier version that loads, and merge `adoption-base-unreadable` into `base-config-unreadable` at info. (req: base-config-nearest-ancestor)
 - `T16` Delete `mtime-drift`, its setting and its seal, remove it from `checks.enabled`, add its tombstone to the accepting record, and reword or link every live mention. (req: mtime-drift-retired)
 - `T17` Let a standalone ignore comment above a fence, and a block around one, cover fenced lines, first shown by a planted test. (req: fenced-lines-ignorable)
-- `T18` Give `decision-rewritten` and `owner-changed` their trailers, narrow `owner-changed` through `_moved_file_sentences`, give `stable-doc-links-draft-rfc` its line, and read literal `importlib` imports in `imported_files`. (req: line-less-warnings-answered)
+- `T18` Give `decision-rewritten` and `owner-changed` their trailers, narrow `owner-changed` through `leftovers`, the reader under `_moved_file_sentences`, give `stable-doc-links-draft-rfc` its line, and read literal `importlib` imports in `imported_files`. (req: line-less-warnings-answered)
 - `T19` Report a bare flag as `inventory-drift/unattributed-mention` and make `schema-leak/pattern-match` a hint, both declared `line`. (req: meaning-codes-are-hints)
 - `T20` Retire the `foreign` field, delete its readers in `listing/command.py` and `listing/review.py`, and remove this repository's list from `docs/components/cli.md`. (req: foreign-list-retired)
 - `T21` Move the cached-link count into the run summary and retire `external-links/cached-results`. (req: cached-results-in-summary)

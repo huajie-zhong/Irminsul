@@ -46,6 +46,12 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- `diff-integrity/owner-changed` is reported only while a doc that owned a moved file still
+  names it in a sentence. It stands on that doc at the first such sentence, which it
+  quotes, one finding for each moved file, and a trailer that names the file answers a
+  mention that is still right. It used to stand on the new owner for every move, whatever
+  the old owner said, and nothing answered it. The sentences are the `moved-file` items of
+  `list review --changed`, read by one function.
 - `check --diff` with a base that does not resolve, such as `origin/main` in a repository with no
   remote, still exits 2 and now says to pass a ref that exists there, such as the base commit or
   `HEAD~1`, or to fetch the base (`fetch-depth: 0` in CI).
@@ -488,6 +494,9 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- `diff-integrity/owner-changed` now stands on the doc that owned the moved file, and only
+  while that doc still names the file. Correct or remove the sentence, or add the trailer
+  the warning prints, which names the file.
 - A change to code whose owning doc is only re-pinned now reports
   `co-change/unreflected-change`, where the re-pin used to count as updating the doc. Add
   the trailer the warning prints once the doc is re-read and still right.

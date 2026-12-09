@@ -28,8 +28,8 @@ claims:
       - src/irminsul/checks/judged_change.py
     pinned:
       src/irminsul/baseline.py: sha256:250bd0a339a1
-      src/irminsul/checks/diff_integrity.py: sha256:fe815101fe35
-      src/irminsul/checks/judged_change.py: sha256:6f412e5c6f8b
+      src/irminsul/checks/diff_integrity.py: sha256:0b0bcdfa5bab
+      src/irminsul/checks/judged_change.py: sha256:613a3c11cc76
 ---
 
 # Baseline ratchet

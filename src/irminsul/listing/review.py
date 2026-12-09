@@ -23,7 +23,7 @@ from typing import TYPE_CHECKING, Final, Literal
 import typer
 
 from irminsul.checks.change_range import after_text
-from irminsul.checks.code_spans import CommentTracker, is_live_doc
+from irminsul.checks.code_spans import is_live_doc
 from irminsul.code_references import CodeResolver, Reference
 from irminsul.config import IrminsulConfig, docs_root_prefix, in_layer
 from irminsul.docgraph import (
@@ -35,11 +35,10 @@ from irminsul.docgraph import (
 from irminsul.docgraph_index import extract_section
 from irminsul.errors import UserError
 from irminsul.evidence import EvidenceReader, Sides
-from irminsul.fences import FenceTracker
-from irminsul.frontmatter_edit import is_frontmatter_delimiter
 from irminsul.git.blame import LineTimes
 from irminsul.git.changes import unmerged_branch_commits
 from irminsul.git.mtime import git_root_for
+from irminsul.sentences import body_of, prose_sentences
 
 if TYPE_CHECKING:
     from irminsul.git.reader import GitReader
@@ -101,10 +100,7 @@ class UnknownDocError(UserError, ValueError):
 
 _GLOSSARY_META_RE = re.compile(r"^\s*(?:match|forbidden_synonyms|case_sensitive):")
 _SPAN_RE = re.compile(r"(`+)(.+?)\1")
-_SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z`\[*(])")
-_LIST_MARKER_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 _ORDERED_MARKER_RE = re.compile(r"^\d+[.)]\s+")
-_TABLE_SEPARATOR_RE = re.compile(r"^\s*\|?[\s:|-]+\|?\s*$")
 _LINK_RE = re.compile(r"\[([^\]]*)\]\(([^)]*)\)")
 _CODE_OR_COMMENT_RE = re.compile(r"(`+).+?\1|<!--.*?-->")
 ChangedLines = dict[str, set[int] | None]
@@ -158,63 +154,6 @@ def shipped_draft_evidence(
     return sorted(present) if len(present) >= 2 else None
 
 
-def _text_sentences(text_body: str) -> list[tuple[int, int, str]]:
-    """(first line, last line, sentence) for each sentence of prose in `text_body`.
-
-    A table row is one sentence, and a fenced block, a heading and a comment line hold none.
-    A comment line is one that opens with `<!--` or begins inside a comment an earlier line
-    opened, so a scaffold's guiding comment over several lines is not read as prose.
-    """
-    out: list[tuple[int, int, str]] = []
-    block: list[tuple[int, str]] = []
-
-    def flush() -> None:
-        if not block:
-            return
-        start = block[0][0]
-        text = "\n".join(line for _, line in block)
-        marker = _LIST_MARKER_RE.match(text)
-        begin = 0
-        ends = [
-            (boundary.start(), boundary.end())
-            for boundary in _SENTENCE_END_RE.finditer(text, marker.end() if marker else 0)
-        ]
-        for end, next_begin in [*ends, (len(text), len(text))]:
-            piece = text[begin:end]
-            sentence = " ".join(piece.split())
-            if sentence:
-                first = start + text.count("\n", 0, begin)
-                out.append((first, first + piece.count("\n"), sentence))
-            begin = next_begin
-        block.clear()
-
-    fence = FenceTracker()
-    comments = CommentTracker()
-    for lineno, line in enumerate(text_body.splitlines(), start=1):
-        if not comments.inside and fence.consume(line):
-            flush()
-            continue
-        if comments.read(line)[0]:
-            flush()
-            continue
-        if line.lstrip().startswith("|"):
-            flush()
-            if not _TABLE_SEPARATOR_RE.match(line):
-                cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-                row = " | ".join(cell for cell in cells if cell)
-                if row:
-                    out.append((lineno, lineno, row))
-            continue
-        if not line.strip() or line.lstrip().startswith(("#", "<!--")):
-            flush()
-            continue
-        if _LIST_MARKER_RE.match(line):
-            flush()
-        block.append((lineno, line))
-    flush()
-    return out
-
-
 def _review_sentences(
     config: IrminsulConfig, graph: DocGraph, read: Callable[[str], str | None]
 ) -> dict[str, list[tuple[int, int, str]]]:
@@ -236,7 +175,7 @@ def _review_sentences(
         text = read(path)
         if text is None:
             continue
-        out[path] = _text_sentences(_reviewed_text(text, path, guidance, config))
+        out[path] = prose_sentences(_reviewed_text(text, path, guidance, config))
     return out
 
 
@@ -266,7 +205,7 @@ def _reviewed_text(text: str, path: str, guidance: set[str], config: IrminsulCon
     outside its `## Decision`, and in a guidance file the manifest's generated table and the
     glossary's metadata lines, which a regeneration rewrites without deleting prose.
     """
-    body = _body_of(text)
+    body = body_of(text)
     if path in guidance:
         return _guidance_prose(path, body, config)
     if in_layer(config, Path(path), "decisions"):
@@ -564,33 +503,17 @@ def _stale_summaries(
 def _moved_file_sentences(
     graph: DocGraph, changed: ChangedLines, base_ref: str, read: Callable[[str], str | None]
 ) -> list[ReviewItem]:
-    """The sentences a file's previous owner still has about a file the change moved away."""
-    from irminsul.ownership_moves import file_names, owner_moves
+    """The sentences a file's previous owner still has about a file the change moved away,
+    each once however many moved files it names."""
+    from irminsul.ownership_moves import leftovers, owner_moves
 
-    out: list[ReviewItem] = []
-    names_by_doc: dict[str, set[str]] = {}
-    for move in owner_moves(graph, set(changed), base_ref):
-        for doc in move.before:
-            if doc not in move.after:
-                names_by_doc.setdefault(doc, set()).update(file_names(move.file))
-    for doc, names in sorted(names_by_doc.items()):
-        text = read(doc)
-        if text is None:
-            continue
-        pattern = re.compile(
-            "|".join(rf"(?<![\w/.-]){re.escape(name)}(?![\w-])" for name in sorted(names))
+    found = leftovers(owner_moves(graph, set(changed), base_ref), read)
+    return [
+        ReviewItem(path=doc, line=line, sentence=sentence, markers=["moved-file"])
+        for doc, line, sentence in dict.fromkeys(
+            (left.doc, left.line, left.sentence) for left in found
         )
-        for line, _, sentence in _text_sentences(_body_of(text)):
-            if pattern.search(sentence):
-                out.append(
-                    ReviewItem(
-                        path=doc,
-                        line=line,
-                        sentence=sentence,
-                        markers=["moved-file"],
-                    )
-                )
-    return out
+    ]
 
 
 @dataclass(frozen=True)
@@ -656,7 +579,7 @@ def _revision(
     deleted step leaves in any other file.
     """
     base = _prose_at_ref(repo_root, config, graph, base_ref, path, guidance)
-    before = [] if base is None else _text_sentences(base)
+    before = [] if base is None else prose_sentences(base)
     old = [_comparable(sentence) for _, _, sentence in before]
     new = [_comparable(sentence) for _, _, sentence in rows]
     known = frozenset(old)
@@ -774,17 +697,6 @@ def _comparable(text: str) -> str:
     """
     uncommented = _CODE_OR_COMMENT_RE.sub(lambda m: m.group(0) if m.group(1) else "", text)
     return " ".join(_LINK_RE.sub("[]", uncommented).split())
-
-
-def _body_of(text: str) -> str:
-    """`text` with its frontmatter blanked, keeping line numbers."""
-    lines = text.splitlines()
-    if not lines or not is_frontmatter_delimiter(lines[0]):
-        return text
-    for index, line in enumerate(lines[1:], start=1):
-        if is_frontmatter_delimiter(line):
-            return "\n".join([""] * (index + 1) + lines[index + 1 :])
-    return text
 
 
 def marker_meanings(items: list[ReviewItem]) -> dict[str, str]:
