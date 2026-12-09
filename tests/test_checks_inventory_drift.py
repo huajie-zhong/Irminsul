@@ -371,6 +371,17 @@ def test_a_span_that_opens_with_no_command_and_names_no_program_of_ours_has_none
     assert _codes(found) == [("inventory-drift/unattributed-mention", "--gone")]
 
 
+def test_the_hint_says_the_span_is_no_programs_where_another_tool_stands_in_it(
+    tmp_path: Path,
+) -> None:
+    """`pip` stands before the flag, so the message does not say that no program does: it
+    says which program the span was attributed to, which is none."""
+    [found] = _run(_spans_repo(tmp_path, "Note: pip install --gone thing"))
+
+    assert "in a span attributed to no program" in found.message
+    assert "before it" not in found.message
+
+
 @pytest.mark.parametrize(
     "span", ["env FOO=1 tool --gone", "env FOO='x' tool --gone", "sudo FOO=1 tool --gone"]
 )

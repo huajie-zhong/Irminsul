@@ -66,6 +66,10 @@ making a feature, a refactor and an RFC-driven change in it.
   `--diff` says it, where the finding, being a time finding, was left out, and under
   `--delta` the count is no longer one of the findings that are new or already there.
   `context --after-edit` does not print it.
+- The message of `inventory-drift/unattributed-mention` said the flag stands "with no
+  program before it", also where another tool's name does, as in
+  `Note: pip install --gone x`. It says the span is attributed to no program, and
+  `irminsul explain` says when a span is.
 - A task item of an RFC may open with a checkbox, `- [x]` for done and `- [ ]` for
   open, and `irminsul new rfc` scaffolds its example with one. `change status` and
   `change verify` print "4 of 7 tasks done" where they printed the declared count, and

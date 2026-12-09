@@ -177,15 +177,18 @@ class InventoryDriftCheck:
         CODE_UNKNOWN_MENTION: (
             "A doc in the scope of an explained entry names, in a code span, something shaped "
             "like an identity of that kind (by the kind's mention pattern) that the code does "
-            "not declare: a flag after one of this project's own programs, or an identity that "
-            "is no flag, after one of them or with no program before it. Correct it."
+            "not declare: a flag in a span attributed to one of this project's own programs, "
+            "or an identity that is no flag, in such a span or in one attributed to no "
+            "program. Correct it."
         ),
         CODE_UNATTRIBUTED_MENTION: (
-            "A doc in the scope of an explained entry names, in a code span with no program "
-            "before it, a flag shaped like an identity of that kind (by the kind's mention "
-            "pattern) that the code does not declare. It may be another tool's, as git's "
-            "`--no-verify` is, which only a reader can tell. Correct one that is meant to be "
-            "this project's."
+            "A doc in the scope of an explained entry names, in a code span attributed to no "
+            "program, a flag shaped like an identity of that kind (by the kind's mention "
+            "pattern) that the code does not declare. A span is no program's when the flag "
+            "is written alone, when launchers alone stand before it, or when the span opens "
+            "with a label, a variable or a key and names none of this project's programs. "
+            "The flag may be another tool's, as git's `--no-verify` is, which only a reader "
+            "can tell. Correct one that is meant to be this project's."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
@@ -436,8 +439,8 @@ class InventoryDriftCheck:
                             message=(
                                 f"{named} but the code does not declare it"
                                 if certain
-                                else f"{named} with no program before it, and the code does "
-                                "not declare it"
+                                else f"{named} in a span attributed to no program, and the "
+                                "code does not declare it"
                             ),
                             path=doc.path,
                             doc_id=doc.id,
