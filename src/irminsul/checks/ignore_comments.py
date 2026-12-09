@@ -78,8 +78,10 @@ class IgnoreCommentFilter:
             "remove the comment."
         ),
         CODE_UNUSED: (
-            "An ignore comment suppressed nothing in this run, so it hides no finding and "
-            "would silently hide a future one. Remove it."
+            "An ignore comment suppressed nothing in this run, so it hides no finding, and "
+            "where it names a code a comment can waive it would silently hide a future "
+            "one. A comment whose names can waive nothing, as the name of a pass that "
+            "judges a change, is reported in every run. Remove it."
         ),
         CODE_UNCLOSED_BLOCK: (
             "An `irminsul:ignore-start` comment has no matching `irminsul:ignore-end` "
@@ -134,9 +136,11 @@ def apply_ignore_comments(
     With `ran`, the names of the checks whose findings were passed, the result also
     reports misused comments: one naming a certain code or an all-certain check, one
     naming a hint or time code that takes another answer, one naming nothing known, an
-    unbalanced block, and one for a check that ran but suppressed nothing. A comment that
-    names a whole check applies code by code, so it waives the codes of that check that
-    are answered on their line and no other.
+    unbalanced block, and one that suppressed nothing where each name it holds either
+    names a check that ran or can waive nothing, whichever checks ran: a certain code, a
+    code that takes another answer, or a check with no code answered on its line, as
+    every pass is. A comment that names a whole check applies code by code, so it waives
+    the codes of that check that are answered on their line and no other.
     """
     from irminsul.checks.pipeline import answer_of, finding_sources
 
@@ -196,7 +200,9 @@ def apply_ignore_comments(
         if (
             known
             and not comment.used
-            and all(n.split("/", 1)[0] in ran for n in known)
+            and all(
+                n.split("/", 1)[0] in ran or not _waivable_codes(known_checks, n) for n in known
+            )
             and not all(_time_only(known_checks, n) for n in known)
         ):
             problems.append(
@@ -219,12 +225,18 @@ def _waivable(code: str) -> bool:
     return answer_of(code).kind is AnswerKind.line
 
 
+def _waivable_codes(checks: dict[str, type[FindingSource]], name: str) -> list[str]:
+    """The codes a comment naming `name`, a code or a whole check, can waive. None means
+    the comment waives nothing in any run, so it is unused whether or not its check ran."""
+    codes = [name] if "/" in name else list(checks[name.split("/", 1)[0]].classes)
+    return [code for code in codes if _waivable(code)]
+
+
 def _time_only(checks: dict[str, type[FindingSource]], name: str) -> bool:
     """Whether every finding a name can waive comes from elapsed time, which may be absent
     from any one run, so a comment for it cannot be called unused."""
     check = checks[name.split("/", 1)[0]]
-    codes = [name] if "/" in name else list(check.classes)
-    waivable = [code for code in codes if _waivable(code)]
+    waivable = _waivable_codes(checks, name)
     return bool(waivable) and all(check.classes[code] is FindingClass.time for code in waivable)
 
 

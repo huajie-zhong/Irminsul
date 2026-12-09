@@ -13,26 +13,6 @@ before working it.
 
 ## Enforcement and correctness
 
-### `ignore-audit-blind-to-unran-passes`
-
-`run_checks` (`src/irminsul/checks/pipeline.py:355`) takes a whole run through one
-`finish`, so whether a comment was used is known across every pass, and `run_check`, the
-one-check view, deliberately audits nothing. The audit still asks only about the
-registered checks in `ran`: `apply_ignore_comments`
-(`src/irminsul/checks/ignore_comments.py:169`) reports a comment unused only when every
-name it holds is in `ran`. A comment naming a pass (`co-change`, `diff-integrity`,
-`new-dependency`, `history-depth`) is never reported unused, and adding one of those names
-to a comment that suppresses nothing exempts the whole comment: `links, co-change` stays
-silent where `links` alone is reported (re-run on 2026-10-28). A pass's findings carry no
-line, which a comment's `covers` requires, so a comment naming a pass can never suppress
-anything either.
-
-Not a one-liner. Adding those names to `ran` makes an ordinary `irminsul check` report
-valid diff-only comments as certain `ignore-comment/unused`, because no diff pass ran. A
-fix has to settle `ran` as the passes that actually ran, and what suppressing a finding
-that carries no line even means, or reject a comment that names a pass. Seen again by the
-PR 12d lane on 2026-10-28.
-
 ### `claim-move-and-reword-across-docs`
 
 Within one document a surviving claim id is matched on its own

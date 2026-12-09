@@ -91,6 +91,11 @@ making a feature, a refactor and an RFC-driven change in it.
   `ignore-comment/wrong-answer`, a certain finding that names the answer the code declares.
   A comment that names a whole check waives that check's `line` codes and no other (task T9
   of `every-warning-hint-has-an-answer`).
+- An ignore comment whose names can waive nothing is `ignore-comment/unused` in every run,
+  whichever checks ran: a certain code, a code answered another way, or a check with no
+  `line` code, which every pass is. A comment that names `co-change`, `diff-integrity` or
+  `new-dependency` used to be reported by no run, and adding such a name to a comment that
+  suppressed nothing kept the whole comment out of the report.
 - `co-change` reads a doc with its pins left out, as `decision-rewritten` reads a Decision,
   so a doc whose only change is a re-pin did not ship with its code: the re-pin answers
   the drift, and `co-change/unreflected-change` is still reported, saying the doc changed
@@ -478,7 +483,9 @@ making a feature, a refactor and an RFC-driven change in it.
 - An ignore comment on a hint or time code that does not declare `line` used to waive the
   finding and is now `ignore-comment/wrong-answer`, an error, with the finding back in the
   report. `irminsul explain <code>` prints the answer each code takes: remove the comment
-  and give that one.
+  and give that one. A comment that names a whole check whose hints it used to waive and
+  that has no `line` code, such as `claim-anchor`, or one that names a pass, such as
+  `co-change`, is now `ignore-comment/unused`, an error: remove it.
 - Every pin into a TypeScript, JavaScript, Go or Rust file moves once, because it now hashes
   the syntax tree and not the text. Each such anchor reports `claim-anchor/pinned-drift`, and a
   claim pin on such a file stops matching; `irminsul anchors --stale` lists them all. As for

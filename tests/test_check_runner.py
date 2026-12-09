@@ -254,12 +254,14 @@ def test_the_guard_records_a_trailer_code_without_a_subject(
 
 
 def test_one_run_audits_the_ignore_comments_of_the_checks_it_ran(tmp_path: Path) -> None:
-    root = _repo(tmp_path, '<!-- irminsul:ignore links reason="nothing here" -->\nFine.')
+    """The comment names a check with a code a comment can waive, so whether it was used is
+    known only to a run that made that check."""
+    root = _repo(tmp_path, '<!-- irminsul:ignore duplicate-block reason="nothing here" -->\nFine.')
 
-    result = _run(root)
+    result = _run(root, only=["frontmatter", "duplicate-block"])
 
     assert "ignore-comment/unused" in {f.code for f in result.findings}
-    assert result.ran == ("frontmatter", "links")
+    assert set(result.ran) == {"frontmatter", "duplicate-block"}
     assert "ignore-comment/unused" not in {
         f.code for f in _run(root, only=["frontmatter"]).findings
     }

@@ -85,6 +85,7 @@ def test_misused_comments_are_reported(tmp_path: Path) -> None:
         "ignore-comment/unclosed-block",
         "ignore-comment/unknown-check",
         "ignore-comment/unused",
+        "ignore-comment/unused",
     ]
 
 
@@ -256,14 +257,16 @@ def test_a_comment_waives_a_code_only_where_the_code_declares_line(tmp_path: Pat
     """Over every registered code, a finding of the code is planted twice: under a comment
     that names the code, and under one that names its check. Either comment waives it exactly
     when the code is a hint or time code that declares `line`, and only the comment that
-    names the code is a wrong answer where it declares anything else."""
+    names the code is a wrong answer where it declares anything else. The run is one that
+    made every registered check, the most a run passes as `ran`: no run passes a pass, the
+    filter or the acknowledgement step."""
     from irminsul.checks.ignore_comments import (
         CODE_CERTAIN_FINDING,
         CODE_UNUSED,
         CODE_WRONG_ANSWER,
         apply_ignore_comments,
     )
-    from irminsul.checks.pipeline import answer_of, finding_sources
+    from irminsul.checks.pipeline import REGISTRY, answer_of, finding_sources
 
     sources = finding_sources()
     codes = [(check, code) for check, source in sources.items() for code in source.classes]
@@ -287,7 +290,7 @@ def test_a_comment_waives_a_code_only_where_the_code_declares_line(tmp_path: Pat
         for (check, code), line in zip(codes, at, strict=True)
     ]
 
-    out = apply_ignore_comments(planted, load_graph(root), ran=set(sources))
+    out = apply_ignore_comments(planted, load_graph(root), ran=set(REGISTRY))
 
     kept = {(found.code, found.line) for found in out if found.message == "planted"}
     problems = {(found.code, found.line) for found in out if found.message != "planted"}
@@ -302,7 +305,68 @@ def test_a_comment_waives_a_code_only_where_the_code_declares_line(tmp_path: Pat
         assert (CODE_WRONG_ANSWER, whole) not in problems, code
         assert ((CODE_CERTAIN_FINDING, named) in problems) is certain, code
         assert ((CODE_UNUSED, named) in problems) is not on_line, code
+        all_certain = all(
+            found is FindingClass.certain for found in sources[check].classes.values()
+        )
+        assert ((CODE_CERTAIN_FINDING, whole) in problems) is all_certain, code
+        on_a_line = [
+            other
+            for other, found in sources[check].classes.items()
+            if answer_of(other).kind is AnswerKind.line
+        ]
+        may_be_absent = bool(on_a_line) and all(
+            sources[check].classes[other] is FindingClass.time for other in on_a_line
+        )
+        assert ((CODE_UNUSED, whole) in problems) is (not on_line and not may_be_absent), code
     assert answered_on_its_line["glossary-discipline/unused-term"]
     assert not answered_on_its_line["glossary-discipline/unlinked-term"]
     assert not answered_on_its_line["claim-anchor/pinned-drift"]
     assert not answered_on_its_line["co-change/unreflected-change"]
+
+
+def test_a_comment_that_can_waive_nothing_is_unused_whichever_checks_ran(tmp_path: Path) -> None:
+    """A run of `frontmatter` and `code-references` alone. A comment whose every name can
+    waive nothing is unused there, a pass's name among them, and so is one that pairs such
+    a name with a check that ran. Only a name that could waive a finding of a check the
+    run did not make keeps its comment out of the audit."""
+    names = {
+        "co-change": ["ignore-comment/unused"],
+        "code-references, co-change": ["ignore-comment/unused"],
+        "claim-anchor": ["ignore-comment/unused"],
+        "co-change/unreflected-change": ["ignore-comment/unused", "ignore-comment/wrong-answer"],
+        "links": ["ignore-comment/certain-finding", "ignore-comment/unused"],
+        "glossary-discipline": [],
+        "glossary-discipline, co-change": [],
+    }
+    root = _repo(
+        tmp_path,
+        "".join(f'Line. <!-- irminsul:ignore {name} reason="r" -->\n\n' for name in names),
+    )
+    text = (root / "docs" / "components" / "store.md").read_text(encoding="utf-8")
+    line_of = {
+        number: name
+        for number, line in enumerate(text.splitlines(), start=1)
+        for name in names
+        if f"irminsul:ignore {name} reason" in line
+    }
+
+    reported: dict[str, list[str]] = {name: [] for name in names}
+    for found in check_findings(root):
+        reported[line_of[found["line"]]].append(found["code"])
+
+    assert {name: sorted(codes) for name, codes in reported.items()} == names
+
+
+def test_only_a_registered_check_declares_a_code_answered_on_its_line() -> None:
+    """The audit calls a comment that names a pass unused in a run that did not make the
+    pass, which is right only while no code of a pass can be waived. Once one can, `ran`
+    has to hold the passes a run made."""
+    from irminsul.checks.pipeline import REGISTRY, answer_of, finding_sources
+
+    assert [
+        code
+        for name, source in finding_sources().items()
+        if name not in REGISTRY
+        for code in source.classes
+        if answer_of(code).kind is AnswerKind.line
+    ] == []
