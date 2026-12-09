@@ -81,8 +81,9 @@ of the program's name. So `foo--gone --gone` is reported as
 `inventory-drift/unattributed-mention`, "in a span attributed to no program", though
 `_invoker` attributed the span to `foo--gone`, and `python -m --gone` is reported the
 same way with the program `--gone`. Probed on 2026-12-09; both spans are contrived.
-Comparing the flag with the program for equality would leave both unjudged, as
-another program's. It changes what the check reports, so it takes the owner's word.
+Comparing the flag with the program for equality would leave the first unjudged, as
+another program's, and still report the second, where the program is the flag. It
+changes what the check reports, so it takes the owner's word.
 
 ### `three-task-lists-the-parser-reads-short`
 
