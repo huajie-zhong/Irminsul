@@ -9,10 +9,13 @@ making a feature, a refactor and an RFC-driven change in it.
 - The step `irminsul init --topology siblings` prints and the comment of the scaffolded
   `code-pr.yml` said that without that workflow a code change "is judged by nothing"
   until a docs pull request, and the comment of the scaffolded `docs-nightly.yml` that
-  the nightly run "fails only on time findings". A certain finding fails every run, the
-  nightly one included, so they now say that no gate runs on the code change and that a
-  finding it causes shows a day or more late, in the nightly run or the next docs pull
-  request. The private-docs guide says the same.
+  the nightly run "fails only on time findings" and adds hints a pull request's run
+  leaves out. They now say what the missing workflow costs: no gate runs on the code
+  change, the rules that read the change itself, as `co-change` does, are not asked
+  about it, and what it leaves broken in the tree shows only after it merges, in the
+  nightly run or the next docs pull request. The nightly comment says the run adds the
+  time findings and fails on a certain finding as a pull request's run does. The
+  private-docs guide says the same.
 - `irminsul init` enables `agents-manifest` in the `irminsul.toml` it writes, in all three
   layouts. It scaffolds `docs/AGENTS.md`, whose table `irminsul fix` rewrites only through that
   check, so `fix` used to answer "no automatic fixes available" while the table missed every doc

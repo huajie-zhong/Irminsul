@@ -1,9 +1,9 @@
 name: docs-nightly
 
-# A nightly run reports the findings pull requests leave out: time findings, such as
-# a deprecated doc past its threshold, and hints on docs no recent change touched. It
-# fails on time findings and, as every run does, on certain ones, which a change that
-# no pull-request run judged can leave on the default branch.
+# A nightly run reports the time findings, such as a deprecated doc past its
+# threshold, which a pull request's run leaves out. It fails on them, and on a certain
+# finding as a pull request's run does: a change that no pull-request run judged can
+# leave one on the default branch.
 #
 # Siblings layout: both repos are checked out under one parent directory so
 # that `source_roots` resolve through `../`, and the Action's `path` input points

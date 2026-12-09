@@ -111,8 +111,10 @@ is `src/irminsul/init/workflows/siblings/docs-pr.yml.j2`.
 
 That workflow fires on the docs repo's pull requests. The two repositories have
 separate histories, so a pull request in the code repo makes no diff here and
-starts nothing here: without a second workflow, no gate runs on a code change
-until somebody happens to open a docs pull request.
+starts nothing here: without a second workflow, no gate runs on a code change.
+The two rules below that read the change itself are then not asked about it, and
+what it leaves broken in the tree shows only after it merges, in the nightly run
+here or the next docs pull request.
 
 `irminsul init --topology siblings` writes that second workflow to
 `.github/for-code-repo/code-pr.yml`, not to `.github/workflows/`, where this repo's <!-- irminsul:ignore code-references reason="a workflow irminsul init writes into the target repository, not one of this repository" -->
@@ -173,9 +175,9 @@ is only reporting.
   that chain has.
 - **That the code repository runs `irminsul-docs-gate`, and requires it.** It
   reports only until that repository's settings require it; until then a code change
-  that removes a doc's owner is caught by the nightly run here or by the next docs
-  pull request, not when it is made. It needs a credential for a private docs repo,
-  too.
+  that removes a doc's owner is reported on its own pull request and can merge all
+  the same; the nightly run here or the next docs pull request then catches it. It
+  needs a credential for a private docs repo, too.
 - **That CI fetches enough history** for the pinned revision to be present
   (`fetch-depth: 0`). A shallow clone answers "not in this clone", honestly, and
   still fails the run.
