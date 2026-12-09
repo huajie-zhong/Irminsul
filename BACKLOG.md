@@ -207,12 +207,24 @@ reference definition whose destination or title is on the next line, or that sta
 in a blockquote; a footnote's label, `[^RFC]`; an email autolink with no dot,
 `<RFC@localhost>`; an address that opens `_www.`; an HTML block or attribute. In a
 definition, a footnote label or an autolink the link the fix writes breaks the
-construct. Seen in two reviews on 2026-12-09 and 2026-12-10, each with a doc built for
+construct. Seen in two reviews on 2026-12-09, each with a doc built for
 it; a scan of this repository's docs found no setext heading, indented heading or HTML
 attribute that holds a glossary term. Whether reading a term's uses from the parsed
 tokens the graph holds for links would close the list is not checked: the reviewer's
 reading is that those tokens carry no character offsets and that the parser's preset
 reads neither footnotes nor bare `www.` addresses.
+
+### `overlapping-glossary-terms-take-each-others-uses`
+
+Where one glossary entry's match string holds another's, as "decision record" and
+"record", each term's finding stands on its first use, and the fixes of one run are
+applied one after the other. In a doc that says "A decision record is kept." and then
+"Every record matters.", the finding for `Record` points at the first line, inside
+"decision record", and once the other entry's link is written there its fix links the
+second line; with the entries in the other order the `Record` link splits "decision
+record" first. A finding still has a fix and a fix a finding. Seen in review on
+2026-12-09; this repository's glossary has no overlapping match strings. Matching the
+longest term at a position first would give each use to one entry.
 
 ### `unused-term-never-fires-for-a-glossary-that-is-a-doc`
 
@@ -220,8 +232,8 @@ reads neither footnotes nor bare `www.` addresses.
 the glossary is itself a doc of the graph, as at `docs/components/GLOSSARY.md` with
 frontmatter, the entry's own `match:` line counts as a use, so the finding never fires;
 the same glossary at `docs/GLOSSARY.md`, outside the graph, does report it. Seen in
-review on 2026-12-10, older than the change under review. It also leaves the reading
-of a glossary's link to its own anchor, in `_linked_glossary_anchors` in
+review on 2026-12-09, older than the change under review. It also leaves the reading
+of a glossary's link to its own anchor, in `_link_glossary_anchor` in
 `src/irminsul/checks/glossary.py`, with no effect any test can see.
 
 ### `explain-says-a-trailer-accepts-a-certain-code-that-takes-none`

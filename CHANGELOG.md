@@ -49,11 +49,14 @@ making a feature, a refactor and an RFC-driven change in it.
 - `glossary-discipline/unlinked-term` reads the text its fixer writes into. A doc that
   names a term in a heading or in a link's text, and nowhere in its prose, was reported
   though `irminsul fix` had nothing to link there; it is not reported now, and neither is
-  the glossary itself. The finding stands on the line of the use the fix links. The
+  the glossary itself. The finding stands on the line of the term's first use in that
+  text, which its fix links unless the fix of another entry, applied in the same run,
+  takes that use first, as where two entries' match strings overlap. The
   mask both read gains patterns for an address written out with a scheme, with `www.`
   or as an email address, for a reference link `[text][ref]` and for a reference
   definition, where the fixer used to write a link into each, and its heading pattern
-  takes up to three spaces of indent. The patterns are not a Markdown parse: a form
+  takes up to three spaces of indent and needs a space after the hashes, so a line
+  that opens `#12` is prose. The patterns are not a Markdown parse: a form
   they do not recognise is still read as prose, reported and linked.
 - `external-links/cached-results` is retired. It was an info finding on every run that
   read a link result from the cache, and nothing answered it but deleting a valid
