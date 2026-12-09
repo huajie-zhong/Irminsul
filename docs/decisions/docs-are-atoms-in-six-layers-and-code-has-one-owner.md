@@ -125,7 +125,7 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
 - **The glossary is opt-in per term:** a heading may declare `match`, `forbidden_synonyms` and
   `case_sensitive`, and `glossary-discipline` reports a forbidden synonym as certain and an
   unused term or unlinked first use as hints.
-- **Every source file has one owner.** Two docs claiming a file at the same [specificity](../GLOSSARY.md#specificity) is
+- **Every source file has one owner.** Two docs claiming a file at the same specificity is
   `uniqueness/duplicate-claim`; otherwise the most specific claim wins. A source file in
   documented territory that no doc claims is `uniqueness/undocumented-file`, certain. Territory
   is a directory that holds claimed code, or one added inside such a directory, so an

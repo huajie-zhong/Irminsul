@@ -121,32 +121,13 @@ def test_existing_glossary_link_suppresses_info(tmp_path: Path) -> None:
             "Definition.\n"
         ),
         docs={
-            "docs/components/widget.md": ("The [DocGraph](../GLOSSARY.md#docgraph) is built once.")
+            "docs/components/widget.md": (
+                "The [DocGraph](../GLOSSARY.md#docgraph) is built once. The DocGraph is then read."
+            )
         },
     )
     findings = _run_glossary(repo)
     assert not any(finding.severity == Severity.info for finding in findings)
-
-
-def test_local_glossary_anchor_suppresses_info_for_glossary_doc(tmp_path: Path) -> None:
-    repo = _write_repo(
-        tmp_path,
-        glossary=(
-            "# Glossary\n\n"
-            "## DocGraph\n\n"
-            'match: ["DocGraph"]\n'
-            "case_sensitive: true\n\n"
-            "The [DocGraph](#docgraph) is canonical.\n"
-        ),
-        docs={},
-        glossary_path="docs/components/GLOSSARY.md",
-        glossary_frontmatter=True,
-    )
-
-    findings = _run_glossary(repo)
-    assert not any(
-        finding.severity == Severity.info and finding.doc_id == "glossary" for finding in findings
-    )
 
 
 _RFC_GLOSSARY = '# Glossary\n\n## RFC\n\nmatch: ["RFC", "RFCs"]\ncase_sensitive: true\n\nA request for comments.\n'
@@ -182,6 +163,25 @@ def _unlinked(repo: Path) -> list[tuple[str | None, int | None]]:
         pytest.param(
             "See [it][RFC].\n\n[RFC]: https://example.com/x", False, id="reference-definition"
         ),
+        pytest.param("  ## RFCs\n\nNothing here.", False, id="heading-indented"),
+        pytest.param("See issue\n#12 for the RFC.", True, id="a-line-that-opens-with-a-hash"),
+        pytest.param("A note.[^1]\n\n[^1]: An RFC is one.", True, id="footnote"),
+        pytest.param("A note.[^1]\n\n[^1]: RFC", True, id="footnote-of-one-word"),
+        pytest.param("[Note]: An RFC is one.", True, id="a-bracketed-word-and-a-colon"),
+        pytest.param(
+            'See [it][r].\n\n[r]: https://example.com/x "The RFC"',
+            False,
+            id="reference-definition-title",
+        ),
+        pytest.param("See www.example.com/RFC for it.", False, id="www-address"),
+        pytest.param("Write to RFC@example.com for it.", False, id="email-address"),
+        pytest.param("See <urn:ietf:RFC> for it.", False, id="angle-address"),
+        pytest.param("See https://example.com/x and the RFC.", True, id="prose-beside-an-address"),
+        pytest.param(
+            "[r]: https://example.com/x\nAn RFC is one.", True, id="prose-under-a-definition"
+        ),
+        pytest.param("See [it][RFC].\n\n[RFC]: <my file.md>", False, id="definition-in-angles"),
+        pytest.param("```\nAn RFC in a fence.\n```", False, id="fenced-code"),
         pytest.param("Run `RFC` now.", False, id="code-span"),
         pytest.param("<!-- RFC -->", False, id="comment"),
     ],
@@ -212,8 +212,8 @@ def test_the_fix_links_the_use_the_finding_points_at_and_answers_it(tmp_path: Pa
 
 
 def test_the_fix_leaves_an_address_that_holds_the_term_as_it_is(tmp_path: Path) -> None:
-    """Before, the first use the fixer found could sit inside a URL, which it rewrote into a
-    link nested in the address."""
+    """A link written into an address would break it, so the first use the fix takes is the
+    first one in prose."""
     addresses = [
         "See https://example.com/RFC/x and <https://example.com/RFC>.",
         "And [the RFC][r] too.",
@@ -229,18 +229,111 @@ def test_the_fix_leaves_an_address_that_holds_the_term_as_it_is(tmp_path: Path) 
     assert "An [RFC](../GLOSSARY.md#rfc) is a proposal." in lines
 
 
+_TWO_TERMS = (
+    "# Glossary\n\n"
+    '## RFC\n\nmatch: ["RFC", "RFCs"]\ncase_sensitive: true\n\nA request for comments.\n\n'
+    '## DocGraph\n\nmatch: ["DocGraph"]\ncase_sensitive: true\n\nThe graph.\n'
+)
+
+
+def test_each_term_of_a_doc_is_reported_and_fixed_at_its_own_first_use_in_prose(
+    tmp_path: Path,
+) -> None:
+    """One doc, two terms, each used first where no link can go: the findings and the fixes
+    name the same terms, and each fix lands on the line its finding stands on."""
+    body = (
+        "## RFCs and the DocGraph\n\n"
+        "See [the RFC](../rfcs/a.md) and `DocGraph`.\n\n"
+        "The DocGraph is built once.\n\n"
+        "An RFC is a proposal."
+    )
+    repo = _write_repo(tmp_path, glossary=_TWO_TERMS, docs={_WIDGET: body})
+    found = {
+        finding.message.split("'")[1]: finding.line
+        for finding in _run_glossary(repo)
+        if finding.code == "glossary-discipline/unlinked-term"
+    }
+    fixes = check_fixes(GlossaryDisciplineCheck, repo)
+
+    apply_fixes(repo, fixes, dry_run=False, confirm=True)
+
+    lines = (repo / _WIDGET).read_text(encoding="utf-8").splitlines()
+    assert sorted(found) == ["DocGraph", "RFC"]
+    assert sorted(fix.description.split("'")[1] for fix in fixes) == sorted(found)
+    assert lines[found["DocGraph"] - 1] == "The [DocGraph](../GLOSSARY.md#docgraph) is built once."
+    assert lines[found["RFC"] - 1] == "An [RFC](../GLOSSARY.md#rfc) is a proposal."
+    assert _unlinked(repo) == []
+
+
+def test_the_fix_reads_the_body_as_the_finding_does_from_its_first_line(tmp_path: Path) -> None:
+    """The graph holds a body without the whitespace before its first line. Four spaces
+    there would make that line code to a reader of the file as written, and a heading to
+    a reader of the body, so both read the body."""
+    repo = _write_repo(tmp_path, glossary=_RFC_GLOSSARY, docs={_WIDGET: ""})
+    doc = repo / _WIDGET
+    doc.write_text(
+        "---\nid: widget\ntitle: widget\nstatus: stable\n---\n\n    ## RFCs\n\nAn RFC is one.\n",
+        encoding="utf-8",
+    )
+    [(_, line)] = _unlinked(repo)
+    assert line is not None
+
+    apply_fixes(repo, check_fixes(GlossaryDisciplineCheck, repo), dry_run=False, confirm=True)
+
+    lines = doc.read_text(encoding="utf-8").splitlines()
+    assert lines[line - 1] == "An [RFC](../GLOSSARY.md#rfc) is one."
+    assert "    ## RFCs" in lines
+
+
+def test_a_term_used_first_where_no_link_goes_beside_one_in_prose_gets_no_fix(
+    tmp_path: Path,
+) -> None:
+    """One term stands in a heading and nowhere else, the other in prose: the second is
+    reported and fixed, and nothing is offered for the first."""
+    body = "## The DocGraph\n\nAn RFC is a proposal."
+    repo = _write_repo(tmp_path, glossary=_TWO_TERMS, docs={_WIDGET: body})
+
+    reported = [
+        finding.message.split("'")[1]
+        for finding in _run_glossary(repo)
+        if finding.code == "glossary-discipline/unlinked-term"
+    ]
+    fixes = check_fixes(GlossaryDisciplineCheck, repo)
+
+    assert reported == ["RFC"]
+    assert [fix.description.split("'")[1] for fix in fixes] == ["RFC"]
+
+
+def test_the_fix_links_whichever_of_the_terms_match_strings_the_doc_uses(tmp_path: Path) -> None:
+    repo = _write_repo(tmp_path, glossary=_RFC_GLOSSARY, docs={_WIDGET: "The RFCs are many."})
+
+    apply_fixes(repo, check_fixes(GlossaryDisciplineCheck, repo), dry_run=False, confirm=True)
+
+    assert "The [RFCs](../GLOSSARY.md#rfc) are many." in (repo / _WIDGET).read_text(
+        encoding="utf-8"
+    )
+    assert _unlinked(repo) == []
+
+
 def test_the_glossary_itself_is_not_asked_to_link_its_terms(tmp_path: Path) -> None:
-    """The fixer never edits the glossary, so a term used in its prose is no finding there."""
+    """The fixer never edits the glossary, so a term used in its prose is no finding there,
+    and a fix asked for by another doc leaves the glossary as it is."""
     repo = _write_repo(
         tmp_path,
         glossary=_RFC_GLOSSARY + "\nAn RFC is also named here.\n",
-        docs={},
+        docs={_WIDGET: "An RFC is a proposal."},
         glossary_path="docs/components/GLOSSARY.md",
         glossary_frontmatter=True,
     )
+    glossary = repo / "docs/components/GLOSSARY.md"
+    before = glossary.read_text(encoding="utf-8")
 
+    fixes = check_fixes(GlossaryDisciplineCheck, repo)
+    apply_fixes(repo, fixes, dry_run=False, confirm=True)
+
+    assert [fix.path.as_posix() for fix in fixes] == [_WIDGET]
+    assert glossary.read_text(encoding="utf-8") == before
     assert _unlinked(repo) == []
-    assert check_fixes(GlossaryDisciplineCheck, repo) == []
 
 
 def test_unused_declared_term_warns(tmp_path: Path) -> None:

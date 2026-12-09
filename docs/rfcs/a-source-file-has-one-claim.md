@@ -50,7 +50,7 @@ already reports an undocumented file.
 own claim, as `.gitignore` does. In the example, the routing doc keeps its glob and adds one
 line excluding entry.py, so the carve-out stays one line instead of a list of every other file.
 
-**What goes.** The [specificity](../GLOSSARY.md#specificity) ranking, the tie-break, and both overlap hints. A wildcard
+**What goes.** The specificity ranking, the tie-break, and both overlap hints. A wildcard
 that overlaps no other claim is fine. Everything that asks who owns a file gets one answer,
 or every claimant while an overlap error stands.
 
