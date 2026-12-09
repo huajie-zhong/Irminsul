@@ -554,10 +554,12 @@ class IrminsulConfig(BaseModel):
     @classmethod
     def _no_overrides_table(cls, data: object) -> object:
         if isinstance(data, dict) and "overrides" in data:
+            from irminsul.checks.pipeline import DELETED_CHECKS
+
             raise ValueError(
                 "the [overrides] table no longer exists: its one setting, `mtime_drift_days`, "
-                "went with the `mtime-drift` check, so delete the table. `co-change`, pins and "
-                "`irminsul list review --changed` ask about a doc whose source changed."
+                "went with the `mtime-drift` check, so delete the table. "
+                f"{DELETED_CHECKS['mtime-drift']}."
             )
         return data
 

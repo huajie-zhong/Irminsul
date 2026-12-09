@@ -524,3 +524,74 @@ def test_a_doc_that_claims_a_file_in_each_repository_is_asked_once_for_each(tmp_
         ("core.py", "warning"),
         ("scripts/tool.py", "info"),
     ]
+
+
+def test_a_trailer_of_the_code_repository_does_not_answer_this_ones_change(tmp_path: Path) -> None:
+    """The other direction: a commit there is neither before nor after a change here."""
+    docs, code, base = _two_repositories(tmp_path)
+    write_config(docs, project_name="private-docs", source_roots=["../code/src", "scripts"])
+    write(docs, "scripts/tool.py", "X = 1\n")
+    write(docs, _CORE_DOC, _DOC.format(claim="core.py\n  - scripts/tool.py"))
+    docs_base = commit_all(docs, "a root in this repository too")
+    write(docs, "scripts/tool.py", "X = 2\n")
+    commit_all(docs, "x is two")
+    write(code, "src/core.py", _CORE_2)
+    signed = commit_all(code, f"f returns two\n\n{reviewed('co-change', _CORE_DOC)}")
+
+    found = {
+        f["message"].split("did not: ", 1)[1].split(";")[0]: f
+        for f in _asked(docs, "--diff", docs_base, "--source-diff", base)
+    }
+
+    assert found["core.py"]["severity"] == "info"
+    assert found["scripts/tool.py"]["severity"] == "warning"
+    assert (
+        f"{signed[:7]}, which is not a commit of the repository that changed scripts/tool.py"
+        in found["scripts/tool.py"]["suggestion"]
+    )
+
+
+def test_a_finding_from_the_other_repository_says_the_doc_is_corrected_here(tmp_path: Path) -> None:
+    """In the code repository's pull request the doc cannot ship with the change, so the
+    suggestion does not say to update it in the same change."""
+    docs, code, base = _two_repositories(tmp_path)
+    write(code, "src/core.py", _CORE_2)
+    commit_all(code, "f returns two")
+
+    [found] = _asked(docs, "--diff", "HEAD", "--source-diff", base)
+
+    assert found["suggestion"].startswith("re-read the doc, which lives in another repository")
+    assert "in the same change" not in found["suggestion"]
+
+
+def test_one_repository_holding_two_roots_is_one_range_that_spells_the_files_of_both(
+    tmp_path: Path,
+) -> None:
+    """A source root and a test root of one code repository are read once, each file by the
+    path from its own root, so touch-to-own and `co-change` see the files of both."""
+    from irminsul.adoption import source_ranges
+    from irminsul.config import load
+
+    docs, code, base = _two_repositories(tmp_path)
+    (docs / "irminsul.toml").write_text(
+        (docs / "irminsul.toml")
+        .read_text(encoding="utf-8")
+        .replace(
+            'source_roots = ["../code/src"]',
+            'source_roots = ["../code/src"]\ntest_roots = ["../code/tests"]',
+        ),
+        encoding="utf-8",
+    )
+    write(code, "tests/helper.py", "H = 1\n")
+    base = commit_all(code, "a test root")
+    write(code, "src/core.py", _CORE_2)
+    write(code, "tests/helper.py", "H = 2\n")
+    write(code, "README.md", "outside every root\n")
+    commit_all(code, "both roots change")
+
+    ranges, failed = source_ranges(docs, load(docs / "irminsul.toml"), {None: base})
+
+    assert failed == []
+    assert [(sorted(r.prefixes), sorted(r.changed)) for r in ranges] == [
+        (["src", "tests"], ["core.py", "helper.py"])
+    ]

@@ -578,7 +578,8 @@ def test_a_change_committed_in_the_sibling_code_repository(tmp_path: Path) -> No
     """Today's behaviour in the `siblings` layout: the three views read the docs
     repository's own change, so a sentence of the owning doc that a commit in the code
     repository made false is reported by none of them. `check` asks the doc when it is
-    given the code repository's range as `--source-diff`."""
+    given the code repository's range as `--source-diff`; the views are the BACKLOG
+    entry `siblings-change-views-read-the-docs-repository-only`."""
     docs = _build_siblings(tmp_path, doc_when=SEEDED, code_when=SEEDED)
     doc, sentence = "docs/components/core.md", "`f()` returns 1."
     replace_text(docs, doc, "The core module.", f"The core module. {sentence}")

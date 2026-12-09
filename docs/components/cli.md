@@ -89,7 +89,7 @@ Where a command's reason is not in its `--help`:
 A command that cannot proceed says so on stderr, exits with its status and writes nothing to stdout, so a consumer parsing `--format json` gets JSON or nothing. The modules the CLI dispatches to raise a [`UserError`](user-errors.md); `IrminsulGroup` in `cli.py` prints it in red and exits with its `code`, which is also what lets the MCP server call the same functions and report the error its own way. The same group answers a removed option with the one that replaced it. Which status means what is [One command per question, and one rule per flag](../decisions/one-command-per-question-and-one-rule-per-flag.md).
 
 The CLI is meant to be thin: every subcommand resolves config, builds a graph, calls into the module that owns the rule, and prints. `check` asks `checks/pipeline.py` for its run through `run_checks`, for the `--delta` comparison through `run_delta` and for its exit code through `RunResult.failed`, and `adoption.assess` supplies what the adoption record leaves unreported; what stays in `cli.py` is resolving the flags and printing. The owners are [init](init.md), [checks](checks.md), [context](context.md), [change](change.md), [seed](seed.md), [refs](refs.md) and [new, list and fix](new-list-regen.md).
-<!-- anchor: src/irminsul/cli.py#check @sha256:5020dd1644bf -->
+<!-- anchor: src/irminsul/cli.py#check @sha256:154faf461fef -->
 
 
 ## Scope & Limitations

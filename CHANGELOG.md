@@ -47,8 +47,8 @@ making a feature, a refactor and an RFC-driven change in it.
 
 **Findings and messages.**
 - `mtime-drift` is deleted, with its two codes and the setting
-  `overrides.mtime_drift_days`. It asked about a doc whose source was committed 30 days
-  or more after it, and an edit to the doc was its only answer. `co-change` asks about
+  `overrides.mtime_drift_days`. It asked about a doc whose source was committed more
+  than 30 days after it, and an edit to the doc was its only answer. `co-change` asks about
   such a doc in the change that edits the source, a pin asks where its paragraph is
   anchored or its claim's evidence is pinned, and `irminsul list review --changed` lists
   the sentences to re-read. A doc that still presents the check or the setting as live
@@ -56,7 +56,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - Under `--source-diff`, `co-change` reads the code repository's range as well. In the
   `siblings` layout a pull request in the code repository now gets
   `co-change/unreflected-change` on each doc that claims a file it changed, where the
-  range reached touch-to-own alone and nothing asked the doc. A trailer on a commit of
+  range reached touch-to-own alone and only a pin, where the doc had one on that code,
+  asked the doc. A trailer on a commit of
   that pull request answers it, and a trailer answers only for the range of the
   repository its commit is in. The finding is a hint, so the scaffolded workflow
   prints it and fails on it only where the gate fails on hints.
