@@ -114,11 +114,14 @@ class TaskItem:
     text: str
     req: str | None
     component: str | None
+    done: bool
 
 
 @dataclass(frozen=True)
 class TaskSummary:
     total: int
+    done: int
+    tracked: bool
 
 
 @dataclass(frozen=True)
@@ -467,7 +470,7 @@ def _tasks(
     footprint: Footprint | None,
     clues: list[ReviewClue],
 ) -> TasksReport:
-    """The RFC's tasks by id and text. Evidence is the RFC's, not the task's: a task may
+    """The RFC's tasks by id, text and done state. Evidence is the RFC's, not the task's: a task may
     name no file, so every changed file of the RFC is its evidence, and one clue asks the
     reviewer to match them, rather than one clue per task that repeats the same files."""
     tasks = tasks_section.tasks
@@ -476,11 +479,17 @@ def _tasks(
     return TasksReport(
         items=tuple(
             TaskItem(
-                id=task.task_id, text=task.text, req=task.req_ref, component=task.component_ref
+                id=task.task_id,
+                text=task.text,
+                req=task.req_ref,
+                component=task.component_ref,
+                done=task.done is True,
             )
             for task in tasks
         ),
-        summary=TaskSummary(total=len(tasks)),
+        summary=TaskSummary(
+            total=len(tasks), done=tasks_section.done_count, tracked=tasks_section.tracked
+        ),
     )
 
 
@@ -532,7 +541,7 @@ def format_change_status_plain(report: ChangeReport) -> str:
         lines.extend(f"    [{b.code}] {b.message}" for b in report.blockers)
     lines.append(f"  mechanically ready for: {report.mechanically_ready_for}")
     if report.tasks is not None:
-        lines.append(f"  tasks: {report.tasks.summary.total} declared")
+        lines.append(f"  tasks: {_task_summary_words(report.tasks.summary)}")
     if report.evidence:
         lines.append(f"  evidence: {len(report.evidence)} item(s); run `change verify` for detail")
     if report.scoped_findings:
@@ -606,17 +615,26 @@ def _task_clue(footprint: Footprint) -> str:
     return "confirm the changed tests assert each task's scenario, and run them"
 
 
+def _task_summary_words(summary: TaskSummary) -> str:
+    if summary.tracked:
+        return f"{summary.done} of {summary.total} tasks done"
+    return f"{summary.total} declared, not tracked: no item carries a checkbox"
+
+
 def _tasks_lines(tasks: TasksReport | None) -> list[str]:
     if tasks is None:
         return []
-    lines = [f"  tasks: {tasks.summary.total} declared"]
+    lines = [f"  tasks: {_task_summary_words(tasks.summary)}"]
     for item in tasks.items:
+        box = ""
+        if tasks.summary.tracked:
+            box = "[x] " if item.done else "[ ] "
         ref = ""
         if item.req:
             ref = f" (req: {item.req})"
         elif item.component:
             ref = f" (component: {item.component})"
-        lines.append(f"    {item.id} {item.text}{ref}")
+        lines.append(f"    {box}{item.id} {item.text}{ref}")
     return lines
 
 

@@ -713,7 +713,9 @@ def test_the_rfc_template_example_follows_the_requirement_grammar(tmp_path: Path
     assert [requirement.req_id for requirement in requirements] == [
         "export-writes-one-row-per-record"
     ]
-    assert [task.task_id for task in graph.tasks["export-rows"].tasks] == ["T1"]
+    assert [(task.task_id, task.done) for task in graph.tasks["export-rows"].tasks] == [
+        ("T1", False)
+    ]
 
 
 def _scaffolded_rfc_shape(repo: Path, doc_id: str) -> tuple[str | None, list[str]]:

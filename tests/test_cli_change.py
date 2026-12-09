@@ -13,7 +13,7 @@ from irminsul.change.transition import plan_transition
 from irminsul.cli import app
 from irminsul.docgraph import DocGraph
 
-from .conftest import load_graph, seed_repo
+from .conftest import load_graph, seed_repo, set_rfc_tasks
 
 runner = CliRunner()
 
@@ -114,8 +114,60 @@ def test_change_verify_plain_shows_tasks(repo: Path) -> None:
     )
     assert result.exit_code == 0, result.output
     assert "T1 Wire the identity-provider client. (req: sso-login)" in result.output
-    assert "tasks: 3 declared" in result.output
+    assert "tasks: 3 declared, not tracked: no item carries a checkbox" in result.output
     assert "source evidence" not in result.output
+
+
+def test_change_verify_plain_marks_the_boxes_of_a_tracked_task_list(repo: Path) -> None:
+    set_rfc_tasks(
+        repo,
+        "0001-accepted-good",
+        "- [x] `T1` Wire the client. (req: sso-login)",
+        "- [ ] `T2` Cover the expired case. (req: sso-login)",
+    )
+    result = runner.invoke(
+        app,
+        ["change", "verify", "0001-accepted-good", "--path", str(repo)],
+    )
+    assert result.exit_code == 0, result.output
+    assert "tasks: 1 of 2 tasks done" in result.output
+    assert "[x] T1 Wire the client. (req: sso-login)" in result.output
+    assert "[ ] T2 Cover the expired case. (req: sso-login)" in result.output
+
+
+def test_change_status_plain_says_how_many_tasks_are_done(repo: Path) -> None:
+    set_rfc_tasks(
+        repo,
+        "0001-accepted-good",
+        *(f"- [{'x' if n <= 4 else ' '}] `T{n}` Task {n}. (req: sso-login)" for n in range(1, 8)),
+    )
+    result = runner.invoke(app, ["change", "status", "0001-accepted-good", "--path", str(repo)])
+    assert result.exit_code == 0, result.output
+    assert "tasks: 4 of 7 tasks done" in result.output
+
+
+def test_change_status_plain_calls_a_list_with_no_box_not_tracked(repo: Path) -> None:
+    result = runner.invoke(app, ["change", "status", "0001-accepted-good", "--path", str(repo)])
+    assert result.exit_code == 0, result.output
+    assert "tasks: 3 declared, not tracked: no item carries a checkbox" in result.output
+    assert "tasks done" not in result.output
+
+
+def test_change_status_json_carries_the_done_state_of_each_task(repo: Path) -> None:
+    set_rfc_tasks(
+        repo,
+        "0001-accepted-good",
+        "- [x] `T1` One. (req: sso-login)",
+        "- [ ] `T2` Two. (req: sso-login)",
+    )
+    result = runner.invoke(
+        app,
+        ["change", "status", "0001-accepted-good", "--format", "json", "--path", str(repo)],
+    )
+    assert result.exit_code == 0, result.output
+    tasks = json.loads(result.output)["tasks"]
+    assert [item["done"] for item in tasks["items"]] == [True, False]
+    assert tasks["summary"] == {"total": 2, "done": 1, "tracked": True}
 
 
 def test_change_finalize_plan_only(repo: Path) -> None:

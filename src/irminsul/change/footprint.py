@@ -8,6 +8,7 @@ this changed file" has exactly one answer everywhere.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -15,7 +16,9 @@ from irminsul.checks.globs import is_configured_source_path
 from irminsul.checks.uniqueness import most_specific_claims, resolve_claims
 from irminsul.config import docs_root_prefix
 from irminsul.declared_tests import matching_paths
-from irminsul.docgraph import DocGraph
+from irminsul.docgraph import DocGraph, DocNode, rfc_nodes
+from irminsul.docgraph_index import Task
+from irminsul.frontmatter import RfcStateEnum
 
 
 @dataclass(frozen=True)
@@ -86,3 +89,48 @@ def touched_components(graph: DocGraph, changed_paths: frozenset[str]) -> Footpr
         changed_docs=tuple(changed_docs),
         changed_tests=changed_tests,
     )
+
+
+OPEN_TASKS_REMINDER = "if this is its work, tick the task"
+
+
+@dataclass(frozen=True)
+class OpenTasks:
+    """An accepted RFC that declares a component a change touched, and its open tasks."""
+
+    rfc: DocNode
+    tasks: tuple[Task, ...]
+
+    @property
+    def line(self) -> int:
+        """The file line of the first open task."""
+        return self.rfc.file_line(self.tasks[0].line)
+
+    @property
+    def summary(self) -> str:
+        return "open tasks " + ", ".join(task.task_id for task in self.tasks)
+
+
+def open_rfc_tasks(graph: DocGraph, changed_paths: Collection[str]) -> list[OpenTasks]:
+    """The accepted RFCs the change may be the work of, in path order: each declares in
+    `affects` a component `changed_paths` touched, and has an open task.
+
+    A task with no box counts as open beside boxed ones. An RFC with no box on any task is
+    not tracked, so it is not listed. The list is a reminder read from the change and never
+    a finding: nothing can tell whether the change is the RFC's work.
+    """
+    touched = set(touched_components(graph, frozenset(changed_paths)).touched)
+    out: list[OpenTasks] = []
+    for node in sorted(rfc_nodes(graph).values(), key=lambda node: node.path.as_posix()):
+        section = graph.tasks.get(node.id)
+        if (
+            node.frontmatter.rfc_state is not RfcStateEnum.accepted
+            or section is None
+            or not section.tracked
+            or not touched.intersection(node.frontmatter.affects or ())
+        ):
+            continue
+        still_open = tuple(task for task in section.tasks if not task.done)
+        if still_open:
+            out.append(OpenTasks(node, still_open))
+    return out

@@ -448,13 +448,15 @@ def parse_requirements(body: str) -> RequirementsSection | None:
 
 @dataclass(frozen=True)
 class Task:
-    """One `## Tasks` list item: `` - `T1` text (req: id) ``."""
+    """One `## Tasks` list item: `` - [x] `T1` text (req: id) ``, the box optional."""
 
     task_id: str
     line: int
     text: str
     req_ref: str | None
     component_ref: str | None
+    done: bool | None = None
+    """True for `[x]` or `[X]`, False for `[ ]`, None when the item has no box."""
 
 
 @dataclass(frozen=True)
@@ -479,15 +481,33 @@ class TasksSection:
     tasks: tuple[Task, ...]
     malformed: tuple[MalformedTask, ...]
 
+    @property
+    def tracked(self) -> bool:
+        """Whether at least one task carries a checkbox."""
+        return any(task.done is not None for task in self.tasks)
+
+    @property
+    def done_count(self) -> int:
+        """The tasks ticked done; a task with no box counts as open."""
+        return sum(1 for task in self.tasks if task.done is True)
+
+    @property
+    def all_done(self) -> bool:
+        """Whether there is a task, no item failed to parse, and every task is ticked."""
+        return bool(self.tasks) and not self.malformed and self.done_count == len(self.tasks)
+
 
 _TASKS_HINT_RE = re.compile(r"^##\s+tasks\b", re.IGNORECASE | re.MULTILINE)
 _TASK_BULLET_RE = re.compile(r"^[-*+]\s+(?P<body>\S.*?)\s*$")
+_TASK_BOX_RE = re.compile(r"^\[(?P<mark>[ xX])\]\s+(?P<rest>.*)$")
 _TASK_ID_RE = re.compile(r"^`(?P<id>[^`]+)`\s*(?P<rest>.*)$")
 _TASK_REF_RE = re.compile(r"\((?P<kind>req|component):\s*(?P<value>[^)]*?)\s*\)")
 
 
 def _parse_task_bullet(body: str, lineno: int) -> Task | MalformedTask:
-    id_match = _TASK_ID_RE.match(body)
+    box = _TASK_BOX_RE.match(body)
+    done = None if box is None else box.group("mark") != " "
+    id_match = _TASK_ID_RE.match(body if box is None else box.group("rest"))
     if id_match is None:
         return MalformedTask(line=lineno, text=body, reason="missing-id")
 
@@ -498,7 +518,12 @@ def _parse_task_bullet(body: str, lineno: int) -> Task | MalformedTask:
         return MalformedTask(line=lineno, text=body, reason="multiple-references")
     if not refs:
         return Task(
-            task_id=task_id, line=lineno, text=rest.strip(), req_ref=None, component_ref=None
+            task_id=task_id,
+            line=lineno,
+            text=rest.strip(),
+            req_ref=None,
+            component_ref=None,
+            done=done,
         )
 
     ref = refs[0]
@@ -514,6 +539,7 @@ def _parse_task_bullet(body: str, lineno: int) -> Task | MalformedTask:
         text=rest[: ref.start()].strip(),
         req_ref=value if is_req else None,
         component_ref=None if is_req else value,
+        done=done,
     )
 
 

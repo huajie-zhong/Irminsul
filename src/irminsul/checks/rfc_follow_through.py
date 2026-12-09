@@ -43,6 +43,7 @@ CODE_MISSING_REQUIRED_UPDATE_PATH = "rfc-follow-through/missing-required-update-
 CODE_UPDATE_MISSING_IMPLEMENTS = "rfc-follow-through/update-missing-implements"
 CODE_STALE_CLAIM = "rfc-follow-through/stale-claim"
 CODE_STABLE_DOC_LINKS_DRAFT_RFC = "rfc-follow-through/stable-doc-links-draft-rfc"
+CODE_ALL_TASKS_DONE = "rfc-follow-through/all-tasks-done"
 
 # The scaffolding section a resolved RFC of each state carries. The fix inserts
 # the first listed heading; the check accepts any.
@@ -110,6 +111,14 @@ class RfcFollowThroughCheck:
             "reason on its line; once the RFC is decided the comment waives nothing and "
             "is reported as `ignore-comment/unused`."
         ),
+        CODE_ALL_TASKS_DONE: (
+            "Every item of an accepted RFC's `## Tasks` is ticked, so what is left is to "
+            "finalize it: `irminsul change finalize <id>` lists what it would write, and "
+            "`--confirm` writes it once the user has authorized completion. Neither that "
+            "command nor `change status` counts this finding as a blocker. A list with an "
+            "unticked item, an item with no checkbox or an item that does not parse is not "
+            "reported, and neither is an RFC in another state."
+        ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
         CODE_STATUS_NOT_STABLE: FindingClass.certain,
@@ -123,6 +132,7 @@ class RfcFollowThroughCheck:
         CODE_UPDATE_MISSING_IMPLEMENTS: FindingClass.certain,
         CODE_STALE_CLAIM: FindingClass.certain,
         CODE_STABLE_DOC_LINKS_DRAFT_RFC: FindingClass.hint,
+        CODE_ALL_TASKS_DONE: FindingClass.certain,
     }
     answers: ClassVar[dict[str, Answer]] = {
         CODE_STALE_TARGET_DATE: Answer.fix(
@@ -150,6 +160,7 @@ class RfcFollowThroughCheck:
                 out.extend(self._check_draft(graph, node, today))
             if state == RfcStateEnum.accepted:
                 out.extend(self._check_accepted(graph, node, today))
+            out.extend(self._check_tasks(graph, node, state))
         for node in graph.nodes.values():
             out.extend(self._check_planned_claims(graph, node))
         return out
@@ -299,6 +310,22 @@ class RfcFollowThroughCheck:
             if node.id not in target.frontmatter.implements:
                 out.append(target)
         return out
+
+    def _check_tasks(self, graph: DocGraph, node: DocNode, state: RfcStateEnum) -> list[Finding]:
+        from irminsul.change.gate import all_tasks_done
+
+        done = all_tasks_done(graph, node, state)
+        if done is None:
+            return []
+        return [
+            _finding(
+                node,
+                done.code,
+                done.message,
+                done.suggestion or "",
+                line=node.file_line(graph.tasks[node.id].line),
+            )
+        ]
 
     def _check_accepted(self, graph: DocGraph, node: DocNode, today: _dt.date) -> list[Finding]:
         """An accepted RFC whose named docs have not changed since it did, for too long."""

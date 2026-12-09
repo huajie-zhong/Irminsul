@@ -1124,9 +1124,11 @@ changes what the surface prints.
 `irminsul list lifecycle --queue` prints one line per accepted RFC, each ending "accepted RFC
 is not yet implemented": ten lines alike but for the RFC they name on 2026-11-25, for RFCs of 2
 tasks and of 27, five of whose tasks had landed. Which tasks are done is readable only from pull request titles, and
-the order the RFCs depend on each other in only from their prose. Tasks T23, T25 and T27 of
-`every-warning-hint-has-an-answer` (a checkbox per task and "N of M tasks done" in
-`change status`) answer the first; the queue should print the same count.
+the order the RFCs depend on each other in only from their prose. Since 2026-12-09 a
+task may carry a checkbox and `change status` prints "N of M tasks done"; the queue
+still prints one line per accepted RFC with no count, and
+`rfc-follow-through/all-tasks-done` is not among the findings it lists. None of this
+repository's accepted RFCs has a box yet, so each reads as not tracked.
 
 ### `no-measure-of-recall`
 

@@ -60,6 +60,18 @@ making a feature, a refactor and an RFC-driven change in it.
   `--diff` says it, where the finding, being a time finding, was left out, and under
   `--delta` the count is no longer one of the findings that are new or already there.
   `context --after-edit` does not print it.
+- A task item of an RFC may open with a checkbox, `- [x]` for done and `- [ ]` for
+  open, and `irminsul new rfc` scaffolds its example with one. `change status` and
+  `change verify` print "4 of 7 tasks done" where they printed the declared count, and
+  say a list with no box on any item is not tracked. A task with no box is still
+  valid and counts as open.
+- `rfc-follow-through/all-tasks-done`, certain, is new: an accepted RFC whose every
+  task is ticked is asked to be finalized. `change finalize`, `change verify` and
+  `change status` count it as no blocker, this RFC's or another's.
+- `list review --changed` lists, as `open-task`, each accepted RFC that declares a
+  component the change touched and has an open task, and `context --after-edit` prints
+  the same list in a block of its own. It is a reminder to tick the task if the change
+  is its work, and no finding. An RFC with no box on any task is not listed.
 - `mtime-drift` is deleted, with its two codes and the setting
   `overrides.mtime_drift_days`. It asked about a doc whose source was committed more
   than 30 days after it, and an edit to the doc was its only answer. `co-change` asks about
@@ -590,6 +602,12 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- Once an accepted RFC's tasks carry checkboxes and the last is ticked, `irminsul check`
+  fails on `rfc-follow-through/all-tasks-done` until `irminsul change finalize` has run.
+  A task list with no box reports nothing new.
+- In the JSON of `change status` and `change verify`, each item of `tasks.items` gains
+  `done`, and `tasks.summary` gains `done` and `tracked` beside `total`. The JSON of
+  `context --after-edit` gains `rfc_tasks`.
 - A reader of `--format json` that looked for the finding
   `external-links/cached-results` reads `summary.cached_links` instead, an object with
   `count`, a number, and `oldest_observed_at`; the key is absent when the run read

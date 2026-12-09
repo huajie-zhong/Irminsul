@@ -11,7 +11,7 @@ from irminsul.checks import pipeline
 from irminsul.checks.base import Finding, Severity
 from irminsul.checks.requirement_grammar import RequirementGrammarCheck
 
-from .conftest import load_graph, run_check
+from .conftest import load_graph, run_check, set_rfc_tasks
 
 
 def _findings(repo: Path) -> list[Finding]:
@@ -70,6 +70,46 @@ def test_well_formed_tasks_are_silent(repo: Path) -> None:
         for f in findings
         if f.code.startswith("requirement-grammar/task-") and f.doc_id == "0001-accepted-good"
     ]
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        (
+            "- [x] `T1` One. (req: sso-login)",
+            "- [ ] `T2` Two. (req: sso-login)",
+            "- [X] `T3` Three. (component: auth)",
+        ),
+        (
+            "- [x] `T1` One. (req: sso-login)",
+            "- [ ] `T2` Two. (req: sso-login)",
+            "- `T3` Three. (component: auth)",
+        ),
+        (
+            "- `T1` One. (req: sso-login)",
+            "- `T2` Two. (req: sso-login)",
+            "- `T3` Three. (component: auth)",
+        ),
+    ],
+    ids=["a-box-on-every-item", "a-mixed-list", "no-box-on-any-item"],
+)
+def test_a_task_list_is_silent_whether_or_not_its_items_carry_a_box(
+    repo: Path, items: tuple[str, ...]
+) -> None:
+    set_rfc_tasks(repo, "0001-accepted-good", *items)
+    assert _kinds(_findings(repo), "0001-accepted-good") == []
+
+
+def test_a_box_without_an_id_is_a_task_missing_its_id(repo: Path) -> None:
+    set_rfc_tasks(
+        repo,
+        "0001-accepted-good",
+        "- `T1` One. (req: sso-login)",
+        "- [x] Write the parser.",
+    )
+    [finding] = [f for f in _findings(repo) if f.doc_id == "0001-accepted-good"]
+    assert finding.code == "requirement-grammar/task-missing-id"
+    assert "[x] Write the parser." in finding.message
 
 
 def test_task_unresolved_req_names_reference(repo: Path) -> None:

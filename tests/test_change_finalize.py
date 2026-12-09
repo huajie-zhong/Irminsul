@@ -15,7 +15,7 @@ from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph
 from irminsul.fix import apply_fixes
 
-from .conftest import load_graph, seed_repo
+from .conftest import findings_of, load_graph, replace_text, seed_repo, set_rfc_tasks
 
 _ADR = "docs/decisions/0001-adr.md"
 _RFC = "0001-accepted-good"
@@ -651,3 +651,34 @@ def test_finalize_says_when_no_component_claims_the_bindings(repo: Path) -> None
     [blocker] = [b for b in plan.blockers if b.code == "ambiguous-owner"]
     assert "no component claims any of its bindings" in blocker.message
     assert blocker.suggestion == "pass --owner sso-login=<one of: billing, login-flow>"
+
+
+def test_finalizing_is_not_blocked_by_the_finding_that_asks_for_it(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    repo = fixture_repo("soft-change-binding")
+    replace_text(
+        repo,
+        "irminsul.toml",
+        '    "change-binding",\n]',
+        '    "change-binding",\n    "rfc-follow-through",\n]',
+    )
+    adr = repo / "docs" / "decisions" / "0001-adr.md"
+    adr.write_text(
+        adr.read_text(encoding="utf-8")
+        + "\nAlso resolves [RFC 0002](../rfcs/0002-accepted-missing-affects.md).\n",
+        encoding="utf-8",
+    )
+    set_rfc_tasks(
+        repo,
+        _RFC,
+        "- [x] `T1` Wire the identity-provider client. (req: sso-login)",
+        "- [x] `T2` Add expired-assertion coverage. (req: sso-login)",
+    )
+    _committed(repo)
+    graph, config = _graph(repo)
+
+    plan = plan_finalize(graph, config, repo, _RFC, bindings=_BINDINGS, env={})
+
+    assert findings_of(repo, "rfc-follow-through/all-tasks-done")
+    assert plan.blockers == ()

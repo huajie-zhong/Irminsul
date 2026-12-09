@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from irminsul.docgraph_index import parse_tasks
+import pytest
+
+from irminsul.docgraph_index import TasksSection, parse_tasks
 
 _BODY = """# RFC
 
@@ -124,3 +126,121 @@ def test_a_commented_out_example_declares_no_task() -> None:
     assert section is not None
     assert [t.task_id for t in section.tasks] == ["T2"]
     assert section.malformed == ()
+
+
+def _section(*items: str) -> TasksSection:
+    section = parse_tasks("# RFC\n\n## Tasks\n\n" + "\n".join(items) + "\n")
+    assert section is not None
+    return section
+
+
+def test_a_ticked_box_marks_the_task_done_and_leaves_the_rest_as_written() -> None:
+    [task] = _section("- [x] `T1` Write the parser. (req: task-checkboxes-parse)").tasks
+    assert task.done is True
+    assert (task.task_id, task.text, task.req_ref) == (
+        "T1",
+        "Write the parser.",
+        "task-checkboxes-parse",
+    )
+
+
+def test_an_open_box_marks_the_task_open_and_leaves_the_rest_as_written() -> None:
+    [task] = _section("- [ ] `T1` Write the parser. (req: task-checkboxes-parse)").tasks
+    assert task.done is False
+    assert (task.task_id, task.text, task.req_ref) == (
+        "T1",
+        "Write the parser.",
+        "task-checkboxes-parse",
+    )
+
+
+def test_an_uppercase_x_ticks_the_task() -> None:
+    [task] = _section("- [X] `T1` Write the parser.").tasks
+    assert task.done is True
+
+
+def test_a_task_with_no_box_has_no_done_state() -> None:
+    [task] = _section("- `T1` Write the parser. (component: docgraph)").tasks
+    assert task.done is None
+    assert task.component_ref == "docgraph"
+
+
+def test_a_box_before_a_component_reference_reads_it_as_without_the_box() -> None:
+    [task] = _section("* [x] `T1` Do it. (component: auth)").tasks
+    assert (task.done, task.text, task.component_ref, task.req_ref) == (
+        True,
+        "Do it.",
+        "auth",
+        None,
+    )
+
+
+def test_a_box_without_an_id_is_malformed_and_quoted_as_written() -> None:
+    section = _section("- [x] Write the parser.")
+    assert section.tasks == ()
+    [bad] = section.malformed
+    assert (bad.reason, bad.text) == ("missing-id", "[x] Write the parser.")
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        "- [] `T1` Do it.",
+        "- [y] `T1` Do it.",
+        "- [x]`T1` Do it.",
+        "- [xx] `T1` Do it.",
+        "- [ x] `T1` Do it.",
+    ],
+)
+def test_brackets_that_are_not_a_box_leave_the_item_without_an_id(item: str) -> None:
+    section = _section(item)
+    assert section.tasks == ()
+    assert [(m.reason, m.text) for m in section.malformed] == [("missing-id", item[2:])]
+
+
+@pytest.mark.parametrize(
+    ("item", "reason"),
+    [
+        ("- [x] `T1` Do it. (req: a) (component: b)", "multiple-references"),
+        ("- [ ] `T1` (req: a) then more text", "misplaced-reference"),
+        ("- [x] `T1` Do it. (req: )", "empty-reference"),
+        ("- [ ] T1 Do it. (req: a)", "missing-id"),
+    ],
+)
+def test_a_box_leaves_the_malformed_reason_as_it_is_without_one(item: str, reason: str) -> None:
+    boxed = _section(item)
+    plain = _section(item.replace("[x] ", "").replace("[ ] ", ""))
+    assert boxed.tasks == ()
+    assert [m.reason for m in boxed.malformed] == [reason]
+    assert [m.reason for m in plain.malformed] == [reason]
+
+
+def test_a_section_with_no_boxes_is_not_tracked() -> None:
+    section = parse_tasks(_BODY)
+    assert section is not None
+    assert (section.tracked, section.done_count, section.all_done) == (False, 0, False)
+
+
+def test_a_section_with_some_boxes_is_tracked_and_counts_a_boxless_task_as_open() -> None:
+    section = _section("- [x] `T1` One.", "- [ ] `T2` Two.", "- `T3` Three.", "- [x] `T4` Four.")
+    assert (section.tracked, section.done_count, section.all_done) == (True, 2, False)
+
+
+def test_a_section_with_every_task_ticked_is_all_done() -> None:
+    section = _section("- [x] `T1` One.", "- [X] `T2` Two.")
+    assert (section.tracked, section.done_count, section.all_done) == (True, 2, True)
+
+
+def test_a_ticked_task_beside_a_boxless_one_is_not_all_done() -> None:
+    section = _section("- [x] `T1` One.", "- `T2` Two.")
+    assert section.all_done is False
+
+
+def test_every_task_ticked_beside_a_malformed_item_is_not_all_done() -> None:
+    section = _section("- [x] `T1` One.", "- [x] `T2` Two.", "- [x] Three, with no id.")
+    assert (section.done_count, section.all_done) == (2, False)
+
+
+def test_a_section_with_no_task_is_not_all_done() -> None:
+    section = _section("Prose and no items.")
+    assert (section.tracked, section.done_count, section.all_done) == (False, 0, False)

@@ -31,6 +31,7 @@ from irminsul.checks.requirement_grammar import (
     task_grammar_findings,
 )
 from irminsul.checks.rfc_follow_through import (
+    CODE_ALL_TASKS_DONE,
     CODE_MISSING_SECTION,
     CODE_UPDATE_MISSING_IMPLEMENTS,
     TERMINAL_SECTIONS,
@@ -38,7 +39,7 @@ from irminsul.checks.rfc_follow_through import (
     has_heading,
 )
 from irminsul.checks.rfc_lifecycle import CODE_DANGLING_RESOLVED_BY
-from irminsul.docgraph import DocGraph, DocNode
+from irminsul.docgraph import DocGraph, DocNode, rfc_nodes
 from irminsul.docgraph_index import slugify
 from irminsul.frontmatter import RFC_COMMITTED_STATES, RfcStateEnum
 
@@ -129,6 +130,22 @@ def missing_section(graph: DocGraph, rfc: DocNode, state: RfcStateEnum) -> Issue
         CODE_MISSING_SECTION,
         f"{state.value} RFC is missing a {names} section",
         "add the section summarising the outcome and linking the decision doc",
+        rfc.path.as_posix(),
+    )
+
+
+def all_tasks_done(graph: DocGraph, rfc: DocNode, state: RfcStateEnum | None) -> Issue | None:
+    """Every task of an accepted RFC is ticked, so what is left is to finalize it. An RFC
+    in another state is not asked, nor a list with an unticked item, an item with no box
+    or an item that does not parse."""
+    section = graph.tasks.get(rfc.id)
+    if state is not RfcStateEnum.accepted or section is None or not section.all_done:
+        return None
+    return Issue(
+        CODE_ALL_TASKS_DONE,
+        "every task is done: run `irminsul change finalize`",
+        f"`irminsul change finalize {rfc.id}` lists what finalizing writes; add `--confirm` "
+        "once the user has authorized completion",
         rfc.path.as_posix(),
     )
 
@@ -320,6 +337,16 @@ def gate(
         footprint = touched_components(graph, frozenset(baseline.changed_paths))
         if target == RfcStateEnum.implemented:
             finishing += _scope(rfc, footprint)
+
+    # Judged for every RFC and raised for none: the finding asks for finalization, so it
+    # may not block one, and two RFCs with every task ticked would each block the other.
+    judge(
+        [],
+        *(
+            all_tasks_done(graph, node, node.frontmatter.rfc_state)
+            for node in rfc_nodes(graph).values()
+        ),
+    )
 
     gated = gate_run(graph) if checks else None
     run = gated.run if gated else None

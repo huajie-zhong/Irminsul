@@ -91,6 +91,11 @@ MARKER_MEANINGS: Final[dict[str, str]] = {
         "gone or the sentence only repeats a surface query, one file or another doc, with no "
         "reason or gotcha of its own"
     ),
+    "open-task": (
+        "an accepted RFC that declares a component this change touched, with its open "
+        "tasks. A reminder, not a sentence to re-read: if this is its work, tick the "
+        "task; if not, leave it"
+    ),
 }
 
 
@@ -323,6 +328,7 @@ def build_review(
                     graph, changed, read, Sides(graph.git, repo_root, base_ref, head)
                 ),
                 *_moved_file_sentences(graph, changed, base_ref, read),
+                *_open_rfc_tasks(graph, changed),
             ]
     return sorted(
         items,
@@ -416,6 +422,21 @@ def _sentences_naming_changed_code(
                 )
             )
     return out
+
+
+def _open_rfc_tasks(graph: DocGraph, changed: ChangedLines) -> list[ReviewItem]:
+    """The accepted RFCs the change may be the work of, each with its open tasks."""
+    from irminsul.change.footprint import open_rfc_tasks
+
+    return [
+        ReviewItem(
+            path=work.rfc.path.as_posix(),
+            line=work.line,
+            sentence=work.summary,
+            markers=["open-task"],
+        )
+        for work in open_rfc_tasks(graph, changed)
+    ]
 
 
 def _governing_claims_over_changed_code(

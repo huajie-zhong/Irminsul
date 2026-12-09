@@ -35,6 +35,7 @@ from irminsul.ranked_tests import Ranker
 from irminsul.regen.agents_md import manifest_rel_path
 
 if TYPE_CHECKING:
+    from irminsul.change.footprint import OpenTasks
     from irminsul.change.report import ChangeBaseline, ResolvedBase
 
 #: `path` packages what to read before editing named files and `topic` finds the docs for a
@@ -351,6 +352,8 @@ class ContextReport:
     validation: EditValidation | None = None
     next_actions: list[NextAction] = field(default_factory=list)
     claim_reviews: list[ClaimReview] = field(default_factory=list)
+    rfc_tasks: list[OpenTasks] = field(default_factory=list)
+    """After an edit, the accepted RFCs the change may be the work of."""
     suggestion: str | None = None
     findings: list[Finding] | None = None
     #: `findings` as `check --format json` reports them, each with its `irminsul fix`
@@ -469,6 +472,12 @@ def build_context_report(
     for review in claim_reviews:
         reviewed_by_doc.setdefault(review.doc.path, set()).add(review.claim_id)
 
+    rfc_tasks: list[OpenTasks] = []
+    if mode == "after-edit":
+        from irminsul.change.footprint import open_rfc_tasks
+
+        rfc_tasks = open_rfc_tasks(graph, touched)
+
     run = _run_checks(graph) if mode == "after-edit" else None
     ranker = Ranker(graph) if mode == "path" else None
     results = [
@@ -508,6 +517,7 @@ def build_context_report(
         validation=validation,
         next_actions=next_actions,
         claim_reviews=claim_reviews,
+        rfc_tasks=rfc_tasks,
         suggestion=_TOPIC_MISS_SUGGESTION if mode == "topic" and not results else None,
         findings=findings,
         records=None if findings is None else _records(findings, graph),
@@ -634,6 +644,16 @@ def format_context_plain(report: ContextReport) -> str:
                 lines.append(f"    declared tests: {', '.join(review.tests)}")
             lines.append(f"    question: {review.question}")
         lines.append("  This is a question for you, not a finding: no check can answer it.")
+
+    if report.rfc_tasks:
+        from irminsul.change.footprint import OPEN_TASKS_REMINDER
+
+        if lines:
+            lines.append("")
+        lines.append("Accepted RFCs that declare a component this change touched:")
+        for work in report.rfc_tasks:
+            lines.append(f"  {work.rfc.path.as_posix()}:{work.line} {work.summary}")
+        lines.append(f"  A reminder, not a finding: {OPEN_TASKS_REMINDER}.")
 
     lines.extend(_named_by_lines(report.named_by or [], blank_first=bool(lines)))
 
@@ -1974,6 +1994,15 @@ def _report_to_dict(report: ContextReport) -> dict[str, object]:
         payload["retrieve"] = left_out.retrieve
     payload["unmatched"] = [_unmatched_to_dict(item) for item in report.unmatched]
     payload["claim_reviews"] = [_claim_review_to_dict(review) for review in report.claim_reviews]
+    if report.mode == "after-edit":
+        payload["rfc_tasks"] = [
+            {
+                "rfc": {"id": work.rfc.id, "path": work.rfc.path.as_posix()},
+                "line": work.line,
+                "open": [task.task_id for task in work.tasks],
+            }
+            for work in report.rfc_tasks
+        ]
     if report.named_by is not None:
         payload["named_by"] = [
             {"path": item.path, "sentences": item.sentences, "names": item.names}

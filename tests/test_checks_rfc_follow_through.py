@@ -11,7 +11,17 @@ import pytest
 from irminsul.checks.base import Finding, Severity
 from irminsul.checks.rfc_follow_through import RfcFollowThroughCheck
 
-from .conftest import by_doc, commit_all, git_init, load_graph, run_check, write, write_config
+from .conftest import (
+    by_doc,
+    commit_all,
+    git_init,
+    load_graph,
+    replace_text,
+    run_check,
+    set_rfc_tasks,
+    write,
+    write_config,
+)
 
 
 def _findings(repo: Path, *, now: _dt.date | None = None, **graph_kwargs: object) -> list[Finding]:
@@ -214,3 +224,64 @@ def test_a_planned_claim_citing_a_resolved_rfc_is_reported_once(tmp_path: Path, 
     assert [f.code for f in findings if "shipped" in f.message] == [
         "rfc-follow-through/stale-claim"
     ]
+
+
+_ALL_DONE = "rfc-follow-through/all-tasks-done"
+_TRACKED_RFC = "0001-accepted-good"
+_TICKED = (
+    "- [x] `T1` Wire the client.",
+    "- [x] `T2` Cover the expiry.",
+    "- [X] `T3` Refresh the doc.",
+)
+
+
+def _asks_to_finalize(repo: Path) -> list[Finding]:
+    return [f for f in run_check(RfcFollowThroughCheck, repo) if f.code == _ALL_DONE]
+
+
+def test_an_accepted_rfc_with_every_task_ticked_asks_to_be_finalized(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    repo = fixture_repo("soft-change-binding")
+    set_rfc_tasks(repo, _TRACKED_RFC, *_TICKED)
+
+    [found] = _asks_to_finalize(repo)
+
+    assert found.severity == Severity.error
+    assert found.path == Path(f"docs/rfcs/{_TRACKED_RFC}.md")
+    assert found.message == "every task is done: run `irminsul change finalize`"
+    assert (
+        found.suggestion is not None
+        and f"irminsul change finalize {_TRACKED_RFC}" in found.suggestion
+    )
+
+
+@pytest.mark.parametrize(
+    "items",
+    [
+        pytest.param((*_TICKED[:2], "- [ ] `T3` Refresh the doc."), id="one-task-open"),
+        pytest.param((*_TICKED[:2], "- `T3` Refresh the doc."), id="one-task-with-no-box"),
+        pytest.param(
+            ("- `T1` Wire the client.", "- `T2` Cover the expiry."), id="no-box-on-any-task"
+        ),
+        pytest.param((*_TICKED, "- [x] An item with no id."), id="an-item-that-does-not-parse"),
+    ],
+)
+def test_a_task_list_that_is_not_wholly_ticked_does_not_ask(
+    fixture_repo: Callable[[str], Path], items: tuple[str, ...]
+) -> None:
+    repo = fixture_repo("soft-change-binding")
+    set_rfc_tasks(repo, _TRACKED_RFC, *items)
+
+    assert _asks_to_finalize(repo) == []
+
+
+@pytest.mark.parametrize("state", ["draft", "implemented", "rejected"])
+def test_only_an_accepted_rfc_is_asked_to_finalize(
+    fixture_repo: Callable[[str], Path], state: str
+) -> None:
+    repo = fixture_repo("soft-change-binding")
+    set_rfc_tasks(repo, _TRACKED_RFC, *_TICKED)
+    replace_text(repo, f"docs/rfcs/{_TRACKED_RFC}.md", "rfc_state: accepted", f"rfc_state: {state}")
+
+    assert _asks_to_finalize(repo) == []

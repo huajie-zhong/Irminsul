@@ -1320,6 +1320,7 @@ def test_every_marker_meaning_is_short() -> None:
         "stale-summary",
         "moved-file",
         "removed-sentence",
+        "open-task",
     }
     assert all(len(meaning.split()) <= 35 for meaning in MARKER_MEANINGS.values())
 

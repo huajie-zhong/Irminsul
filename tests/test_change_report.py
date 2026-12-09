@@ -24,7 +24,7 @@ from irminsul.config import find_config, load
 from irminsul.docgraph import build_graph
 from irminsul.git.reader import GitReader
 
-from .conftest import load_graph, seed_repo
+from .conftest import findings_of, load_graph, replace_text, seed_repo, set_rfc_tasks
 
 
 @pytest.fixture
@@ -331,7 +331,7 @@ def test_report_task_evidence(repo: Path) -> None:
         ("T2", "sso-login"),
         ("T3", None),
     ]
-    assert tasks.summary == TaskSummary(total=3)
+    assert tasks.summary == TaskSummary(total=3, done=0, tracked=False)
 
 
 def test_the_changed_files_are_named_once_for_the_rfc_not_per_task(repo: Path) -> None:
@@ -427,7 +427,7 @@ def test_evidence_is_measured_once_a_baseline_resolves(repo: Path) -> None:
 
     data = json.loads(change_report_to_json(report))
     assert data["evidence_measured"] is True
-    assert data["tasks"]["summary"] == {"total": 3}
+    assert data["tasks"]["summary"] == {"total": 3, "done": 0, "tracked": False}
 
 
 def test_no_task_gets_a_clue_of_its_own_when_nothing_changed(repo: Path) -> None:
@@ -436,7 +436,7 @@ def test_no_task_gets_a_clue_of_its_own_when_nothing_changed(repo: Path) -> None
 
     assert not any(clue.question.startswith("task '") for clue in report.semantic_review)
     assert report.tasks is not None
-    assert report.tasks.summary == TaskSummary(total=3)
+    assert report.tasks.summary == TaskSummary(total=3, done=0, tracked=False)
 
 
 def test_report_tasks_are_listed_without_a_baseline(repo: Path) -> None:
@@ -444,13 +444,13 @@ def test_report_tasks_are_listed_without_a_baseline(repo: Path) -> None:
     assert report.baseline.changed_paths is None
 
     assert report.tasks is not None
-    assert report.tasks.summary == TaskSummary(total=3)
+    assert report.tasks.summary == TaskSummary(total=3, done=0, tracked=False)
     assert _task_clues(report) == []
 
     data = json.loads(change_report_to_json(report))
     assert data["evidence_measured"] is False
-    assert data["tasks"]["summary"] == {"total": 3}
-    assert set(data["tasks"]["items"][0]) == {"id", "text", "req", "component"}
+    assert data["tasks"]["summary"] == {"total": 3, "done": 0, "tracked": False}
+    assert set(data["tasks"]["items"][0]) == {"id", "text", "req", "component", "done"}
 
 
 def test_plain_output_never_shows_measured_zeros_without_baseline(repo: Path) -> None:
@@ -458,9 +458,107 @@ def test_plain_output_never_shows_measured_zeros_without_baseline(repo: Path) ->
     status = format_change_status_plain(report)
     verify = format_change_verify_plain(report)
 
-    assert "  tasks: 3 declared" in status
+    assert "  tasks: 3 declared, not tracked: no item carries a checkbox" in status
     assert "  evidence: unknown (no diff baseline)" in verify
     assert "evidence: (none)" not in verify
+
+
+_SEVEN_TASKS = tuple(
+    f"- [{'x' if number <= 4 else ' '}] `T{number}` Task {number}. (req: sso-login)"
+    for number in range(1, 8)
+)
+
+
+def test_status_reports_how_many_tasks_are_done(repo: Path) -> None:
+    set_rfc_tasks(repo, "0001-accepted-good", *_SEVEN_TASKS)
+    seed_repo(repo, "init")
+
+    report = build_change_report(repo, load(find_config(repo)), "0001-accepted-good", env={})
+
+    assert report.tasks is not None
+    assert report.tasks.summary == TaskSummary(total=7, done=4, tracked=True)
+    assert "  tasks: 4 of 7 tasks done" in format_change_status_plain(report)
+
+
+def test_the_task_count_shows_where_no_diff_baseline_resolves(repo: Path) -> None:
+    set_rfc_tasks(repo, "0001-accepted-good", *_SEVEN_TASKS)
+
+    report = build_change_report(repo, load(find_config(repo)), "0001-accepted-good", env={})
+
+    assert report.baseline.changed_paths is None
+    assert "  tasks: 4 of 7 tasks done" in format_change_status_plain(report)
+    data = json.loads(change_report_to_json(report))
+    assert data["evidence_measured"] is False
+    assert data["tasks"]["summary"]["done"] == 4
+
+
+def test_the_json_carries_each_tasks_done_state_and_the_count(repo: Path) -> None:
+    set_rfc_tasks(repo, "0001-accepted-good", *_SEVEN_TASKS)
+
+    report = build_change_report(repo, load(find_config(repo)), "0001-accepted-good", env={})
+
+    data = json.loads(change_report_to_json(report))
+    assert [item["done"] for item in data["tasks"]["items"]] == [True] * 4 + [False] * 3
+    assert data["tasks"]["summary"] == {"total": 7, "done": 4, "tracked": True}
+    assert data["version"] == 2
+
+
+def test_an_implemented_rfc_with_no_checkbox_is_not_tracked_rather_than_zero_done(
+    repo: Path,
+) -> None:
+    replace_text(
+        repo, "docs/rfcs/0001-accepted-good.md", "rfc_state: accepted", "rfc_state: implemented"
+    )
+
+    report = build_change_report(repo, load(find_config(repo)), "0001-accepted-good", env={})
+
+    status = format_change_status_plain(report)
+    assert "  tasks: 3 declared, not tracked: no item carries a checkbox" in status
+    assert "tasks done" not in status
+    assert "0 of 3" not in status
+
+
+def test_a_task_with_no_checkbox_among_ticked_ones_counts_as_open(repo: Path) -> None:
+    set_rfc_tasks(
+        repo,
+        "0001-accepted-good",
+        "- [x] `T1` One. (req: sso-login)",
+        "- [X] `T2` Two. (req: sso-login)",
+        "- `T3` Three. (component: auth)",
+    )
+
+    report = build_change_report(repo, load(find_config(repo)), "0001-accepted-good", env={})
+
+    assert report.tasks is not None
+    assert [item.done for item in report.tasks.items] == [True, True, False]
+    assert "  tasks: 2 of 3 tasks done" in format_change_status_plain(report)
+
+
+def test_verify_marks_each_task_line_with_its_box_once_the_list_is_tracked(repo: Path) -> None:
+    set_rfc_tasks(
+        repo,
+        "0001-accepted-good",
+        "- [x] `T1` One. (req: sso-login)",
+        "- [ ] `T2` Two. (component: auth)",
+        "- `T3` Three.",
+    )
+
+    report = build_change_report(repo, load(find_config(repo)), "0001-accepted-good", env={})
+
+    lines = format_change_verify_plain(report).splitlines()
+    assert "  tasks: 1 of 3 tasks done" in lines
+    assert "    [x] T1 One. (req: sso-login)" in lines
+    assert "    [ ] T2 Two. (component: auth)" in lines
+    assert "    [ ] T3 Three." in lines
+
+
+def test_verify_leaves_the_task_lines_unmarked_when_no_item_has_a_box(repo: Path) -> None:
+    report = build_change_report(repo, load(find_config(repo)), "0001-accepted-good", env={})
+
+    lines = format_change_verify_plain(report).splitlines()
+    assert "  tasks: 3 declared, not tracked: no item carries a checkbox" in lines
+    assert "    T1 Wire the identity-provider client. (req: sso-login)" in lines
+    assert not any(line.startswith(("    [x] ", "    [ ] ")) for line in lines)
 
 
 def test_report_json_round_trips(repo: Path) -> None:
@@ -642,3 +740,66 @@ def test_a_grammar_warning_the_gate_raises_is_not_also_a_scoped_finding(repo: Pa
 
     assert "requirement-grammar/missing-id" in {b.code for b in report.blockers}
     assert not [s for s in report.scoped_findings if s.check == "requirement-grammar"]
+
+
+_ALL_DONE = "rfc-follow-through/all-tasks-done"
+_ALL_TICKED = (
+    "- [x] `T1` Wire the identity-provider client. (req: sso-login)",
+    "- [x] `T2` Add expired-assertion coverage. (req: sso-login)",
+    "- [x] `T3` Refresh the auth component doc. (component: auth)",
+)
+
+
+def _with_follow_through(repo: Path) -> None:
+    """Turn `rfc-follow-through` on in the fixture and give it nothing else to report."""
+    replace_text(
+        repo,
+        "irminsul.toml",
+        '    "change-binding",\n]',
+        '    "change-binding",\n    "rfc-follow-through",\n]',
+    )
+    adr = repo / "docs" / "decisions" / "0001-adr.md"
+    adr.write_text(
+        adr.read_text(encoding="utf-8")
+        + "\nAlso resolves [RFC 0002](../rfcs/0002-accepted-missing-affects.md).\n",
+        encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize("next_step", [True, False], ids=["status", "verify"])
+def test_every_task_ticked_does_not_block_the_rfc_it_asks_to_finalize(
+    repo: Path, next_step: bool
+) -> None:
+    """The finding asks for finalization, so a report that counted it as a blocker would
+    leave no way to clear it."""
+    _with_follow_through(repo)
+    set_rfc_tasks(repo, "0001-accepted-good", *_ALL_TICKED)
+    seed_repo(repo, "init")
+
+    report = build_change_report(
+        repo, load(find_config(repo)), "0001-accepted-good", env={}, next_step=next_step
+    )
+
+    assert [f["severity"] for f in findings_of(repo, _ALL_DONE)] == ["error"]
+    assert report.blockers == ()
+    assert report.mechanically_ready_for == "implemented"
+    assert not [s for s in report.scoped_findings if s.code == _ALL_DONE]
+
+
+def test_another_rfcs_ticked_tasks_do_not_block_this_one(repo: Path) -> None:
+    """Two RFCs with every task ticked would each block the other's finalization."""
+    _with_follow_through(repo)
+    replace_text(
+        repo,
+        "docs/rfcs/0002-accepted-missing-affects.md",
+        "## Resolution",
+        "## Tasks\n\n- [x] `T1` Land it.\n\n## Resolution",
+    )
+    seed_repo(repo, "init")
+
+    report = build_change_report(repo, load(find_config(repo)), "0001-accepted-good", env={})
+
+    assert [f["path"] for f in findings_of(repo, _ALL_DONE)] == [
+        "docs/rfcs/0002-accepted-missing-affects.md"
+    ]
+    assert report.blockers == ()

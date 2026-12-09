@@ -177,7 +177,7 @@ have recorded something false.
 - **A trailer answers removing an implemented RFC**, naming its path at the base, so folding
   one into a decision record has an answer; editing one stays sealed, and a pin, with what
   `anchors --re-pin` writes along with one, is no edit for `implemented-rfc-changed`.
-- **Tasks carry checkboxes** (accepted, not yet implemented). `- [x]` marks a task done and
+- **Tasks carry checkboxes.** `- [x]` marks a task done and
   `change status` counts them. An accepted RFC whose every task is ticked is
   `rfc-follow-through/all-tasks-done`, certain, which `change finalize` answers and which never
   blocks finalization. When a change touches a component an accepted RFC affects,
