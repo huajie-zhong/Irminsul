@@ -1091,6 +1091,18 @@ _ROUNDTRIP: list[Any] = [
         id="claim-removed",
     ),
     pytest.param(
+        "diff-integrity/claim-downgraded",
+        _changed(
+            {
+                _WIDGET: _GOVERNED.replace(
+                    "    claim: The widget keeps notes.\n",
+                    "    relation: follows-evidence\n    claim: The widget keeps notes.\n",
+                )
+            }
+        ),
+        id="claim-downgraded",
+    ),
+    pytest.param(
         _RFC_REMOVED,
         _changed({_FOLDED_RFC: None}, files={_FOLDED_RFC: implemented_rfc()}),
         id="implemented-rfc-removed",

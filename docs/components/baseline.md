@@ -28,7 +28,7 @@ claims:
       - src/irminsul/checks/judged_change.py
     pinned:
       src/irminsul/baseline.py: sha256:250bd0a339a1
-      src/irminsul/checks/diff_integrity.py: sha256:50b6d7e1b328
+      src/irminsul/checks/diff_integrity.py: sha256:46a23f858a98
       src/irminsul/checks/judged_change.py: sha256:613a3c11cc76
 ---
 

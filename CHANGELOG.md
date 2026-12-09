@@ -46,6 +46,11 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- `diff-integrity/claim-downgraded`, a hint, is new. A change that sets `relation:
+  follows-evidence` on a claim that asked for a review at the merge base, by
+  `review-on-divergence` stated or left out, is reported under the claim's id, and a
+  trailer naming the id answers it. Before, a claim could stop asking for a review with
+  no finding.
 - `diff-integrity/files-dropped`, certain, is new. A change that removes a source root
   or a test root, empties `paths.test_patterns` or drops a file from `paths.extra_docs`
   was the hint `source-excluded` or `extra-doc-removed` whatever it left behind. It is

@@ -1665,6 +1665,90 @@ def test_rewording_a_governing_claim_raises_one_finding(tmp_path: Path) -> None:
     assert "diff-integrity/claim-reworded" not in codes
 
 
+_DOWNGRADED = "diff-integrity/claim-downgraded"
+_CLAIM_KIND = "    kind: invariant\n"
+_CLAIMS_BLOCK = _ANCHORED[_ANCHORED.index("claims:") : _ANCHORED.index("---\n\n# Widget")]
+
+
+def _related(relation: str | None) -> str:
+    """`_ANCHORED` with its claim's relation stated, or left out for None."""
+    if relation is None:
+        return _ANCHORED
+    return _ANCHORED.replace(_CLAIM_KIND, f"{_CLAIM_KIND}    relation: {relation}\n")
+
+
+def _claim_change(root: Path, before: str, after: str) -> str:
+    """A repository whose one change takes the widget doc from `before` to `after`."""
+    _repo(root)
+    write(root, "src/widget.py", "def run():\n    return 1\n")
+    write(root, "docs/components/widget.md", before)
+    base = commit_all(root, "the claim at the base")
+    write(root, "docs/components/widget.md", after)
+    commit_all(root, "the claim now")
+    return base
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "expected"),
+    [
+        pytest.param(None, "follows-evidence", [_DOWNGRADED], id="omitted"),
+        pytest.param("review-on-divergence", "follows-evidence", [_DOWNGRADED], id="stated"),
+        pytest.param(
+            "governs-evidence",
+            "follows-evidence",
+            ["diff-integrity/governing-claim-changed"],
+            id="governing",
+        ),
+        pytest.param(None, "governs-evidence", [], id="raised-to-governing"),
+        pytest.param("follows-evidence", None, [], id="raised-to-review"),
+        pytest.param(None, "review-on-divergence", [], id="stated-as-it-was"),
+    ],
+)
+def test_a_claim_is_downgraded_when_it_asked_for_review_at_the_base_and_follows_now(
+    tmp_path: Path, before: str | None, after: str | None, expected: list[str]
+) -> None:
+    base = _claim_change(tmp_path, _related(before), _related(after))
+
+    found = [f for f in check_findings(tmp_path, "--diff", base) if f["check"] == "diff-integrity"]
+
+    assert [f["code"] for f in found] == expected
+
+
+def test_a_downgraded_claim_is_a_hint_that_names_the_claim(tmp_path: Path) -> None:
+    base = _claim_change(tmp_path, _ANCHORED, _related("follows-evidence"))
+
+    [found] = findings_of(tmp_path, _DOWNGRADED, "--diff", base)
+
+    assert (found["severity"], found["class"], found["path"]) == (
+        "warning",
+        "hint",
+        "docs/components/widget.md",
+    )
+    assert f"{_DOWNGRADED} docs/components/widget.md widget-runs" in found["suggestion"]
+
+
+@pytest.mark.parametrize(
+    ("before", "expected"),
+    [
+        pytest.param("follows-evidence", [], id="followed"),
+        pytest.param(None, ["diff-integrity/claim-removed"], id="asked-for-review"),
+    ],
+)
+def test_removing_a_claim_that_already_followed_its_evidence_is_not_reported(
+    tmp_path: Path, before: str | None, expected: list[str]
+) -> None:
+    """The downgrade was the decision, and it was reported when it was made. Removing a
+    claim that asked for review is `claim-removed` and no downgrade as well: only a claim
+    that is still there can follow its evidence."""
+    base = _claim_change(tmp_path, _related(before), _ANCHORED.replace(_CLAIMS_BLOCK, ""))
+
+    assert [
+        f["code"]
+        for f in check_findings(tmp_path, "--diff", base)
+        if f["check"] == "diff-integrity"
+    ] == expected
+
+
 def test_repointing_a_governing_claims_evidence_is_a_change_of_intent(tmp_path: Path) -> None:
     """The words of a contract are not the whole contract: aiming it at a file that
     trivially satisfies it leaves the sentence intact and governs nothing."""

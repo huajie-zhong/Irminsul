@@ -111,6 +111,7 @@ CODE_CLAIM_REMOVED: Final = "diff-integrity/claim-removed"
 CODE_GOVERNING_CLAIM_CHANGED: Final = "diff-integrity/governing-claim-changed"
 CODE_GOVERNING_CLAIM_REMOVED: Final = "diff-integrity/governing-claim-removed"
 CODE_CLAIM_REWORDED: Final = "diff-integrity/claim-reworded"
+CODE_CLAIM_DOWNGRADED: Final = "diff-integrity/claim-downgraded"
 CODE_INVENTORY_REMOVED: Final = "diff-integrity/inventory-removed"
 CODE_INVENTORY_WEAKENED: Final = "diff-integrity/inventory-weakened"
 CODE_SETTING_WEAKENED: Final = "diff-integrity/setting-weakened"
@@ -279,6 +280,15 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "if some items should not be listed, or, when the doc gives the surface up on "
         "purpose, name the entry in a trailer as `source#kind`."
     ),
+    CODE_CLAIM_DOWNGRADED: (
+        "A claim that asked for a review when it and its evidence part, by stating "
+        "`relation: review-on-divergence` or no relation at the base of the diff, now "
+        "has `relation: follows-evidence`. A claim that follows its evidence is a "
+        "report: nothing asks which side is wrong when they part, and removing it "
+        "later is not reported. The relation is read at the base, so this is asked once, "
+        "in the change that makes the move. Restore the relation, or, when the sentence "
+        "only reports what the code does, name the claim in a trailer."
+    ),
     CODE_BASE_CONFIG_UNREADABLE: (
         "The config at the base of the diff does not load with this version, so config "
         "weakening is not compared and sealed folders come from the change's own config. "
@@ -304,6 +314,7 @@ _CLASSES: Final[Mapping[str, FindingClass]] = {
     CODE_GOVERNING_CLAIM_CHANGED: FindingClass.certain,
     CODE_GOVERNING_CLAIM_REMOVED: FindingClass.certain,
     CODE_CLAIM_REWORDED: FindingClass.hint,
+    CODE_CLAIM_DOWNGRADED: FindingClass.hint,
     CODE_INVENTORY_REMOVED: FindingClass.certain,
     CODE_INVENTORY_WEAKENED: FindingClass.certain,
     CODE_SETTING_WEAKENED: FindingClass.certain,
@@ -327,6 +338,9 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
     ),
     CODE_CLAIM_REWORDED: Answer.trailer(
         "if you re-read the new wording against its evidence and it is right, add this trailer"
+    ),
+    CODE_CLAIM_DOWNGRADED: Answer.trailer(
+        "if the claim only reports what its evidence does, add this trailer"
     ),
     CODE_IMPLEMENTED_RFC_REMOVED: Answer.trailer(
         "if a decision record now holds what the RFC decided, add this trailer and name that record"
@@ -537,6 +551,7 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
             )
         )
         out.extend(_rewritten_governing_claims(path, old, surviving, base_ref, ends.gone))
+        out.extend(_downgraded_claims(path, old, surviving, base_ref))
         if new is None or was_renamed:
             # A renamed sealed record is the `sealed_layers` sweep's business: it finds
             # the record at its new path through the same rename map and says where it
@@ -1004,6 +1019,7 @@ def _adopting(git: GitReader, repo_root: Path, base: str, default_baseline: str)
 
 _GOVERNS: Final = "governs-evidence"
 _FOLLOWS: Final = "follows-evidence"
+_REVIEWS: Final = "review-on-divergence"
 
 
 def _rewritten_governing_claims(
@@ -1070,6 +1086,30 @@ def _rewritten_governing_claims(
                 )
             )
     return out
+
+
+def _downgraded_claims(path: str, old: str, new: str, base_ref: str) -> list[Finding]:
+    """Claims that asked for a review at the base, by stating so or stating no relation,
+    and follow their evidence now.
+
+    The relation is read at the base, as the governing rules read it, so removing a
+    claim that already followed its evidence is not reported: the downgrade was the
+    decision, and it was asked about when it was made."""
+    now = {claim.get("id"): claim for claim in _entries_of(frontmatter_of(new), "claims")}
+    return [
+        finding(
+            CODE_CLAIM_DOWNGRADED,
+            Severity.warning,
+            path,
+            f"claim '{claim.get('id')}' asked for review when it and its evidence part at "
+            f"{base_ref}, and follows its evidence now",
+            f"restore `relation: {_REVIEWS}`",
+            subject=str(claim.get("id")),
+        )
+        for claim in _entries_of(frontmatter_of(old), "claims")
+        if claim.get("relation", _REVIEWS) == _REVIEWS
+        and now.get(claim.get("id"), {}).get("relation") == _FOLLOWS
+    ]
 
 
 def _body(text: str) -> str:

@@ -105,7 +105,7 @@ foundation and architecture layers.
 - **A trailer answers a removed anchor and a removed inventory entry.** A removed anchor whose
   target is not gone, named `path#symbol`, and a removed inventory entry whose source still
   matches, named `source#kind`, have a trailer as their answer.
-- **A claim downgrade is reported** (accepted, not yet implemented). A claim whose relation
+- **A claim downgrade is reported.** A claim whose relation
   moves from `review-on-divergence` to `follows-evidence` is `diff-integrity/claim-downgraded`,
   a hint a trailer answers.
 
