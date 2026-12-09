@@ -77,8 +77,8 @@ making a feature, a refactor and an RFC-driven change in it.
   `change status` count it as no blocker, this RFC's or another's.
 - `list review --changed` lists, as `open-task`, each accepted RFC that declares a
   component whose source the change touched, a deleted or renamed file included, and
-  has an open task, and `context --after-edit` prints the same list in a block of its
-  own. It is a reminder to tick the task if the change is its work, and no finding. An
+  has an open task, and `context --after-edit` prints that list for the change it
+  judges, in a block of its own. It is a reminder to tick the task if the change is its work, and no finding. An
   RFC with no box on any task is not listed.
 - `mtime-drift` is deleted, with its two codes and the setting
   `overrides.mtime_drift_days`. It asked about a doc whose source was committed more
