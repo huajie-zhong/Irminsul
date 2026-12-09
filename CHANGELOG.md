@@ -50,9 +50,11 @@ making a feature, a refactor and an RFC-driven change in it.
   names a term in a heading or in a link's text, and nowhere in its prose, was reported
   though `irminsul fix` had nothing to link there; it is not reported now, and neither is
   the glossary itself. The finding stands on the line of the use the fix links. The
-  fixer no longer writes a link into an address written out with a scheme, with `www.`
-  or as an email address, into a reference link `[text][ref]`, or into a reference
-  definition, and it reads an ATX heading indented by up to three spaces as a heading.
+  mask both read gains patterns for an address written out with a scheme, with `www.`
+  or as an email address, for a reference link `[text][ref]` and for a reference
+  definition, where the fixer used to write a link into each, and its heading pattern
+  takes up to three spaces of indent. The patterns are not a Markdown parse: a form
+  they do not recognise is still read as prose, reported and linked.
 - `external-links/cached-results` is retired. It was an info finding on every run that
   read a link result from the cache, and nothing answered it but deleting a valid
   cache. The count and the time of the oldest observation are now a line before the

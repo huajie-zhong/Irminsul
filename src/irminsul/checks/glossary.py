@@ -29,7 +29,7 @@ _REFERENCE_LINK_RE = re.compile(r"!?\[[^\]\n]*\]\[[^\]\n]*\]")
 #: A label, a destination and at most a title: a footnote, or a paragraph that opens
 #: with a bracketed word and a colon, is prose.
 _REFERENCE_DEFINITION_RE = re.compile(
-    r"(?m)^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*<?[^\s<>]+>?"
+    r"(?m)^ {0,3}\[(?!\^)[^\]\n]+\]:[ \t]*(?:<[^<>\n]*>|[^\s<>]+)"
     r"(?:[ \t]+(?:\"[^\"\n]*\"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$"
 )
 #: An address written out: with a scheme, in angle brackets or bare, one that opens with
@@ -366,7 +366,7 @@ class GlossaryDisciplineCheck:
             "A doc uses a glossary term with metadata in its prose and links the term's "
             "glossary entry nowhere. Code, comments, headings, links and written-out "
             "addresses are left out as the check's patterns recognise them, the same "
-            "text `irminsul fix` writes into, and the glossary itself is not asked. Link "
+            "patterns `irminsul fix` reads, and the glossary itself is not asked. Link "
             "the first use: `irminsul fix --only glossary-discipline --confirm` does it, "
             "and its edits are read before they are committed. In an implemented RFC the "
             "link is itself a change to a sealed record, which `diff-integrity` refuses."

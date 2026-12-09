@@ -180,6 +180,8 @@ def _unlinked(repo: Path) -> list[tuple[str | None, int | None]]:
         pytest.param(
             "[r]: https://example.com/x\nAn RFC is one.", True, id="prose-under-a-definition"
         ),
+        pytest.param("See [it][RFC].\n\n[RFC]: <my file.md>", False, id="definition-in-angles"),
+        pytest.param("```\nAn RFC in a fence.\n```", False, id="fenced-code"),
         pytest.param("Run `RFC` now.", False, id="code-span"),
         pytest.param("<!-- RFC -->", False, id="comment"),
     ],
@@ -283,18 +285,55 @@ def test_the_fix_reads_the_body_as_the_finding_does_from_its_first_line(tmp_path
     assert "    ## RFCs" in lines
 
 
+def test_a_term_used_first_where_no_link_goes_beside_one_in_prose_gets_no_fix(
+    tmp_path: Path,
+) -> None:
+    """One term stands in a heading and nowhere else, the other in prose: the second is
+    reported and fixed, and nothing is offered for the first."""
+    body = "## The DocGraph\n\nAn RFC is a proposal."
+    repo = _write_repo(tmp_path, glossary=_TWO_TERMS, docs={_WIDGET: body})
+
+    reported = [
+        finding.message.split("'")[1]
+        for finding in _run_glossary(repo)
+        if finding.code == "glossary-discipline/unlinked-term"
+    ]
+    fixes = check_fixes(GlossaryDisciplineCheck, repo)
+
+    assert reported == ["RFC"]
+    assert [fix.description.split("'")[1] for fix in fixes] == ["RFC"]
+
+
+def test_the_fix_links_whichever_of_the_terms_match_strings_the_doc_uses(tmp_path: Path) -> None:
+    repo = _write_repo(tmp_path, glossary=_RFC_GLOSSARY, docs={_WIDGET: "The RFCs are many."})
+
+    apply_fixes(repo, check_fixes(GlossaryDisciplineCheck, repo), dry_run=False, confirm=True)
+
+    assert "The [RFCs](../GLOSSARY.md#rfc) are many." in (repo / _WIDGET).read_text(
+        encoding="utf-8"
+    )
+    assert _unlinked(repo) == []
+
+
 def test_the_glossary_itself_is_not_asked_to_link_its_terms(tmp_path: Path) -> None:
-    """The fixer never edits the glossary, so a term used in its prose is no finding there."""
+    """The fixer never edits the glossary, so a term used in its prose is no finding there,
+    and a fix asked for by another doc leaves the glossary as it is."""
     repo = _write_repo(
         tmp_path,
         glossary=_RFC_GLOSSARY + "\nAn RFC is also named here.\n",
-        docs={},
+        docs={_WIDGET: "An RFC is a proposal."},
         glossary_path="docs/components/GLOSSARY.md",
         glossary_frontmatter=True,
     )
+    glossary = repo / "docs/components/GLOSSARY.md"
+    before = glossary.read_text(encoding="utf-8")
 
+    fixes = check_fixes(GlossaryDisciplineCheck, repo)
+    apply_fixes(repo, fixes, dry_run=False, confirm=True)
+
+    assert [fix.path.as_posix() for fix in fixes] == [_WIDGET]
+    assert glossary.read_text(encoding="utf-8") == before
     assert _unlinked(repo) == []
-    assert check_fixes(GlossaryDisciplineCheck, repo) == []
 
 
 def test_unused_declared_term_warns(tmp_path: Path) -> None:

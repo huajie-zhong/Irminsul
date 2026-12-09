@@ -202,11 +202,27 @@ a Markdown parse. A term in any of these reads as prose to both, so it is report
 the fix writes its link there: an indented code block; a code span that runs over a line
 break or is fenced by two backticks around a single one; a setext heading; a heading
 inside a blockquote or a list item; a link whose text holds brackets or runs over a line
-break; a shortcut reference `[RFC]` whose definition is elsewhere in the doc; an HTML
-block or attribute. Seen in review on 2026-12-09, each with a doc built for it; a scan
-of this repository's docs that day found no setext heading, indented heading or HTML
-attribute that holds a glossary term. Reading the term's uses from the parsed tokens the
-graph already holds for links would close the list.
+break; a shortcut reference `[RFC]` whose definition is elsewhere in the doc; a
+reference definition whose destination or title is on the next line, or that stands
+in a blockquote; a footnote's label, `[^RFC]`; an email autolink with no dot,
+`<RFC@localhost>`; an address that opens `_www.`; an HTML block or attribute. In a
+definition, a footnote label or an autolink the link the fix writes breaks the
+construct. Seen in two reviews on 2026-12-09 and 2026-12-10, each with a doc built for
+it; a scan of this repository's docs found no setext heading, indented heading or HTML
+attribute that holds a glossary term. Whether reading a term's uses from the parsed
+tokens the graph holds for links would close the list is not checked: the reviewer's
+reading is that those tokens carry no character offsets and that the parser's preset
+reads neither footnotes nor bare `www.` addresses.
+
+### `unused-term-never-fires-for-a-glossary-that-is-a-doc`
+
+`glossary-discipline/unused-term` reports a glossary entry no doc uses or links. Where
+the glossary is itself a doc of the graph, as at `docs/components/GLOSSARY.md` with
+frontmatter, the entry's own `match:` line counts as a use, so the finding never fires;
+the same glossary at `docs/GLOSSARY.md`, outside the graph, does report it. Seen in
+review on 2026-12-10, older than the change under review. It also leaves the reading
+of a glossary's link to its own anchor, in `_linked_glossary_anchors` in
+`src/irminsul/checks/glossary.py`, with no effect any test can see.
 
 ### `explain-says-a-trailer-accepts-a-certain-code-that-takes-none`
 
@@ -941,8 +957,8 @@ change needed also wrote 60 glossary links into 40 files, stable decision record
 and had to restore `docs` and redo its edits (PR 10c lane, 2026-10-28). On 2026-11-25 a clean
 tree holds 33 such fixes, every one a glossary link for an info finding; since 2026-12-09,
 when the terms were linked, it holds the six of `the-glossary-fix-waits-in-six-places`.
-Let `--confirm` leave info-level fixes alone unless `--only` names their check, or apply only the fixes in the files
-the change touched. The other half of this entry, the held fixes printed one line each, was
+Let `--confirm` leave info-level fixes alone unless `--only` names their check, or apply
+only the fixes in the files the change touched. The other half of this entry, the held fixes printed one line each, was
 closed on 2026-10-31: `fix` prints one summary line and `--dry-run --confirm` lists them.
 
 ### `review-binds-common-words`
