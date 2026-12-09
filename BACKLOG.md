@@ -262,9 +262,9 @@ the owner's word.
 
 ### `another-tools-identity-that-is-no-flag-has-no-answer`
 
-`inventory-drift` reports a flag written with no program before it as the hint
+`inventory-drift` reports a flag in a code span attributed to no program as the hint
 `inventory-drift/unattributed-mention`, which an ignore comment answers, and an
-identity of another shape with no program before it as
+identity of another shape in such a span as
 `inventory-drift/unknown-mention`, certain (`_explained_findings` in
 `src/irminsul/checks/inventory_drift.py`). A kind whose
 `surface.rules.mention_pattern` finds names that are no flags, as this repository's

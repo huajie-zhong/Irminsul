@@ -184,9 +184,9 @@ class InventoryDriftCheck:
         CODE_UNATTRIBUTED_MENTION: (
             "A doc in the scope of an explained entry names, in a code span attributed to no "
             "program, a flag shaped like an identity of that kind (by the kind's mention "
-            "pattern) that the code does not declare. A span is no program's when the flag "
-            "is written alone, when launchers alone stand before it, or when the span opens "
-            "with a label, a variable or a key and names none of this project's programs. "
+            "pattern) that the code does not declare. A span is no program's when it opens "
+            "with a flag, when launchers alone stand before the flag, or when it opens with "
+            "a label, a variable or a key and names none of this project's programs. "
             "The flag may be another tool's, as git's `--no-verify` is, which only a reader "
             "can tell. Correct one that is meant to be this project's."
         ),

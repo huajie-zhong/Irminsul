@@ -56,8 +56,9 @@ making a feature, a refactor and an RFC-driven change in it.
   or as an email address, for a reference link `[text][ref]` and for a reference
   definition, where the fixer used to write a link into each, and its heading pattern
   takes up to three spaces of indent and needs a space, a tab or the end of the line
-  after the hashes, so a line that opens `#12` is prose. The patterns are not a Markdown parse: a form
-  they do not recognise is still read as prose, reported and linked.
+  after the hashes, so a line that opens `#12` is prose. The patterns are not a
+  Markdown parse: a form they do not recognise is still read as prose, reported and
+  linked.
 - `external-links/cached-results` is retired. It was an info finding on every run that
   read a link result from the cache, and nothing answered it but deleting a valid
   cache. The count and the time of the oldest observation are now a line before the
@@ -66,10 +67,6 @@ making a feature, a refactor and an RFC-driven change in it.
   `--diff` says it, where the finding, being a time finding, was left out, and under
   `--delta` the count is no longer one of the findings that are new or already there.
   `context --after-edit` does not print it.
-- The message of `inventory-drift/unattributed-mention` said the flag stands "with no
-  program before it", also where another tool's name does, as in
-  `Note: pip install --gone x`. It says the span is attributed to no program, and
-  `irminsul explain` says when a span is.
 - A task item of an RFC may open with a checkbox, `- [x]` for done and `- [ ]` for
   open, and `irminsul new rfc` scaffolds its example with one. `change status` and
   `change verify` print "4 of 7 tasks done" where they printed the declared count, and
@@ -151,9 +148,11 @@ making a feature, a refactor and an RFC-driven change in it.
   definition pattern is a leaked type or an example of what a user writes, and only a
   reader can tell which. An example keeps an ignore comment on its line, or directly
   above its fence.
-- A code span that names an undeclared flag of an explained inventory kind with no
-  program before it, as `--no-verify` written alone, is the new hint
+- A code span attributed to no program that names an undeclared flag of an explained
+  inventory kind, as `--no-verify` written alone, is the new hint
   `inventory-drift/unattributed-mention`, which an ignore comment on its line answers.
+  Its message says the span is attributed to no program, and `irminsul explain` says
+  when a span is.
   `inventory-drift/unknown-mention`, still an error, is a flag after one of this
   project's own programs, or an identity that is no flag. A span that opens with a
   label, a variable or a key, as `Usage:`, `FOO=1` or a config example, is this
@@ -641,8 +640,9 @@ making a feature, a refactor and an RFC-driven change in it.
   this project's own programs is `inventory-drift/unknown-mention` again, and a draft RFC
   that names a listed flag is no longer queued as `review-shipped` by
   `list lifecycle --queue`, since the flag is not one the code declares.
-- `schema-leak/pattern-match`, and an undeclared flag written with no program before it,
-  were errors and are now warnings: a run fails on them only under `--fail-on hint`.
+- `schema-leak/pattern-match`, and an undeclared flag in a code span attributed to no
+  program, were errors and are now warnings: a run fails on them only under
+  `--fail-on hint`.
 - `diff-integrity/owner-changed` now stands on the doc that owned the moved file, and only
   while that doc still names the file. Take the file's name out of what the doc no longer
   has to say, and answer a sentence that rightly still names it with the trailer the

@@ -306,7 +306,22 @@ def test_a_wrong_flag_of_ours_is_not_hidden_behind_the_same_flag_written_alone(
     ]
 
 
-def test_a_flag_after_launchers_alone_has_no_program_before_it(tmp_path: Path) -> None:
+def test_a_span_that_opens_with_a_flag_is_no_programs_whatever_follows(
+    tmp_path: Path,
+) -> None:
+    repo = _options_repo(
+        tmp_path,
+        explained_in="self",
+        body="Use `--profile`, `--strict`.\n\nRun `--profile fast --gone`.",
+    )
+
+    found = [f for f in run_check(InventoryDriftCheck, repo) if "mention" in f.code]
+
+    assert [f.code for f in found] == ["inventory-drift/unattributed-mention"]
+    assert "'--gone'" in found[0].message
+
+
+def test_a_flag_after_launchers_alone_is_attributed_to_no_program(tmp_path: Path) -> None:
     repo = _options_repo(
         tmp_path, explained_in="self", body="Use `--profile`, `--strict`.\n\nRun `sudo --gone`."
     )
