@@ -47,6 +47,14 @@ wrong flag of ours is judged; and in `tool check | grep --count` the flag after 
 pipe is judged as ours, a certain finding on grep's flag. Each is a guess about shell
 the reader does not make today; a doc that needs one of them reworded has that fix.
 
+### `the-foundation-says-schema-leak-prevents-schema-sprawl`
+
+`docs/foundation/anti-patterns.md` says Schema Sprawl is "Prevented by" the
+`schema-leak` check. Since task T19 of `every-warning-hint-has-an-answer`
+(2026-12-09) `schema-leak/pattern-match` is a hint: this repository's gate still fails
+on it, because it runs with `--fail-on hint`, and the gate `irminsul init` scaffolds
+only warns. The sentence is foundation prose, so rewording it is the owner's.
+
 ### `a-draft-that-names-another-tools-flag-is-never-review-shipped`
 
 `shipped_draft_evidence` (`src/irminsul/listing/review.py`) returns nothing for a draft RFC
