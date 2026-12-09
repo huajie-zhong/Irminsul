@@ -16,7 +16,17 @@ from typer.testing import CliRunner
 
 from irminsul.cli import app
 
-from .conftest import cli_output, commit_all, config_toml, git, git_init
+from .conftest import (
+    check_codes,
+    check_findings,
+    cli_output,
+    commit_all,
+    config_toml,
+    git,
+    git_init,
+    invoke,
+    write,
+)
 
 runner = CliRunner()
 
@@ -217,6 +227,80 @@ def test_cochange_is_not_satisfied_by_a_whitespace_only_doc_edit(tmp_path: Path)
     result = runner.invoke(app, ["check", "--diff", base, "--path", str(repo_root)])
     assert "[co-change/unreflected-change]" in result.stdout
     assert "app/alpha.py" in result.stdout
+
+
+_CLAIM = (
+    "claims:\n  - id: runs\n    state: implemented\n    kind: invariant\n"
+    "    claim: It runs.\n    evidence:\n      - app/alpha.py\n"
+)
+_ANCHOR = "<!--anchor: app/alpha.py#run-->\n"
+
+
+@pytest.mark.parametrize(
+    ("claim", "anchor", "pinned_at_base", "selector"),
+    [
+        ("", _ANCHOR, True, ["--anchor", "app/alpha.py#run"]),
+        ("", _ANCHOR, False, ["--anchor", "app/alpha.py#run"]),
+        (_CLAIM, "", True, ["--claim", "runs"]),
+        (_CLAIM, "", False, ["--claim", "runs"]),
+        (_CLAIM, _ANCHOR, True, []),
+    ],
+    ids=["anchor", "first-anchor-pin", "claim", "first-claim-pin", "whole-doc"],
+)
+def test_cochange_is_not_satisfied_by_a_re_pin_alone(
+    tmp_path: Path, claim: str, anchor: str, pinned_at_base: bool, selector: list[str]
+) -> None:
+    """A re-pin answers the drift of a doc's pins and writes no word, so the doc it was run on
+    did not ship with the code: the drift is gone and `co-change` still asks."""
+    root = tmp_path / "repo"
+    write(
+        root,
+        "irminsul.toml",
+        config_toml(
+            project_name="cochange",
+            source_roots=["app"],
+            enabled=["frontmatter", "claim-anchor", "claim-provenance"],
+        ),
+    )
+    write(root, "app/alpha.py", "def run():\n    return 1\n")
+    doc = "docs/components/alpha.md"
+    write(
+        root,
+        doc,
+        "---\nid: alpha\ntitle: Alpha\nstatus: stable\nsummary: A test doc.\n"
+        f"describes:\n  - app/alpha.py\n{claim}---\n\n# Alpha\n\nIt runs.\n{anchor}",
+    )
+    git_init(root)
+    if pinned_at_base:
+        assert invoke(root, "anchors", "--re-pin", "--doc", doc)[0] == 0
+    base = commit_all(root, "seed")
+    write(root, "app/alpha.py", "def run():\n    return 2\n")
+    drifts = {"claim-anchor/pinned-drift", "claim-provenance/evidence-drift"}
+    if pinned_at_base:
+        assert drifts & set(check_codes(root, "--diff", base))
+
+    assert invoke(root, "anchors", "--re-pin", "--doc", doc, *selector)[0] == 0
+    commit_all(root, "change the code and re-pin the doc")
+
+    found = {finding["code"]: finding for finding in check_findings(root, "--diff", base)}
+    assert not drifts & set(found)
+    assert "changed only in pins or whitespace" in found["co-change/unreflected-change"]["message"]
+
+
+def test_cochange_is_satisfied_by_a_re_pin_with_an_edit(tmp_path: Path) -> None:
+    """A doc whose words changed shipped with the code, whatever its pins did."""
+    repo_root, base = _seed_repo(tmp_path)
+    (repo_root / "app" / "alpha.py").write_text("a = 2\n", encoding="utf-8")
+    doc = repo_root / "docs" / "components" / "alpha.md"
+    doc.write_text(
+        doc.read_text(encoding="utf-8")
+        + "\nNow `a` is 2.\n<!-- anchor: app/alpha.py @sha256:000000000000 -->\n",
+        encoding="utf-8",
+    )
+    commit_all(repo_root, "change source, say so and anchor it")
+
+    result = runner.invoke(app, ["check", "--diff", base, "--path", str(repo_root)])
+    assert "[co-change/unreflected-change]" not in result.stdout
 
 
 def _hint_failing_diff(repo_root: Path, base: str) -> tuple[int, list[dict[str, str]]]:

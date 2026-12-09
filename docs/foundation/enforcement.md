@@ -67,7 +67,7 @@ claims:
       - src/irminsul/checks/co_change.py
     pinned:
       .github/workflows/ci.yml: sha256:18ef8c6bad1a
-      src/irminsul/checks/co_change.py: sha256:e9928abd9565
+      src/irminsul/checks/co_change.py: sha256:540ee0b0360c
 ---
 
 # Mechanical Enforcement

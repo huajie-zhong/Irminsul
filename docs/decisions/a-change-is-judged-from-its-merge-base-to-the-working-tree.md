@@ -85,9 +85,9 @@ comment can answer them: `co-change/unreflected-change` and `claim-provenance/ev
   `acknowledgement/unused`, both at info. The co-change acknowledgement codes retire. A trailer
   stops covering a finding once a later commit, or uncommitted work, touches a file the finding
   is about.
-- **A change that only moves pins does not update a doc for `co-change`** (accepted, not yet
-  implemented), and `co-change` also reads the code repository's range given as
-  `--source-diff`, answered by a trailer on a commit of that range.
+- **A change that only moves pins does not update a doc for `co-change`.** `co-change` also
+  reads the code repository's range given as `--source-diff`, answered by a trailer on a
+  commit of that range (accepted, not yet implemented).
 
 ## Alternatives Considered
 

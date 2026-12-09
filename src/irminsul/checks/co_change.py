@@ -14,7 +14,9 @@ A reader who re-reads the doc and finds it still right signs the warning off wit
 its subject and the claimed sources as what a later change lapses; the acknowledgement
 step reads the trailer (`irminsul.checks.acknowledgement`). An ignore comment cannot do
 this: the finding has no line, and adding the comment would itself be the doc edit the
-check asks for.
+check asks for. A re-pin cannot either: it answers the drift of the doc's pins and writes
+no word, so a doc that differs from the merge base only in its pins did not ship with the
+code.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from collections.abc import Collection
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar, Final
 
+from irminsul.anchors import without_pins
 from irminsul.checks.acknowledgement import shown_path
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.change_range import after_text
@@ -69,17 +72,20 @@ class CoChangePass:
         return run_co_change(
             graph,
             change.changed,
-            whitespace_only_docs(graph.git, repo_root, change),
+            cosmetic_docs(graph.git, repo_root, change),
             change.uncommitted,
         )
 
 
-def whitespace_only_docs(git: GitReader, repo_root: Path, change: ChangeRange) -> frozenset[str]:
-    """The changed docs whose content differs from the merge base only in whitespace."""
+def cosmetic_docs(git: GitReader, repo_root: Path, change: ChangeRange) -> frozenset[str]:
+    """The changed docs that say what they said at the merge base: the two texts differ only
+    in whitespace and in pins, which `without_pins` leaves out. That reading is not exact, so
+    a first pin whose writing changes more of the frontmatter than its whitespace still
+    counts as an edit."""
     from irminsul.git.changes import GitChangesError, file_at_ref
 
     def words(text: str) -> str:
-        return " ".join(text.split())
+        return " ".join(without_pins(text).split())
 
     out: set[str] = set()
     for path in change.changed:
@@ -110,9 +116,10 @@ def run_co_change(
     owning docs appear in the changed set; findings are grouped per owning
     doc, listing every unreflected file it claims.
 
-    `cosmetic` names docs whose change was whitespace only. They do not count as
-    having shipped with the code: one blank line in the owning doc would otherwise
-    satisfy this check, making the cheapest way to pass it an edit that says nothing.
+    `cosmetic` names docs whose change left their words as they were: whitespace, and the
+    pins a re-pin moves. They do not count as having shipped with the code: one blank line
+    in the owning doc, or the re-pin that answers its drift, would otherwise satisfy this
+    check, making the cheapest way to pass it an edit that says nothing.
     """
     if graph.config is None or graph.repo_root is None:
         return []
@@ -138,6 +145,7 @@ def run_co_change(
     for doc_path in sorted(unreflected_by_doc):
         node, files = unreflected_by_doc[doc_path]
         shown = ", ".join(shown_path(path, uncommitted) for path in files)
+        doc_change = "changed only in pins or whitespace" if doc_path in cosmetic else "did not"
         out.append(
             Finding(
                 check=CHECK_NAME,
@@ -146,7 +154,8 @@ def run_co_change(
                 path=node.path,
                 doc_id=node.id,
                 message=(
-                    f"source file(s) claimed by this doc changed in the diff but the doc did not: "
+                    f"source file(s) claimed by this doc changed in the diff but the doc "
+                    f"{doc_change}: "
                     f"{shown}"
                 ),
                 suggestion=(
