@@ -209,8 +209,9 @@ def claim_pins(text: str) -> dict[str, dict[str, str]]:
 
 def strip_claim_pins(text: str) -> str:
     """`text` with the `pinned` map of every claim removed, which is how a doc's words are
-    compared without its pins. Text with no frontmatter, or whose YAML does not parse,
-    comes back unchanged, since a body fragment has none to strip."""
+    compared without its pins. Text with no frontmatter, or whose YAML does not parse or
+    nests deeper than the loader follows, comes back unchanged, since a body fragment has
+    none to strip."""
 
     def drop(claim: dict[str, Any]) -> bool:
         if "pinned" not in claim:
@@ -220,7 +221,7 @@ def strip_claim_pins(text: str) -> str:
 
     try:
         return _rewrite_claims(text, drop)
-    except (ValueError, YAMLError):
+    except (ValueError, YAMLError, RecursionError):
         return text
 
 

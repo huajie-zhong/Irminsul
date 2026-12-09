@@ -258,6 +258,13 @@ def test_a_pinned_line_inside_a_block_scalar_is_prose_not_a_pin() -> None:
         "---\nid: foo\nclaims: [unclosed\n---\nBody.\n",
         "---\n- not\n- a mapping\n---\nBody.\n",
         "---\nid: foo\nclaims:\n  - id: a\n  - [\n---\nBody.\n",
+        pytest.param(
+            "---\nclaims:\n  - id: a\n    pinned: {x: y}\n    deep: "
+            + "[" * 3000
+            + "]" * 3000
+            + "\n---\nBody.\n",
+            id="nested-deeper-than-the-loader-follows",
+        ),
     ],
 )
 def test_strip_claim_pins_returns_text_it_cannot_read_unchanged(text: str) -> None:
