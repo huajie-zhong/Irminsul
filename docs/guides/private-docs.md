@@ -215,9 +215,12 @@ Git diff-based views inspect only the repository where Irminsul was invoked.
 `--source-diff` supplies the sibling repo's range to `co-change`, to the trailers
 that answer it and to `diff-integrity/adoption-debt-touched`; `context --after-edit`,
 `list review --changed` and the rest of `diff-integrity` still see this repo alone.
-So a source change whose doc was not updated is reported only by a run that is
+So `co-change` asks the docs that claim a changed source file only in a run that is
 given `--source-diff`, and as a hint, which fails a gate only where the gate fails
-on hints. Review each repository's change set separately.
+on hints. A paragraph anchored to the changed code, and a claim whose evidence is
+pinned, are asked about by their pin in every run, with or without a range; prose
+with neither is asked about by `co-change` alone. Review each repository's change
+set separately.
 
 `check --delta` refuses this layout outright rather than answering wrongly:
 `git worktree add` checks out tracked files only, so the base checkout would omit

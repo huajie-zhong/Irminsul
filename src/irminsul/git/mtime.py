@@ -193,9 +193,9 @@ def _bulk_lookup(git: GitReader, repo_root: Path, path: Path) -> GitTime:
 def last_commit_time_any_repo(git: GitReader, path: Path, docs_root: Path) -> GitTime | None:
     """The last commit that touched `path`, which may sit in another repository.
 
-    Returns None when path is outside docs_root and no .git is found — caller
-    should emit an error Finding. Returns _NO_TIME when git exists but path has
-    no commits (same as same-repo behaviour).
+    Returns None when path is outside docs_root and no .git is found, which every
+    caller reads as no time to compare. Returns _NO_TIME when git exists but path
+    has no commits (same as same-repo behaviour).
 
     `docs_root` here is the directory irminsul was invoked from — the one that
     owns `irminsul.toml` — which is not necessarily a repository root. The

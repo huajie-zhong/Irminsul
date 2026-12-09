@@ -133,7 +133,8 @@ def run_co_change(
 
     `docs` is the changed set an owning doc is looked for in, where `changed` is not it:
     a sibling source repository's range holds no doc of this repository, so a doc ships
-    with code changed there by changing in this repository's own range.
+    with code changed there by changing in this repository's own range, and the
+    suggestion says the doc is corrected there.
     """
     if graph.config is None or graph.repo_root is None:
         return []
@@ -176,6 +177,10 @@ def run_co_change(
                 suggestion=(
                     "update the doc in the same change, or run "
                     "`irminsul context <changed-file>` to see what it claims"
+                    if docs is None
+                    else "re-read the doc, which lives in another repository than the "
+                    "change, and correct it there if the change made it wrong; "
+                    "`irminsul context <changed-file>` shows what it claims"
                 ),
                 subject=doc_path,
                 # Not the doc: a later edit to it either answers the warning or is cosmetic.

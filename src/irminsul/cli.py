@@ -736,9 +736,9 @@ def check(
             help=(
                 "Base ref to read in a cross-repository source's own repository, for a gate "
                 "running on a source-repository pull request. The docs repository's diff "
-                "cannot see another repository's commits, so without this no doc is asked "
-                "about a source file changed there, and a change to recorded ownership debt "
-                "reads as untouched. A bare REF applies to every "
+                "cannot see another repository's commits, so without this `co-change` asks no "
+                "doc about a source file changed there, and a change to recorded ownership "
+                "debt reads as untouched. A bare REF applies to every "
                 "declared source and every one must resolve it; SOURCE=REF names one "
                 "declared source and may be repeated, which is what a pull request in one "
                 "repository needs when two of them spell their default branch differently. "

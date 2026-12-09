@@ -113,7 +113,34 @@ leaves behind by walking the working tree (`_Disk` in
 commits removed makes the finding certain in a run that judges the commits alone,
 where `paths.extra_docs` is read at `HEAD` through `Sides.holds`. Seen in review on
 2026-12-09. In the `siblings` layout the finding names such a file by its display
-path, which does not say which root it is under.
+path, which does not say which root it is under. And on Windows an extra doc respelled
+in another case, `notes.md` for `NOTES.md`, is `files-dropped` though the same file is
+read; on a file system that tells the two apart the finding is right.
+
+### `a-source-root-made-a-test-root-is-only-a-hint`
+
+`diff-integrity/files-dropped` counts a test root of the change as reaching the files of
+a removed source root (`_Disk.under_source_root` in
+`src/irminsul/checks/diff_integrity.py`), so that moving tests under `paths.test_roots`
+is the hint `source-excluded`. The same is so for a directory of real source put under
+`paths.test_roots`: its files are still walked, as tests, and the surface is extracted
+from the source walk alone (`SourceTree.surface`), so their commands and options stop
+being read for one warning. Not reproduced; read in the code in review on 2026-12-09.
+Telling the two apart needs the file's kind, as `governed_as_test` gives it for the base.
+
+### `a-claim-declared-in-two-docs-is-judged-by-its-first-holder`
+
+A claim moved to another doc is the same claim by its id and sentence, and
+`diff-integrity` judges its relation where it is declared now (`_claims_then_and_now`
+in `src/irminsul/checks/diff_integrity.py`). Where two docs declare the same id and
+sentence, three things follow, each seen in review on 2026-12-09. The copy compared is
+the first by path, so lowering the second copy is reported only by the change that
+removes the last copy that still asks for review or governs. Removing one copy and
+lowering the other gives two `claim-downgraded` findings on the doc that keeps it, one
+saying the claim moved there. And removing a governing copy beside a copy that never
+governed is `governing-claim-changed` on the doc that was not touched, where
+`governing-claim-removed` on the doc that lost it would say what happened. After a
+`git mv` the message names the doc's new path as where the claim came from.
 
 ### `an-unused-trailer-does-not-say-its-subject-is-missing`
 
@@ -123,6 +150,30 @@ and is `acknowledgement/unused`. Its message names the code to use when the code
 wrong one (`_codes_on` in `src/irminsul/checks/acknowledgement.py`) and says nothing
 when the subject is what is missing, though a finding on that path and code is open.
 Seen in review on 2026-12-09.
+
+### `explain-offers-a-lookalike-for-a-retired-code`
+
+`irminsul explain mtime-drift` answers "did you mean 'inventory-drift'?", and
+`irminsul explain co-change/acknowledged` offers `co-change/unreflected-change`: a code
+or check that a decision record retires is unknown to `explain`, which then suggests
+the nearest live name. The record's `retires:` entry holds what to say. A config that
+names the deleted check is told so since 2026-12-09 (`DELETED_CHECKS` in
+`src/irminsul/checks/pipeline.py`); `explain` is not. Seen in review that day. It
+changes what a command prints, so it takes the owner's word.
+
+### `retired-references-reports-one-mention-in-a-doc`
+
+Three live mentions of a retired name in one doc are one
+`retired-references/retired-reference`, on the first line that holds one, so repairing
+it shows the next. Seen in review on 2026-12-09, with `mtime-drift` written three
+times into a component doc.
+
+### `a-re-pin-queues-the-docs-summary`
+
+`irminsul list review --changed` lists a doc's `summary:` when the change edited its
+body and not the summary. A change that only moves a pin in the doc counts as an
+edit there, where `co-change` reads the same doc as unchanged (`cosmetic_docs`). In
+review on 2026-12-09 most of 28 items were such summaries.
 
 ### `another-tools-identity-that-is-no-flag-has-no-answer`
 
@@ -1584,6 +1635,19 @@ edited, and the gate there reads the docs repository's `HEAD` with an empty rang
 the change made wrong, corrected in a docs pull request, still leaves the warning standing:
 the trailer is its one answer, with the correction as its reason.
 
+### `two-sibling-repositories-that-share-a-file-name-share-a-trailer`
+
+Under `--source-diff` a trailer answers only for what the range of its own repository
+changed, and which repository a finding is about is read from its files' display paths
+(`Trailer.elsewhere` in `src/irminsul/checks/acknowledgement.py`). Two sibling
+repositories that each hold `src/util.py` both show it as `util.py`, so a trailer in
+one accepts the other's `co-change` finding too, and the two findings print alike;
+`globs/ambiguous-source-display` already warns about such a layout. Where one doc is
+asked from two repositories, the list of trailers prints the same line twice without
+saying which repository each goes in, and a trailer of the code repository that is
+about something else is reported as unused under its short hash alone. Seen in review
+on 2026-12-09. Naming the repository on the finding and on the trailer would be exact.
+
 ### `siblings-time-signals-clear-on-any-doc-commit`
 
 Where no pin exists, drift is a comparison of the code repository's commit time with the doc's
@@ -1611,7 +1675,10 @@ docs repository whole, every source file read as changed at the tip, and there w
 `history-depth/shallow-clone`. The trial saw it as two false findings of `mtime-drift`, a
 check deleted on 2026-12-09; the fallback of `claim-provenance/evidence-drift` reads the
 same commit times and was not re-run. The generated workflows set `fetch-depth: 0`, so
-only a hand-written checkout meets it. Ask each declared source too.
+only a hand-written checkout meets it. Ask each declared source too. A code checkout
+with no `.git` at all is quieter still since that day: `mtime-drift/no-git-history` was
+its one certain finding in a run with no adoption record, and every reader of commit
+times left (`last_commit_time_any_repo` in `src/irminsul/git/mtime.py`) skips it.
 
 ### `siblings-paths-have-two-spellings`
 

@@ -53,8 +53,8 @@ making a feature, a refactor and an RFC-driven change in it.
   `summary` of `--format json`. A run given `--diff` says it too, where the finding,
   being a time finding, was left out.
 - `mtime-drift` is deleted, with its two codes and the setting
-  `overrides.mtime_drift_days`. It asked about a doc whose source was committed 30 days
-  or more after it, and an edit to the doc was its only answer. `co-change` asks about
+  `overrides.mtime_drift_days`. It asked about a doc whose source was committed more
+  than 30 days after it, and an edit to the doc was its only answer. `co-change` asks about
   such a doc in the change that edits the source, a pin asks where its paragraph is
   anchored or its claim's evidence is pinned, and `irminsul list review --changed` lists
   the sentences to re-read. A doc that still presents the check or the setting as live
@@ -62,7 +62,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - Under `--source-diff`, `co-change` reads the code repository's range as well. In the
   `siblings` layout a pull request in the code repository now gets
   `co-change/unreflected-change` on each doc that claims a file it changed, where the
-  range reached touch-to-own alone and nothing asked the doc. A trailer on a commit of
+  range reached touch-to-own alone and only a pin, where the doc had one on that code,
+  asked the doc. A trailer on a commit of
   that pull request answers it, and a trailer answers only for the range of the
   repository its commit is in. The finding is a hint, so the scaffolded workflow
   prints it and fails on it only where the gate fails on hints.
@@ -83,12 +84,14 @@ making a feature, a refactor and an RFC-driven change in it.
 - `diff-integrity/files-dropped`, certain, is new. A change that removes a source root
   or a test root, empties `paths.test_patterns` or drops a file from `paths.extra_docs`
   was the hint `source-excluded` or `extra-doc-removed` whatever it left behind. It is
-  `files-dropped` while files the setting made the checks read are still on disk and
-  nothing the change keeps reaches them, and the finding names up to three of them. A
-  trailer naming the setting's dotted name answers it. The same narrowing of something
-  already gone, or removed in the same change, stays the hint, and so does a source
-  root turned into a test root. A root or an extra doc that is only respelled, as
-  `./lib/` for `lib`, is no longer reported at all.
+  `files-dropped` while files the setting covered are still on disk and nothing the
+  change keeps does the same for them: a source root's files that no remaining root
+  reads, a test root's tests that no remaining test root holds to the rule that every
+  test has an owner. The finding names up to three of them, and a trailer naming the
+  setting's dotted name answers it. The same narrowing of something already gone, or
+  removed in the same change, stays the hint, and so does a source root turned into a
+  test root; a test root turned into a source root is `files-dropped`. A root or an
+  extra doc that is only respelled, as `./lib/` for `lib`, is no longer reported at all.
 - Four settings have a direction, where each was the hint
   `diff-integrity/unreviewed-setting-change` whichever way it moved.
   `checks.schema_leak.protected_paths` set or losing an entry,

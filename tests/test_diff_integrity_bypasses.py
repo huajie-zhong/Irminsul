@@ -489,6 +489,22 @@ _SRC = 'source_roots = ["src"]\n'
             id="source-root-turned-into-a-test-root",
         ),
         pytest.param(
+            _SRC + 'test_roots = ["tests"]\n',
+            'source_roots = ["src", "tests"]\n',
+            {"src/a.py": "A = 1\n", "tests/helpers.py": "H = 1\n", "tests/test_x.py": "X = 1\n"},
+            [],
+            [("files-dropped", "error")],
+            id="test-root-turned-into-a-source-root",
+        ),
+        pytest.param(
+            _SRC + 'test_roots = ["tests"]\n',
+            _SRC + 'test_roots = ["tests/"]\n',
+            {"src/a.py": "A = 1\n", "tests/helpers.py": "H = 1\n"},
+            [],
+            [],
+            id="test-root-respelled",
+        ),
+        pytest.param(
             'source_roots = ["src", "lib"]\n',
             'source_roots = ["src", "./lib/"]\n',
             {"src/a.py": "A = 1\n", "lib/b.py": "B = 1\n"},
