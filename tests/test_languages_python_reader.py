@@ -212,6 +212,17 @@ def test_a_call_of_import_module_is_looked_for_only_where_the_text_spells_it(
     assert module is not None and module.spells_import_module is looked_for
 
 
+def test_a_module_marked_as_not_spelling_import_module_is_not_searched_for_a_call() -> None:
+    def called(module: PythonModule) -> list[str]:
+        imports = PythonReading(module).imports()
+        return [found.source for found in imports if found.source.startswith("loans")]
+
+    parsed = PythonModule.parse(DYNAMIC)
+
+    assert parsed is not None and called(parsed)
+    assert called(PythonModule(parsed.tree, spells_import_module=False)) == []
+
+
 def test_a_call_of_import_module_on_a_literal_is_an_import_that_binds_no_name(
     tmp_path: Path,
 ) -> None:

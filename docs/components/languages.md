@@ -50,6 +50,7 @@ Python's reader answers from `ast`, the parser of the interpreter running Irmins
 <!-- anchor: tests/test_languages_python_reader.py#test_a_definition_no_dotted_path_reaches_says_so @sha256:15e02a80b0fb -->
 <!-- anchor: tests/test_languages_python_reader.py#test_imports_say_what_they_bind_and_where @sha256:3d1c78599a93 -->
 <!-- anchor: tests/test_languages_python_reader.py#test_an_import_resolves_to_the_files_its_module_may_be @sha256:4ef358c9d635 -->
+<!-- anchor: tests/test_languages_python_reader.py#test_a_module_marked_as_not_spelling_import_module_is_not_searched_for_a_call @sha256:c952483784be -->
 <!-- anchor: tests/test_languages_python_reader.py#test_a_call_of_import_module_is_looked_for_only_where_the_text_spells_it @sha256:9fd9b6f7c07e -->
 <!-- anchor: tests/test_languages_python_reader.py#test_a_call_of_import_module_on_a_literal_is_an_import_that_binds_no_name @sha256:bbf844ed0ff2 -->
 <!-- anchor: tests/test_languages_python_reader.py#test_a_call_spelled_import_module_is_no_import_where_no_import_binds_the_name @sha256:adc4968f952b -->
