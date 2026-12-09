@@ -139,7 +139,7 @@ a script cannot tell an argument that names nothing from a command that ran and 
   `check --init-baseline`. Other unknown options keep the framework's error. The table is not a
   hidden option, because `irminsul surface cli` would count a hidden option as live.
 - **Exit 2 means the invocation was wrong; exit 1 means the command refused on what it found.**
-  An argument that names nothing, whether a doc, check, finding code, surface kind, RFC or path,
+  An argument that names nothing, whether a doc, check, finding code, surface kind, [RFC](../GLOSSARY.md#rfc) or path,
   exits 2 everywhere. Exit 1 is a failing finding, a dirty tree for `change finalize`, edited
   foundation docs for `seed`, an existing file for `baseline init` or `adoption init`, the
   missing `mcp` extra, or an update that would add an entry. Each such error is a

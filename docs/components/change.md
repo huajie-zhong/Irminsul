@@ -44,7 +44,7 @@ inventory:
 
 # Change lifecycle
 
-The `irminsul change` command group treats an RFC as the forward artifact for significant change ([RFCs have four states, and git history seals decided records](../decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md)): a work item that moves through `draft -> accepted -> implemented`, with `rejected` as the alternate terminal state. The module owns the read-only reports and the confirmed transitions; the RFC document itself stays the single authored source of intent.
+The `irminsul change` command group treats an [RFC](../GLOSSARY.md#rfc) as the forward artifact for significant change ([RFCs have four states, and git history seals decided records](../decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md)): a work item that moves through `draft -> accepted -> implemented`, with `rejected` as the alternate terminal state. The module owns the read-only reports and the confirmed transitions; the RFC document itself stays the single authored source of intent.
 
 Two linked rules shape every report:
 

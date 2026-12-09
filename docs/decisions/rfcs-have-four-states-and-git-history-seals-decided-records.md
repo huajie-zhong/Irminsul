@@ -63,7 +63,7 @@ Accepted, 2026-10-28.
 
 ## Context
 
-An RFC that says "accepted" or "implemented" is useful only if repository evidence can
+An [RFC](../GLOSSARY.md#rfc) that says "accepted" or "implemented" is useful only if repository evidence can
 contradict it. A record cannot vouch for itself: a hash stored in the file it hashes is
 recomputed by whoever edits it. The merge base can, because a pull request cannot change what
 the protected branch holds. Numbered records collide silently when two branches pick one number
@@ -89,7 +89,7 @@ have recorded something false.
   same for RFCs. `new` refuses a slug whose file exists, unless `--force`, or that another doc
   uses as its id, so two branches that pick one collide on one path. A record has no number or
   creation date, and prose names it by a link, which `links` checks.
-- **ADRs have a fixed shape:** Status, Context, Decision, Alternatives Considered and
+- **[ADRs](../GLOSSARY.md#adr) have a fixed shape:** Status, Context, Decision, Alternatives Considered and
   Consequences. `adr-structure` reports a missing or duplicate section and an empty
   `## Decision`. The body Status is a human summary, never lifecycle evidence.
 - **Four states.** `rfc_state` is `draft`, `accepted`, `implemented` or `rejected`, and nothing

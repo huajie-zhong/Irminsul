@@ -50,7 +50,7 @@ already reports an undocumented file.
 own claim, as `.gitignore` does. In the example, the routing doc keeps its glob and adds one
 line excluding entry.py, so the carve-out stays one line instead of a list of every other file.
 
-**What goes.** The specificity ranking, the tie-break, and both overlap hints. A wildcard
+**What goes.** The [specificity](../GLOSSARY.md#specificity) ranking, the tie-break, and both overlap hints. A wildcard
 that overlaps no other claim is fine. Everything that asks who owns a file gets one answer,
 or every claimant while an overlap error stands.
 
@@ -105,7 +105,7 @@ Answered by the owner on 2026-10-28:
   `docs/components/frontmatter.md` names the `!` form; `docs/components/checks.md` drops the
   two codes and its sentence that `claims_for` scores specificity; `docs/GLOSSARY.md` drops
   *Specificity*. The stable record `docs-are-atoms-in-six-layers-and-code-has-one-owner` says
-  "otherwise the most specific claim wins". It resolves this RFC: at the second history reset
+  "otherwise the most specific claim wins". It resolves this [RFC](../GLOSSARY.md#rfc): at the second history reset
   its acceptance stated the one-claim rule there, as accepted and not yet implemented, and the
   implementation rewrites that sentence in place with a dated item.
 - **The every-hint RFC** drops the two retired codes from its answers table.

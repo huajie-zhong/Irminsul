@@ -203,7 +203,7 @@ paragraphs, which trains a reader to re-pin without reading.
 - **Flag a span as certain, or keep a check's own markers.** Rejected: an example names files
   never meant to exist, and two grammars for one syntax drift.
 - **Demote `unlinked-reference` to a hint.** Rejected: it is provably an unwritten link.
-- **Judge decision records and RFCs too.** Rejected: they name files that no longer exist or do
+- **Judge decision records and [RFCs](../GLOSSARY.md#rfc) too.** Rejected: they name files that no longer exist or do
   not yet.
 - **`ast.dump` for the pin.** Rejected: its output differs between versions by design; 3.13
   hides empty lists that 3.12 prints.

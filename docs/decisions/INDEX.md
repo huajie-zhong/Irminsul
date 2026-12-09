@@ -8,7 +8,7 @@ describes: []
 
 # Architecture decisions (ADRs)
 
-ADRs are the canonical home for *why*. Use the standard template (Michael Nygard's original works fine):
+[ADRs](../GLOSSARY.md#adr) are the canonical home for *why*. Use the standard template (Michael Nygard's original works fine):
 
 ```
 # Adopt event sourcing for the order service

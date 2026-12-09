@@ -15,7 +15,7 @@ A docs tree has six layers, each a folder under `docs_root`. A layer answers one
 | `foundation` | Why the project exists, what it values, what it will not do | `foundation-readiness`, `seed` |
 | `architecture` | How the parts fit and how data flows between them | `seed` |
 | `components` | What one component does; each doc claims source with `describes` | source ownership, required tests, schema leaks, `new component` |
-| `decisions` | Why a choice was made (ADRs) | live-doc scoping, `new adr` |
+| `decisions` | Why a choice was made ([ADRs](../GLOSSARY.md#adr)) | live-doc scoping, `new adr` |
 | `rfcs` | What is proposed and where it is in the change lifecycle | the whole [change lifecycle](../components/change.md) |
 | `guides` | How to do something: how-tos, operations, and docs about the doc system | nothing beyond the checks every doc gets |
 

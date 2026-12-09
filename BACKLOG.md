@@ -176,6 +176,29 @@ edit there, where `co-change` reads the same doc as unchanged (`cosmetic_docs`).
 review on 2026-12-09, 3 of 28 items were such summaries, those of `cli.md`,
 `context.md` and `init.md`.
 
+### `the-glossary-fix-waits-in-four-places`
+
+Task T11 of `every-warning-hint-has-an-answer` says to link the remaining glossary terms
+with `irminsul fix --confirm`. On 2026-12-09 that was done in 25 docs, and four findings
+of `glossary-discipline/unlinked-term` were left, each at info. One is in
+`docs/rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md`, an implemented RFC: the link
+would be `diff-integrity/implemented-rfc-changed`, certain, which nothing answers, so the
+fix cannot be applied there at all. Three are in `docs/foundation/anti-patterns.md` and
+`docs/foundation/principles.md`, whose prose an agent changes only with the owner's word.
+For the sealed RFC the choices are that the detector and the fixer both pass over an
+implemented RFC, or that the seal reads a link as its text, as the seal on a decision
+does. The owner's call; until then the fix stays held for these four.
+
+### `the-glossary-mask-misses-some-markdown`
+
+`_masked_for_link` in `src/irminsul/checks/glossary.py`, which the detector and the fixer
+of `glossary-discipline/unlinked-term` both read, is a set of regular expressions and not
+a Markdown parse. It does not see a setext heading, an ATX heading that is indented or
+inside a blockquote or a list item, a link whose text holds brackets or runs over a line
+break, or an HTML attribute. A term there is reported, and the fix writes its link
+there. Read in the code on 2026-12-09; a scan of this repository's docs that day found no
+setext heading, indented heading or HTML attribute that holds a glossary term.
+
 ### `another-tools-identity-that-is-no-flag-has-no-answer`
 
 `inventory-drift` reports a flag written with no program before it as the hint
@@ -898,7 +921,9 @@ each rebase, about eight re-reads of three unchanged claims.
 `irminsul fix --confirm` applies every held fix at once. An agent confirming the one fix its
 change needed also wrote 60 glossary links into 40 files, stable decision records among them,
 and had to restore `docs` and redo its edits (PR 10c lane, 2026-10-28). On 2026-11-25 a clean
-tree holds 33 such fixes, every one a glossary link for an info finding. Let `--confirm` leave
+tree holds 33 such fixes, every one a glossary link for an info finding; since 2026-12-09,
+when the terms were linked, it holds the four of `the-glossary-fix-waits-in-four-places`.
+Let `--confirm` leave
 info-level fixes alone unless `--only` names their check, or apply only the fixes in the files
 the change touched. The other half of this entry, the held fixes printed one line each, was
 closed on 2026-10-31: `fix` prints one summary line and `--dry-run --confirm` lists them.

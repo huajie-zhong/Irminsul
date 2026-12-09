@@ -80,11 +80,11 @@ several records has several homes that later edits pull apart.
 
 ## Alternatives Considered
 
-- **A `new project` command.** Rejected: `new` creates doc atoms in an initialized repository.
+- **A `new project` command.** Rejected: `new` creates [doc atoms](../GLOSSARY.md#doc-atom) in an initialized repository.
 - **Nested private-docs layouts.** Rejected: each needs special cases in ignore handling, CI and
   `--delta`, and `siblings` covers the need.
 - **Seed prompts in non-interactive init.** Rejected: it must stay scriptable.
-- **Seed also writing a decision record and an initial-direction RFC.** Rejected: each restated
+- **Seed also writing a decision record and an initial-direction [RFC](../GLOSSARY.md#rfc).** Rejected: each restated
   the principles doc, and nothing compared later work against the RFC.
 - **A `--json` input for seed.** Rejected: the flags already script it.
 

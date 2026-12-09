@@ -82,7 +82,7 @@ exit status cannot be listed.
   `action.yaml` anywhere, whose text mentions irminsul at the merge base or the head is a gate
   file. Adding, deleting, renaming or editing one is `diff-integrity/gate-file-changed`,
   certain. The text is searched, not parsed, and nothing scores a step.
-- **The base decides what is sealed.** The decisions and RFC folders and the baseline path come
+- **The base decides what is sealed.** The decisions and [RFC](../GLOSSARY.md#rfc) folders and the baseline path come
   from the merge base's config. A base with neither an `irminsul.toml` nor a baseline is
   adopting and has nothing to weaken. A base config that does not load is
   `diff-integrity/base-config-unreadable`, a hint: the config is not compared, and the sealed

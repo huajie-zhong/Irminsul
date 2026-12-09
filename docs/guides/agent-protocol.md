@@ -114,7 +114,7 @@ change reads those.
 A step that opens with a condition applies only when that condition holds.
 
 1. **Update the foundation before the implementation** when the request changes the
-   project's direction, or create an RFC first.
+   project's direction, or create an [RFC](../GLOSSARY.md#rfc) first.
 2. **Create or update an RFC** for a significant behavior, architecture, lifecycle, CLI,
    or check change. `irminsul new rfc "<title>"` writes it in two parts, or `--small`
    for a sign-off: the owner's part first (Summary, Problem, How it works, Cost and
@@ -122,7 +122,7 @@ A step that opens with a condition applies only when that condition holds.
    `## Requirements` and `## Tasks`. Put every list of names, files and ids in the
    agent's part, and write the owner's part by the
    [style guide](style-guide.md#the-owners-part-of-an-rfc); `rfc-structure` keeps the shape.
-3. **Resolve an accepted RFC with an ADR** that links it, written with
+3. **Resolve an accepted RFC with an [ADR](../GLOSSARY.md#adr)** that links it, written with
    `irminsul new adr "<title>"`; its template carries the convention, and
    [the decisions index](../decisions/INDEX.md) the rules a template cannot state. Keep
    it short enough to review: what changes, why, and what protection is gained or lost.

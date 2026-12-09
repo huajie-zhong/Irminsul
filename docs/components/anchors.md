@@ -223,7 +223,7 @@ joined by a newline. Each claim then takes the other's `pinned` map through the 
 writer, which writes the whole frontmatter back where a map changed. Both texts are read
 whole through `_with_markers`, the walk `repin_text` rewrites markers with. A test runs the re-pin itself, once where pins move and
 once where it only gives a marker spaced by hand its form back, and holds the comparison to
-the text it wrote. The seal on an implemented RFC compares with it ([checks](checks.md)).
+the text it wrote. The seal on an implemented [RFC](../GLOSSARY.md#rfc) compares with it ([checks](checks.md)).
 <!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:4db14115d4d3 -->
 <!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:6b68b5191e6a -->
 <!-- anchor: tests/test_cli_anchors.py#test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes @sha256:d2d0c427ac4c -->

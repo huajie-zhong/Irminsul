@@ -8,7 +8,7 @@ from pathlib import Path
 from irminsul.checks.glossary import GlossaryDisciplineCheck
 from irminsul.fix import apply_fixes
 
-from .conftest import check_fixes
+from .conftest import check_fixes, load_graph
 
 
 def test_autolink_requires_confirm_and_wraps_first_use(
@@ -71,3 +71,23 @@ def test_autolink_never_writes_into_an_html_comment(
     assert ignore in text, "the ignore comment's reason was rewritten"
     # The prose occurrence is still linked, so masking comments did not disable the fix.
     assert "[Composer](../GLOSSARY.md#composer)" in text
+
+
+def test_every_unlinked_term_has_a_fix_in_its_doc_and_every_fix_a_finding(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    repo = fixture_repo("soft-glossary")
+    graph = load_graph(repo)
+    check = GlossaryDisciplineCheck()
+    findings = [
+        finding
+        for finding in check.run(graph)
+        if finding.code == "glossary-discipline/unlinked-term"
+    ]
+
+    fixes = check.fixes(findings, graph)
+
+    assert findings
+    assert sorted(str(finding.path) for finding in findings) == sorted(
+        str(fix.path) for fix in fixes
+    )

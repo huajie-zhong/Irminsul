@@ -25,6 +25,13 @@ _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$", re.MULTILINE)
 _KNOWN_METADATA_KEYS = frozenset({"match", "forbidden_synonyms", "case_sensitive"})
 _INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 _LINK_RE = re.compile(r"!?\[[^\]\n]*\]\([^)\n]*\)")
+_REFERENCE_LINK_RE = re.compile(r"!?\[[^\]\n]*\]\[[^\]\n]*\]")
+_REFERENCE_DEFINITION_RE = re.compile(r"(?m)^ {0,3}\[[^\]\n]+\]:[^\n]*$")
+#: An address written out, in angle brackets or bare: a term inside one is part of the
+#: address, and wrapping it in a link would break it.
+_ADDRESS_RE = re.compile(
+    r"<[a-zA-Z][a-zA-Z0-9+.-]*:[^\s<>]*>|\b[a-zA-Z][a-zA-Z0-9+.-]*://[^\s<>)\]]*"
+)
 _HEADING_LINE_RE = re.compile(r"(?m)^#{1,6}[^\n]*$")
 #: An HTML comment is not rendered prose, and two kinds of it are load-bearing:
 #: `<!-- anchor: path#symbol @sha256:... -->` seals a claim, and an `irminsul:ignore`
@@ -53,6 +60,8 @@ class GlossaryParseIssue:
 class _NodeGlossaryCache:
     node: DocNode
     masked_body: str
+    linkable_body: str
+    """The body as the fixer reads it, so a use found here is one it can link."""
     glossary_anchors: frozenset[str]
 
 
@@ -226,13 +235,19 @@ def _masked_body(body: str) -> str:
 
 
 def _masked_for_link(body: str) -> str:
-    """Mask code, headings, and existing links so auto-linking never nests.
-
-    Headings are masked so the fix targets a prose occurrence rather than
-    wrapping a section title in a link.
+    """Mask code, headings, links and addresses, which leaves the prose a link may be
+    written into: auto-linking never nests, never rewrites an address, and targets a
+    prose occurrence rather than wrapping a section title in a link. The detector reads
+    the same text, so a use it reports is one the fix links.
     """
     masked = _masked_body(body)
-    for pattern in (_HEADING_LINE_RE, _LINK_RE):
+    for pattern in (
+        _HEADING_LINE_RE,
+        _LINK_RE,
+        _REFERENCE_LINK_RE,
+        _REFERENCE_DEFINITION_RE,
+        _ADDRESS_RE,
+    ):
         masked = pattern.sub(lambda match: _blank_preserve_newlines(match.group(0)), masked)
     return masked
 
@@ -246,6 +261,12 @@ def _earliest_match(
         if m is not None and (best is None or m.start() < best[0]):
             best = (m.start(), m.end())
     return best
+
+
+def _use_to_link(linkable: str, entry: GlossaryEntry) -> tuple[int, int] | None:
+    """Where the first use of `entry` sits in a body masked by `_masked_for_link`: the use
+    the fixer wraps, which is the one the detector reports."""
+    return _earliest_match(linkable, entry.match_terms, case_sensitive=entry.case_sensitive)
 
 
 def _autolink_apply(
@@ -332,8 +353,11 @@ class GlossaryDisciplineCheck:
             "canonical term instead."
         ),
         CODE_UNLINKED_TERM: (
-            "A doc uses a glossary term with metadata but never links its first "
-            "occurrence to the glossary anchor. Link the first use."
+            "A doc uses a glossary term with metadata in its prose and links the term's "
+            "glossary entry nowhere. A use in code, a comment, a heading, a link or a "
+            "written-out address is no use here, since `irminsul fix` writes no link "
+            "there, and the glossary itself is not asked. Link the first use: "
+            "`irminsul fix --only glossary-discipline --confirm` does it."
         ),
         CODE_UNUSED_TERM: (
             "A glossary entry with metadata is declared but never used or linked "
@@ -375,6 +399,7 @@ class GlossaryDisciplineCheck:
             _NodeGlossaryCache(
                 node=node,
                 masked_body=_masked_body(node.body),
+                linkable_body=_masked_for_link(node.body),
                 glossary_anchors=frozenset(_linked_glossary_anchors(node, glossary_rel)),
             )
             for node in graph.nodes.values()
@@ -457,14 +482,7 @@ class GlossaryDisciplineCheck:
             for node in flagged:
                 if anchor in linked[node.id]:
                     continue
-                if (
-                    _earliest_match(
-                        _masked_for_link(node.body),
-                        entry.match_terms,
-                        case_sensitive=entry.case_sensitive,
-                    )
-                    is None
-                ):
+                if _use_to_link(_masked_for_link(node.body), entry) is None:
                     continue
                 rel = posixpath.relpath(glossary_posix, node.path.parent.as_posix())
                 out.append(
@@ -526,21 +544,11 @@ class GlossaryDisciplineCheck:
         anchor = slugify(entry.term)
         for cache in node_caches:
             node = cache.node
-            if anchor in cache.glossary_anchors:
+            # The fixer never edits the glossary, so it is asked for no link.
+            if anchor in cache.glossary_anchors or node.path == glossary_rel:
                 continue
-            matching_lines = [
-                line
-                for match_term in entry.match_terms
-                if (
-                    line := _first_match_line(
-                        cache.masked_body,
-                        match_term,
-                        case_sensitive=entry.case_sensitive,
-                    )
-                )
-                is not None
-            ]
-            if not matching_lines:
+            use = _use_to_link(cache.linkable_body, entry)
+            if use is None:
                 continue
             out.append(
                 Finding(
@@ -553,7 +561,7 @@ class GlossaryDisciplineCheck:
                     ),
                     path=node.path,
                     doc_id=node.id,
-                    line=node.file_line(min(matching_lines)),
+                    line=node.file_line(cache.linkable_body[: use[0]].count("\n") + 1),
                     suggestion=f"link first use to {glossary_rel.as_posix()}#{anchor}",
                 )
             )

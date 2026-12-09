@@ -41,14 +41,14 @@ A new check registers once, in `REGISTRY` in `src/irminsul/checks/__init__.py`, 
 | `paths.test_patterns` | Which files are tests, replacing the languages' conventions; it alone decides what `test-ownership` governs, since excluding tests from the walk would hide them from every other check too |
 | `paths.test_roots` | Test directories outside the source roots; declaring one closes the ownership rule over it, where an undeclared tree is adopted one directory at a time |
 | `paths.baseline`, `paths.adoption` | Where `irminsul baseline init` and `irminsul adoption init` write the [baseline](baseline.md) and the [adoption record](adoption-record.md) |
-| `paths.extra_docs` | Guidance files outside the doc graph that `list review`, ignore comments and the checks that read guidance also read |
+| `paths.extra_docs` | Guidance files outside the [doc graph](../GLOSSARY.md#docgraph) that `list review`, ignore comments and the checks that read guidance also read |
 | `paths.sources` | Other git repositories the roots reach into; declaring one is what lets the adoption record name a file from it |
 | `checks.enabled` | Checks to run |
 | `checks.schema_leak.protected_paths` | Docs `schema-leak` scans |
 | `checks.external_links.enabled` | Whether `external-links` makes network requests; it is in `checks.enabled` but does nothing until this is true |
 | `checks.external_links.timeout_seconds`, `checks.external_links.cache_path`, `checks.external_links.ttl_hours` | Per-request timeout, result cache kept between runs, and how long a success stays cached |
 | `checks.stale_reaper.deprecated_threshold_days` | Age at which a deprecated doc is reported |
-| `checks.rfc_follow_through.accepted_threshold_days` | Days an accepted RFC may sit with none of the docs it names committed after it |
+| `checks.rfc_follow_through.accepted_threshold_days` | Days an accepted [RFC](../GLOSSARY.md#rfc) may sit with none of the docs it names committed after it |
 | `checks.glossary_discipline.glossary_path` | The canonical [glossary](../GLOSSARY.md) |
 | `checks.parent_child.length_warning_lines` | INDEX body length that triggers a warning |
 | `languages.enabled` | Language profiles to apply |

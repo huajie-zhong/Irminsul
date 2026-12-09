@@ -105,7 +105,7 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   top-level navigation files carries `id`, `title`, `status` and a one-sentence `summary:`, plus
   optional ownership, relationship, claim, inventory and lifecycle fields; any other key, a
   project's own or a leftover such as `audience`, is allowed and read by nothing. A missing `summary:` is `frontmatter/missing-summary`, certain and excused on a draft,
-  and the doc still loads; an implemented RFC, being sealed, is passed over. A near miss of a
+  and the doc still loads; an implemented [RFC](../GLOSSARY.md#rfc), being sealed, is passed over. A near miss of a
   canonical field is `frontmatter/misspelled-field`. A key Irminsul no longer reads is
   `frontmatter/retired-field`, naming its replacement: `tests` (`recommended_tests`),
   `superseded_by` (delete it), `requires_env` (an `env-vars` inventory entry), an inventory
@@ -125,7 +125,7 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
 - **The glossary is opt-in per term:** a heading may declare `match`, `forbidden_synonyms` and
   `case_sensitive`, and `glossary-discipline` reports a forbidden synonym as certain and an
   unused term or unlinked first use as hints.
-- **Every source file has one owner.** Two docs claiming a file at the same specificity is
+- **Every source file has one owner.** Two docs claiming a file at the same [specificity](../GLOSSARY.md#specificity) is
   `uniqueness/duplicate-claim`; otherwise the most specific claim wins. A source file in
   documented territory that no doc claims is `uniqueness/undocumented-file`, certain. Territory
   is a directory that holds claimed code, or one added inside such a directory, so an
@@ -155,7 +155,7 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   prose still names the moved file, read by the review queue's sentence reader, and a
   trailer answers it; this narrows "a file moved to another owner is
   `diff-integrity/owner-changed`" above. `glossary-discipline/unlinked-term` reads the body
-  its fixer links, so every use it reports can be linked (accepted, not yet implemented).
+  its fixer links, so every use it reports can be linked.
 - A trailer naming the adoption record answers `adoption-record-removed`.
 
 ## Alternatives Considered

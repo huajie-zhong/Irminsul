@@ -25,7 +25,7 @@ owns_tests:
 
 # DocGraph
 
-The DocGraph is the canonical in-memory representation of a repo's docs. `build_graph(repo_root, config)` walks `docs_root`, parses every `*.md`, and returns a graph indexed by id and by repo-relative path. It is the only input a registered check receives ([Architecture overview](../architecture/overview.md)), so anything a check needs to know — a diff's changed paths, the date to judge staleness by, which `--now` sets — reaches it through the graph.
+The [DocGraph](../GLOSSARY.md#docgraph) is the canonical in-memory representation of a repo's docs. `build_graph(repo_root, config)` walks `docs_root`, parses every `*.md`, and returns a graph indexed by id and by repo-relative path. It is the only input a registered check receives ([Architecture overview](../architecture/overview.md)), so anything a check needs to know — a diff's changed paths, the date to judge staleness by, which `--now` sets — reaches it through the graph.
 
 A doc that cannot become a node does not stop the build. `build_graph` records it in a sideband field on `DocGraph` — frontmatter that is not valid YAML or that the schema rejected, no frontmatter at all, or an id another doc already took — and the `frontmatter` check reports it. A doc whose id collided is in `by_path` and absent from `nodes`, so code that iterates `nodes` never sees it. A doc that sets a retired frontmatter key still becomes a node: `DocNode.retired_fields` names the keys it set.
 <!-- anchor: src/irminsul/docgraph.py#DocGraph.by_path @sha256:c06bfb81430b -->

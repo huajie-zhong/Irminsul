@@ -163,7 +163,7 @@ foundation and architecture layers.
 - 2026-11-27: An evidence entry may name a part of its file, tasks T4 to T7 of
   [Claim evidence names a part](../rfcs/claim-evidence-names-a-part.md), so the Decision says
   a pin holds while what its entry names keeps the pinned hash, the file or that part of it.
-- 2026-11-28: The owner's fifth answer to that RFC, so the Decision says an entry with no hash
+- 2026-11-28: The owner's fifth answer to that [RFC](../GLOSSARY.md#rfc), so the Decision says an entry with no hash
   to compare is reported for that, as a part that is not there or as evidence that could not
   be read, where it said every entry whose hash differs is judged by its file's commit.
 - 2026-11-28: Tasks T8 to T10 of [Claim evidence names a part](../rfcs/claim-evidence-names-a-part.md)

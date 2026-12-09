@@ -5,14 +5,17 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+import pytest
+
 from irminsul.checks.base import Severity
 from irminsul.checks.glossary import (
     GlossaryDisciplineCheck,
     _blank_preserve_newlines,
     _parse_glossary_entries,
 )
+from irminsul.fix import apply_fixes
 
-from .conftest import run_check, write_config
+from .conftest import check_fixes, run_check, write_config
 
 
 def test_missing_glossary_returns_empty(tmp_path: Path) -> None:
@@ -144,6 +147,100 @@ def test_local_glossary_anchor_suppresses_info_for_glossary_doc(tmp_path: Path) 
     assert not any(
         finding.severity == Severity.info and finding.doc_id == "glossary" for finding in findings
     )
+
+
+_RFC_GLOSSARY = '# Glossary\n\n## RFC\n\nmatch: ["RFC", "RFCs"]\ncase_sensitive: true\n\nA request for comments.\n'
+_WIDGET = "docs/components/widget.md"
+
+
+def _unlinked(repo: Path) -> list[tuple[str | None, int | None]]:
+    return [
+        (finding.doc_id, finding.line)
+        for finding in _run_glossary(repo)
+        if finding.code == "glossary-discipline/unlinked-term"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("body", "reported"),
+    [
+        pytest.param("An RFC is a proposal.", True, id="prose"),
+        pytest.param("| a | An RFC |\n|---|---|", True, id="table-cell"),
+        pytest.param("> An RFC is a proposal.", True, id="blockquote"),
+        pytest.param(
+            "See [the RFC](../rfcs/a.md). An RFC is one.", True, id="link-text-then-prose"
+        ),
+        pytest.param("See [the RFC](../rfcs/a.md).", False, id="link-text"),
+        pytest.param("## RFCs\n\nNothing here.", False, id="heading"),
+        pytest.param("See [a](../rfcs/RFC.md).", False, id="link-target"),
+        pytest.param("![RFC](rfc.png)", False, id="image-alt"),
+        pytest.param("See https://example.com/RFC/x for it.", False, id="bare-url"),
+        pytest.param("See <https://example.com/RFC> for it.", False, id="autolink"),
+        pytest.param(
+            "See [the RFC][r] for it.\n\n[r]: https://example.com/x", False, id="reference-link"
+        ),
+        pytest.param(
+            "See [it][RFC].\n\n[RFC]: https://example.com/x", False, id="reference-definition"
+        ),
+        pytest.param("Run `RFC` now.", False, id="code-span"),
+        pytest.param("<!-- RFC -->", False, id="comment"),
+    ],
+)
+def test_a_term_is_reported_only_where_the_fixer_can_link_it(
+    tmp_path: Path, body: str, reported: bool
+) -> None:
+    """The detector reads the body its fixer links, so every finding is one the fixer
+    answers: a use in a heading, in a link or in an address is no use."""
+    repo = _write_repo(tmp_path, glossary=_RFC_GLOSSARY, docs={_WIDGET: body})
+
+    assert bool(_unlinked(repo)) is reported
+    assert bool(check_fixes(GlossaryDisciplineCheck, repo)) is reported
+
+
+def test_the_fix_links_the_use_the_finding_points_at_and_answers_it(tmp_path: Path) -> None:
+    body = "See [the RFC](../rfcs/a.md).\n\nAn RFC is a proposal."
+    repo = _write_repo(tmp_path, glossary=_RFC_GLOSSARY, docs={_WIDGET: body})
+    [(_, line)] = _unlinked(repo)
+    assert line is not None
+
+    apply_fixes(repo, check_fixes(GlossaryDisciplineCheck, repo), dry_run=False, confirm=True)
+
+    lines = (repo / _WIDGET).read_text(encoding="utf-8").splitlines()
+    assert lines[line - 1] == "An [RFC](../GLOSSARY.md#rfc) is a proposal."
+    assert "See [the RFC](../rfcs/a.md)." in lines
+    assert _unlinked(repo) == []
+
+
+def test_the_fix_leaves_an_address_that_holds_the_term_as_it_is(tmp_path: Path) -> None:
+    """Before, the first use the fixer found could sit inside a URL, which it rewrote into a
+    link nested in the address."""
+    addresses = [
+        "See https://example.com/RFC/x and <https://example.com/RFC>.",
+        "And [the RFC][r] too.",
+        "[r]: https://example.com/RFC",
+    ]
+    body = "\n\n".join([*addresses, "An RFC is a proposal."])
+    repo = _write_repo(tmp_path, glossary=_RFC_GLOSSARY, docs={_WIDGET: body})
+
+    apply_fixes(repo, check_fixes(GlossaryDisciplineCheck, repo), dry_run=False, confirm=True)
+
+    lines = (repo / _WIDGET).read_text(encoding="utf-8").splitlines()
+    assert [line for line in lines if line in addresses] == addresses
+    assert "An [RFC](../GLOSSARY.md#rfc) is a proposal." in lines
+
+
+def test_the_glossary_itself_is_not_asked_to_link_its_terms(tmp_path: Path) -> None:
+    """The fixer never edits the glossary, so a term used in its prose is no finding there."""
+    repo = _write_repo(
+        tmp_path,
+        glossary=_RFC_GLOSSARY + "\nAn RFC is also named here.\n",
+        docs={},
+        glossary_path="docs/components/GLOSSARY.md",
+        glossary_frontmatter=True,
+    )
+
+    assert _unlinked(repo) == []
+    assert check_fixes(GlossaryDisciplineCheck, repo) == []
 
 
 def test_unused_declared_term_warns(tmp_path: Path) -> None:

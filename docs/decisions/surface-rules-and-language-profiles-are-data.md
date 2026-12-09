@@ -132,7 +132,7 @@ TypeScript file was once written five times with five answers.
   tree-sitter readers are not built yet and their rule joins the Decision when they are.
 - 2026-11-27: The tree-sitter readers are implemented and stated in the Decision, with three
   answers the owner gave that day while they were built. A file with a syntax error to its
-  grammar answers what parsed around it, where the RFC had it answer nothing: one Vitest
+  grammar answers what parsed around it, where the [RFC](../GLOSSARY.md#rfc) had it answer nothing: one Vitest
   idiom made 93 of 1,924 project files fail whole. `import-deps` judges a missing import only
   between docs whose common languages all have every import placed, which is Python and Go,
   where the RFC had it read every language that answers imports. And JavaScript is read

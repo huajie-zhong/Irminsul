@@ -47,7 +47,7 @@ No check asks for a claim because of how a sentence is worded ([Derive facts and
 
 ## The owner's part of an RFC
 
-An RFC has two readers, and the owner is the one who decides ([RFCs have four states, and git history seals decided records](../decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md)). Everything above `## Design detail` is the owner's part: written for a person, in plain words, and short enough to decide from in the time the change deserves. `irminsul new rfc` writes the layout and `rfc-structure` keeps its shape.
+An [RFC](../GLOSSARY.md#rfc) has two readers, and the owner is the one who decides ([RFCs have four states, and git history seals decided records](../decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md)). Everything above `## Design detail` is the owner's part: written for a person, in plain words, and short enough to decide from in the time the change deserves. `irminsul new rfc` writes the layout and `rfc-structure` keeps its shape.
 
 - **The weight sets how much the owner reads.** A `small` RFC is a sign-off, such as changing an exit code to match a rule: a Summary that says what changes and what the owner signs off on, and Decisions, read in 5 to 30 seconds. A `large` RFC changes a decision or the foundation, breaks adopters, adds or removes a check or a command, or migrates data or history; it gets all five sections and reads in about two minutes. The author proposes the weight and the owner may change it. Nothing counts words or guesses a weight, so the two minutes are a guideline for the author.
 - **Summary** gives the gain first, then how, then how many decisions need the owner, so a reader with no questions can stop there.

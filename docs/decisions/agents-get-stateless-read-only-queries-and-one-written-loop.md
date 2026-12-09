@@ -75,7 +75,7 @@ rate-limited and makes a run depend on the network.
 - **`orient` teaches the edit loop,** so its `cli` inventory in `docs/components/orient.md`
   omits the four maintenance commands.
 - **`context` costs what its moment needs.** `context <path...>` and `context --topic` return
-  owners, tests, dependencies, active RFCs, claims and bounded excerpts and run no checks;
+  owners, tests, dependencies, active [RFCs](../GLOSSARY.md#rfc), claims and bounded excerpts and run no checks;
   `context --after-edit` alone runs them, maps changed paths to owners, and says what the
   change introduced.
 - **A path packet names the docs that name the file's code.** `context <path...>` lists, under
