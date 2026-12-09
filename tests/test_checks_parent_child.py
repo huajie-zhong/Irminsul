@@ -8,7 +8,7 @@ from pathlib import Path
 from irminsul.checks.base import Severity
 from irminsul.checks.parent_child import ParentChildCheck
 
-from .conftest import run_check, write_config
+from .conftest import check_findings, findings_of, run_check, write, write_config
 
 
 def _findings(repo: Path) -> list:
@@ -62,3 +62,48 @@ def test_an_index_need_not_link_its_siblings(tmp_path: Path) -> None:
     )
 
     assert _findings(repo) == []
+
+
+_INDEX_TOO_LONG = "parent-child/index-too-long"
+_FRONTMATTER = "---\nid: guides\ntitle: Guides\nstatus: stable\n---\n"
+_LONG = "- one\n- two\n- three\n- four\n"
+
+
+def _index_repo(tmp_path: Path, body: str) -> Path:
+    repo = tmp_path / "r"
+    write_config(repo, extra="[checks.parent_child]\nlength_warning_lines = 6\n")
+    write(repo, "docs/guides/INDEX.md", _FRONTMATTER + body)
+    return repo
+
+
+def test_a_long_index_is_reported_on_the_line_of_its_first_heading(tmp_path: Path) -> None:
+    repo = _index_repo(tmp_path, f"\nHow-tos.\n\n# Guides\n\n## More\n\n{_LONG}")
+
+    (found,) = findings_of(repo, _INDEX_TOO_LONG)
+
+    assert (found["path"], found["line"], found["severity"]) == (
+        "docs/guides/INDEX.md",
+        9,
+        "warning",
+    )
+
+
+def test_a_long_index_with_no_heading_is_reported_on_its_first_line(tmp_path: Path) -> None:
+    repo = _index_repo(tmp_path, f"How-tos.\n\nMore of them.\n\n{_LONG}")
+
+    assert [found["line"] for found in findings_of(repo, _INDEX_TOO_LONG)] == [6]
+
+
+def test_a_comment_above_the_first_heading_answers_a_long_index_while_it_is_long(
+    tmp_path: Path,
+) -> None:
+    comment = f'<!-- irminsul:ignore {_INDEX_TOO_LONG} reason="one page lists every guide" -->\n'
+    repo = _index_repo(tmp_path, f"\n{comment}# Guides\n\nHow-tos.\n\n{_LONG}")
+
+    assert not {"ignore-comment", "parent-child"} & {f["check"] for f in check_findings(repo)}
+
+    write(repo, "docs/guides/INDEX.md", f"{_FRONTMATTER}\n{comment}# Guides\n\nHow-tos.\n")
+
+    assert [f["code"] for f in check_findings(repo) if f["check"] == "ignore-comment"] == [
+        "ignore-comment/unused"
+    ]

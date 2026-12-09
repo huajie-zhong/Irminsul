@@ -46,6 +46,9 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- `parent-child/index-too-long` is reported on the line of the INDEX's first heading and
+  takes an ignore comment there, for an index that needs its length. It carried no line,
+  so nothing answered it but shortening the index.
 - `diff-integrity/owner-changed` is reported only while a doc that owned a moved file still
   names it in a sentence. It stands on that doc at the first such sentence, which it
   quotes, one finding for each moved file, and a trailer that names the file answers a

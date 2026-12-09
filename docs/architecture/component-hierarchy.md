@@ -14,7 +14,7 @@ claims:
       - src/irminsul/checks/parent_child.py
       - docs/components/checks.md#the-checks-by-what-they-govern
     pinned:
-      src/irminsul/checks/parent_child.py: sha256:e7375b24cfe3
+      src/irminsul/checks/parent_child.py: sha256:3ef94857623d
       docs/components/checks.md#the-checks-by-what-they-govern: sha256:5e77e06df867
   - id: schema-leak-enabled
     state: enabled

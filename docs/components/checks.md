@@ -127,6 +127,11 @@ A fact about a check that other code acts on is a `CheckFlag` the check declares
 
 `retired-references` reads fenced examples too, because an obsolete command there is operationally dangerous, so a migration note showing the retired invocation has no in-fence remedy: a Markdown link cannot live inside a fence. Two answers exist and both are deliberate: wrap the example in an HTML comment, which is not read as a current claim, or keep it in the changelog, which is a migration record rather than guidance and so lies outside the audit. A `draft` doc is not such a place: a retired command is as wrong there as in a stable doc.
 
+`parent-child/index-too-long` stands on the line of the INDEX's first heading, or on the first line of a body that has none, and declares `line`: only a reader can tell an index that grew into exposition from one that lists a long folder. An index that needs its length keeps a reasoned ignore comment above that heading, which is reported as unused once the body is back under `length_warning_lines`.
+<!-- anchor: tests/test_checks_parent_child.py#test_a_long_index_is_reported_on_the_line_of_its_first_heading @sha256:0590b49368bf -->
+<!-- anchor: tests/test_checks_parent_child.py#test_a_long_index_with_no_heading_is_reported_on_its_first_line @sha256:2e9a1cf5fa08 -->
+<!-- anchor: tests/test_checks_parent_child.py#test_a_comment_above_the_first_heading_answers_a_long_index_while_it_is_long @sha256:3290e1727fa1 -->
+
 `adr-structure` and `rfc-structure` each name the sections their record requires and read them through `section_gaps` in `src/irminsul/checks/sections.py`, which reports a required level-2 section that is absent, repeated, or, when the list says it must be substantive, empty apart from comments and marked prompts. `adr-structure` requires substance of `## Decision` alone, so a record may leave the other four to the template's comments; `rfc-structure` requires it of every owner's section its weight asks for, and does not report a repeated one.
 
 ## What a run consists of

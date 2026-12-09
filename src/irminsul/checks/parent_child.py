@@ -42,7 +42,9 @@ class ParentChildCheck:
         ),
         CODE_INDEX_TOO_LONG: (
             "An INDEX.md body exceeds the configured line threshold. INDEX is meant to "
-            "be navigation, not exposition — move long-form content into a sibling doc."
+            "be navigation, not exposition — move long-form content into a sibling doc. "
+            "It is reported on the line of the INDEX's first heading, or on the first line "
+            "of a body that has none."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
@@ -53,7 +55,10 @@ class ParentChildCheck:
         CODE_WILDCARD_WITH_CHILDREN: Answer.fix(
             "list the exact files, or drop the claim and let the children cover them"
         ),
-        CODE_INDEX_TOO_LONG: Answer.fix("move the long-form content into a sibling doc"),
+        CODE_INDEX_TOO_LONG: Answer.line(
+            "an index that needs its length keeps a reasoned ignore comment on the line of its "
+            "first heading"
+        ),
     }
 
     def run(self, graph: DocGraph) -> list[Finding]:
@@ -98,6 +103,7 @@ class ParentChildCheck:
             # Length cap.
             line_count = len(index_node.body.splitlines())
             if line_count > length_threshold:
+                headings = graph.headings.get(index_node.id, [])
                 out.append(
                     Finding(
                         check=self.name,
@@ -110,6 +116,7 @@ class ParentChildCheck:
                         ),
                         path=index_node.path,
                         doc_id=index_node.id,
+                        line=index_node.file_line(headings[0].line if headings else 1),
                         suggestion="move long-form content into a sibling doc",
                     )
                 )
