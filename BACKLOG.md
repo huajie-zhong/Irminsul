@@ -115,20 +115,23 @@ found by searching for them. A queue item for a sentence the change removed that
 still stands elsewhere in the tree would have shown both. It is a new kind of item
 in the review queue, so it takes the owner's word.
 
-### `a-change-to-a-components-tests-or-doc-alone-reminds-of-no-rfc`
+### `a-change-outside-a-components-source-reminds-of-no-rfc`
 
 `list review --changed` and `context --after-edit` remind of an accepted RFC's open
 tasks when the change touched a source file of a component the RFC declares:
 `open_rfc_tasks` in `src/irminsul/change/footprint.py` reads the `touched` of
-`touched_components`, which holds source files. A change that only adds a component's
-test or only edits its doc lists no RFC, though a task such as "add expired-assertion
-coverage" or "refresh the auth component doc" is done by exactly that change
+`touched_components`, which holds the source files a component's `describes` claims.
+A change that only edits the component's doc, or only a test file outside the source
+roots, lists no RFC, though a task such as "refresh the auth component doc" or "add
+expired-assertion coverage" is done by exactly that change
 (`test_a_change_that_is_not_an_open_rfcs_work_lists_none`, the cases
-`only-a-test-of-the-component` and `only-the-components-doc`). The accepted RFC asks
-for the footprint "as `change verify` computes it", so this is the RFC as written.
-Reading the change's tests too, which `change verify` lists as `changed-test`, and the
-docs of the declared components would remind there. It changes what the review queue
-reports, so it takes the owner's word. Recorded 2026-12-09.
+`only-the-components-doc` and `only-a-test-outside-the-source-roots`). A test file
+kept among the component's source files does count
+(`test_a_test_file_among_a_components_source_files_is_a_change_to_it`). The accepted
+RFC asks for the footprint "as `change verify` computes it", so this is the RFC as
+written. Reading the change's declared tests too, which `change verify` lists as
+`changed-test`, and the docs of the declared components would remind there. It changes
+what the review queue reports, so it takes the owner's word. Recorded 2026-12-09.
 
 ### `a-re-pinned-claim-leaves-its-marked-sentences-unlisted`
 

@@ -14,7 +14,15 @@ from irminsul.change.footprint import open_rfc_tasks, touched_components
 from irminsul.config import IrminsulConfig, Paths
 from irminsul.docgraph import build_graph
 
-from .conftest import invoke, load_graph, replace_text, seed_repo, set_rfc_tasks, write
+from .conftest import (
+    commit_all,
+    invoke,
+    load_graph,
+    replace_text,
+    seed_repo,
+    set_rfc_tasks,
+    write,
+)
 
 
 def _config(*, excludes: list[str] | None = None) -> IrminsulConfig:
@@ -99,8 +107,8 @@ def _line_of(repo: Path, item: str) -> int:
     return (repo / _RFC_PATH).read_text(encoding="utf-8").splitlines().index(item) + 1
 
 
-def _queued(repo: Path, listed: str = "--changed") -> list[dict[str, object]]:
-    code, output = invoke(repo, "list", "review", listed, "--format", "json")
+def _queued(repo: Path, *flags: str) -> list[dict[str, object]]:
+    code, output = invoke(repo, "list", "review", *(flags or ("--changed",)), "--format", "json")
     assert code == 0, output
     return [item for item in json.loads(output)["items"] if "open-task" in item["markers"]]
 
@@ -142,6 +150,35 @@ def test_a_file_the_change_deleted_or_renamed_is_a_change_to_its_component(
 
     assert [item["sentence"] for item in _queued(repo)] == ["open tasks T2"]
     assert [item["open"] for item in _after_edit(repo)] == [["T2"]]
+
+
+def test_a_test_file_among_a_components_source_files_is_a_change_to_it(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    repo = fixture_repo("soft-change-binding")
+    set_rfc_tasks(repo, _RFC, _T1_DONE, _T2_OPEN)
+    write(repo, "app/auth/test_login.py", "def test_login() -> None:\n    assert True\n")
+    seed_repo(repo, "init")
+    _touch(repo, "app/auth/test_login.py")
+
+    assert [item["sentence"] for item in _queued(repo)] == ["open tasks T2"]
+    assert [item["open"] for item in _after_edit(repo)] == [["T2"]]
+
+
+def test_the_reminder_reads_the_range_the_queue_was_given(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    """The deletion is uncommitted, then committed: a range that ends at `HEAD` holds it only
+    once it is committed, and then it is read from the base and not from `HEAD`."""
+    repo = fixture_repo("soft-change-binding")
+    set_rfc_tasks(repo, _RFC, _T1_DONE, _T2_OPEN)
+    base = seed_repo(repo, "init")
+    committed = ("--changed", "--base-ref", base, "--committed-only")
+    (repo / "app/auth/session.py").unlink()
+
+    assert _queued(repo, *committed) == []
+    commit_all(repo, "delete a file of auth")
+    assert [item["sentence"] for item in _queued(repo, *committed)] == ["open tasks T2"]
 
 
 def test_the_reminder_is_not_in_the_list_of_what_the_change_wrote(
@@ -209,7 +246,7 @@ def test_the_reminder_says_to_tick_the_task_if_the_change_is_its_work(
             (_T1_DONE, _T2_OPEN),
             "tests/test_auth.py",
             "accepted",
-            id="only-a-test-of-the-component",
+            id="only-a-test-outside-the-source-roots",
         ),
         pytest.param(
             (_T1_DONE, _T2_OPEN),
