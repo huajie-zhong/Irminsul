@@ -113,7 +113,34 @@ leaves behind by walking the working tree (`_Disk` in
 commits removed makes the finding certain in a run that judges the commits alone,
 where `paths.extra_docs` is read at `HEAD` through `Sides.holds`. Seen in review on
 2026-12-09. In the `siblings` layout the finding names such a file by its display
-path, which does not say which root it is under.
+path, which does not say which root it is under. And on Windows an extra doc respelled
+in another case, `notes.md` for `NOTES.md`, is `files-dropped` though the same file is
+read; on a file system that tells the two apart the finding is right.
+
+### `a-source-root-made-a-test-root-is-only-a-hint`
+
+`diff-integrity/files-dropped` counts a test root of the change as reaching the files of
+a removed source root (`_Disk.under_source_root` in
+`src/irminsul/checks/diff_integrity.py`), so that moving tests under `paths.test_roots`
+is the hint `source-excluded`. The same is so for a directory of real source put under
+`paths.test_roots`: its files are still walked, as tests, and the surface is extracted
+from the source walk alone (`SourceTree.surface`), so their commands and options stop
+being read for one warning. Not reproduced; read in the code in review on 2026-12-09.
+Telling the two apart needs the file's kind, as `governed_as_test` gives it for the base.
+
+### `a-claim-declared-in-two-docs-is-judged-by-its-first-holder`
+
+A claim moved to another doc is the same claim by its id and sentence, and
+`diff-integrity` judges its relation where it is declared now (`_claims_then_and_now`
+in `src/irminsul/checks/diff_integrity.py`). Where two docs declare the same id and
+sentence, three things follow, each seen in review on 2026-12-09. The copy compared is
+the first by path, so lowering the second copy is reported only by the change that
+removes the last copy that still asks for review or governs. Removing one copy and
+lowering the other gives two `claim-downgraded` findings on the doc that keeps it, one
+saying the claim moved there. And removing a governing copy beside a copy that never
+governed is `governing-claim-changed` on the doc that was not touched, where
+`governing-claim-removed` on the doc that lost it would say what happened. After a
+`git mv` the message names the doc's new path as where the claim came from.
 
 ### `an-unused-trailer-does-not-say-its-subject-is-missing`
 

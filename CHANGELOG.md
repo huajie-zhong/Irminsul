@@ -77,12 +77,14 @@ making a feature, a refactor and an RFC-driven change in it.
 - `diff-integrity/files-dropped`, certain, is new. A change that removes a source root
   or a test root, empties `paths.test_patterns` or drops a file from `paths.extra_docs`
   was the hint `source-excluded` or `extra-doc-removed` whatever it left behind. It is
-  `files-dropped` while files the setting made the checks read are still on disk and
-  nothing the change keeps reaches them, and the finding names up to three of them. A
-  trailer naming the setting's dotted name answers it. The same narrowing of something
-  already gone, or removed in the same change, stays the hint, and so does a source
-  root turned into a test root. A root or an extra doc that is only respelled, as
-  `./lib/` for `lib`, is no longer reported at all.
+  `files-dropped` while files the setting covered are still on disk and nothing the
+  change keeps does the same for them: a source root's files that no remaining root
+  reads, a test root's tests that no remaining test root holds to the rule that every
+  test has an owner. The finding names up to three of them, and a trailer naming the
+  setting's dotted name answers it. The same narrowing of something already gone, or
+  removed in the same change, stays the hint, and so does a source root turned into a
+  test root; a test root turned into a source root is `files-dropped`. A root or an
+  extra doc that is only respelled, as `./lib/` for `lib`, is no longer reported at all.
 - Four settings have a direction, where each was the hint
   `diff-integrity/unreviewed-setting-change` whichever way it moved.
   `checks.schema_leak.protected_paths` set or losing an entry,
