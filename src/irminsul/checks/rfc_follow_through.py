@@ -19,7 +19,7 @@ from irminsul.checks.base import Answer, CheckFlag, Finding, FindingClass, Fix, 
 from irminsul.checks.code_spans import is_live_doc
 from irminsul.config import IrminsulConfig, layer_prefix
 from irminsul.docgraph import DocGraph, DocNode, rfc_nodes
-from irminsul.docgraph_index import Heading, section_lines
+from irminsul.docgraph_index import Heading, linked_node, section_lines
 from irminsul.frontmatter import (
     RFC_COMMITTED_STATES,
     RFC_RESOLVED_STATES,
@@ -103,8 +103,12 @@ class RfcFollowThroughCheck:
             "rejected. Update the claim's state to match reality."
         ),
         CODE_STABLE_DOC_LINKS_DRAFT_RFC: (
-            "A stable, live doc links to a still-draft RFC. Verify the behavior is "
-            "shipped and finalize the RFC, or stop presenting it as live."
+            "A stable, live doc links to a still-draft RFC, reported on each line that "
+            "holds such a link. Verify the behavior is shipped and finalize the RFC, or "
+            "stop presenting it as live. A link that is right while the RFC is a draft, "
+            "as one that says the proposal is still open, keeps an ignore comment with a "
+            "reason on its line; once the RFC is decided the comment waives nothing and "
+            "is reported as `ignore-comment/unused`."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
@@ -125,8 +129,9 @@ class RfcFollowThroughCheck:
             "decide or reject the RFC, or move `target_decision_date`"
         ),
         CODE_ACCEPTED_NOT_IMPLEMENTED: Answer.fix("implement and finalize the RFC, or reject it"),
-        CODE_STABLE_DOC_LINKS_DRAFT_RFC: Answer.fix(
-            "finalize the RFC once its behaviour has shipped, or stop presenting it as live"
+        CODE_STABLE_DOC_LINKS_DRAFT_RFC: Answer.line(
+            "a link that is right while the RFC is a draft keeps a reasoned ignore comment on "
+            "its line"
         ),
     }
 
@@ -349,7 +354,12 @@ class RfcFollowThroughCheck:
             source = graph.nodes.get(source_id)
             if source is None or not is_live_doc(source, graph.config):
                 continue
-            out.append(
+            lines = {
+                link.line
+                for link in source.links
+                if linked_node(source, link, graph.by_path) is node
+            }
+            out.extend(
                 _finding(
                     source,
                     CODE_STABLE_DOC_LINKS_DRAFT_RFC,
@@ -357,7 +367,9 @@ class RfcFollowThroughCheck:
                     "verify the behavior is shipped and finalize the RFC, or stop presenting "
                     "it as live",
                     data={"rfc": node.id},
+                    line=source.file_line(line),
                 )
+                for line in sorted(lines)
             )
         return out
 
@@ -395,6 +407,7 @@ def _finding(
     suggestion: str,
     *,
     data: dict[str, str] | None = None,
+    line: int | None = None,
 ) -> Finding:
     return Finding(
         check=RfcFollowThroughCheck.name,
@@ -407,6 +420,7 @@ def _finding(
         message=message,
         path=node.path,
         doc_id=node.id,
+        line=line,
         suggestion=suggestion,
         data=data or None,
     )

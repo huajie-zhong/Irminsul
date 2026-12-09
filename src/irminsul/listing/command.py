@@ -292,9 +292,11 @@ def list_lifecycle(repo_root: Path, config: IrminsulConfig, *, fmt: str, queue: 
         return
 
     items = sorted(
-        [_to_queue_item(f) for f in findings]
-        + _accepted_backlog_items(config, graph)
-        + _shipped_draft_items(repo_root, config, graph),
+        dict.fromkeys(
+            [_to_queue_item(f) for f in findings]
+            + _accepted_backlog_items(config, graph)
+            + _shipped_draft_items(repo_root, config, graph)
+        ),
         key=lambda i: (i.priority, i.target_path),
     )
     if fmt == "json":

@@ -189,6 +189,11 @@ making a feature, a refactor and an RFC-driven change in it.
   unmatched list, as it leaves out the files Irminsul writes, unless a claim cites one. Adding a
   fixture repository under an excluded directory listed each of its files as having no owning
   doc, an owner the config says none of them should have.
+- `rfc-follow-through/stable-doc-links-draft-rfc` is reported on each line of a stable doc
+  that links a draft RFC, where it used to be one finding with no line, and declares `line`:
+  an ignore comment with a reason on the link's line answers it while the RFC is a draft and
+  is `ignore-comment/unused` once the RFC is decided. `list lifecycle --queue` still lists
+  such a doc once for each RFC it links.
 
 **Queries.**
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has

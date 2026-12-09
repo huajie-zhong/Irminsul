@@ -6,7 +6,7 @@ from pathlib import Path
 
 from irminsul.checks.rfc_lifecycle import RfcLifecycleCheck
 
-from .conftest import load_graph, run_check, write_config, write_doc
+from .conftest import check_codes, invoke_json, load_graph, run_check, write_config, write_doc
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -74,9 +74,75 @@ def test_stable_live_doc_linking_draft_rfc_is_a_follow_through_warning(tmp_path:
         encoding="utf-8",
     )
     findings = run_check(RfcFollowThroughCheck, repo)
-    finding = next(f for f in findings if f.code == "rfc-follow-through/stable-doc-links-draft-rfc")
+    finding = next(f for f in findings if f.code == _LINKS_DRAFT)
     assert finding.severity.value == "warning"
+    assert finding.line == 9
     assert _findings(repo) == []
+
+
+_LINKS_DRAFT = "rfc-follow-through/stable-doc-links-draft-rfc"
+_RFC_LINK = "[the proposal](../rfcs/0001-example.md)"
+
+
+def _widget(repo: Path, body: str) -> None:
+    """A stable component doc whose body, `body`, starts on line 9 of the file."""
+    (repo / "docs" / "components" / "widget.md").write_text(
+        f"---\nid: widget\ntitle: Widget\nstatus: stable\n---\n\n# Widget\n\n{body}",
+        encoding="utf-8",
+    )
+
+
+def test_a_link_to_a_draft_rfc_is_reported_on_each_line_that_holds_one(tmp_path: Path) -> None:
+    from irminsul.checks.rfc_follow_through import RfcFollowThroughCheck
+
+    repo = _repo(tmp_path)
+    _write_rfc(repo, state="draft")
+    _widget(
+        repo,
+        f"See {_RFC_LINK} and\n"
+        "[its tasks](../rfcs/0001-example.md#tasks), [again](../rfcs/0001-example.md).\n\n"
+        "A link [elsewhere](other.md), and [outside](https://example.com/0001-example.md).\n\n"
+        f"Later, {_RFC_LINK}.\n",
+    )
+
+    findings = [f for f in run_check(RfcFollowThroughCheck, repo) if f.code == _LINKS_DRAFT]
+
+    assert [f.line for f in findings] == [9, 10, 14]
+    assert {f.path.as_posix() for f in findings if f.path} == {"docs/components/widget.md"}
+
+
+def _link_codes(repo: Path) -> list[str]:
+    return [code for code in check_codes(repo) if code in (_LINKS_DRAFT, "ignore-comment/unused")]
+
+
+def test_an_ignore_comment_answers_a_link_to_a_draft_rfc_until_the_rfc_is_decided(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path)
+    write_config(repo, project_name="test", enabled=["rfc-follow-through"])
+    _write_rfc(repo, state="draft")
+    comment = f'<!-- irminsul:ignore {_LINKS_DRAFT} reason="says the proposal is open" -->'
+
+    _widget(repo, f"Open: {_RFC_LINK}.\n\nShipped: {_RFC_LINK}.\n")
+    assert _link_codes(repo) == [_LINKS_DRAFT, _LINKS_DRAFT]
+
+    _widget(repo, f"{comment}\nOpen: {_RFC_LINK}.\n\nShipped: {_RFC_LINK}.\n")
+    assert _link_codes(repo) == [_LINKS_DRAFT]
+
+    _write_rfc(repo, state="rejected")
+    assert _link_codes(repo) == ["ignore-comment/unused"]
+
+
+def test_the_lifecycle_queue_lists_a_doc_that_links_a_draft_rfc_twice_once(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    _write_rfc(repo, state="draft")
+    _widget(repo, f"Open: {_RFC_LINK}.\n\nShipped: {_RFC_LINK}.\n")
+
+    queue = invoke_json(repo, "list", "lifecycle", "--queue")
+
+    assert [item["target_path"] for item in queue if item["kind"] == "review-state"] == [
+        "docs/components/widget.md"
+    ]
 
 
 def test_an_implemented_rfc_needs_no_seal(tmp_path: Path) -> None:

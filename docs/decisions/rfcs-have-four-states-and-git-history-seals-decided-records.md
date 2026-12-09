@@ -183,8 +183,8 @@ have recorded something false.
   blocks finalization. When a change touches a component an accepted RFC affects,
   `list review --changed` and `context --after-edit` print its open tasks as a reminder, not a
   finding. A tick is the agent's statement, which review and the owner check.
-  `rfc-follow-through/stable-doc-links-draft-rfc` carries the line of its link, so an ignore
-  comment answers it.
+- **`rfc-follow-through/stable-doc-links-draft-rfc` carries the line of its link**, so an
+  ignore comment answers it.
 
 ## Alternatives Considered
 
