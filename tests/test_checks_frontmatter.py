@@ -186,7 +186,7 @@ def test_a_sealed_rfc_is_not_asked_for_a_summary(tmp_path: Path) -> None:
             encoding="utf-8",
         )
 
-    assert [(f.doc_id, f.severity) for f in _missing_summary(repo)] == [("open", Severity.warning)]
+    assert [f.doc_id for f in _missing_summary(repo)] == ["open"]
 
 
 def _missing_frontmatter(repo: Path) -> list:

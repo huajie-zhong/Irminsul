@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from irminsul.checks.base import Finding, FindingClass, Severity, certain_severity
+from irminsul.checks.base import Finding, FindingClass, Severity
 from irminsul.docgraph import DocGraph, DocNode, is_rfc
 
 CODE_MISSING_AFFECTS = "change-binding/missing-affects"
@@ -53,17 +53,17 @@ class ChangeBindingCheck:
 
         assert node.frontmatter.rfc_state is not None
         missing = missing_affects(node, node.frontmatter.rfc_state)
-        found = [(missing, Severity.error)] if missing else []
-        found += [(issue, certain_severity(node)) for issue in unknown_components(graph, node)]
+        found = [missing] if missing else []
+        found += unknown_components(graph, node)
         return [
             Finding(
                 check=self.name,
                 code=issue.code,
-                severity=severity,
+                severity=Severity.error,
                 message=issue.message,
                 path=node.path,
                 doc_id=node.id,
                 suggestion=issue.suggestion,
             )
-            for issue, severity in found
+            for issue in found
         ]

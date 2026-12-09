@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from irminsul.checks.base import Finding, FindingClass, Severity, certain_severity
+from irminsul.checks.base import Finding, FindingClass, Severity
 from irminsul.config import in_layer
 from irminsul.docgraph import DocGraph
 from irminsul.init.placeholders import placeholder_lines, without_marker
@@ -57,7 +57,7 @@ class FoundationReadinessCheck:
                 Finding(
                     check=self.name,
                     code=CODE_SCAFFOLD_PLACEHOLDER,
-                    severity=certain_severity(node),
+                    severity=Severity.error,
                     message=(
                         f"foundation doc '{node.id}' still carries a scaffold prompt: {prompt!r}"
                     ),

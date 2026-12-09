@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import ClassVar
 
-from irminsul.checks.base import Finding, FindingClass, Severity, certain_severity
+from irminsul.checks.base import Finding, FindingClass, Severity
 from irminsul.docgraph import DocGraph, layer_rules
 
 _REQUIRED_HEADING = "scope & limitations"
@@ -60,7 +60,7 @@ class BoundaryCheck:
                     Finding(
                         check=self.name,
                         code=CODE_MISSING_SCOPE_LIMITATIONS,
-                        severity=certain_severity(node),
+                        severity=Severity.error,
                         message=f"{rules[0]} doc is missing '## Scope & Limitations' section",
                         path=node.path,
                         doc_id=node.id,
@@ -72,7 +72,7 @@ class BoundaryCheck:
                     Finding(
                         check=self.name,
                         code=CODE_UNFILLED_SCOPE_SECTION,
-                        severity=certain_severity(node),
+                        severity=Severity.error,
                         message=(
                             f"{rules[0]} doc has a '## Scope & Limitations' heading with "
                             "nothing under it but the scaffold's prompt"

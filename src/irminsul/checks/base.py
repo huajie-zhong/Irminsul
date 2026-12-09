@@ -213,14 +213,6 @@ class Pass(FindingSource, Protocol):
     def run(self, graph: DocGraph, selected: Collection[str]) -> list[Finding]: ...
 
 
-def certain_severity(node: DocNode) -> Severity:
-    """The severity of a certain finding about `node`: an error, or a warning while the
-    doc is a draft and so still work in progress."""
-    from irminsul.frontmatter import StatusEnum
-
-    return Severity.warning if node.frontmatter.status == StatusEnum.draft else Severity.error
-
-
 def carries_certain_findings(node: DocNode) -> bool:
     """Whether a check reports its certain findings about `node`.
 

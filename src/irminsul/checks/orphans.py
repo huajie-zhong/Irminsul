@@ -14,7 +14,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import ClassVar
 
-from irminsul.checks.base import Finding, FindingClass, Severity, certain_severity
+from irminsul.checks.base import Finding, FindingClass, Severity
 from irminsul.docgraph import DocGraph, is_decision
 
 CODE_ORPHAN_DOC = "orphans/orphan-doc"
@@ -65,7 +65,7 @@ class OrphansCheck:
                 Finding(
                     check=self.name,
                     code=CODE_ORPHAN_DOC,
-                    severity=certain_severity(node),
+                    severity=Severity.error,
                     message=f"orphan: no doc links to or claims '{node.id}'",
                     path=node.path,
                     doc_id=node.id,

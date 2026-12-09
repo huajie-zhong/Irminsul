@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import ClassVar
 
-from irminsul.checks.base import Finding, FindingClass, Severity, certain_severity
+from irminsul.checks.base import Finding, FindingClass, Severity
 from irminsul.config import LAYER_NAMES, layer_of, layer_prefix
 from irminsul.docgraph import DocGraph, DocNode, is_rfc
 from irminsul.frontmatter import (
@@ -240,7 +240,7 @@ class FrontmatterCheck:
                     Finding(
                         check=self.name,
                         code=CODE_MISSING_SUMMARY,
-                        severity=certain_severity(node),
+                        severity=Severity.error,
                         message="doc has no summary",
                         path=node.path,
                         doc_id=node.frontmatter.id,

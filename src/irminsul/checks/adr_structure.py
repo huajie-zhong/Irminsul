@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from irminsul.checks.base import Finding, FindingClass, Severity, certain_severity
+from irminsul.checks.base import Finding, FindingClass, Severity
 from irminsul.checks.sections import RequiredSection, section_gaps
 from irminsul.docgraph import DocGraph, is_decision
 
@@ -75,7 +75,7 @@ class AdrStructureCheck:
                     Finding(
                         check=self.name,
                         code=code,
-                        severity=certain_severity(node),
+                        severity=Severity.error,
                         message=message,
                         path=node.path,
                         doc_id=node.id,

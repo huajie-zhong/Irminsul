@@ -32,7 +32,7 @@ from irminsul.checks.base import (
 )
 from irminsul.checks.co_change import run_co_change
 from irminsul.checks.external_links import _save_cache
-from irminsul.checks.pipeline import _on_draft, answer_of, class_of, finding_sources
+from irminsul.checks.pipeline import answer_of, class_of, finding_sources
 from irminsul.config import ConfigError, find_config, load
 from irminsul.docgraph import DocGraph, build_graph
 
@@ -307,18 +307,12 @@ def _co_change_findings(root: Path) -> list[Finding]:
     return found
 
 
-#: ids of corpus findings that sit on a draft doc, where a certain finding may stay a warning.
-_ON_DRAFT: set[int] = set()
-
 #: Each corpus graph with the findings reported on it. The corpus calls `run` directly, so
 #: the suite's guard on `finish` never sees these, and the test below runs it over them.
 _BY_GRAPH: list[tuple[DocGraph, list[Finding]]] = []
 
 
-def _note_drafts(findings: list[Finding], graph: DocGraph) -> list[Finding]:
-    for finding in findings:
-        if _on_draft(finding, graph):
-            _ON_DRAFT.add(id(finding))
+def _noted(findings: list[Finding], graph: DocGraph) -> list[Finding]:
     _BY_GRAPH.append((graph, findings))
     return findings
 
@@ -339,7 +333,7 @@ def all_findings(tmp_path_factory: pytest.TempPathFactory) -> list[Finding]:
             continue
         graph = build_graph(repo_dir.resolve(), config)
         for cls in REGISTRY.values():
-            findings.extend(_note_drafts(cls().run(graph), graph))
+            findings.extend(_noted(cls().run(graph), graph))
 
     for check_name, builder in _SPECIAL_REPO_BUILDERS.items():
         root = tmp_path_factory.mktemp(check_name.replace("-", "_"))
@@ -532,12 +526,12 @@ def test_the_corpus_keeps_every_declared_answer(all_findings: list[Finding]) -> 
 
 
 def test_checks_emit_the_severity_their_class_demands(all_findings: list[Finding]) -> None:
-    """A certain finding is an error unless it sits on a draft; hints and time findings never are."""
+    """A check emits every certain finding as an error, on a draft doc too, since the
+    pipeline alone decides what a draft is excused; hints and time findings never are."""
     for finding in all_findings:
-        finding_class = class_of(finding.code)
-        if finding_class is FindingClass.certain and id(finding) not in _ON_DRAFT:
+        if class_of(finding.code) is FindingClass.certain:
             assert finding.severity is Severity.error, f"{finding.code} emitted {finding.severity}"
-        elif finding_class is not FindingClass.certain:
+        else:
             assert finding.severity is not Severity.error, f"{finding.code} emitted an error"
 
 

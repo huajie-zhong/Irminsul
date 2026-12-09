@@ -6,14 +6,18 @@ one word of frontmatter the cheapest way to turn an error into a warning.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
-from irminsul.checks.pipeline import _drafts_exempt
+from irminsul.checks import pipeline
+from irminsul.checks.base import Finding, Severity
+from irminsul.checks.change_binding import ChangeBindingCheck
+from irminsul.checks.pipeline import _drafts_exempt, apply_classes
 
-from .conftest import config_toml, git_init, invoke
+from .conftest import config_toml, git_init, invoke, load_graph
 
 runner = CliRunner()
 
@@ -55,6 +59,49 @@ def test_the_same_unfinished_doc_fails_once_stable(tmp_path: Path) -> None:
     code, output = invoke(_repo(tmp_path, "stable", _UNFINISHED), "check")
     assert "boundary/missing-scope-limitations" in output
     assert code == 1
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "picked", "reported"),
+    [
+        ("draft", "links/broken-link", Severity.warning, Severity.error),
+        ("draft", "boundary/missing-scope-limitations", Severity.error, Severity.warning),
+        ("stable", "boundary/missing-scope-limitations", Severity.warning, Severity.error),
+    ],
+)
+def test_the_severity_a_check_picks_for_a_certain_finding_is_never_the_last_word(
+    tmp_path: Path, status: str, code: str, picked: Severity, reported: Severity
+) -> None:
+    """Draft leniency is the pipeline's alone: a warning a check chose for a draft's certain
+    finding is an error again unless the code is drafts-exempt, and an error it chose for a
+    drafts-exempt code on a draft is a warning."""
+    graph = load_graph(_repo(tmp_path, status, _UNFINISHED))
+    finding = Finding(
+        check=code.split("/")[0],
+        code=code,
+        severity=picked,
+        message="planted",
+        path=Path("docs/components/w.md"),
+        doc_id="w",
+    )
+
+    (classed,) = apply_classes([finding], graph)
+
+    assert classed.severity is reported
+
+
+def test_a_draft_rfc_that_declares_an_unknown_component_is_an_error(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    graph = load_graph(fixture_repo("soft-change-binding"))
+
+    found = [
+        (finding.doc_id, finding.severity)
+        for finding in pipeline.run_check(ChangeBindingCheck, graph)
+        if finding.code == "change-binding/unknown-component"
+    ]
+
+    assert found == [("0003-draft-unknown-component", Severity.error)]
 
 
 def test_every_draft_exempt_code_is_a_code_some_check_explains() -> None:

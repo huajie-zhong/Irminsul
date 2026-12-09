@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from irminsul.checks import pipeline
 from irminsul.checks.base import Finding, Severity
 from irminsul.checks.requirement_grammar import RequirementGrammarCheck
 
@@ -57,9 +58,9 @@ def test_bad_grammar_kinds(repo: Path) -> None:
         "task-unresolved-component",
         "task-unresolved-req",
     ]
-    assert all(
-        f.severity == Severity.warning for f in findings if f.doc_id == "0005-draft-bad-grammar"
-    )
+    reported = pipeline.run_check(RequirementGrammarCheck, load_graph(repo))
+    on_draft = {f.severity for f in reported if f.doc_id == "0005-draft-bad-grammar"}
+    assert on_draft == {Severity.warning}
 
 
 def test_well_formed_tasks_are_silent(repo: Path) -> None:

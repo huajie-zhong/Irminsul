@@ -16,7 +16,7 @@ from __future__ import annotations
 import re
 from typing import ClassVar
 
-from irminsul.checks.base import Finding, FindingClass, Severity, certain_severity
+from irminsul.checks.base import Finding, FindingClass, Severity
 from irminsul.docgraph import DocGraph, DocNode, is_rfc
 from irminsul.docgraph_index import RequirementsSection, TasksSection
 
@@ -40,7 +40,7 @@ def requirement_grammar_findings(
         return Finding(
             check=check_name,
             code=f"{check_name}/{kind}",
-            severity=certain_severity(node),
+            severity=Severity.error,
             message=message,
             path=node.path,
             doc_id=node.id,
@@ -204,7 +204,7 @@ def task_grammar_findings(
         return Finding(
             check=check_name,
             code=f"{check_name}/{kind}",
-            severity=certain_severity(node),
+            severity=Severity.error,
             message=message,
             path=node.path,
             doc_id=node.id,

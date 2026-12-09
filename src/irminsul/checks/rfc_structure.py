@@ -25,7 +25,6 @@ from irminsul.checks.base import (
     FindingClass,
     Severity,
     carries_certain_findings,
-    certain_severity,
 )
 from irminsul.checks.code_spans import code_spans
 from irminsul.checks.sections import RequiredSection, section_gaps
@@ -124,7 +123,7 @@ class RfcStructureCheck:
             Finding(
                 check=self.name,
                 code=CODE_MISSING_WEIGHT,
-                severity=certain_severity(node),
+                severity=Severity.error,
                 message=message,
                 path=node.path,
                 doc_id=node.id,
@@ -148,7 +147,7 @@ class RfcStructureCheck:
                 Finding(
                     check=self.name,
                     code=CODE_MISSING_SECTION,
-                    severity=certain_severity(node),
+                    severity=Severity.error,
                     message=f"RFC {what} '{heading}' section its {weight} weight requires",
                     path=node.path,
                     doc_id=node.id,
