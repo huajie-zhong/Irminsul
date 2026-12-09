@@ -117,7 +117,8 @@ making a feature, a refactor and an RFC-driven change in it.
   rewrote a marker. Any other edit still is, and no trailer answers it. Three rare re-pins are
   still reported, which `docs/components/checks.md` names under its limits: one that deletes
   a YAML comment holding an anchor marker, a second one that brings a pin back, and one that
-  writes a claim's pin in a file of carriage returns that also holds a newline.
+  writes a claim's pin and rewrites no marker in a file of carriage returns that also holds
+  a newline.
 - `irminsul fix` and `irminsul anchors --re-pin` read a file that ends its lines with a
   carriage return alone, and holds no newline, as they read any other: the fix is handed
   newlines, and the file is written back with its carriage returns. A re-pin of such a file dropped the ending of its

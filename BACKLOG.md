@@ -247,11 +247,13 @@ only in a file that holds no newline at all. A file that ends its lines with car
 returns and holds one newline, as after its last line, is read as a newline file, so a fix
 is handed its carriage returns, as every fix was before `read_lf`. Run on 2026-12-08 on
 such an implemented RFC, with 23 carriage returns and one newline: a bare re-pin and one
-with `--anchor` wrote every carriage return back as a newline and were not reported, and
-one with `--claim` laid the frontmatter out without its indentation, kept 8 carriage
-returns, and was reported by `diff-integrity/implemented-rfc-changed`. Writing the file's
-line endings as newlines first is not reported, and the re-pin after that is not either.
-The reviewer of pull request #40 found it.
+with `--anchor` rewrote its anchor marker, which wrote every carriage return back as a
+newline, and were not reported, and one with `--claim` laid the frontmatter out without
+its indentation, kept 8 carriage returns, and was reported by
+`diff-integrity/implemented-rfc-changed`. A bare re-pin of the same record without its
+marker, which has a claim's pin to write and no marker to rewrite, is reported as the
+`--claim` one is. Writing the file's line endings as newlines first is not reported, and
+the re-pin after that is not either. The reviewer of pull request #40 found it.
 
 Counting which ending is the most common would read this file right and a newline file
 that holds the pasted output of a progress bar wrong, since that holds more carriage
@@ -268,9 +270,13 @@ with `resolve`, which reads the file on disk, and asks the two seals on claims t
 file is then deleted and not committed, and `check --diff <base> --committed-only` reports
 nothing, where the same steps with a claim report `diff-integrity/claim-removed`. It was
 so before the seal asked `Resolution.gone`, and the reviewer of pull request #40 found it.
-`EvidenceReader.after` is not a drop-in: it reads a directory and a whole file that does not
-parse as there, where `resolve` reads the first as missing and the second as unreadable, so
-one reader for both seals has to settle those two first.
+`EvidenceReader.after` is not a drop-in, in three ways. It reads a directory and a whole file
+that does not parse as there, where `resolve` reads the first as missing and the second as
+unreadable. It reads a path that climbs out of the repository with `..` as missing, since
+`resolve_display_path` in `src/irminsul/checks/globs.py` names nothing for one, where
+`resolve` joins the path to the repository root and reads the file, so the seal reports
+that removal today and would let it go. One reader for both seals has to settle those
+three first.
 
 ### `drift-findings-carry-no-subject`
 
