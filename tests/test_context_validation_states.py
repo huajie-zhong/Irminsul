@@ -325,7 +325,7 @@ def test_after_edit_findings_carry_the_shared_record_shape(tmp_path: Path) -> No
         finding for finding in data["findings"] if finding["code"] == "frontmatter/missing-summary"
     )
     assert record["class"] == "certain"
-    assert record["effective_class"] == "hint"
+    assert record["effective_class"] is None
     assert record["severity"] == "warning"
     assert "data" in record
     assert "fixable" in record

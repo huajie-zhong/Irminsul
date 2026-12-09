@@ -46,6 +46,10 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A certain finding that a draft doc is excused fails no run until the doc is stable.
+  It was a warning that `--fail-on hint` failed on, so a draft RFC in flight on the main
+  branch failed a gate that fails on hints. Its JSON carries `effective_class: null`
+  where it carried `hint`, and `irminsul explain` says so for a certain code.
 - `schema-leak/pattern-match` is a hint, where it was certain: a line that matches a
   definition pattern is a leaked type or an example of what a user writes, and only a
   reader can tell which. An example keeps an ignore comment on its line, or directly
@@ -513,6 +517,9 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- A reader of `--format json` that took `effective_class: "hint"` on a certain finding
+  to mean a draft's unfinished section now reads `null` there; `class` and `severity`
+  are unchanged.
 - An inventory entry's `foreign` list is retired and reported as
   `frontmatter/retired-field`, an error. Delete it, and answer a flag of another tool
   that a doc names alone with an ignore comment naming

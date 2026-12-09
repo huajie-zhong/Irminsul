@@ -20,14 +20,14 @@ Two classes, named apart because they answer different questions:
   whether an ignore comment naming the code is allowed at all — a comment names a code,
   and cannot depend on the status of whichever doc it lands in.
 - `effective_class(finding)` is what **this occurrence** enforces as, and the exit code
-  follows it. Two things separate the two: the draft exemption demotes a certain finding to
-  a warning, which enforces as a hint, and a trailer of the change accepts it at info, which
-  enforces as nothing.
+  follows it. Two things separate the two, and either enforces as nothing: the draft
+  exemption demotes a certain finding to a warning, and a trailer of the change accepts it
+  at info.
 
-So a demoted finding reports `class: certain` and `effective_class: hint`, is not
-silenceable by a comment, and fails under `--fail-on hint` but not under
-the default run. An accepted one reports `effective_class: null`. `severity` is the same
-fact in the older vocabulary: error exactly when the effective class is certain.
+So a demoted finding reports `class: certain` and `effective_class: null`, is not
+silenceable by a comment, and fails no run until its doc is stable, when it is an error
+again. An accepted one reports `effective_class: null` too. `severity` is the same fact in
+the older vocabulary: error exactly when the effective class is certain.
 """
 
 from __future__ import annotations
@@ -164,11 +164,12 @@ def class_of(code: str) -> FindingClass | None:
 def effective_class(finding: Finding) -> FindingClass | None:
     """The class *this occurrence* enforces as, which the run's exit code follows.
 
-    It differs from the declared class in two situations. The draft exemption demotes a
-    certain finding to a warning, and a warning enforces as a hint everywhere else, so it
-    enforces as one here too. A trailer of the change accepts a certain finding at info,
-    which enforces as nothing. `None` means no flag fails on it — an info finding, or a code
-    no check declares.
+    It differs from the declared class in two situations, and in both it enforces as
+    nothing. The draft exemption demotes a certain finding to a warning: a draft is
+    unfinished on purpose, so a run that fails on hints does not fail on what the draft is
+    excused, and the finding is an error again once the doc is stable. A trailer of the
+    change accepts a certain finding at info. `None` means no flag fails on it — either of
+    those, an info finding, or a code no check declares.
 
     An *error* whose code no check declares still enforces as certain. A test holds every
     explained code to a class, so this is latent, but the direction matters: a code left out
@@ -178,11 +179,9 @@ def effective_class(finding: Finding) -> FindingClass | None:
     declared = class_of(finding.code)
     if declared is None:
         return FindingClass.certain if finding.severity is Severity.error else None
-    if finding.severity is Severity.info:
-        return None
-    if declared is FindingClass.certain and finding.severity is not Severity.error:
-        return FindingClass.hint
-    return declared
+    if declared is FindingClass.certain:
+        return declared if finding.severity is Severity.error else None
+    return None if finding.severity is Severity.info else declared
 
 
 def apply_classes(findings: list[Finding], graph: DocGraph, *, diff: bool = False) -> list[Finding]:

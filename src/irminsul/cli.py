@@ -1220,7 +1220,7 @@ _CLASS_BLURB: dict[FindingClass, str] = {
     FindingClass.certain: (
         "the tree provably breaks a rule; an error unless a baseline or --delta "
         "filters it out, a trailer of the change accepts it, or it reports a draft doc as "
-        "unfinished — in which case it enforces as a hint"
+        "unfinished — in which case it is a warning that fails no run until the doc is stable"
     ),
     # No flag reaches a code reported at info severity, so a run cannot be made to fail
     # on one.

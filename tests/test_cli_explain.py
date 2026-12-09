@@ -22,6 +22,13 @@ def test_explain_known_code_prints_summary_and_explanation() -> None:
     assert "full URL" in result.output and "code span" in result.output
 
 
+def test_explain_says_a_finding_a_draft_is_excused_fails_no_run() -> None:
+    result = runner.invoke(app, ["explain", "adr-structure/empty-decision"])
+    assert result.exit_code == 0, result.output
+    assert "class: certain" in result.output
+    assert "a warning that fails no run until the doc is stable" in result.output
+
+
 def test_explain_unknown_code_exits_two_without_dumping_the_registry() -> None:
     result = runner.invoke(app, ["explain", "not-a-check/not-a-code"])
     assert result.exit_code == 2
