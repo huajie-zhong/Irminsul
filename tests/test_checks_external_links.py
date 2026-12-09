@@ -16,15 +16,10 @@ from typer.testing import CliRunner
 
 from irminsul.checks import external_links as external_links_mod
 from irminsul.checks.base import Finding, Severity
-from irminsul.checks.external_links import (
-    CacheReads,
-    ExternalLinksCheck,
-    _save_cache,
-    cache_reads,
-)
+from irminsul.checks.external_links import ExternalLinksCheck, _save_cache
 from irminsul.cli import app
 
-from .conftest import git, load_graph, run_check, seed_repo
+from .conftest import git, run_check, seed_repo
 
 
 def _seed_repo(tmp_path: Path, *, enabled: bool, body_link: str) -> Path:
@@ -216,12 +211,14 @@ def test_a_result_read_from_the_cache_is_counted_for_the_run_and_is_no_finding(
     _seed_cache(repo, url, observed)
     requested = _requests(monkeypatch, 404)
 
-    reads = cache_reads(load_graph(repo))
-    findings = _run(repo)
+    report = json.loads(_check(repo, "--format", "json").stdout)
 
     assert requested == []
-    assert findings == []
-    assert reads == CacheReads(1, datetime.fromisoformat(observed["checked_at"]))
+    assert report["findings"] == []
+    assert report["summary"]["cached_links"] == {
+        "count": 1,
+        "oldest_observed_at": observed["checked_at"],
+    }
 
 
 _URLS = ("https://example.com/a", "https://example.com/b", "https://example.com/c")
@@ -259,22 +256,28 @@ def _note(count: int, oldest: str) -> str:
 
 @pytest.mark.parametrize("fmt", ["plain", "github"])
 def test_the_summary_says_how_many_results_came_from_the_cache_and_the_oldest(
-    tmp_path: Path, fmt: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fmt: str
 ) -> None:
     repo, oldest = _three_links(tmp_path, cached=3)
+    requested = _requests(monkeypatch, 200)
 
     result = _check(repo, "--format", fmt)
 
+    assert requested == []
     assert result.exit_code == 0, result.output
     assert result.output.splitlines()[-2:] == [_note(3, oldest), "0 errors, 0 warnings"]
 
 
-def test_the_json_summary_carries_the_cached_count_and_no_finding_does(tmp_path: Path) -> None:
+def test_the_json_summary_carries_the_cached_count_and_no_finding_does(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     repo, oldest = _three_links(tmp_path, cached=3)
+    requested = _requests(monkeypatch, 200)
 
     result = _check(repo, "--format", "json")
     report = json.loads(result.stdout)
 
+    assert requested == []
     assert report["findings"] == []
     assert report["summary"] == {
         "errors": 0,
@@ -361,14 +364,81 @@ def test_a_run_that_does_not_read_the_links_counts_nothing(
     assert "cached_links" not in json.loads(result.stdout)["summary"]
 
 
-def test_a_run_given_a_diff_range_still_counts_what_came_from_the_cache(tmp_path: Path) -> None:
+def test_a_cached_failure_is_counted_and_still_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    url = "https://example.com/missing"
+    repo = _seed_repo(tmp_path, enabled=True, body_link=url)
+    failed = _entry(ok=False, status=404, age=timedelta(minutes=10))
+    _seed_cache(repo, url, failed)
+    requested = _requests(monkeypatch, 200)
+
+    report = json.loads(_check(repo, "--format", "json").stdout)
+
+    assert requested == []
+    assert [f["code"] for f in report["findings"]] == ["external-links/unreachable"]
+    assert report["summary"]["cached_links"] == {
+        "count": 1,
+        "oldest_observed_at": failed["checked_at"],
+    }
+
+
+def test_a_url_linked_from_two_docs_is_counted_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo, _ = _three_links(tmp_path, cached=3)
+    (repo / "docs" / "components" / "other.md").write_text(
+        f"---\nid: other\ntitle: Other\nstatus: stable\n---\n\nSee [it]({_URLS[0]}) too.\n",
+        encoding="utf-8",
+    )
+    requested = _requests(monkeypatch, 200)
+
+    summary = json.loads(_check(repo, "--format", "json").stdout)["summary"]
+
+    assert requested == []
+    assert summary["cached_links"]["count"] == 3
+
+
+@pytest.mark.parametrize(
+    "how",
+    [pytest.param("baseline", id="a-baseline-file"), pytest.param("delta", id="delta")],
+)
+def test_the_count_is_given_by_a_run_that_hides_or_compares_findings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, how: str
+) -> None:
+    """A baseline and `--delta` each make the run's result anew, and the count goes with it."""
+    repo, oldest = _three_links(tmp_path, cached=3)
+    requested = _requests(monkeypatch, 200)
+    if how == "baseline":
+        (repo / ".irminsul-baseline.json").write_text(
+            json.dumps({"version": 1, "findings": []}), encoding="utf-8"
+        )
+        result = _check(repo, "--format", "json")
+    else:
+        seed_repo(repo, when="2026-01-01T12:00:00")
+        doc = repo / "docs" / "components" / "linker.md"
+        doc.write_text(doc.read_text(encoding="utf-8") + "\nMore prose.\n", encoding="utf-8")
+        result = _check(repo, "--delta", "--format", "json")
+
+    assert requested == []
+    assert json.loads(result.stdout)["summary"]["cached_links"] == {
+        "count": 3,
+        "oldest_observed_at": oldest,
+    }
+
+
+def test_a_run_given_a_diff_range_still_counts_what_came_from_the_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """The count is a fact about the run and blames no change, so a run that leaves time
     findings out still gives it."""
     repo, oldest = _three_links(tmp_path, cached=3)
     seed_repo(repo, when="2026-01-01T12:00:00")
+    requested = _requests(monkeypatch, 200)
 
     result = _check(repo, "--diff", "HEAD", "--format", "json")
 
+    assert requested == []
     assert json.loads(result.stdout)["summary"]["cached_links"] == {
         "count": 3,
         "oldest_observed_at": oldest,

@@ -50,8 +50,10 @@ making a feature, a refactor and an RFC-driven change in it.
   read a link result from the cache, and nothing answered it but deleting a valid
   cache. The count and the time of the oldest observation are now a line before the
   counts of `check`, in the plain and GitHub formats, and `cached_links` in the
-  `summary` of `--format json`. A run given `--diff` says it too, where the finding,
-  being a time finding, was left out.
+  `summary` of `--format json`, which the MCP `check` tool returns too. A run given
+  `--diff` says it, where the finding, being a time finding, was left out, and under
+  `--delta` the count is no longer one of the findings that are new or already there.
+  `context --after-edit` does not print it.
 - `mtime-drift` is deleted, with its two codes and the setting
   `overrides.mtime_drift_days`. It asked about a doc whose source was committed more
   than 30 days after it, and an edit to the doc was its only answer. `co-change` asks about

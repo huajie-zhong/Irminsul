@@ -154,7 +154,9 @@ rate-limited and makes a run depend on the network.
   file, and the `Irminsul-Reviewed` trailers of the commits that changed it, the newest five with
   a count of the rest, read from git history on every call, so nothing is stored.
 - **The cached-link count joins the run's summary**, with its
-  oldest observation, and `external-links/cached-results` goes.
+  oldest observation, and `external-links/cached-results` goes. This replaces "a run that
+  read the cache reports `external-links/cached-results` with the count and the oldest
+  observation" above.
 
 ## Alternatives Considered
 

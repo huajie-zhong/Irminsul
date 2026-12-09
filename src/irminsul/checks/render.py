@@ -7,10 +7,20 @@ from typing import TYPE_CHECKING
 
 from irminsul.adoption import assess
 from irminsul.checks.base import Finding, Severity, finding_records, summarize
+from irminsul.checks.external_links import CacheReads, ExternalLinksCheck, cache_reads
 
 if TYPE_CHECKING:
     from irminsul.checks.pipeline import RunResult
     from irminsul.docgraph import DocGraph
+
+
+def cached_links(graph: DocGraph, run: RunResult) -> CacheReads | None:
+    """What `run` answered from the link cache, for its summary: a fact of the run that
+    nothing answers, so it is no finding. None where `external-links` did not run or
+    read nothing."""
+    if run.started is None or ExternalLinksCheck.name not in run.ran:
+        return None
+    return cache_reads(graph, run.started)
 
 
 def findings_json(
@@ -32,8 +42,8 @@ def findings_json(
         "warnings": counts[Severity.warning],
         "info": counts[Severity.info],
     }
-    if run is not None and run.cached_links is not None:
-        summary["cached_links"] = run.cached_links.as_json()
+    if run is not None and (cached := cached_links(graph, run)) is not None:
+        summary["cached_links"] = cached.as_json()
     payload: dict[str, object] = {
         "version": 1,
         "findings": finding_records(findings, graph),

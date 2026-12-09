@@ -16,7 +16,8 @@ scaffolded config). When enabled:
   check of the link now, and the run says so: an unreachable finding built from a
   cached entry carries its observation time, and `cache_reads` gives the run's
   summary how many results came from the cache and the oldest observation. That
-  count is no finding, since nothing answers it.
+  count is no finding, since nothing answers it, and it is read from the cache
+  after the run: a stored result older than the run's start was not requested by it.
 
 `asyncio.run` is called once inside the check so the Typer CLI stays sync. `httpx` is
 imported only where a request is made, so starting the CLI never loads it, and every
@@ -202,10 +203,11 @@ def _linked(graph: DocGraph) -> dict[str, list[tuple[str, Path, int]]]:
     return out
 
 
-def cache_reads(graph: DocGraph) -> CacheReads | None:
-    """What a run of `external-links` over `graph`, made now, answers from its cache:
-    every linked URL whose cached result has not expired. None where the check is off
-    or no result is read. It is asked before the run, which stores what it requests.
+def cache_reads(graph: DocGraph, started: _dt.datetime) -> CacheReads | None:
+    """What a run of `external-links` over `graph` that began at `started` answered from
+    its cache: every linked URL whose stored result was observed before then, since the
+    run stores each result it requests under the time of the request. None where the
+    check is off or no stored result is that old.
     """
     if graph.config is None or graph.repo_root is None:
         return None
@@ -217,8 +219,8 @@ def cache_reads(graph: DocGraph) -> CacheReads | None:
         when
         for url in _linked(graph)
         if (entry := cache.get(url)) is not None
-        and not _is_stale(entry, settings.ttl_hours)
         and (when := _observed_at(entry)) is not None
+        and when < started
     ]
     return CacheReads(len(observed), min(observed)) if observed else None
 

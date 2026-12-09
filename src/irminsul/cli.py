@@ -37,7 +37,12 @@ from irminsul.checks import (
 )
 from irminsul.checks.acknowledgement import trailer_block
 from irminsul.checks.external_links import CacheReads
-from irminsul.checks.render import escape_github_data, findings_json, github_annotation
+from irminsul.checks.render import (
+    cached_links,
+    escape_github_data,
+    findings_json,
+    github_annotation,
+)
 from irminsul.config import IrminsulConfig, find_config, load
 from irminsul.docgraph import ChangeRange, DocGraph, build_graph
 from irminsul.errors import UserError
@@ -848,7 +853,7 @@ def check(
         _report_hidden_to_github(baseline_status, hidden)
         _print_run_notes(baseline_status, delta_status)
         _print_adoption_note(graph)
-        _print_summary(counts, result.cached_links)
+        _print_summary(counts, cached_links(graph, result))
     else:
         for finding in findings:
             _print_finding(finding)
@@ -856,7 +861,7 @@ def check(
         _print_adoption_note(graph)
         for line in trailer_block(findings):
             typer.echo(line)
-        _print_summary(counts, result.cached_links)
+        _print_summary(counts, cached_links(graph, result))
 
     raise typer.Exit(code=1 if fail else 0)
 
