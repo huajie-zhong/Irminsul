@@ -1186,11 +1186,23 @@ _ROUNDTRIP: list[Any] = [
     pytest.param(
         "diff-integrity/extra-doc-removed",
         _changed(
-            {"irminsul.toml": config_toml(project_name="ack", source_roots=["src"])},
+            {
+                "irminsul.toml": config_toml(project_name="ack", source_roots=["src"]),
+                "NOTES.md": None,
+            },
             extra='extra_docs = ["NOTES.md"]\n',
             files={"NOTES.md": "Notes.\n"},
         ),
         id="extra-doc-removed",
+    ),
+    pytest.param(
+        "diff-integrity/files-dropped",
+        _changed(
+            {"irminsul.toml": config_toml(project_name="ack", source_roots=["src"])},
+            extra='extra_docs = ["NOTES.md"]\n',
+            files={"NOTES.md": "Notes.\n"},
+        ),
+        id="files-dropped",
     ),
     pytest.param(
         "diff-integrity/rules-narrowed",

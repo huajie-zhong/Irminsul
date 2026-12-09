@@ -87,7 +87,7 @@ exit status cannot be listed.
   with `irminsul.toml` as the path, a removed check by its name, a gate file by its path, and a
   deleted one by the path it had. An added decision record answers nothing. A finding a trailer
   accepts prints at info with its reason.
-- **Four more settings have a direction** (accepted, not yet implemented):
+- **Four more settings have a direction:**
   `checks.schema_leak.protected_paths` weakens when set or narrowed,
   `checks.external_links.ttl_hours` and `checks.external_links.timeout_seconds` when raised,
   and `checks.external_links.cache_path` on any change, each `setting-weakened` that way and

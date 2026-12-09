@@ -49,7 +49,7 @@ from __future__ import annotations
 import json
 import posixpath
 import re
-from collections.abc import Callable, Collection, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path, PurePosixPath
@@ -80,10 +80,12 @@ from irminsul.config import (
     in_layer,
     layer_prefix,
 )
+from irminsul.declared_tests import governed_as_test, is_test_path
 from irminsul.docgraph import DocGraph
 from irminsul.evidence import EvidenceReader, Sides
 from irminsul.frontmatter_edit import split_frontmatter
 from irminsul.git.changes import exists_at_ref
+from irminsul.source_tree import SourceTree
 
 if TYPE_CHECKING:
     from irminsul.git.reader import GitReader
@@ -101,6 +103,7 @@ CODE_CHECK_DISABLED: Final = "diff-integrity/check-disabled"
 CODE_LAYER_RULE_DISABLED: Final = "diff-integrity/layer-rule-disabled"
 CODE_SOURCE_EXCLUDED: Final = "diff-integrity/source-excluded"
 CODE_EXTRA_DOC_REMOVED: Final = "diff-integrity/extra-doc-removed"
+CODE_FILES_DROPPED: Final = "diff-integrity/files-dropped"
 CODE_BASE_CONFIG_UNREADABLE: Final = "diff-integrity/base-config-unreadable"
 CODE_GATE_FILE_CHANGED: Final = "diff-integrity/gate-file-changed"
 CODE_ANCHOR_REMOVED: Final = "diff-integrity/anchor-removed"
@@ -173,12 +176,23 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "The change made the source walk read fewer files: an added source exclude or "
         "include, a removed source root, test root or language, emptied test patterns, or "
         "gitignore honoured. Whether the files no longer read hold documented code is "
-        "not something a check can tell."
+        "not something a check can tell. A removed root or emptied patterns that leave "
+        "their files on disk are `diff-integrity/files-dropped` instead."
     ),
     CODE_EXTRA_DOC_REMOVED: (
         "The change removed a file from `paths.extra_docs`, so the checks that read "
         "guidance files no longer read it. Whether it held guidance to keep true is not "
-        "something a check can tell."
+        "something a check can tell. An entry removed while its file is still on disk is "
+        "`diff-integrity/files-dropped` instead."
+    ),
+    CODE_FILES_DROPPED: (
+        "The change narrowed a setting that says which files the checks read, and files "
+        "it stops them reading are still on disk: a source root removed while it holds "
+        "files no remaining root reaches, a test root removed while it holds test files "
+        "no remaining test root reaches, `paths.test_patterns` emptied while files only "
+        "they named as tests are there, or a file removed from `paths.extra_docs` that "
+        "still exists. Restore the setting, or remove the files in the same change. The "
+        "finding names the files, and its subject is the setting's dotted name."
     ),
     CODE_GATE_FILE_CHANGED: (
         "The change added, deleted, renamed or edited a file under `.github/workflows/`, "
@@ -240,9 +254,11 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     CODE_SETTING_WEAKENED: (
         "A setting that decides how much a check asks was weakened: the check was "
         "switched off through its own `enabled` key, a threshold it fires above was "
-        "widened, the glossary it reads was repointed, or a declared source was removed "
-        "or given another path or ref. None of these touch `checks.enabled`, so the "
-        "check stays listed while asking less. Restore the setting."
+        "widened, the glossary it reads was repointed, a declared source was removed "
+        "or given another path or ref, the docs `schema-leak` scans were set or lost an "
+        "entry, or the link cache was moved, kept longer or given a longer request "
+        "timeout. None of these touch `checks.enabled`, so the check stays listed while "
+        "asking less. Restore the setting."
     ),
     CODE_RULES_NARROWED: (
         "A configured rule stopped watching something: a `surface.rules` entry's "
@@ -280,6 +296,7 @@ _CLASSES: Final[Mapping[str, FindingClass]] = {
     CODE_LAYER_RULE_DISABLED: FindingClass.certain,
     CODE_SOURCE_EXCLUDED: FindingClass.hint,
     CODE_EXTRA_DOC_REMOVED: FindingClass.hint,
+    CODE_FILES_DROPPED: FindingClass.certain,
     CODE_BASE_CONFIG_UNREADABLE: FindingClass.hint,
     CODE_GATE_FILE_CHANGED: FindingClass.certain,
     CODE_ANCHOR_REMOVED: FindingClass.certain,
@@ -348,6 +365,9 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
     ),
     CODE_EXTRA_DOC_REMOVED: Answer.trailer(
         "if the file holds no guidance that must stay true, add this trailer"
+    ),
+    CODE_FILES_DROPPED: Answer.trailer(
+        "if the checks are to stop reading those files on purpose, add this trailer and say why"
     ),
     CODE_RULES_NARROWED: Answer.trailer(
         "if nothing documented depended on the rule, add this trailer"
@@ -541,7 +561,8 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
     head_text = after(CONFIG_FILENAME)
     head_config = parsed_config(head_text) if head_text is not None else IrminsulConfig()
     if CONFIG_FILENAME in changed and base_config is not None and head_config is not None:
-        out.extend(_config_weakening(base_config, head_config, base_ref))
+        disk = _Disk(base_config, head_config, graph.source, sides)
+        out.extend(_config_weakening(base_config, head_config, base_ref, disk.dropped))
     # A change that adopts Irminsul has no gate to weaken, as with its first baseline.
     if not _adopting(git, repo_root, base, base_baseline):
         out.extend(_changed_gate_files(changed, renames, renamed_from, before, after, base_ref))
@@ -1180,9 +1201,71 @@ _Weaker = Literal[
     "emptied",
     "any-change",
     "removal-by-identity",
-    "none-means-all",
+    "set-or-narrowed",
     "inert",
 ]
+
+
+@dataclass(frozen=True)
+class _Disk:
+    """The files a change leaves on disk, as each of its two configurations reads them."""
+
+    old: IrminsulConfig
+    new: IrminsulConfig
+    kept: SourceTree
+    """The walk under the change's own configuration."""
+    sides: Sides
+
+    def dropped(self, setting: str, entry: object) -> list[str]:
+        """The files that removing `entry` from `setting`, or emptying it, stops the
+        checks reading though the change leaves them on disk; none for a setting that
+        names no files."""
+        reads = _SEALS[setting].reads
+        return reads(self, entry) if reads is not None else []
+
+    def _walked(self, **roots: list[str]) -> SourceTree:
+        """The walk of `roots` under the base's source policy."""
+        paths = self.old.paths.model_copy(update=roots)
+        return SourceTree(self.sides.repo_root, self.old.model_copy(update={"paths": paths}))
+
+    def under_source_root(self, root: object) -> list[str]:
+        """Files under a source root that no source root of the change reaches. A root
+        replaced by one that holds it drops nothing."""
+        reached = {path for path, _ in self.kept.files}
+        was = self._walked(source_roots=[str(root)])
+        return sorted(display for path, display in was.files if path not in reached)
+
+    def under_test_root(self, root: object) -> list[str]:
+        """Test files under a test root that no test root of the change reaches, so the
+        rule that each has an owner is no longer closed over them."""
+        reached = {
+            path
+            for path, display in self.kept.test_walk.files
+            if governed_as_test(display, self.new, in_test_root=True)
+        }
+        was = self._walked(test_roots=[str(root)])
+        return sorted(
+            display
+            for path, display in was.test_walk.files
+            if path not in reached and governed_as_test(display, self.old, in_test_root=True)
+        )
+
+    def named_by_test_patterns(self, _: object) -> list[str]:
+        """Files the base's patterns named as tests that the change, with its patterns
+        emptied, governs as source. One the enabled languages' conventions or a test
+        root still makes a test is not dropped."""
+        closed = self.kept.test_displays
+        walked = {display for _, display in self.kept.files} | closed
+        return sorted(
+            display
+            for display in walked
+            if is_test_path(display, self.old)
+            and not governed_as_test(display, self.new, in_test_root=display in closed)
+        )
+
+    def extra_doc(self, entry: object) -> list[str]:
+        path = repo_path(str(entry))
+        return [path] if self.sides.holds(path) else []
 
 
 @dataclass(frozen=True)
@@ -1192,9 +1275,13 @@ class _Seal:
     `weaker` is that change: a number `raised`; a flag turned `false` or `true`; a list
     `narrowed` by losing an entry, `added` to (which for an exclude narrows what is read), or
     `emptied`; `any-change` at all; a list of tables losing the entry its `identity` fields
-    name (`removal-by-identity`); or `none-means-all`, where unset means every value, so
-    setting the list, or dropping an entry from it, narrows. An `inert` setting gates
-    nothing, so no change to it is reported and it needs no code.
+    name (`removal-by-identity`); or `set-or-narrowed`, a list that unset reads what no
+    list is known to cover, so setting it, or dropping an entry from it, narrows. An
+    `inert` setting gates nothing, so no change to it is reported and it needs no code.
+
+    `reads` is for a setting that names files: it gives the files a weakening of it
+    leaves on disk and unread, and a weakening that leaves any is `files-dropped` in
+    place of the seal's own code.
 
     `identity` also lets each entry kept on both sides have its own fields compared. A
     finding's subject is the setting's dotted name, or with `cites_entry` the entry it lost,
@@ -1207,6 +1294,7 @@ class _Seal:
     identity: tuple[str, ...] = ()
     cites_entry: bool = False
     normalize: Callable[[Any], object] | None = None
+    reads: Callable[[_Disk, object], list[str]] | None = None
 
 
 #: Every setting whose weaker direction is known, by its dotted name in the schema. Any
@@ -1214,19 +1302,27 @@ class _Seal:
 _SEALS: Final[dict[str, _Seal]] = {
     "project_name": _Seal("inert"),
     "paths.docs_root": _Seal("any-change", CODE_CHECK_DISABLED, normalize=repo_path),
-    "paths.source_roots": _Seal("narrowed", CODE_SOURCE_EXCLUDED),
+    "paths.source_roots": _Seal("narrowed", CODE_SOURCE_EXCLUDED, reads=_Disk.under_source_root),
     "paths.source_includes": _Seal("added", CODE_SOURCE_EXCLUDED),
     "paths.source_excludes": _Seal("added", CODE_SOURCE_EXCLUDED),
     "paths.honor_gitignore": _Seal("true", CODE_SOURCE_EXCLUDED),
-    "paths.test_patterns": _Seal("emptied", CODE_SOURCE_EXCLUDED),
-    "paths.test_roots": _Seal("narrowed", CODE_SOURCE_EXCLUDED),
-    "paths.extra_docs": _Seal("narrowed", CODE_EXTRA_DOC_REMOVED),
+    "paths.test_patterns": _Seal(
+        "emptied", CODE_SOURCE_EXCLUDED, reads=_Disk.named_by_test_patterns
+    ),
+    "paths.test_roots": _Seal("narrowed", CODE_SOURCE_EXCLUDED, reads=_Disk.under_test_root),
+    "paths.extra_docs": _Seal("narrowed", CODE_EXTRA_DOC_REMOVED, reads=_Disk.extra_doc),
     "paths.sources": _Seal("removal-by-identity", CODE_SETTING_WEAKENED, identity=("name",)),
     "paths.sources.path": _Seal("any-change", CODE_SETTING_WEAKENED),
     "paths.sources.ref": _Seal("any-change", CODE_SETTING_WEAKENED),
     # A trailer names the check it turns off.
     "checks.enabled": _Seal("narrowed", CODE_CHECK_DISABLED, cites_entry=True),
+    "checks.schema_leak.protected_paths": _Seal("set-or-narrowed", CODE_SETTING_WEAKENED),
     "checks.external_links.enabled": _Seal("false", CODE_SETTING_WEAKENED),
+    "checks.external_links.timeout_seconds": _Seal("raised", CODE_SETTING_WEAKENED),
+    "checks.external_links.cache_path": _Seal(
+        "any-change", CODE_SETTING_WEAKENED, normalize=repo_path
+    ),
+    "checks.external_links.ttl_hours": _Seal("raised", CODE_SETTING_WEAKENED),
     "checks.stale_reaper.deprecated_threshold_days": _Seal("raised", CODE_SETTING_WEAKENED),
     "checks.rfc_follow_through.accepted_threshold_days": _Seal("raised", CODE_SETTING_WEAKENED),
     "checks.glossary_discipline.glossary_path": _Seal("any-change", CODE_SETTING_WEAKENED),
@@ -1234,7 +1330,7 @@ _SEALS: Final[dict[str, _Seal]] = {
     "surface.rules": _Seal("removal-by-identity", CODE_RULES_NARROWED, identity=("kind", "globs")),
     "overrides.mtime_drift_days": _Seal("raised", CODE_SETTING_WEAKENED),
     "languages.enabled": _Seal("narrowed", CODE_SOURCE_EXCLUDED),
-    "frameworks.enabled": _Seal("none-means-all", CODE_RULES_NARROWED),
+    "frameworks.enabled": _Seal("set-or-narrowed", CODE_RULES_NARROWED),
     **{
         f"layers.{layer}.path": _Seal("any-change", CODE_LAYER_RULE_DISABLED)
         for layer in LAYER_NAMES
@@ -1258,13 +1354,19 @@ class _Change:
     now: Any
 
 
-def _config_weakening(old: IrminsulConfig, new: IrminsulConfig, base_ref: str) -> list[Finding]:
+def _config_weakening(
+    old: IrminsulConfig,
+    new: IrminsulConfig,
+    base_ref: str,
+    dropped: Callable[[str, object], Sequence[str]],
+) -> list[Finding]:
     """Settings this change moved the way that makes a check ask less, and settings no seal
     judges that changed at all.
 
     The schema is walked rather than listed, so a field added to it is compared from the
     day it exists: unsealed, it is a hint until somebody gives it a direction. Each finding
     names the setting it is about as its subject, which a trailer names to answer it.
+    `dropped` gives the files a narrowing of a setting leaves on disk and unread.
     """
     out: list[Finding] = []
     for change in _changes(old, new):
@@ -1284,18 +1386,32 @@ def _config_weakening(old: IrminsulConfig, new: IrminsulConfig, base_ref: str) -
             continue
         for what, entry in _weakenings(seal, change):
             cited = str(entry) if seal.cites_entry else change.name
-            certain = DiffIntegrityPass.classes[seal.code] is FindingClass.certain
+            left = dropped(change.name, entry)
+            code = CODE_FILES_DROPPED if left else seal.code
+            certain = DiffIntegrityPass.classes[code] is FindingClass.certain
             out.append(
                 finding(
-                    seal.code,
+                    code,
                     Severity.error if certain else Severity.warning,
                     CONFIG_FILENAME,
-                    f"{what} since {base_ref}",
-                    "restore it",
+                    f"{what} since {base_ref}" + _still_on_disk(left),
+                    "restore it, or remove the files in the same change" if left else "restore it",
                     subject=cited,
                 )
             )
     return out
+
+
+_FILES_SHOWN: Final = 3
+
+
+def _still_on_disk(files: Sequence[str]) -> str:
+    if not files:
+        return ""
+    shown = ", ".join(files[:_FILES_SHOWN])
+    more = len(files) - _FILES_SHOWN
+    rest = f" and {more} more" if more > 0 else ""
+    return f", leaving {shown}{rest} on disk"
 
 
 def _changes(old: BaseModel, new: BaseModel, name: str = "", shown: str = "") -> Iterator[_Change]:
@@ -1346,9 +1462,9 @@ def _weakenings(seal: _Seal, change: _Change) -> list[tuple[str, object]]:
             return [(f"{item!r} was added to {shown}", item) for item in _only_in(now, was)]
         case "narrowed":
             return [(f"{item!r} was removed from {shown}", item) for item in _only_in(was, now)]
-        case "none-means-all":
+        case "set-or-narrowed":
             if was is None:
-                return [(f"{shown} was narrowed from every entry to {now!r}", None)]
+                return [(f"{shown} was set to {now!r} where it was unset", None)]
             if now is not None:
                 return [(f"{item!r} was removed from {shown}", item) for item in _only_in(was, now)]
         case "removal-by-identity":

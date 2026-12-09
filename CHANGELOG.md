@@ -46,6 +46,19 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- `diff-integrity/files-dropped`, certain, is new. A change that removes a source root
+  or a test root, empties `paths.test_patterns` or drops a file from `paths.extra_docs`
+  was the hint `source-excluded` or `extra-doc-removed` whatever it left behind. It is
+  `files-dropped` while files the setting made the checks read are still on disk and
+  nothing the change keeps reaches them, and the finding names up to three of them. A
+  trailer naming the setting's dotted name answers it. The same narrowing of something
+  already gone, or removed in the same change, stays the hint.
+- Four settings have a direction, where each was the hint
+  `diff-integrity/unreviewed-setting-change` whichever way it moved.
+  `checks.schema_leak.protected_paths` set or losing an entry,
+  `checks.external_links.ttl_hours` or `timeout_seconds` raised, and
+  `checks.external_links.cache_path` changed are `diff-integrity/setting-weakened`,
+  certain; the first three moved the other way report nothing.
 - An ignore comment that a draft doc carries for a hint of `code-references` is no
   longer `ignore-comment/unused`. The check asks a draft its hints too, and the run
   drops them after the ignore comments are read: which hints a draft is not asked is

@@ -7,7 +7,7 @@ no rule judged, outside `checks`, changed with nothing reported at all.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any, get_args, get_origin
 
@@ -18,7 +18,16 @@ from typer.testing import CliRunner
 from irminsul.checks.diff_integrity import _config_weakening
 from irminsul.config import IrminsulConfig, parse_snapshot
 
-from .conftest import check_codes, commit_all, git, reviewed, severities_of, write
+from .conftest import (
+    check_codes,
+    check_findings,
+    commit_all,
+    findings_of,
+    git,
+    reviewed,
+    severities_of,
+    write,
+)
 from .test_diff_integrity import _CONFIG, _repo
 
 runner = CliRunner()
@@ -141,10 +150,19 @@ def test_a_trailer_answers_an_unreviewed_setting_change(tmp_path: Path) -> None:
 # ------------------------------------------------------------- the seal over the schema
 
 
-def _seal(before: dict[str, Any], after: dict[str, Any]) -> list[tuple[str, str]]:
+def _nothing_on_disk(setting: str, entry: object) -> list[str]:
+    return []
+
+
+def _seal(
+    before: dict[str, Any],
+    after: dict[str, Any],
+    dropped: Callable[[str, object], list[str]] = _nothing_on_disk,
+) -> list[tuple[str, str]]:
     """`(code, subject)` for each config finding between two snapshots: the subject is the
-    name a trailer must give to answer it."""
-    found = _config_weakening(parse_snapshot(before), parse_snapshot(after), "main")
+    name a trailer must give to answer it. `dropped` stands in for the disk: the files a
+    narrowed setting leaves there."""
+    found = _config_weakening(parse_snapshot(before), parse_snapshot(after), "main", dropped)
     return sorted((f.code.split("/", 1)[1], str(f.subject)) for f in found)
 
 
@@ -267,15 +285,77 @@ _OLD_RULE = {"kind": "routes", "glob": "src/*.py", "pattern": r"^ROUTE = (\w+)"}
             {},
             {"frameworks": {"enabled": ["click"]}},
             [("rules-narrowed", "frameworks.enabled")],
-            id="none-means-all",
+            id="set-or-narrowed",
         ),
         pytest.param(
             {"frameworks": {"enabled": ["click", "typer"]}},
             {"frameworks": {"enabled": ["click"]}},
             [("rules-narrowed", "frameworks.enabled")],
-            id="none-means-all-dropped",
+            id="set-or-narrowed-dropped",
         ),
-        pytest.param({"frameworks": {"enabled": ["click"]}}, {}, [], id="none-means-all-other-way"),
+        pytest.param(
+            {"frameworks": {"enabled": ["click"]}}, {}, [], id="set-or-narrowed-other-way"
+        ),
+        pytest.param(
+            {},
+            {"checks": {"schema_leak": {"protected_paths": ["docs/components/**"]}}},
+            [("setting-weakened", "checks.schema_leak.protected_paths")],
+            id="set-or-narrowed-protected-paths",
+        ),
+        pytest.param(
+            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**", "docs/b/**"]}}},
+            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**"]}}},
+            [("setting-weakened", "checks.schema_leak.protected_paths")],
+            id="set-or-narrowed-protected-paths-dropped",
+        ),
+        pytest.param(
+            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**"]}}},
+            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**", "docs/b/**"]}}},
+            [],
+            id="set-or-narrowed-protected-paths-widened",
+        ),
+        pytest.param(
+            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**"]}}},
+            {},
+            [],
+            id="set-or-narrowed-protected-paths-unset",
+        ),
+        pytest.param(
+            {"checks": {"external_links": {"ttl_hours": 168}}},
+            {"checks": {"external_links": {"ttl_hours": 720}}},
+            [("setting-weakened", "checks.external_links.ttl_hours")],
+            id="raised-ttl",
+        ),
+        pytest.param(
+            {"checks": {"external_links": {"ttl_hours": 168}}},
+            {"checks": {"external_links": {"ttl_hours": 24}}},
+            [],
+            id="raised-ttl-other-way",
+        ),
+        pytest.param(
+            {"checks": {"external_links": {"timeout_seconds": 5.0}}},
+            {"checks": {"external_links": {"timeout_seconds": 60.0}}},
+            [("setting-weakened", "checks.external_links.timeout_seconds")],
+            id="raised-timeout",
+        ),
+        pytest.param(
+            {"checks": {"external_links": {"timeout_seconds": 5.0}}},
+            {"checks": {"external_links": {"timeout_seconds": 0.5}}},
+            [],
+            id="raised-timeout-other-way",
+        ),
+        pytest.param(
+            {},
+            {"checks": {"external_links": {"cache_path": "tmp/links.json"}}},
+            [("setting-weakened", "checks.external_links.cache_path")],
+            id="any-change-cache-path",
+        ),
+        pytest.param(
+            {},
+            {"checks": {"external_links": {"cache_path": "./.irminsul-cache/external-links.json"}}},
+            [],
+            id="any-change-cache-path-respelled",
+        ),
         pytest.param({}, {"project_name": "renamed"}, [], id="inert"),
     ],
 )
@@ -325,11 +405,193 @@ def test_each_finding_names_the_setting_it_is_about() -> None:
 def test_an_unreviewed_setting_change_names_its_dotted_name() -> None:
     """The subject is the dotted name the finding prints. Matching a trailer to it is tested
     in `test_acknowledgement`."""
-    after = {"checks": {"external_links": {"timeout_seconds": 0.01}}}
+    after = {"paths": {"baseline": "debt/baseline.json"}}
 
-    assert _seal({}, after) == [
-        ("unreviewed-setting-change", "checks.external_links.timeout_seconds")
-    ]
+    assert _seal({}, after) == [("unreviewed-setting-change", "paths.baseline")]
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "setting"),
+    [
+        pytest.param(
+            {"paths": {"source_roots": ["src", "lib"]}},
+            {"paths": {"source_roots": ["src"]}},
+            "paths.source_roots",
+            id="source-root",
+        ),
+        pytest.param({"paths": {"test_roots": ["tests"]}}, {}, "paths.test_roots", id="test-root"),
+        pytest.param(
+            {"paths": {"test_patterns": ["t/*.py"]}}, {}, "paths.test_patterns", id="test-patterns"
+        ),
+        pytest.param(
+            {"paths": {"extra_docs": ["NOTES.md"]}},
+            {"paths": {"extra_docs": []}},
+            "paths.extra_docs",
+            id="extra-doc",
+        ),
+    ],
+)
+def test_a_narrowing_that_leaves_files_on_disk_is_files_dropped_under_the_settings_name(
+    before: dict[str, Any], after: dict[str, Any], setting: str
+) -> None:
+    def left(name: str, entry: object) -> list[str]:
+        return ["kept.py"] if name == setting else []
+
+    assert _seal(before, after, left) == [("files-dropped", setting)]
+
+
+def _paths_config(lines: str) -> str:
+    return f'project_name = "r"\n[paths]\ndocs_root = "docs"\n{lines}' + _ENABLED
+
+
+_SRC = 'source_roots = ["src"]\n'
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "files", "gone", "expected"),
+    [
+        pytest.param(
+            'source_roots = ["src", "lib"]\n',
+            _SRC,
+            {"src/a.py": "A = 1\n", "lib/b.py": "B = 1\n"},
+            [],
+            [("files-dropped", "error")],
+            id="source-root-with-files",
+        ),
+        pytest.param(
+            'source_roots = ["src", "lib"]\n',
+            _SRC,
+            {"src/a.py": "A = 1\n", "lib/b.py": "B = 1\n"},
+            ["lib/b.py"],
+            [("source-excluded", "warning")],
+            id="source-root-removed-with-its-files",
+        ),
+        pytest.param(
+            'source_roots = ["lib/core"]\n',
+            'source_roots = ["lib"]\n',
+            {"lib/core/b.py": "B = 1\n"},
+            [],
+            [("source-excluded", "warning")],
+            id="source-root-replaced-by-its-parent",
+        ),
+        pytest.param(
+            'source_roots = ["src", "lib"]\n',
+            _SRC,
+            {".gitignore": "generated/\n", "src/a.py": "A = 1\n", "lib/generated/b.py": "B = 1\n"},
+            [],
+            [("source-excluded", "warning")],
+            id="source-root-holding-ignored-files-only",
+        ),
+        pytest.param(
+            _SRC,
+            _SRC + 'source_excludes = ["src/**"]\n',
+            {"src/a.py": "A = 1\n"},
+            [],
+            [("source-excluded", "warning")],
+            id="an-exclude-is-not-a-removed-root",
+        ),
+        pytest.param(
+            'source_roots = ["src", "lib"]\n',
+            _SRC + 'source_excludes = ["lib/**"]\n',
+            {"src/a.py": "A = 1\n", "lib/b.py": "B = 1\n"},
+            [],
+            [("files-dropped", "error"), ("source-excluded", "warning")],
+            id="source-root-removed-beside-an-exclude-of-it",
+        ),
+        pytest.param(
+            _SRC + 'test_roots = ["tests"]\n',
+            _SRC,
+            {"src/a.py": "A = 1\n", "tests/helpers.py": "H = 1\n"},
+            [],
+            [("files-dropped", "error")],
+            id="test-root-with-files",
+        ),
+        pytest.param(
+            _SRC + 'test_roots = ["tests"]\n',
+            _SRC,
+            {"src/a.py": "A = 1\n", "tests/helpers.py": "H = 1\n"},
+            ["tests/helpers.py"],
+            [("source-excluded", "warning")],
+            id="test-root-removed-with-its-files",
+        ),
+        pytest.param(
+            _SRC + 'test_roots = ["tests/unit"]\n',
+            _SRC + 'test_roots = ["tests"]\n',
+            {"src/a.py": "A = 1\n", "tests/unit/helpers.py": "H = 1\n"},
+            [],
+            [("source-excluded", "warning")],
+            id="test-root-replaced-by-its-parent",
+        ),
+        pytest.param(
+            _SRC + 'test_patterns = ["src/probes/*.py"]\n',
+            _SRC,
+            {"src/probes/probe.py": "P = 1\n"},
+            [],
+            [("files-dropped", "error")],
+            id="test-patterns-with-a-file-only-they-named",
+        ),
+        pytest.param(
+            _SRC + 'test_patterns = ["src/probes/*.py"]\n',
+            _SRC,
+            {"src/probes/test_probe.py": "P = 1\n"},
+            [],
+            [("source-excluded", "warning")],
+            id="test-patterns-whose-files-the-language-still-names",
+        ),
+        pytest.param(
+            _SRC + 'extra_docs = ["NOTES.md"]\n',
+            _SRC + "extra_docs = []\n",
+            {"NOTES.md": "Notes.\n"},
+            [],
+            [("files-dropped", "error")],
+            id="extra-doc-with-its-file",
+        ),
+        pytest.param(
+            _SRC + 'extra_docs = ["NOTES.md"]\n',
+            _SRC + "extra_docs = []\n",
+            {"NOTES.md": "Notes.\n"},
+            ["NOTES.md"],
+            [("extra-doc-removed", "warning")],
+            id="extra-doc-removed-with-its-file",
+        ),
+    ],
+)
+def test_a_narrowing_is_certain_only_while_the_files_it_drops_are_on_disk(
+    tmp_path: Path,
+    before: str,
+    after: str,
+    files: dict[str, str],
+    gone: list[str],
+    expected: list[tuple[str, str]],
+) -> None:
+    _repo(tmp_path)
+    for path, text in files.items():
+        write(tmp_path, path, text)
+    write(tmp_path, "irminsul.toml", _paths_config(before))
+    base = commit_all(tmp_path, "base")
+    for path in gone:
+        (tmp_path / path).unlink()
+    write(tmp_path, "irminsul.toml", _paths_config(after))
+    commit_all(tmp_path, "narrow")
+
+    found = [f for f in check_findings(tmp_path, "--diff", base) if f["path"] == "irminsul.toml"]
+
+    assert sorted((f["code"].split("/", 1)[1], f["severity"]) for f in found) == expected
+
+
+def test_files_dropped_names_the_files_and_the_setting(tmp_path: Path) -> None:
+    _repo(tmp_path)
+    for name in ("a", "b", "c", "d", "e"):
+        write(tmp_path, f"lib/{name}.py", "X = 1\n")
+    write(tmp_path, "irminsul.toml", _paths_config('source_roots = ["lib"]\n'))
+    base = commit_all(tmp_path, "base")
+    write(tmp_path, "irminsul.toml", _paths_config("source_roots = []\n"))
+    commit_all(tmp_path, "narrow")
+
+    [dropped] = findings_of(tmp_path, "diff-integrity/files-dropped", "--diff", base)
+
+    assert dropped["message"].endswith(", leaving lib/a.py, lib/b.py, lib/c.py and 2 more on disk")
+    assert "diff-integrity/files-dropped irminsul.toml paths.source_roots" in dropped["suggestion"]
 
 
 def _settings(model: type[BaseModel], prefix: str = "") -> Iterator[tuple[str, Any]]:
@@ -407,7 +669,9 @@ def _unreported(model: type[BaseModel]) -> list[str]:
         path, samples = name.split("."), _samples(annotation)
         changes = [(was, now) for was in samples for now in samples if was != now]
         if not any(
-            _config_weakening(_with(base, path, was), _with(base, path, now), "main")
+            _config_weakening(
+                _with(base, path, was), _with(base, path, now), "main", _nothing_on_disk
+            )
             for was, now in changes
         ):
             missed.append(name)
