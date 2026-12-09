@@ -61,6 +61,11 @@ retires:
       - co-change/invalid-acknowledgement
       - co-change/unused-acknowledgement
     guidance: An accepted finding keeps its own code at info; misuse is `acknowledgement/invalid` or `acknowledgement/unused`.
+  - id: layer-under-construction-code
+    kind: concept
+    matches:
+      - phantom-layer/layer-under-construction
+    guidance: A hollow layer is `phantom-layer/hollow-layer` whatever its INDEX's status; under a draft INDEX it is a warning that fails no run.
 ---
 
 # Finding classes decide what blocks

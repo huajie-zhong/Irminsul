@@ -5,10 +5,11 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+from irminsul.checks import pipeline
 from irminsul.checks.base import Severity
 from irminsul.checks.phantom_layer import PhantomLayerCheck
 
-from .conftest import run_check, write_config, write_doc
+from .conftest import invoke, load_graph, run_check, write_config, write_doc
 
 
 def _findings(repo: Path) -> list:
@@ -21,13 +22,38 @@ def test_good_fixture_has_no_phantom_findings(fixture_repo: Callable[[str], Path
     assert findings == []
 
 
-def test_hollow_stable_directory_is_an_error(fixture_repo: Callable[[str], Path]) -> None:
-    """A hollow layer whose INDEX is `stable` is an error."""
-    repo = fixture_repo("bad-phantom")
-    errors = [f for f in _findings(repo) if f.severity == Severity.error]
-    assert len(errors) == 1
-    assert "phantom layer" in errors[0].message
-    assert "guides" in errors[0].message
+def _reported(repo: Path) -> dict[str, tuple[str, Severity]]:
+    """Each hollow layer's code and severity as a run reports them, by the layer's folder."""
+    found = pipeline.run_check(PhantomLayerCheck, load_graph(repo))
+    return {f.path.parent.name: (f.code, f.severity) for f in found if f.path is not None}
+
+
+def test_a_hollow_layer_is_an_error_under_a_stable_index_and_a_warning_under_a_draft_one(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    """The fixture has two hollow layers: `guides` under a stable INDEX and `operations`
+    under a draft one. One code reports both, and the draft exemption alone tells them apart."""
+    assert _reported(fixture_repo("bad-phantom")) == {
+        "guides": ("phantom-layer/hollow-layer", Severity.error),
+        "operations": ("phantom-layer/hollow-layer", Severity.warning),
+    }
+
+
+def test_a_layer_under_construction_fails_no_run_until_its_index_is_stable(
+    tmp_path: Path,
+) -> None:
+    repo = _layer_repo(tmp_path, ("docs/guides/INDEX.md", "guides"))
+    index = repo / "docs" / "guides" / "INDEX.md"
+    stable = index.read_text(encoding="utf-8")
+    assert "status: stable" in stable
+
+    index.write_text(stable.replace("status: stable", "status: draft"), encoding="utf-8")
+    draft_exit, draft_output = invoke(repo, "check", "--fail-on", "hint")
+    index.write_text(stable, encoding="utf-8")
+    stable_exit, _ = invoke(repo, "check")
+
+    assert "phantom-layer/hollow-layer" in draft_output and "warning" in draft_output
+    assert (draft_exit, stable_exit) == (0, 1)
 
 
 def test_finding_has_path(fixture_repo: Callable[[str], Path]) -> None:
@@ -37,21 +63,6 @@ def test_finding_has_path(fixture_repo: Callable[[str], Path]) -> None:
     for f in findings:
         assert f.path is not None
         assert str(f.path).endswith("INDEX.md")
-
-
-def test_draft_index_downgrades_to_info(fixture_repo: Callable[[str], Path]) -> None:
-    """A hollow `status: draft` layer is reported as info, not a warning.
-
-    The fixture has two hollow layers: `guides` (stable INDEX, warning)
-    and `operations` (draft INDEX, info — under construction, non-gating).
-    """
-    findings = _findings(fixture_repo("bad-phantom"))
-    infos = [f for f in findings if f.severity == Severity.info]
-    assert len(infos) == 1
-    assert "operations" in infos[0].message
-    assert "under construction" in infos[0].message
-    # The draft layer never produces a gating warning.
-    assert all("operations" not in f.message for f in findings if f.severity == Severity.warning)
 
 
 def test_a_hollow_layer_is_found_whatever_way_docs_root_is_spelled(

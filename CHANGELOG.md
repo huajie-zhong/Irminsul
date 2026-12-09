@@ -46,6 +46,11 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- `phantom-layer/layer-under-construction` is retired. A layer with only an INDEX is
+  `phantom-layer/hollow-layer` whatever the INDEX's status: an error under a stable
+  INDEX as before, and under a draft one a warning that fails no run, where it was an
+  info. A fresh scaffold so prints two more warnings, on its components and RFC layers,
+  until each holds a doc.
 - A certain finding that a draft doc is excused fails no run until the doc is stable.
   It was a warning that `--fail-on hint` failed on, so a draft RFC in flight on the main
   branch failed a gate that fails on hints. Its JSON carries `effective_class: null`

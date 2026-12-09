@@ -370,6 +370,32 @@ def test_init_then_check_passes_on_freshly_scaffolded_repo(tmp_path: Path) -> No
     assert check_result.exit_code == 0, check_result.stdout
 
 
+def test_a_fresh_scaffold_reports_its_unfilled_layers_as_warnings_that_fail_no_run(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "demo"
+    (target / "src").mkdir(parents=True)
+    (target / "src" / "demo.py").write_text("def x(): pass\n")
+    made = runner.invoke(
+        app, ["init", "--language", "python", "--no-interactive", "--path", str(target)]
+    )
+    assert made.exit_code == 0, made.output
+
+    result = runner.invoke(app, ["check", "--format", "json", "--path", str(target)])
+    hollow = [
+        finding
+        for finding in json.loads(result.output)["findings"]
+        if finding["code"] == "phantom-layer/hollow-layer"
+    ]
+
+    assert sorted(finding["path"] for finding in hollow) == [
+        "docs/components/INDEX.md",
+        "docs/rfcs/INDEX.md",
+    ]
+    assert {(f["severity"], f["effective_class"]) for f in hollow} == {("warning", None)}
+    assert result.exit_code == 0, result.output
+
+
 def test_init_does_not_overwrite_without_force(tmp_path: Path) -> None:
     target = tmp_path / "demo"
     target.mkdir()

@@ -36,4 +36,5 @@ Folder names and rules live under `[layers]` in `irminsul.toml`; the [config ref
 
 ## Scope & Limitations
 
-Irminsul does not require every layer to exist or to have content; an INDEX with no docs beside it or in any folder beneath it is a `phantom-layer` error only when that INDEX claims to be finished. It does not decide which layer a doc belongs in — that is an authoring judgment.
+Irminsul does not require every layer to exist or to have content; an INDEX with no docs beside it or in any folder beneath it is a `phantom-layer` error only when that INDEX claims to be finished, and under a draft INDEX the same finding is a warning that fails no run. It does not decide which layer a doc belongs in — that is an authoring judgment.
+<!-- anchor: tests/test_checks_phantom_layer.py#test_a_hollow_layer_is_an_error_under_a_stable_index_and_a_warning_under_a_draft_one @sha256:6493fbff9152 -->
