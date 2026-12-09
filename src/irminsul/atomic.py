@@ -12,8 +12,8 @@ def write_atomic(path: Path, text: str, *, newline: str | None = None) -> None:
 
     The folder is created when it is missing. `text` carries LF endings. Unless `newline`
     pins them, the file is written back with the endings most of its lines had, so a CRLF
-    working copy stays CRLF, as does one that ends its lines with a carriage return alone,
-    and a person's editor sees no churn; a file that does not exist yet gets LF. A generated
+    working copy stays CRLF, a file that ends its lines with a carriage return alone keeps
+    those, and a person's editor sees no churn; a file that does not exist yet gets LF. A generated
     file passes `newline="\\n"`, which fixes its bytes whatever the file held before.
 
     The text goes to a uniquely named file beside the target and is moved over it, and a

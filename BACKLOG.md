@@ -240,6 +240,38 @@ into that form. Leaving a marker whose pin is current as written would let the s
 such a respacing again. That changes what the command writes and counts, so it is the
 owner's call.
 
+### `a-file-of-carriage-returns-that-holds-a-newline-reaches-a-fix-with-them`
+
+`read_lf` in `src/irminsul/atomic.py` reads a carriage return on its own as a line ending
+only in a file that holds no newline at all. A file that ends its lines with carriage
+returns and holds one newline, as after its last line, is read as a newline file, so a fix
+is handed its carriage returns, as every fix was before `read_lf`. Run on 2026-12-08 on
+such an implemented RFC, with 23 carriage returns and one newline: a bare re-pin and one
+with `--anchor` wrote every carriage return back as a newline and were not reported, and
+one with `--claim` laid the frontmatter out without its indentation, kept 8 carriage
+returns, and was reported by `diff-integrity/implemented-rfc-changed`. Writing the file's
+line endings as newlines first is not reported, and the re-pin after that is not either.
+The reviewer of pull request #40 found it.
+
+Counting which ending is the most common would read this file right and a newline file
+that holds the pasted output of a progress bar wrong, since that holds more carriage
+returns than line endings: `test_a_carriage_return_beside_a_newline_is_text` in
+`tests/test_atomic.py` holds that case. A rule that tells the two apart has to read where
+the carriage returns fall, and which file to favour is the owner's call.
+
+### `the-anchor-seal-reads-the-working-tree-under-committed-only`
+
+`_removed_governance` in `src/irminsul/checks/diff_integrity.py` resolves a removed anchor
+with `resolve`, which reads the file on disk, and asks the two seals on claims through
+`EvidenceReader.gone`, which reads the end of the change: the commit under
+`--committed-only`. Run on 2026-12-08: a commit removes an anchor on `src/w.py#run`, the
+file is then deleted and not committed, and `check --diff <base> --committed-only` reports
+nothing, where the same steps with a claim report `diff-integrity/claim-removed`. It was
+so before the seal asked `Resolution.gone`, and the reviewer of pull request #40 found it.
+`EvidenceReader.after` is not a drop-in: it reads a directory and a whole file that does not
+parse as there, where `resolve` reads the first as missing and the second as unreadable, so
+one reader for both seals has to settle those two first.
+
 ### `drift-findings-carry-no-subject`
 
 `claim-anchor/pinned-drift` and `claim-provenance/evidence-drift` carry no target, claim or
@@ -371,8 +403,8 @@ marker that does not pair. A flag beside it, `Part.absent`, carried into
 finder read the file and found no such name, so a branch that forgets it reads as still
 there. Two statuses would say it without a flag. `missing_symbol` is read by `run` in
 `src/irminsul/checks/claim_anchor.py`, `_part_finding` in
-`src/irminsul/checks/claim_provenance.py` and `UNRESOLVED` and `EvidenceReader.gone` in
-`src/irminsul/evidence.py`, each of which would name both.
+`src/irminsul/checks/claim_provenance.py`, `UNRESOLVED` in `src/irminsul/evidence.py` and
+`Resolution.gone` in `src/irminsul/anchors.py`, each of which would name both.
 
 ### `a-name-spelled-with-colons-is-compared-as-written`
 

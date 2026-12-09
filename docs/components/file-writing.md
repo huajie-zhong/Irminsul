@@ -22,7 +22,7 @@ A fix is handed its file through `read_lf`, with the file's own line ending read
 <!-- anchor: tests/test_atomic.py#test_a_file_that_ends_its_lines_with_a_carriage_return_is_read_and_written_as_one @sha256:a195bbf42d05 -->
 <!-- anchor: tests/test_atomic.py#test_a_carriage_return_beside_a_newline_is_text @sha256:d369ffadc82c -->
 <!-- anchor: tests/test_cli_fix.py#test_apply_fixes_writes_each_file_with_the_line_endings_it_had @sha256:31aaa22f652f -->
-<!-- anchor: tests/test_diff_integrity.py#test_a_re_pin_of_an_implemented_rfc_trips_no_seal_in_any_line_ending @sha256:080730817516 -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_re_pin_of_an_implemented_rfc_trips_no_seal_in_any_line_ending @sha256:9daad493ce46 -->
 
 ## Scope & Limitations
 

@@ -190,9 +190,9 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     ),
     CODE_ANCHOR_REMOVED: (
         "An `<!-- anchor: ... -->` marker was deleted while the code it pinned is not "
-        "known to be gone: it still resolves, or it stopped resolving in a way that does "
-        "not show the code went, as a heading two now share, a marker left open or a file "
-        "that no longer parses. An anchor is how a doc asks to be told when that code "
+        "known to be gone: it still resolves, or it fails to resolve in a way that does "
+        "not show the code went, as a heading two share, a marker left open or a file "
+        "that does not parse. An anchor is how a doc asks to be told when that code "
         "changes, so removing it silences the question instead of answering it. Restore "
         "the marker, or, when the paragraph it bound is gone on purpose, or the code went "
         "and nothing can show it, name the anchor in a trailer as `path#symbol`, or as the "
@@ -311,7 +311,8 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
         "if a decision record now holds what the RFC decided, add this trailer and name that record"
     ),
     CODE_ANCHOR_REMOVED: Answer.trailer(
-        "if the paragraph the anchor bound is gone on purpose, add this trailer and say why"
+        "if the paragraph the anchor bound is gone on purpose, or its code went and nothing "
+        "can show it, add this trailer and say why"
     ),
     CODE_INVENTORY_REMOVED: Answer.trailer(
         "if the doc gives that surface up on purpose, add this trailer and say why"
@@ -732,7 +733,7 @@ def _removed_governance(
         still = (
             "that code is still there"
             if found.status == "ok"
-            else "its target stopped resolving, which does not show the code is gone"
+            else "its target does not resolve, which does not show the code is gone"
         )
         out.append(
             finding(

@@ -676,7 +676,8 @@ def test_a_re_pin_of_an_implemented_rfc_trips_no_seal_in_any_line_ending(
 
     after = record.read_bytes()
     assert after != stale
-    assert b"\r" not in after.replace(ending.encode("utf-8"), b"\n")
+    other_endings = after.replace(ending.encode("utf-8"), b"")
+    assert b"\r" not in other_endings and b"\n" not in other_endings
     assert _RFC_CHANGED not in check_codes(tmp_path, "--diff", base)
 
 
@@ -1269,7 +1270,7 @@ def test_removing_an_anchor_whose_target_only_stopped_resolving_is_an_error(
 
     assert found["severity"] == "error"
     assert found["subject"] == anchor
-    assert "stopped resolving" in found["message"]
+    assert "does not resolve" in found["message"]
 
 
 def test_removing_a_whole_file_anchor_whose_file_survives_is_an_error(tmp_path: Path) -> None:

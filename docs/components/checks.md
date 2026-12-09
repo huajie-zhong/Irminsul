@@ -152,9 +152,9 @@ Three removal seals are answered by a trailer, and each names what was removed a
 <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_removal_of_an_implemented_rfc_is_info_quoting_its_reason @sha256:5ec3dfb4c8cd -->
 <!-- anchor: tests/test_acknowledgement.py#test_the_same_removal_with_no_trailer_is_an_error @sha256:1896cbdf355a -->
 
-`diff-integrity/anchor-removed` lets an anchor go only when what it named is gone, which it reads as the two seals on claims read it, through `Resolution.gone`: the file is missing, its type has no finder and no marker names the part, or the file's finder read it and found no such name. A target that only stopped resolving is still there, as a heading two now share, a marker closed and never opened or a file that no longer parses, because none of those shows the code went, and the finding says which of the two it met. An anchor on a directory never named a file, so removing it is correcting it. Where the code did go from a file that can no longer be read, nothing can show it, and the trailer is the answer.
+`diff-integrity/anchor-removed` lets an anchor go only when what it named is gone, which it reads as the two seals on claims read it, through `Resolution.gone`: the file is missing, its type has no finder and no marker names the part, or the file's finder read it and found no such name. A target that does not resolve is still there, as a heading two share, a marker closed and never opened or a file that does not parse, because none of those shows the code went, and the finding says which of the two it met. An anchor on a directory never named a file, so removing it is correcting it. Where the code did go from a file that can no longer be read, nothing can show it, and the trailer is the answer. The seal resolves the anchor in the working tree, under `--committed-only` too, where the seals on claims read the commit.
 <!-- anchor: src/irminsul/anchors.py#Resolution.gone @sha256:841db3a9d779 -->
-<!-- anchor: tests/test_diff_integrity.py#test_removing_an_anchor_whose_target_only_stopped_resolving_is_an_error @sha256:45f141620637 -->
+<!-- anchor: tests/test_diff_integrity.py#test_removing_an_anchor_whose_target_only_stopped_resolving_is_an_error @sha256:285603748401 -->
 <!-- anchor: tests/test_diff_integrity.py#test_removing_a_whole_file_anchor_whose_file_survives_is_an_error @sha256:7e774f971581 -->
 <!-- anchor: tests/test_diff_integrity.py#test_removing_an_anchor_whose_target_is_gone_is_allowed @sha256:ae401cfb2b9a -->
 <!-- anchor: tests/test_diff_integrity.py#test_removing_an_anchor_on_a_directory_is_allowed @sha256:6c9b84eaf0ac -->
@@ -190,7 +190,7 @@ No check names a language. What the source walk leaves out of a language's tools
 
 ## Scope & Limitations
 
-`diff-integrity/implemented-rfc-changed` follows a re-pin through two texts, each read with every line ending as a newline, and still reports two rare re-pins of an implemented RFC. Where a YAML comment after a claim's pins holds an anchor marker, the re-pin pins the marker and then deletes it with the comment, so the two versions hold different markers and no pin is paired, which nothing answers. Two re-pins, the second of which brings a claim's pin back to the hash it had, leave the frontmatter laid out again where no claim's pin changed, which restoring the record's text answers.
+`diff-integrity/implemented-rfc-changed` follows a re-pin through two texts, each read with every line ending as a newline, and still reports three rare re-pins of an implemented RFC. A record that ends its lines with a carriage return alone and still holds a newline, as after its last line, reaches the re-pin with its carriage returns, and a re-pin that writes a claim's pin then lays the frontmatter out without its indentation; writing the record's line endings as newlines first is no change to it, and the re-pin after that is none either. Where a YAML comment after a claim's pins holds an anchor marker, the re-pin pins the marker and then deletes it with the comment, so the two versions hold different markers and no pin is paired, which nothing answers. Two re-pins, the second of which brings a claim's pin back to the hash it had, leave the frontmatter laid out again where no claim's pin changed, which restoring the record's text answers.
 
 Checks do not apply fixes; `irminsul fix` remediates. They do not evaluate prose quality or writing style, and they do not modify source files or docs. Neither the source walk nor the doc walk follows a directory symlink.
 
@@ -244,7 +244,7 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   <!-- anchor: tests/test_claim_parts.py#test_a_slug_two_headings_share_is_a_missing_part_that_says_so @sha256:f1552ac67128 -->
   <!-- anchor: tests/test_claim_parts.py#test_a_part_of_a_file_that_does_not_parse_is_unreadable_and_keeps_its_pin @sha256:12c26182d0b7 -->
 - **claim-evidence-names-a-part#removed-claim-reads-part-evidence** — Under `--diff <base>`, `diff-integrity` SHALL count a removed claim's `path#part` entry as existing when its file exists at head and its part resolves there, and in every other case where the entry is not gone at head, as `repointing-unresolved-evidence-is-a-repair` reads gone. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_removed_governance @sha256:952ec4692b42 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_removed_governance @sha256:a852859b09d9 -->
   <!-- anchor: src/irminsul/evidence.py#EvidenceReader.gone @sha256:6ef7a1c4b4ea -->
   <!-- anchor: tests/test_part_review.py#test_removing_a_claim_whose_part_is_still_there_is_reported @sha256:e0a32ee06497 -->
   <!-- anchor: tests/test_part_review.py#test_removing_a_claim_with_the_part_it_cited_is_allowed @sha256:cb396e105c41 -->
