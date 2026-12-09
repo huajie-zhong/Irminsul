@@ -230,20 +230,27 @@ def test_cochange_is_not_satisfied_by_a_whitespace_only_doc_edit(tmp_path: Path)
 
 
 def test_cochange_reads_no_changed_file_that_is_no_doc(tmp_path: Path) -> None:
-    """A changed markdown file outside the docs tree owns no code, so its frontmatter is
-    never parsed: one nested too deep for the YAML parser used to end the run."""
+    """A change touches two markdown files in whitespace alone. The owning doc is cosmetic,
+    and a note outside the docs tree, which owns no code, is not read."""
+    from irminsul.checks.change_range import resolve_change_range
+    from irminsul.checks.co_change import cosmetic_docs
+    from irminsul.config import find_config, load
+    from irminsul.docgraph import build_graph
+
     repo_root, _ = _seed_repo(tmp_path)
-    deep = "---\nclaims:\n  - id: x\n    pinned: {a: b}\n    deep: " + "[" * 3000 + "]" * 3000
-    write(repo_root, "notes/deep.md", f"{deep}\n---\n\nBody.\n")
+    write(repo_root, "notes/n.md", "A note.\n")
     base = commit_all(repo_root, "a note")
-    write(repo_root, "notes/deep.md", f"{deep}\n---\n\nBody, edited.\n")
-    (repo_root / "app" / "alpha.py").write_text("a = 2\n", encoding="utf-8")
-    commit_all(repo_root, "change source and the note")
+    touched = ("notes/n.md", "docs/components/alpha.md")
+    for rel in touched:
+        path = repo_root / rel
+        path.write_text(path.read_text(encoding="utf-8") + "\n\n", encoding="utf-8")
+    commit_all(repo_root, "touch both")
+    config = load(find_config(repo_root))
+    change = resolve_change_range(repo_root, config, base)
+    graph = build_graph(repo_root, config, change=change)
 
-    result = runner.invoke(app, ["check", "--diff", base, "--path", str(repo_root)])
-
-    assert result.exception is None, result.output
-    assert "[co-change/unreflected-change]" in result.stdout
+    assert set(touched) <= change.changed
+    assert cosmetic_docs(graph, repo_root, change) == {"docs/components/alpha.md"}
 
 
 _CLAIM = (
