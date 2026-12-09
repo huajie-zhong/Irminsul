@@ -14,10 +14,12 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
+from irminsul import mcp_server
 from irminsul.checks import external_links as external_links_mod
 from irminsul.checks.base import Finding, Severity
 from irminsul.checks.external_links import ExternalLinksCheck, _save_cache
 from irminsul.cli import app
+from irminsul.config import load
 
 from .conftest import git, run_check, seed_repo
 
@@ -362,6 +364,18 @@ def test_a_run_that_does_not_read_the_links_counts_nothing(
     result = _check(repo, *left_out, "--format", "json")
 
     assert "cached_links" not in json.loads(result.stdout)["summary"]
+
+
+def test_the_mcp_check_tool_carries_the_cached_count(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo, oldest = _three_links(tmp_path, cached=3)
+    requested = _requests(monkeypatch, 200)
+
+    report = json.loads(mcp_server.check_json(repo, load(repo / "irminsul.toml")))
+
+    assert requested == []
+    assert report["summary"]["cached_links"] == {"count": 3, "oldest_observed_at": oldest}
 
 
 def test_a_cached_failure_is_counted_and_still_reported(
