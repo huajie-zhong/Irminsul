@@ -166,7 +166,8 @@ def requirement_grammar_findings(
 _MALFORMED_TASK_MESSAGES = {
     "missing-id": (
         "has no backticked task id",
-        "start the item with a stable id, e.g. `` - `T1` Wire the client. (req: sso-login) ``",
+        "give the item a stable id, after its checkbox when it has one, e.g. "
+        "`` - [ ] `T1` Wire the client. (req: sso-login) ``",
     ),
     "multiple-references": (
         "carries more than one reference",
@@ -316,8 +317,8 @@ _KIND_EXPLANATIONS: dict[str, str] = {
         "A scenario is missing its WHEN condition or its THEN outcome. Every scenario needs both."
     ),
     "task-missing-id": (
-        "A task list item has no backticked task id. Start the item with a stable id, "
-        "e.g. `` - `T1` Wire the client. (req: sso-login) ``."
+        "A task list item has no backticked task id. Give the item a stable id, after its "
+        "checkbox when it has one, e.g. `` - [ ] `T1` Wire the client. (req: sso-login) ``."
     ),
     "task-multiple-references": (
         "A task carries more than one `(req: ...)`/`(component: ...)` reference. A "

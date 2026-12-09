@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from git import Repo
 
 from irminsul.change.footprint import open_rfc_tasks, touched_components
 from irminsul.config import IrminsulConfig, Paths
@@ -98,8 +99,8 @@ def _line_of(repo: Path, item: str) -> int:
     return (repo / _RFC_PATH).read_text(encoding="utf-8").splitlines().index(item) + 1
 
 
-def _queued(repo: Path) -> list[dict[str, object]]:
-    code, output = invoke(repo, "list", "review", "--changed", "--format", "json")
+def _queued(repo: Path, listed: str = "--changed") -> list[dict[str, object]]:
+    code, output = invoke(repo, "list", "review", listed, "--format", "json")
     assert code == 0, output
     return [item for item in json.loads(output)["items"] if "open-task" in item["markers"]]
 
@@ -127,6 +128,46 @@ def test_a_change_in_a_declared_component_lists_the_rfc_with_its_open_tasks(
         "open tasks T2, T3",
     )
     assert listed == {"rfc": {"id": _RFC, "path": _RFC_PATH}, "line": line, "open": ["T2", "T3"]}
+
+
+@pytest.mark.parametrize("how", ["deleted", "renamed"])
+def test_a_file_the_change_deleted_or_renamed_is_a_change_to_its_component(
+    fixture_repo: Callable[[str], Path], how: str
+) -> None:
+    repo = _tracked(fixture_repo, _T1_DONE, _T2_OPEN)
+    if how == "deleted":
+        (repo / "app/auth/session.py").unlink()
+    else:
+        Repo(repo).git.mv("app/auth/session.py", "app/auth/sessions.py")
+
+    assert [item["sentence"] for item in _queued(repo)] == ["open tasks T2"]
+    assert [item["open"] for item in _after_edit(repo)] == [["T2"]]
+
+
+def test_the_reminder_is_not_in_the_list_of_what_the_change_wrote(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    repo = _tracked(fixture_repo, _T1_DONE, _T2_OPEN)
+    _touch(repo, _AUTH_FILE)
+
+    assert _queued(repo, "--written") == []
+    assert _queued(repo)
+
+
+def test_two_rfcs_of_one_component_are_listed_in_path_order(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    repo = fixture_repo("soft-change-binding")
+    set_rfc_tasks(repo, _RFC, _T1_DONE, _T2_OPEN)
+    second = "docs/rfcs/0002-accepted-missing-affects.md"
+    replace_text(repo, second, "rfc_state: accepted\n", "rfc_state: accepted\naffects:\n  - auth\n")
+    replace_text(
+        repo, second, "## Resolution", "## Tasks\n\n- [ ] `T1` Other work.\n\n## Resolution"
+    )
+
+    listed = open_rfc_tasks(load_graph(repo), [_AUTH_FILE])
+
+    assert [work.rfc.path.as_posix() for work in listed] == [_RFC_PATH, second]
 
 
 @pytest.mark.parametrize(
@@ -164,6 +205,18 @@ def test_the_reminder_says_to_tick_the_task_if_the_change_is_its_work(
         pytest.param((_T1_DONE, _T2_OPEN), _AUTH_FILE, "draft", id="a-draft-rfc"),
         pytest.param((_T1_DONE, _T2_OPEN), _AUTH_FILE, "implemented", id="an-implemented-rfc"),
         pytest.param((_T1_DONE, _T2_OPEN), _RFC_PATH, "accepted", id="only-the-rfc-itself"),
+        pytest.param(
+            (_T1_DONE, _T2_OPEN),
+            "tests/test_auth.py",
+            "accepted",
+            id="only-a-test-of-the-component",
+        ),
+        pytest.param(
+            (_T1_DONE, _T2_OPEN),
+            "docs/components/auth.md",
+            "accepted",
+            id="only-the-components-doc",
+        ),
     ],
 )
 def test_a_change_that_is_not_an_open_rfcs_work_lists_none(
@@ -191,8 +244,15 @@ def test_the_reminder_is_no_finding_and_leaves_the_exit_status_alone(
 ) -> None:
     """The same change is checked in two copies of one repository: in one the RFC's tasks
     carry boxes and are listed, in the other they carry none and nothing is listed. The two
-    runs report the same findings and exit alike."""
+    runs report the same findings and exit alike, with the check that reads an RFC's tasks
+    among those that run."""
     silent = fixture_repo("soft-change-binding")
+    replace_text(
+        silent,
+        "irminsul.toml",
+        '    "change-binding",\n',
+        '    "change-binding",\n    "rfc-follow-through",\n',
+    )
     set_rfc_tasks(silent, _RFC, _T1_DONE.replace("[x] ", ""), _T2_OPEN.replace("[ ] ", ""))
     reminded = Path(shutil.copytree(silent, tmp_path / "reminded"))
     set_rfc_tasks(reminded, _RFC, _T1_DONE, _T2_OPEN)

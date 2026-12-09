@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Final, Literal
 
 import typer
 
+from irminsul.change.footprint import OPEN_TASKS_REMINDER, open_rfc_tasks
 from irminsul.checks.change_range import after_text
 from irminsul.checks.code_spans import is_live_doc
 from irminsul.code_references import CodeResolver, Reference
@@ -36,7 +37,7 @@ from irminsul.docgraph_index import extract_section
 from irminsul.errors import UserError
 from irminsul.evidence import EvidenceReader, Sides
 from irminsul.git.blame import LineTimes
-from irminsul.git.changes import unmerged_branch_commits
+from irminsul.git.changes import changed_since, unmerged_branch_commits
 from irminsul.git.mtime import git_root_for
 from irminsul.sentences import body_of, prose_sentences
 
@@ -93,8 +94,8 @@ MARKER_MEANINGS: Final[dict[str, str]] = {
     ),
     "open-task": (
         "an accepted RFC that declares a component this change touched, with its open "
-        "tasks. A reminder, not a sentence to re-read: if this is its work, tick the "
-        "task; if not, leave it"
+        f"tasks to re-read: {OPEN_TASKS_REMINDER}; if not, leave it. A reminder, never a "
+        "finding"
     ),
 }
 
@@ -328,7 +329,7 @@ def build_review(
                     graph, changed, read, Sides(graph.git, repo_root, base_ref, head)
                 ),
                 *_moved_file_sentences(graph, changed, base_ref, read),
-                *_open_rfc_tasks(graph, changed),
+                *_open_rfc_tasks(graph, repo_root, changed, base_ref, committed_only),
             ]
     return sorted(
         items,
@@ -424,10 +425,16 @@ def _sentences_naming_changed_code(
     return out
 
 
-def _open_rfc_tasks(graph: DocGraph, changed: ChangedLines) -> list[ReviewItem]:
-    """The accepted RFCs the change may be the work of, each with its open tasks."""
-    from irminsul.change.footprint import open_rfc_tasks
+def _open_rfc_tasks(
+    graph: DocGraph, repo_root: Path, changed: ChangedLines, base_ref: str, committed_only: bool
+) -> list[ReviewItem]:
+    """The accepted RFCs the change may be the work of, each with its open tasks.
 
+    The change's paths come from `changed_since`, as `change verify` reads them: a file the
+    change deleted or only renamed has no changed line and is still a change to its component.
+    """
+    paths = changed_since(graph.git, repo_root, base_ref, committed_only=committed_only)
+    touched = set(changed) if paths is None else paths.changed | set(changed)
     return [
         ReviewItem(
             path=work.rfc.path.as_posix(),
@@ -435,7 +442,7 @@ def _open_rfc_tasks(graph: DocGraph, changed: ChangedLines) -> list[ReviewItem]:
             sentence=work.summary,
             markers=["open-task"],
         )
-        for work in open_rfc_tasks(graph, changed)
+        for work in open_rfc_tasks(graph, touched)
     ]
 
 

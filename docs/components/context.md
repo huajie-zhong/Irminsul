@@ -89,7 +89,7 @@ A report's `claim_reviews` lists every claim whose `evidence` names a path in ha
 <!-- anchor: tests/test_part_review.py#test_before_an_edit_a_file_lists_the_claims_on_its_parts @sha256:d42a082c68ee -->
 <!-- anchor: src/irminsul/context.py#ContextReport.claim_reviews @sha256:c7754845d0d8 -->
 
-After an edit a report's `rfc_tasks` lists the accepted RFCs the change may be the work of, each with the ids of its open tasks: the list `list review --changed` shows as `open-task`, from the one function both ask ([change](change.md)). It is a reminder, printed in a block of its own, and no finding.
+After an edit a report's `rfc_tasks` lists the accepted RFCs the change may be the work of, each with the ids of its open tasks: the list `list review --changed` shows as `open-task` for the same change, from the one function both ask ([change](change.md)). It is a reminder, printed in a block of its own, and no finding.
 <!-- anchor: src/irminsul/context.py#ContextReport.rfc_tasks @sha256:eaf4cf18ff0f -->
 
 ## Docs that name the file's code

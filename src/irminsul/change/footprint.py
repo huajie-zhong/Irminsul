@@ -113,7 +113,7 @@ class OpenTasks:
 
 def open_rfc_tasks(graph: DocGraph, changed_paths: Collection[str]) -> list[OpenTasks]:
     """The accepted RFCs the change may be the work of, in path order: each declares in
-    `affects` a component `changed_paths` touched, and has an open task.
+    `affects` a component that owns a source file among `changed_paths`, and has an open task.
 
     A task with no box counts as open beside boxed ones. An RFC with no box on any task is
     not tracked, so it is not listed. The list is a reminder read from the change and never
@@ -130,7 +130,7 @@ def open_rfc_tasks(graph: DocGraph, changed_paths: Collection[str]) -> list[Open
             or not touched.intersection(node.frontmatter.affects or ())
         ):
             continue
-        still_open = tuple(task for task in section.tasks if not task.done)
+        still_open = tuple(task for task in section.tasks if task.is_open)
         if still_open:
             out.append(OpenTasks(node, still_open))
     return out

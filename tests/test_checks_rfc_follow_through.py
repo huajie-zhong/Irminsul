@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as _dt
+import json
 from collections.abc import Callable
 from pathlib import Path
 
@@ -15,9 +16,11 @@ from .conftest import (
     by_doc,
     commit_all,
     git_init,
+    invoke,
     load_graph,
     replace_text,
     run_check,
+    seed_repo,
     set_rfc_tasks,
     write,
     write_config,
@@ -249,11 +252,34 @@ def test_an_accepted_rfc_with_every_task_ticked_asks_to_be_finalized(
 
     assert found.severity == Severity.error
     assert found.path == Path(f"docs/rfcs/{_TRACKED_RFC}.md")
+    assert (
+        found.line
+        == (repo / found.path).read_text(encoding="utf-8").splitlines().index("## Tasks") + 1
+    )
     assert found.message == "every task is done: run `irminsul change finalize`"
     assert (
         found.suggestion is not None
         and f"irminsul change finalize {_TRACKED_RFC}" in found.suggestion
     )
+
+
+def test_ticking_the_last_box_is_an_error_of_the_run_that_judges_the_change(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    repo = fixture_repo("soft-change-binding")
+    set_rfc_tasks(repo, _TRACKED_RFC, *_TICKED[:2], "- [ ] `T3` Refresh the doc.")
+    seed_repo(repo, "init")
+
+    def asked() -> list[str]:
+        _, output = invoke(
+            repo, "check", "--only", "rfc-follow-through", "--diff", "HEAD", "--format", "json"
+        )
+        found = json.loads(output)["findings"]
+        return [f["severity"] for f in found if f["code"] == _ALL_DONE]
+
+    assert asked() == []
+    set_rfc_tasks(repo, _TRACKED_RFC, *_TICKED)
+    assert asked() == ["error"]
 
 
 @pytest.mark.parametrize(

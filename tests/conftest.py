@@ -312,20 +312,19 @@ def anchor_repo(tmp_path: Path) -> Path:
 
 
 def set_rfc_tasks(root: Path, rfc_id: str, *items: str) -> None:
-    """Replace the list items under `## Tasks` of `docs/rfcs/<rfc_id>.md` with `items`, one per line.
+    """Replace what stands under the line `## Tasks` of `docs/rfcs/<rfc_id>.md`, up to the
+    next heading of that level or the end of the file, with `items`, one per line.
 
-    The section's heading and everything after the list stay as they were, and the file keeps
-    its own line endings.
+    The file keeps its own line endings.
     """
     path = root / "docs" / "rfcs" / f"{rfc_id}.md"
     text = path.read_bytes().decode("utf-8")
     newline = "\r\n" if "\r\n" in text else "\n"
-    start = text.index("## Tasks") + len("## Tasks")
-    end = text.index("## ", start)
-    listed = newline.join(items)
-    path.write_bytes(
-        f"{text[:start]}{newline}{newline}{listed}{newline}{newline}{text[end:]}".encode()
-    )
+    lines = text.split(newline)
+    start = lines.index("## Tasks") + 1
+    end = next((at for at in range(start, len(lines)) if lines[at].startswith("## ")), len(lines))
+    lines[start:end] = ["", *items, ""]
+    path.write_bytes(newline.join(lines).encode("utf-8"))
 
 
 def by_doc(findings: Sequence[Finding], doc_id: str) -> list[Finding]:

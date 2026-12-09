@@ -112,6 +112,23 @@ def test_a_box_without_an_id_is_a_task_missing_its_id(repo: Path) -> None:
     assert "[x] Write the parser." in finding.message
 
 
+def test_the_example_that_answers_a_missing_id_is_a_task_with_its_box(repo: Path) -> None:
+    """An item with a box and no id is answered by the suggestion's example. Written with the
+    id before the box, it would read as a task with no box."""
+    set_rfc_tasks(
+        repo, "0001-accepted-good", "- `T1` One. (req: sso-login)", "- [x] Write the parser."
+    )
+    [finding] = [f for f in _findings(repo) if f.doc_id == "0001-accepted-good"]
+    assert finding.suggestion is not None
+    example = finding.suggestion.split("`` ")[1].split(" ``")[0]
+
+    set_rfc_tasks(repo, "0001-accepted-good", example)
+
+    assert _kinds(_findings(repo), "0001-accepted-good") == []
+    [task] = load_graph(repo).tasks["0001-accepted-good"].tasks
+    assert (task.task_id, task.done) == ("T1", False)
+
+
 def test_task_unresolved_req_names_reference(repo: Path) -> None:
     findings = _findings(repo)
     [finding] = [

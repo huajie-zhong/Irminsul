@@ -91,7 +91,7 @@ change reads those.
 4. **Work an accepted RFC through the bound-change loop:** `irminsul list lifecycle
    --queue`, `irminsul change status <id>`, implement, then `irminsul change verify <id>`.
    Tick a task's box in the RFC, `- [x]`, in the pull request that does it; every task
-   ticked is `rfc-follow-through/all-tasks-done`, which asks for finalizing.
+   ticked is `rfc-follow-through/all-tasks-done`, an error until the RFC is finalized.
    Finalizing is the user's decision too; commit or stash first, because
    `irminsul change finalize <id> --confirm` refuses a tree with uncommitted work.
 5. **Supersede deliberately:** set `supersedes` on the new doc and run `irminsul fix`.

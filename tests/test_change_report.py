@@ -534,6 +534,22 @@ def test_a_task_with_no_checkbox_among_ticked_ones_counts_as_open(repo: Path) ->
     assert "  tasks: 2 of 3 tasks done" in format_change_status_plain(report)
 
 
+def test_a_list_with_a_box_on_every_item_and_none_ticked_is_tracked(repo: Path) -> None:
+    set_rfc_tasks(
+        repo,
+        "0001-accepted-good",
+        "- [ ] `T1` One. (req: sso-login)",
+        "- [ ] `T2` Two. (req: sso-login)",
+        "- [ ] `T3` Three. (component: auth)",
+    )
+
+    report = build_change_report(repo, load(find_config(repo)), "0001-accepted-good", env={})
+
+    assert report.tasks is not None
+    assert report.tasks.summary == TaskSummary(total=3, done=0, tracked=True)
+    assert "  tasks: 0 of 3 tasks done" in format_change_status_plain(report)
+
+
 def test_verify_marks_each_task_line_with_its_box_once_the_list_is_tracked(repo: Path) -> None:
     set_rfc_tasks(
         repo,

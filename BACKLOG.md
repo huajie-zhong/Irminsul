@@ -72,6 +72,21 @@ before. Nothing reports the flip, which
 doc that was stable at the merge base and is a draft now would be the seal; it is a
 new code, so it takes the owner's word.
 
+### `a-change-to-a-components-tests-or-doc-alone-reminds-of-no-rfc`
+
+`list review --changed` and `context --after-edit` remind of an accepted RFC's open
+tasks when the change touched a source file of a component the RFC declares:
+`open_rfc_tasks` in `src/irminsul/change/footprint.py` reads the `touched` of
+`touched_components`, which holds source files. A change that only adds a component's
+test or only edits its doc lists no RFC, though a task such as "add expired-assertion
+coverage" or "refresh the auth component doc" is done by exactly that change
+(`test_a_change_that_is_not_an_open_rfcs_work_lists_none`, the cases
+`only-a-test-of-the-component` and `only-the-components-doc`). The accepted RFC asks
+for the footprint "as `change verify` computes it", so this is the RFC as written.
+Reading the change's tests too, which `change verify` lists as `changed-test`, and the
+docs of the declared components would remind there. It changes what the review queue
+reports, so it takes the owner's word. Recorded 2026-12-09.
+
 ### `a-re-pinned-claim-leaves-its-marked-sentences-unlisted`
 
 `irminsul list review --changed` lists the sentence of a claim whose evidence a change
