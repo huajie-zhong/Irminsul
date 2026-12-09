@@ -15,7 +15,7 @@ anchor's to catch, not this check's.
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from typing import ClassVar, Final
 
 from irminsul.checks.base import Answer, Finding, FindingClass, Fix, Severity
@@ -28,12 +28,18 @@ from irminsul.inventory.programs import program_names
 from irminsul.languages import LANGUAGE_REGISTRY
 
 
-def _invoker(text: str) -> str | None:
+def _invoker(text: str, ours: Collection[str]) -> str | None:
     """The program this code span invokes, or `None` when it invokes none: the span opens
-    with a flag, assigns a value as `enabled = ["--gone"]` does in a TOML or YAML example,
-    names launchers alone, or is empty. A label before a command, as `Usage:` or the `run:`
-    of a workflow step, and the variables set for it, as `FOO=1`, are read past: the program
-    is the command after them.
+    with a flag, names launchers alone, is empty, or opens with no command and names none of
+    `ours`, this project's own programs.
+
+    A span opens with no command when its first word is a label, a variable or a key:
+    `Usage:`, `FOO=1`, the `run =` of a config example. What follows may be a command line,
+    a value or a sentence, which only a reader can tell, so such a span is one of this
+    project's programs' when one of its words is that program's name, the key itself
+    included, and no program's otherwise. Taking the next word for a program would leave
+    the flag of `Error: No such option: --gone` unjudged, as an argument of a program
+    called `No`.
 
     Whose program it is decides how an undeclared flag of the span is judged. After one of
     this project's own programs it is a wrong flag of ours. After somebody else's program
@@ -51,22 +57,20 @@ def _invoker(text: str) -> str | None:
     unmeasured. `_invoked_program` sees through a launcher and a path before the comparison.
     """
     tokens = text.strip().lstrip("$#").split()
-    if len(tokens) > 1 and _LABEL.fullmatch(tokens[0]) and _COMMAND_WORD.fullmatch(tokens[1]):
-        tokens = tokens[1:]
-    while tokens and _VARIABLE_SET.fullmatch(tokens[0]):
-        tokens = tokens[1:]
-    if not tokens or tokens[0].startswith("-") or _is_assignment(tokens):
+    if not tokens or tokens[0].startswith("-"):
         return None
+    if _opens_with_no_command(tokens):
+        words = (_basename(word.strip(_WRAPPING)) for word in _WORD_BREAK.split(text))
+        return next((word for word in words if word in ours), None)
     return _invoked_program(tokens)
 
 
-#: A label before a command: `Usage:`, or the `run:` of a workflow step.
-_LABEL: Final = re.compile(r"[A-Za-z][\w-]*:")
-#: A word a command line can open with, which the `["--gone",` after a YAML key is not.
-_COMMAND_WORD: Final = re.compile(r"[\w./\\~+=-]+")
-#: A variable set for the command that follows, as the `FOO=1` of `FOO=1 tool`. A value that
-#: opens a list, a table or a string is an assignment in a TOML example instead.
-_VARIABLE_SET: Final = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=[^\s\[{\"']*")
+#: What ends a word of a config example or a sentence, a key's `=` and `:` included.
+_WORD_BREAK: Final = re.compile(r"[\s=:]+")
+#: What a config example or a sentence puts around a program's name.
+_WRAPPING: Final = "\"'`()[]{},;"
+#: A variable a launcher sets for the program it runs, as the `FOO=1` of `env FOO=1 tool`.
+_VARIABLE_SET: Final = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=\S*")
 
 
 #: Commands of the shell that run *another* command, so the program being invoked is further
@@ -82,7 +86,7 @@ def _basename(token: str) -> str:
     return name[:-4] if name.endswith(".exe") else name
 
 
-def _is_assignment(tokens: list[str]) -> bool:
+def _opens_with_no_command(tokens: list[str]) -> bool:
     return "=" in tokens[:2] or "=" in tokens[0] or tokens[0].endswith(":")
 
 
@@ -355,7 +359,7 @@ class InventoryDriftCheck:
         carrying = False
         for span in self._spans_for(node):
             text = span.text.strip()
-            program = inherited if carrying else _invoker(text)
+            program = inherited if carrying else _invoker(text, self._programs)
             carrying = text.endswith("\\")
             inherited = program
             yield span, program
@@ -417,8 +421,8 @@ class InventoryDriftCheck:
                         # The head token itself is exempt: a span that *is* the identity
                         # invokes nothing, whatever its shape.
                         continue
-                    # Only a flag is any tool's: an identity of another shape is one the
-                    # kind's own pattern found, so it is certain with no program before it too.
+                    # A flag alone may be any tool's. An identity of another shape is one
+                    # the kind's own pattern found, and is taken as this project's.
                     certain = ours or not flag.startswith("-")
                     if flag in known or (doc.path.as_posix(), flag, certain) in reported:
                         continue

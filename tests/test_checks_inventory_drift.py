@@ -325,28 +325,61 @@ def _spans_repo(tmp_path: Path, *spans: str) -> Path:
     "span",
     [
         "FOO=1 tool check --gone",
-        "FOO=1 BAR=2 tool --gone",
-        "env FOO=1 tool --gone",
-        "Usage: tool check --gone",
+        "FOO='x' tool --gone",
+        'FOO="a b" tool --gone',
+        "Usage: tool check [OPTIONS] --gone",
+        "Usage: .venv/Scripts/tool check --gone",
+        "Usage: python -m tool --gone",
         "run: FOO=1 tool --gone",
+        "Step: Run: tool --gone",
+        "Example: $ tool --gone",
+        'cmd = "tool check --gone"',
+        "CMD=tool --gone",
+        "tool: --gone",
     ],
 )
-def test_a_variable_or_a_label_before_our_program_does_not_hide_it(
+def test_a_span_that_opens_with_no_command_and_names_our_program_is_ours(
     tmp_path: Path, span: str
 ) -> None:
-    """The program is the command after them, so a wrong flag of ours stays certain."""
+    """A label, a variable or a key opens the span and our program's name is one of its
+    words, so a wrong flag of ours stays certain."""
     found = _run(_spans_repo(tmp_path, span))
 
     assert _codes(found) == [("inventory-drift/unknown-mention", "--gone")]
 
 
-@pytest.mark.parametrize("span", ["FOO=1 --gone", "args: --gone", "tool: --gone"])
-def test_a_flag_after_a_variable_or_a_label_alone_has_no_program_before_it(
+@pytest.mark.parametrize(
+    "span",
+    [
+        "FOO=1 --gone",
+        "args: --gone",
+        "opts=--gone",
+        "Error: No such option: --gone",
+        "Note: pass --gone to skip",
+        "args: check --gone",
+        "Note: pip install --gone thing",
+        "FOO=1 git log --gone",
+    ],
+)
+def test_a_span_that_opens_with_no_command_and_names_no_program_of_ours_has_none(
+    tmp_path: Path, span: str
+) -> None:
+    """The word after a label is not taken for a program: the flag would go unjudged as an
+    argument of a program called `No`, `pass` or `check`."""
+    found = _run(_spans_repo(tmp_path, span))
+
+    assert _codes(found) == [("inventory-drift/unattributed-mention", "--gone")]
+
+
+@pytest.mark.parametrize(
+    "span", ["env FOO=1 tool --gone", "env FOO='x' tool --gone", "sudo FOO=1 tool --gone"]
+)
+def test_our_program_is_recognised_past_a_variable_a_launcher_sets(
     tmp_path: Path, span: str
 ) -> None:
     found = _run(_spans_repo(tmp_path, span))
 
-    assert _codes(found) == [("inventory-drift/unattributed-mention", "--gone")]
+    assert _codes(found) == [("inventory-drift/unknown-mention", "--gone")]
 
 
 @pytest.mark.parametrize(
@@ -354,18 +387,13 @@ def test_a_flag_after_a_variable_or_a_label_alone_has_no_program_before_it(
     ['enabled=["--gone", "--other"]', 'args: ["--gone", "--other"]', "args: [--gone, --other]"],
 )
 def test_every_flag_of_a_list_in_a_config_example_is_judged(tmp_path: Path, span: str) -> None:
-    """The word after a key is no command, so the list's first flag is not read as a program
-    whose arguments the others are."""
+    """The list's first flag is not read as a program whose arguments the others are."""
     found = _run(_spans_repo(tmp_path, span))
 
     assert _codes(found) == [
         ("inventory-drift/unattributed-mention", "--gone"),
         ("inventory-drift/unattributed-mention", "--other"),
     ]
-
-
-def test_a_label_before_another_program_leaves_its_flags_to_that_program(tmp_path: Path) -> None:
-    assert _run(_spans_repo(tmp_path, "Note: pip install --upgrade thing")) == []
 
 
 def test_an_invocation_is_unattributable_without_a_program_name(tmp_path: Path) -> None:

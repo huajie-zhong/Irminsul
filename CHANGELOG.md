@@ -54,9 +54,11 @@ making a feature, a refactor and an RFC-driven change in it.
   program before it, as `--no-verify` written alone, is the new hint
   `inventory-drift/unattributed-mention`, which an ignore comment on its line answers.
   `inventory-drift/unknown-mention`, still an error, is a flag after one of this
-  project's own programs, or an identity that is no flag. A label or a variable before
-  a command is read past, so `Note: pip install --upgrade thing` is pip's and is no
-  longer reported, and `env FOO=1` before this project's program no longer hides it.
+  project's own programs, or an identity that is no flag. A span that opens with a
+  label, a variable or a key, as `Usage:`, `FOO=1` or a config example, is this
+  project's program's when it names it, so `FOO=1 tool --gone` stays an error, and
+  has no program otherwise, so its flags are the hint. A variable that `env` or
+  `sudo` sets before this project's program no longer hides it.
 - `parent-child/index-too-long` is reported on the line of the INDEX's first heading and
   takes an ignore comment there, for an index that needs its length. It carried no line,
   so nothing answered it but shortening the index.

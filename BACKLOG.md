@@ -35,7 +35,7 @@ finding's class beyond what the requirement says, so it is the owner's call: in 
 repository a config key that `config.md` misspells would become a hint an ignore
 comment can waive, where it is an error.
 
-### `a-span-reader-that-reads-shell-shallowly-misses-three-shapes`
+### `the-span-reader-reads-shell-shallowly`
 
 `_invoker` in `src/irminsul/checks/inventory_drift.py` says which program a code span
 invokes, reading only the spellings this project's docs use. Three shapes it reads
@@ -46,6 +46,12 @@ program, and `"tool" --gone` takes the quoted name for another program, so neith
 wrong flag of ours is judged; and in `tool check | grep --count` the flag after the
 pipe is judged as ours, a certain finding on grep's flag. Each is a guess about shell
 the reader does not make today; a doc that needs one of them reworded has that fix.
+A fourth is the new rule's own limit: a span that opens with a label, a variable or a
+key is searched for this project's program only, so the flag of
+`FOO=1 git log --no-walk` or `Note: pip install --upgrade thing` is the hint though
+another program's name precedes it. An ignore comment answers it, and taking the
+word after a label for a program would leave the flag of
+`Error: No such option: --gone` unjudged.
 
 ### `the-foundation-says-schema-leak-prevents-schema-sprawl`
 
