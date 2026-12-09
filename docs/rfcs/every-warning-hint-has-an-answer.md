@@ -563,7 +563,7 @@ is a normal state. So failing on hints does not fail on a finding the draft exem
 It still fails the moment the doc becomes stable. The decision record that accepts this
 proposal qualifies that record accordingly.
 
-Draft leniency is built four times today, and moves to one place:
+Draft leniency is built five times today, and moves to one place:
 
 - `drafts_exempt`, which each check declares and the pipeline applies, stays the one place.
 - `certain_severity` is called in eight checks to pick a warning for a draft, and
@@ -577,6 +577,8 @@ Draft leniency is built four times today, and moves to one place:
   above keeps from failing the hint gate.
 - `code-references` skips its hints on a draft inside its own run. That skip becomes a
   declaration the pipeline applies beside `drafts_exempt`.
+- `claim-provenance` scans for `evidence-drift` in stable docs only, by reading the status
+  inside its own run. That skip becomes the same kind of declaration.
 
 ### The cached-link notice
 

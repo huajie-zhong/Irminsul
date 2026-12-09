@@ -28,7 +28,9 @@ still leave a draft doc out by another road: each reads `is_live_doc`
 not reported. An inventory entry explained in any doc is searched in live docs
 (`_explained_findings` in `src/irminsul/checks/inventory_drift.py`), so a draft that
 writes a flag our program does not have gets no `inventory-drift/unknown-mention`,
-which is certain, and a draft's explanation of an identity does not count.
+which is certain, and a draft's explanation of an identity does not count. The draft
+is not let off the wrong flag: the same span is `code-references/unknown-option`
+there, certain and not excused. It loses the second code.
 
 Each is the check's scope, current guidance, which leaves out a deprecated doc and a
 record as well. Reading drafts there and applying `drafts_exempt` would also report a
@@ -61,9 +63,10 @@ decides. The owner's call.
 
 ### `a-stable-doc-turned-draft-clears-its-excused-findings-from-the-gate`
 
-Setting `status: draft` on a stable doc turns each of its findings whose code is in
-`drafts_exempt` from an error into a warning that fails no run, and since 2026-12-09
-that is so under `--fail-on hint` too. Nothing reports the flip, which
+Setting `status: draft` on a stable doc turns each of its certain findings whose code
+is in `drafts_exempt` from an error into a warning that fails no run, since
+2026-12-09 under `--fail-on hint` too, and drops its hints whose code is there, as
+before. Nothing reports the flip, which
 `docs/decisions/finding-classes-decide-what-blocks.md` lists among its consequences
 ("Nothing reports a stable doc becoming a draft"). A `diff-integrity` finding for a
 doc that was stable at the merge base and is a draft now would be the seal; it is a
@@ -76,11 +79,14 @@ touched, read from the frontmatter, unless the claim follows its evidence. For a
 that follows its evidence the one question is the drift finding, and its answer is a
 re-pin after re-reading "the claim against the evidence it names". The sentences of
 the body that carry a claim's marker are listed for no claim. On 2026-12-09 a change to `src/irminsul/checks/pipeline.py` made
-three sentences of `docs/foundation/enforcement.md` marked
-`<!-- claim:certain-findings-block -->` imprecise; the claim's own text was still
-right, the pin was re-pinned, and the queue listed none of the three. A reviewer found
-them by reading the doc. Listing the marked sentences of every claim whose evidence
-the change touched would have shown them. It changes what the review queue reports,
+three sentences of `docs/foundation/enforcement.md` imprecise. Two carry the marker
+of `certain-findings-block`, which follows its evidence: its own text was still
+right, the pin was re-pinned, and the queue listed nothing. The third carries the
+marker of `checks-are-deterministic`, which governs its evidence: the queue listed
+that claim's sentence from the frontmatter, which was still right, and not the
+marked sentence of the body. A reviewer found all three by reading the doc. Listing
+the marked sentences of every claim whose evidence the change touched would have
+shown them. It changes what the review queue reports,
 so it takes the owner's word.
 
 ### `another-tools-identity-that-is-no-flag-has-no-answer`

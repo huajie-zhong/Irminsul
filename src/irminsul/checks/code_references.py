@@ -1,8 +1,8 @@
 """CodeReferencesCheck — a code span that names a command, option, function or file that does not exist.
 
 A name that no longer resolves is the plainest sign of rot: the code moved and the doc did
-not. The check reads the code spans of every doc that is not deprecated or removed, and of
-the guidance files named by `paths.extra_docs`, and reports:
+not. The check reads the code spans of guidance docs, stable or draft, which leaves out RFC
+and decision records, and of the guidance files named by `paths.extra_docs`, and reports:
 
 - an invocation of the project's own program whose command path matches no command;
 - a `--long-option` in such an invocation that no command declares, or that only another
