@@ -23,7 +23,7 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from pathlib import Path
-from typing import TYPE_CHECKING, ClassVar, Final
+from typing import ClassVar, Final
 
 from irminsul.anchors import without_pins
 from irminsul.checks.acknowledgement import shown_path
@@ -31,9 +31,6 @@ from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.change_range import after_text
 from irminsul.checks.uniqueness import most_specific_claims, resolve_claims
 from irminsul.docgraph import ChangeRange, DocGraph, DocNode
-
-if TYPE_CHECKING:
-    from irminsul.git.reader import GitReader
 
 CHECK_NAME: Final = "co-change"
 CODE_UNREFLECTED_CHANGE: Final = "co-change/unreflected-change"
@@ -72,24 +69,26 @@ class CoChangePass:
         return run_co_change(
             graph,
             change.changed,
-            cosmetic_docs(graph.git, repo_root, change),
+            cosmetic_docs(graph, repo_root, change),
             change.uncommitted,
         )
 
 
-def cosmetic_docs(git: GitReader, repo_root: Path, change: ChangeRange) -> frozenset[str]:
-    """The changed docs that say what they said at the merge base: the two texts differ only
-    in whitespace and in pins, which `without_pins` leaves out. That reading is not exact, so
-    a first pin whose writing changes more of the frontmatter than its whitespace still
-    counts as an edit."""
+def cosmetic_docs(graph: DocGraph, repo_root: Path, change: ChangeRange) -> frozenset[str]:
+    """The changed docs of `graph` that say what they said at the merge base: the two texts
+    differ only in whitespace and in pins, which `without_pins` leaves out. That reading is
+    not exact, so a first pin whose writing changes more of the frontmatter than its
+    whitespace still counts as an edit. A changed file that is no doc of the graph owns no
+    code, so it is not read."""
     from irminsul.git.changes import GitChangesError, file_at_ref
 
     def words(text: str) -> str:
         return " ".join(without_pins(text).split())
 
+    git = graph.git
     out: set[str] = set()
     for path in change.changed:
-        if not path.endswith(".md"):
+        if Path(path) not in graph.by_path:
             continue
         try:
             before = file_at_ref(git, repo_root, change.merge_base, path)

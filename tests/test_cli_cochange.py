@@ -180,7 +180,7 @@ def test_cochange_findings_in_json_output(tmp_path: Path) -> None:
     assert cochange[0]["doc_id"] == "alpha"
     assert cochange[0]["answer"] == "trailer"
     assert cochange[0]["subject"] == "docs/components/alpha.md"
-    assert "app/alpha.py" in cochange[0]["message"]
+    assert "but the doc did not: app/alpha.py" in cochange[0]["message"]
     assert payload["summary"]["warnings"] == 1
 
 
@@ -224,9 +224,26 @@ def test_cochange_is_not_satisfied_by_a_whitespace_only_doc_edit(tmp_path: Path)
     doc.write_text(doc.read_text(encoding="utf-8") + "\n\n", encoding="utf-8")
     commit_all(repo_root, "change source, touch the doc cosmetically")
 
+    [found] = check_findings(repo_root, "--diff", base)
+    assert found["code"] == "co-change/unreflected-change"
+    assert "the doc changed only in pins or whitespace: app/alpha.py" in found["message"]
+
+
+def test_cochange_reads_no_changed_file_that_is_no_doc(tmp_path: Path) -> None:
+    """A changed markdown file outside the docs tree owns no code, so its frontmatter is
+    never parsed: one nested too deep for the YAML parser used to end the run."""
+    repo_root, _ = _seed_repo(tmp_path)
+    deep = "---\nclaims:\n  - id: x\n    pinned: {a: b}\n    deep: " + "[" * 3000 + "]" * 3000
+    write(repo_root, "notes/deep.md", f"{deep}\n---\n\nBody.\n")
+    base = commit_all(repo_root, "a note")
+    write(repo_root, "notes/deep.md", f"{deep}\n---\n\nBody, edited.\n")
+    (repo_root / "app" / "alpha.py").write_text("a = 2\n", encoding="utf-8")
+    commit_all(repo_root, "change source and the note")
+
     result = runner.invoke(app, ["check", "--diff", base, "--path", str(repo_root)])
+
+    assert result.exception is None, result.output
     assert "[co-change/unreflected-change]" in result.stdout
-    assert "app/alpha.py" in result.stdout
 
 
 _CLAIM = (
