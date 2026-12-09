@@ -1064,16 +1064,17 @@ def print_next_steps(
         steps.append(
             "Copy .github/for-code-repo/code-pr.yml into .github/workflows/ in "
             "the code repository and commit it there. A pull request in the code repo makes "
-            "no diff in this one and runs no workflow here, so without it a code change is "
-            "judged by nothing until somebody opens a docs pull request. The file names the "
-            "credential it still needs from you."
+            "no diff in this one and runs no workflow here, so without it no gate runs on a "
+            "code change: a finding it causes shows a day or more late, in this repository's "
+            "nightly run or its next pull request. The file names the credential it still "
+            "needs from you."
         )
         steps.append(
             "That workflow is `irminsul-docs-gate`, and it reports only. To make "
             "it block source-side pull requests, require its `check` job in the *code* "
             "repository's own branch protection — that repository's settings, which this one "
             "cannot reach. Until then, a code change that removes a doc's owner is caught "
-            "when somebody next opens a docs pull request here, not when it is made."
+            "by the nightly run here or the next docs pull request, not when it is made."
         )
     message = "Adopt Irminsul (siblings)" if siblings else "Adopt Irminsul"
     steps.append(f"git add . && git commit -m '{message}'")

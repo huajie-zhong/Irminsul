@@ -6,6 +6,13 @@ Gaps that fresh agents hit while adopting Irminsul in a small brownfield project
 making a feature, a refactor and an RFC-driven change in it.
 
 **Adopting and scaffolding.**
+- The step `irminsul init --topology siblings` prints and the comment of the scaffolded
+  `code-pr.yml` said that without that workflow a code change "is judged by nothing"
+  until a docs pull request, and the comment of the scaffolded `docs-nightly.yml` that
+  the nightly run "fails only on time findings". A certain finding fails every run, the
+  nightly one included, so they now say that no gate runs on the code change and that a
+  finding it causes shows a day or more late, in the nightly run or the next docs pull
+  request. The private-docs guide says the same.
 - `irminsul init` enables `agents-manifest` in the `irminsul.toml` it writes, in all three
   layouts. It scaffolds `docs/AGENTS.md`, whose table `irminsul fix` rewrites only through that
   check, so `fix` used to answer "no automatic fixes available" while the table missed every doc

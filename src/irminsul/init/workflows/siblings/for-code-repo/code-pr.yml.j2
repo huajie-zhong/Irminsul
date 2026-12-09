@@ -10,8 +10,9 @@ name: irminsul-docs-gate
 # Why it is needed: Irminsul's gate lives in the docs repository, and the two
 # repositories have separate histories. A pull request in the code repo
 # produces no docs-repo diff and fires no docs-repo workflow, so without this
-# file a code change is judged by nothing until somebody happens to open a docs
-# pull request. `docs-pr.yml` in the docs repo covers the other direction.
+# file no gate runs on a code change: a finding it causes shows a day or more
+# late, in the docs repo's nightly run or its next pull request. `docs-pr.yml`
+# in the docs repo covers the other direction.
 #
 # Two things this cannot do for you, because they are repository settings:
 #   1. Reading a **private** docs repo needs a credential. Create a token with

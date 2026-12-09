@@ -173,8 +173,9 @@ is only reporting.
   that chain has.
 - **That the code repository runs `irminsul-docs-gate`, and requires it.** It
   reports only until that repository's settings require it; until then a code change
-  that removes a doc's owner is caught when somebody next opens a docs pull request
-  here, not when it is made. It needs a credential for a private docs repo, too.
+  that removes a doc's owner is caught by the nightly run here or by the next docs
+  pull request, not when it is made. It needs a credential for a private docs repo,
+  too.
 - **That CI fetches enough history** for the pinned revision to be present
   (`fetch-depth: 0`). A shallow clone answers "not in this clone", honestly, and
   still fails the run.
