@@ -16,8 +16,8 @@ before working it.
 ### `a-name-that-waives-nothing-hides-beside-one-that-waived`
 
 `apply_ignore_comments` (`src/irminsul/checks/ignore_comments.py`) calls a comment unused
-as a whole, so a name that can waive nothing is reported only where the comment waived
-nothing. A whole-check name with no `line` code, such as `claim-anchor` or the pass
+as a whole, so a whole-check name that can waive nothing is reported only where the
+comment waived nothing. One with no `line` code, such as `claim-anchor` or the pass
 `co-change`, beside a name that did waive a finding is reported by nothing:
 `code-references/unknown-symbol, claim-anchor` on a line whose unknown symbol it waives
 stays silent (seen in the review of the pull request for task T9 of

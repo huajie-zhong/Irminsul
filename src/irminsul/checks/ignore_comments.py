@@ -139,7 +139,7 @@ def apply_ignore_comments(
     unbalanced block, and one that suppressed nothing where each name it holds either
     names a check that ran or can waive nothing, whichever checks ran: a certain code, a
     code that takes another answer, or a check with no code answered on its line, as
-    every pass is. A comment whose every name can waive time codes alone is never
+    every pass is. A comment whose every known name can waive time codes alone is never
     called unused, since a run may lack a finding that comes from elapsed time. A
     comment that names a whole check applies code by code, so it waives the codes of
     that check that are answered on their line and no other.
