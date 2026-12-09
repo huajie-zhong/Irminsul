@@ -458,6 +458,11 @@ class Task:
     done: bool | None = None
     """True for `[x]` or `[X]`, False for `[ ]`, None when the item has no box."""
 
+    @property
+    def is_open(self) -> bool:
+        """Whether the task is not ticked done; one with no box counts as open."""
+        return self.done is not True
+
 
 @dataclass(frozen=True)
 class MalformedTask:
@@ -489,7 +494,7 @@ class TasksSection:
     @property
     def done_count(self) -> int:
         """The tasks ticked done; a task with no box counts as open."""
-        return sum(1 for task in self.tasks if task.done is True)
+        return sum(1 for task in self.tasks if not task.is_open)
 
     @property
     def all_done(self) -> bool:

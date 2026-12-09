@@ -483,7 +483,7 @@ def _tasks(
                 text=task.text,
                 req=task.req_ref,
                 component=task.component_ref,
-                done=task.done is True,
+                done=not task.is_open,
             )
             for task in tasks
         ),

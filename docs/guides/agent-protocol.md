@@ -135,9 +135,10 @@ A step that opens with a condition applies only when that condition holds.
    reports; both judge the change `check --diff` judges, so on a branch give them
    `--base-ref`. Tick a task's box in the RFC, `- [x]`, in the pull request that does
    the task: `irminsul list review --changed` and `irminsul context --after-edit` list
-   the open tasks of an accepted RFC whose component your change touched, as a
-   reminder. Ticking the last task is `rfc-follow-through/all-tasks-done`, which asks
-   for finalization and blocks none. Once the user has authorized completion, commit or stash your work,
+   the open tasks of an accepted RFC that has a box on at least one task and whose
+   component's source your change touched, as a reminder. Ticking the last task is
+   `rfc-follow-through/all-tasks-done`: `irminsul check` fails on it until the RFC is
+   finalized, and it blocks no finalization. Once the user has authorized completion, commit or stash your work,
    because `irminsul change finalize <id> --confirm` refuses a tree with uncommitted
    work, and run it with the reviewed `--anchor` bindings. Finalizing is the only path to
    `rfc_state: implemented`.
