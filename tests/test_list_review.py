@@ -308,12 +308,20 @@ def test_draft_naming_only_live_identities_is_queued_as_possibly_shipped(tmp_pat
     assert "--strict" in shipped[0]["reason"]
 
 
-def test_a_draft_that_names_another_tools_flag_is_not_queued_as_possibly_shipped(
-    tmp_path: Path,
-) -> None:
-    """A flag the code does not declare counts as something absent, whichever program the span
-    invokes, and no list exempts it."""
+def test_a_retired_foreign_list_exempts_no_flag_a_draft_names(tmp_path: Path) -> None:
+    """The queue read every inventory entry's `foreign` list and passed over the flags it
+    named. The key is retired and nothing reads it, so the draft is judged as with no list:
+    `--porcelain` is not a flag the code declares."""
     root = _repo(tmp_path)
+    write(
+        root,
+        "docs/components/options.md",
+        _doc(
+            "options",
+            "The options.",
+            extra="inventory:\n  - kind: cli-options\n    foreign: [--porcelain]\n",
+        ),
+    )
     write(
         root,
         "docs/rfcs/0001-shipped.md",
