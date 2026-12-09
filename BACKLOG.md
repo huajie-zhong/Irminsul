@@ -13,6 +13,24 @@ before working it.
 
 ## Enforcement and correctness
 
+### `a-name-that-waives-nothing-hides-beside-one-that-waived`
+
+`apply_ignore_comments` (`src/irminsul/checks/ignore_comments.py`) calls a comment unused
+as a whole, so a name that can waive nothing is reported only where the comment waived
+nothing. A whole-check name with no `line` code, such as `claim-anchor` or the pass
+`co-change`, beside a name that did waive a finding is reported by nothing:
+`code-references/unknown-symbol, claim-anchor` on a line whose unknown symbol it waives
+stays silent (seen in the review of the pull request for task T9 of
+`every-warning-hint-has-an-answer`, 2026-12-08). A certain code or an all-certain check in
+that position is reported by name, as `ignore-comment/certain-finding`, and a hint or time
+code that takes another answer as `ignore-comment/wrong-answer`; a whole check is neither,
+because the RFC says a comment that names one applies code by code and is no wrong answer.
+
+Reporting such a name on its own is a new report, so it is the owner's call: either a
+whole-check name with no `line` code is refused by name like the other two, or the gap
+stays. The same choice settles whether a comment whose every name was refused should
+also be `ignore-comment/unused`, which it is today in every run.
+
 ### `claim-move-and-reword-across-docs`
 
 Within one document a surviving claim id is matched on its own

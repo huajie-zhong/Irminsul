@@ -353,6 +353,8 @@ def test_a_comment_that_can_waive_nothing_is_unused_whichever_checks_ran(tmp_pat
     reported: dict[str, list[str]] = {name: [] for name in names}
     for found in check_findings(root):
         reported[line_of[found["line"]]].append(found["code"])
+        if found["code"] == "ignore-comment/unused":
+            assert found["suggestion"] == "Remove it."
 
     assert {name: sorted(codes) for name, codes in reported.items()} == names
 
