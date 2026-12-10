@@ -1086,11 +1086,12 @@ honest one. A search of `docs/` outside the RFCs for "forbid" and "prohibit" tha
 that reason in no doc. A rule against a cycle would be such a prohibition. Whether a cycle
 among declared dependencies is worth showing anywhere is the owner's call.
 
-### `a-doc-that-does-not-load-is-still-treated-as-absent-in-three-places`
+### `a-doc-that-does-not-load-is-still-treated-as-absent-elsewhere`
 
 A file named by path that the graph could not load is said to be not loaded, with the
-reason, by the places `docs/components/docgraph.md` lists. Three places still treat such a
-file as absent. Each was run on 2026-12-10 on a fixture; each change would alter what a
+reason, by the places `docs/components/docgraph.md` lists. A review found the places below,
+which still treat a doc the graph could not load as absent. The first three were run on
+2026-12-10 on a fixture and the fourth was read in the code. Each change would alter what a
 check or a command reports, so they wait for the owner.
 
 - **A reference by id.** A doc whose frontmatter is valid YAML and fails the schema, such
@@ -1103,11 +1104,15 @@ check or a command reports, so they wait for the owner.
   `INDEX.md` from the loaded docs, so a folder whose `INDEX.md` does not parse counts as
   having none, and a doc beside it that nothing links is `orphans/orphan-doc` with the
   advice to put it in a folder that has one. `phantom-layer` counts a file that failed to
-  parse as present. The parse error of the `INDEX.md` is reported in the same run.
+  parse as present. Where `frontmatter` is in `checks.enabled`, the parse error of the
+  `INDEX.md` is reported in the same run.
 - **The lifecycle queue's kind.** `irminsul list lifecycle --queue` labels a
   `rfc-follow-through/missing-required-update-path` item `create`, from `_KIND_MAP` in
   `src/irminsul/listing/command.py`, also where its reason says the required update is
   not loaded and the work is to repair it.
+- **`parent-child` and an `INDEX.md`'s siblings.** The check counts the docs beside an
+  `INDEX.md` from the loaded docs, so an `INDEX.md` with a wildcard `describes:` whose
+  siblings all fail to load is not `parent-child/wildcard-with-children`.
 
 ### `doc-evidence-pins-the-whole-file`
 
