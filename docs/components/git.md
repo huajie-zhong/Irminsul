@@ -60,15 +60,23 @@ after git's `fatal:` line.
 <!-- anchor: tests/test_cli_list.py#test_a_base_ref_where_head_names_no_commit_gets_gits_words_alone @sha256:a653febde07d -->
 <!-- anchor: tests/test_cli_list.py#test_a_base_ref_unknown_to_a_repository_rooted_above_the_project_gets_the_repair @sha256:100f8e4485d8 -->
 
-A value that begins with a dash is never handed to git as a ref, because git reads it as an
+A value that begins with a dash is not handed to git as a ref, because git reads it as an
 option: `git diff --output=<path>` writes a file there, and `git merge-base --independent`
 prints the id of `HEAD`, which reads as a merge base with nothing changed.
 `reads_as_option` says whether a value is one, and `option_refusal` is the one sentence that
 says why and that a ref with such a name can be written in full, as `refs/heads/-name`.
 `merge_base` returns None for it without running git, so `changed_since` reads it as a ref
 that does not resolve. `changed_line_numbers` raises `GitChangesError` with that sentence
-before it runs git and offers no repair, because fetching the ref would not help. `check
---diff`, `--source-diff` and `--delta-base` print the sentence too.
+before it runs git and offers no repair, because fetching the ref would not help, and
+`has_revision` and `is_ancestor` answer False without running git. `check --diff`,
+`--source-diff`, `--delta-base` and `list review --base-ref` print the sentence. `context
+--after-edit` and the `change` commands, which ask `changed_since`, report the base as one that
+could not be resolved, as they do for an unknown ref, and do not print it. The other helpers
+here take `HEAD`, a commit id git printed, a recorded revision that `has_revision` held, or
+a base that `changed_since` accepted earlier in the same command, and `resolve_ref` puts
+`refs/` before a declared ref, so none of them is asked about a value that begins with a dash.
+<!-- anchor: tests/test_git_changed_since.py#test_has_revision_does_not_ask_git_about_a_value_it_would_read_as_an_option @sha256:b7923b8c6cf2 -->
+<!-- anchor: tests/test_git_changed_since.py#test_is_ancestor_does_not_ask_git_about_a_value_it_would_read_as_an_option @sha256:c02cef4b6aa7 -->
 <!-- anchor: tests/test_git_changed_since.py#test_merge_base_does_not_hand_git_a_value_it_would_read_as_an_option @sha256:91522e9fa1d9 -->
 <!-- anchor: tests/test_cli_list.py#test_a_base_ref_that_begins_with_a_dash_never_reaches_git @sha256:2c88ac4e1fd4 -->
 <!-- anchor: tests/test_cli_cochange.py#test_cochange_a_base_that_begins_with_a_dash_is_refused_and_not_read_as_an_option @sha256:4ff2c2dfd605 -->

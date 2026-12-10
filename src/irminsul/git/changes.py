@@ -362,8 +362,11 @@ def has_revision(git: GitReader, repo_root: Path, rev: str) -> bool:
     abbreviation, or anything else git is willing to interpret, and the question here is
     whether a specific recorded commit is present in this history. A shallow clone that
     does not reach it answers False, which is the honest answer — the revision is not in
-    this checkout, so nothing can be read at it.
+    this checkout, so nothing can be read at it. A `rev` that `reads_as_option` is not held:
+    git is not run.
     """
+    if reads_as_option(rev):
+        return False
     return (
         _run_git(git, repo_root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}").returncode
         == 0
@@ -375,8 +378,11 @@ def is_ancestor(git: GitReader, repo_root: Path, candidate: str, of: str) -> boo
 
     False when either is missing from this checkout, which is the honest answer: a commit this
     clone cannot see is a commit it cannot place on a history. Callers that need to tell "not
-    an ancestor" from "not here" ask about presence separately.
+    an ancestor" from "not here" ask about presence separately. False without running git when
+    either one `reads_as_option`.
     """
+    if reads_as_option(candidate) or reads_as_option(of):
+        return False
     return _run_git(git, repo_root, "merge-base", "--is-ancestor", candidate, of).returncode == 0
 
 

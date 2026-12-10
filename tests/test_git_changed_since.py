@@ -6,7 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from irminsul.git.changes import changed_line_numbers, changed_since, merge_base, renamed_paths
+from irminsul.git.changes import (
+    changed_line_numbers,
+    changed_since,
+    has_revision,
+    is_ancestor,
+    merge_base,
+    renamed_paths,
+)
 from irminsul.git.reader import GitReader
 
 from .conftest import commit_all, commit_file, git, git_init, write
@@ -194,6 +201,39 @@ def test_merge_base_does_not_hand_git_a_value_it_would_read_as_an_option(
     assert git(root, "merge-base", *args) != ""
     assert merge_base(GitReader(), root, *args) is None
     assert merge_base(GitReader(), root, "main", "HEAD") == base
+
+
+@pytest.mark.parametrize("rev", ["--independent", "-R", "--"])
+def test_has_revision_does_not_ask_git_about_a_value_it_would_read_as_an_option(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rev: str
+) -> None:
+    root = tmp_path / "r"
+    head = _seed(root)
+    assert has_revision(GitReader(), root, head) is True
+
+    def no_git(*args: object, **kwargs: object) -> None:
+        raise AssertionError("git was run")
+
+    monkeypatch.setattr(GitReader, "run_live", no_git)
+
+    assert has_revision(GitReader(), root, rev) is False
+
+
+@pytest.mark.parametrize("rev", ["--independent", "-R", "--"])
+@pytest.mark.parametrize("first", [True, False])
+def test_is_ancestor_does_not_ask_git_about_a_value_it_would_read_as_an_option(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rev: str, first: bool
+) -> None:
+    root = tmp_path / "r"
+    head = _seed(root)
+    assert is_ancestor(GitReader(), root, head, "HEAD") is True
+
+    def no_git(*args: object, **kwargs: object) -> None:
+        raise AssertionError("git was run")
+
+    monkeypatch.setattr(GitReader, "run_live", no_git)
+
+    assert is_ancestor(GitReader(), root, *((rev, "HEAD") if first else ("HEAD", rev))) is False
 
 
 def test_a_base_that_reads_as_an_option_is_no_range(tmp_path: Path) -> None:
