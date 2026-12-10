@@ -101,7 +101,8 @@ MARKER_MEANINGS: Final[dict[str, str]] = {
     ),
     "rewritten-copy": (
         "a place holding words of a sentence the change rewrote or deleted, named under it. "
-        "Stale if it says what that sentence said; leave it if it only shares the words"
+        "Stale if it still says what the change corrected or took back; leave it if it only "
+        "shares the words"
     ),
 }
 
