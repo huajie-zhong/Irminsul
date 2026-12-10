@@ -15,6 +15,7 @@ from .conftest import (
     check_findings,
     commit_all,
     git_init,
+    line_of,
     load_graph,
     run_check,
     write,
@@ -230,6 +231,31 @@ def test_readme_code_blocks_are_read(tmp_path: Path) -> None:
     assert sorted(_found(root)) == [
         ("unknown-command", "publish", "error"),
         ("unknown-option", "--every", "error"),
+    ]
+
+
+def test_a_code_span_wrapped_over_a_line_is_judged_on_the_line_it_opens_on(
+    tmp_path: Path,
+) -> None:
+    root = _repo(tmp_path, "Run `tool check --dry-run` now.\n\nThen run `tool check\n--gone` too.")
+
+    found = [
+        (f.code, f.line, (f.data or {})["name"])
+        for f in run_check(CodeReferencesCheck, root)
+        if f.code == "code-references/unknown-option"
+    ]
+
+    assert found == [
+        (
+            "code-references/unknown-option",
+            line_of(root, "docs/components/usage.md", "--dry-run"),
+            "--dry-run",
+        ),
+        (
+            "code-references/unknown-option",
+            line_of(root, "docs/components/usage.md", "Then run"),
+            "--gone",
+        ),
     ]
 
 

@@ -29,6 +29,7 @@ owns_tests:
   - tests/test_checks_claim_anchor.py
   - tests/test_checks_claim_provenance.py
   - tests/test_checks_code_references.py
+  - tests/test_checks_code_spans.py
   - tests/test_checks_coverage.py
   - tests/test_checks_dependency.py
   - tests/test_checks_doc_refs.py
@@ -155,6 +156,15 @@ An explained inventory entry of a kind with a mention pattern, as `cli-options`,
 <!-- anchor: tests/test_checks_inventory_drift.py#test_a_config_assignment_is_not_an_invocation @sha256:139f9e5f51d7 -->
 <!-- anchor: tests/test_checks_inventory_drift.py#test_our_own_cli_is_recognised_behind_a_launcher_or_a_path @sha256:ea1bf64151df -->
 <!-- anchor: tests/test_checks_inventory_drift.py#test_another_programs_options_are_not_measured_against_ours @sha256:bceefb8b34ff -->
+
+`code_spans` in `src/irminsul/checks/code_spans.py`, the one reader of the code spans in a body, reads each paragraph as a whole, so a code span may wrap over a line break: it is one span, its break read as a space, reported on the line it opens on. `code-references`, `inventory-drift`, `rfc-structure`, `list review` and `anchors --suggest` all read it, so a flag the break puts on the next line is judged with its command as it is on one line, and the closing backtick of a wrapped span does not pair with the next backtick on its line. A paragraph ends at a blank line or a fence and before a heading, a list item, a table row, a comment line or the first line of a block quote, so an odd backtick pairs with nothing past that end; a heading, a table row and a comment that closes on its own line stand alone, and so does an indented line that opens a paragraph, which may be a code block.
+<!-- anchor: tests/test_checks_code_spans.py#test_a_code_span_wrapped_over_a_line_break_is_read_whole_on_its_opening_line @sha256:8d39c4e66921 -->
+<!-- anchor: tests/test_checks_code_spans.py#test_a_wrapped_span_does_not_invent_a_stray_span_from_its_closing_backtick @sha256:9c389638ee7d -->
+<!-- anchor: tests/test_checks_code_spans.py#test_a_span_does_not_run_past_the_end_of_its_paragraph @sha256:2f34787bea2f -->
+<!-- anchor: tests/test_checks_code_spans.py#test_a_span_does_not_run_into_a_heading_a_list_item_a_table_row_or_a_fence @sha256:c0b8b4a83e86 -->
+<!-- anchor: tests/test_checks_code_spans.py#test_an_indented_line_that_opens_a_paragraph_is_read_alone @sha256:fa5226016fd0 -->
+<!-- anchor: tests/test_checks_code_spans.py#test_a_comment_line_is_a_paragraph_of_its_own @sha256:7a0f773f4479 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_code_span_wrapped_over_a_line_is_judged_on_the_line_it_opens_on @sha256:ccd821e81de6 -->
 
 `schema-leak/pattern-match` is a hint declared `line`: a line that matches a definition pattern is a leaked type or an example of what a user writes, and only a reader can tell which. An example keeps a reasoned ignore comment on its line, or directly above its fence, which covers every line of the fence. A run therefore fails on a leak only under `--fail-on hint`, the flag this repository's gate runs with.
 <!-- anchor: tests/test_checks_schema_leak.py#test_a_model_in_a_fence_is_a_hint_that_fails_a_run_only_under_fail_on_hint @sha256:1fc6c017b21b -->

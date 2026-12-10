@@ -59,6 +59,13 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A code span that wraps over a line break is read. `code-references`, `inventory-drift`,
+  `rfc-structure`, `list review` and `anchors --suggest` read a doc line by line, so a flag
+  or a command whose span broke after its first words was judged by none of them, and the
+  closing backtick of the wrapped span paired with the next backtick on its line into a span
+  of the prose between. They read each paragraph as a whole and report a span on the line it
+  opens on. A paragraph ends at a blank line or a fence and before a heading, a list item, a
+  table row, a comment line or the first line of a block quote.
 - A base that begins with a dash is not handed to git, which read it as one of its own
   options. `check --diff`, the ref of a `--source-diff`, `--delta-base` and `list review
   --base-ref` exit 2 with a sentence that says why: git would read it as an option, and a ref with such
