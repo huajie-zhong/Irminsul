@@ -111,10 +111,13 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   `superseded_by` (delete it), `requires_env` (an `env-vars` inventory entry), an inventory
   entry's `fingerprints` (an anchor) and its `foreign` (an ignore comment on the line that
   names another tool's flag). Both are certain.
-- **Folders own their docs.** A folder's index doc owns every doc beside it, so there is no
-  `children:` list, an INDEX need not list its folder, and `orphans` counts a doc beside an
-  INDEX as owned. The generated agent manifest is the complete list. A parent INDEX keeping a
-  wildcard `describes` beside child docs is `parent-child/wildcard-with-children`, a hint.
+- **Folders own their docs.** A layer's configured folder places the docs directly in it, with
+  an index beside them or without one, and elsewhere a folder's index doc owns every doc beside
+  it, so there is no `children:` list, an INDEX need not list its folder, and `orphans` counts a
+  doc in a layer's folder or beside an INDEX as owned. `orphans` exempts no decision record and
+  reads no doc's own `resolved_by`. The generated agent manifest is the complete list. A parent
+  INDEX keeping a wildcard `describes` beside child docs is `parent-child/wildcard-with-children`,
+  a hint.
 - **Replacement is declared once:** the newer doc lists the older in `supersedes`, the older is
   `status: deprecated`, and `supersession` reports either half wrong.
 - **Layers carry the rules.** A layer's `require_tests` and `require_scope_section` decide
@@ -151,11 +154,7 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   a setting that two stable decision records' `governs:` cover is
   `uniqueness/duplicate-governance`, certain, through the same matcher and `!` exclusions as one
   claim per source file.
-- **A layer's folder places the docs directly in it** (accepted, not yet implemented). A doc
-  directly in a layer's configured folder is never an orphan, with an index or without one;
-  elsewhere an index places the docs beside it, as above. `orphans` exempts no decision record
-  and reads no doc's own `resolved_by`. This adds to "A folder's index doc owns every doc
-  beside it" above.
+
 - **Two findings gain an answer.** `owner-changed` is reported only while the old owner's
   prose still names the moved file, read by the review queue's sentence reader, and a
   trailer answers it; this narrows "a file moved to another owner is

@@ -65,6 +65,9 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- The suggestion and the explanation of `phantom-layer/hollow-layer` say a layer that does not
+  need its `INDEX.md` can delete it, where they said only to add docs or remove the directory
+  from the nav.
 - `orphans` reports a decision record, or an RFC, in a sub-folder of its layer that nothing
   places, as it reports any other doc, and no longer counts a doc's own `resolved_by` as
   placing it; a record that another doc's `resolved_by` names is placed, as before.
