@@ -243,13 +243,22 @@ def test_a_layer_path_that_names_no_folder_is_refused(tmp_path: Path, written: s
 
 
 @pytest.mark.parametrize("written", ["../out", "guides/..", "a/../b", "..\\out", "./.."])
-def test_a_layer_path_that_leaves_the_docs_root_is_refused(tmp_path: Path, written: str) -> None:
+def test_a_layer_path_that_holds_a_dot_dot_segment_is_refused(tmp_path: Path, written: str) -> None:
     with pytest.raises(
-        ConfigError, match=r"layers\.guides\.path must stay inside docs_root"
+        ConfigError, match=r"layers\.guides\.path must not hold a `\.\.` segment"
     ) as caught:
         _layers_config(tmp_path, f"[layers.guides]\npath = '{written}'\n")
     assert written in str(caught.value)
     assert caught.value.code == 2
+
+
+@pytest.mark.parametrize("written", ["C:/x", "c:\\x", "D:/docs/guides"])
+def test_a_layer_path_with_a_drive_letter_is_refused(tmp_path: Path, written: str) -> None:
+    with pytest.raises(
+        ConfigError, match=r"layers\.guides\.path must be relative to docs_root"
+    ) as caught:
+        _layers_config(tmp_path, f"[layers.guides]\npath = '{written}'\n")
+    assert written in str(caught.value)
 
 
 def test_a_dot_spelling_of_a_taken_folder_is_still_a_shared_path(tmp_path: Path) -> None:
@@ -308,6 +317,18 @@ def test_a_docs_root_outside_the_repository_is_rejected(tmp_path: Path, escaping
     with pytest.raises(ConfigError) as caught:
         load(config)
     assert "docs_root" in str(caught.value)
+
+
+@pytest.mark.parametrize("written", ["../elsewhere", "docs/../..", "docs/../notes"])
+def test_a_docs_root_holding_dot_dot_says_so(tmp_path: Path, written: str) -> None:
+    """`docs/../notes` stays inside the repository, so the message names what is refused."""
+    config = tmp_path / CONFIG_FILENAME
+    config.write_text(
+        f'project_name = "r"\n[paths]\ndocs_root = "{written}"\nsource_roots = []\n',
+        encoding="utf-8",
+    )
+    with pytest.raises(ConfigError, match=r"paths\.docs_root must not hold a `\.\.` segment"):
+        load(config)
 
 
 def test_an_ordinary_nested_docs_root_is_accepted() -> None:

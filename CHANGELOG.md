@@ -775,8 +775,10 @@ making a feature, a refactor and an RFC-driven change in it.
   ``without an `Irminsul-Reviewed` trailer that names the baseline``.
 - A layer's `path` drops its `.` segments and doubled slashes, so `./components` is the folder
   `components`, where it used to name a folder no doc is in and drop the layer's rules. A path
-  left with no folder (`.`, `./`) or holding `..` (`../out`, `guides/..`) no longer loads: the
-  config is refused with exit 2, as a `paths.docs_root` holding `..` is. A repository that
+  left with no folder (`.`, `./`), holding `..` (`../out`, `guides/..`) or opening with a drive
+  letter no longer loads: the config is refused with exit 2, as a `paths.docs_root` holding
+  `..` is, whose message now says `must not hold a `..` segment` where it said `must stay
+  inside the repository`, since `docs/../notes` stays inside. A repository that
   holds such a path deletes it or names the folder; `diff-integrity` reads `./components` and
   `components` as one folder, so a respelling reports nothing.
 

@@ -226,7 +226,7 @@ class Paths(BaseModel):
         # A leading slash is stripped by `docs_root_prefix`, so it still names a folder
         # inside the repository; `..` is the one form that leaves it.
         if any(part == ".." for part in PurePosixPath(normalized.strip("/")).parts):
-            raise ValueError(f"paths.docs_root must stay inside the repository, got '{value}'")
+            raise ValueError(f"paths.docs_root must not hold a `..` segment, got '{value}'")
         return value
 
     @field_validator("baseline", "adoption")
@@ -526,9 +526,15 @@ class Layers(BaseModel):
         seen: dict[str, str] = {}
         for name in LAYER_NAMES:
             written = getattr(self, name).path
+            if written.replace("\\", "/").strip()[1:3] == ":/":
+                raise ValueError(
+                    f"layers.{name}.path must be relative to docs_root, got '{written}'"
+                )
             path = normalize_layer_path(written)
             if ".." in path.split("/"):
-                raise ValueError(f"layers.{name}.path must stay inside docs_root, got '{written}'")
+                raise ValueError(
+                    f"layers.{name}.path must not hold a `..` segment, got '{written}'"
+                )
             if not path:
                 raise ValueError(
                     f"layers.{name}.path must name a folder under docs_root, got '{written}'"
