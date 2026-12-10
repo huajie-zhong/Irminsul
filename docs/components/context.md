@@ -37,7 +37,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:fe7627a46ff2
+      src/irminsul/context.py: sha256:9db55f1f7631
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
 implements:

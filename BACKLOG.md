@@ -356,6 +356,16 @@ another program's name precedes it. An ignore comment answers it, and taking the
 word after a label for a program would leave the flag of
 `Error: No such option: --gone` unjudged.
 
+### `the-foundation-names-two-of-the-four-ways-a-certain-finding-fails-no-run`
+
+`docs/foundation/enforcement.md` says certain findings "fail CI unless a commit trailer of
+the change accepts them, or the finding is one of a draft doc's own unfinished-doc codes".
+`_CLASS_BLURB` in `src/irminsul/cli.py`, which `irminsul explain` prints, names two more:
+"an error unless a baseline or --delta filters it out". This repository keeps no baseline,
+so the sentence holds for its own CI and not for an adopter's that has one. Found on
+2026-12-09, when the same two were left out of a sentence in `README.md`. The sentence is
+foundation prose, so adding the clause is the owner's.
+
 ### `the-foundation-says-schema-leak-prevents-schema-sprawl`
 
 `docs/foundation/anti-patterns.md` says Schema Sprawl is "Prevented by" the
@@ -941,8 +951,20 @@ only `baseline-only-shrinks` was asked.
 `test_the_pass_reaches_the_seal_through_the_modules_own_names` in
 `tests/test_adoption_validation_contract.py` fails on it since. What neither a test nor a
 claim holds: `_base_config_and_baseline` in that module runs before the seal on the same
-`JudgedChange`, whose `renames` is a `dict` and whose `config` is a model that can be
+`JudgedChange`, whose `sides.renames` is a `dict` and whose `config` is a model that can be
 assigned to, so a line there that changed either would change what the seal reads.
+
+### `context-after-edit-reads-one-change-through-two-sides`
+
+`context --after-edit` builds a `Sides` of its own for the claim reviews (`_sides` in
+`src/irminsul/context.py`), with the merge base and head of the change the graph judges.
+`read_change` in `src/irminsul/checks/judged_change.py`, which `diff-integrity` calls, builds
+another with the same two ends. `Sides.renames` is cached on each one, so the two do not
+share it. A review on 2026-12-09 counted the calls of `renamed_paths` for a change that
+touched a doc holding a `governs-evidence` claim: two under `context --after-edit`, which
+were two runs of git for uncommitted work and one with `--committed-only`, where
+`GitReader` caches the answer, and one under `check --diff`. One `Sides` held with the
+change range would serve both.
 
 ### `new-dependency-reads-a-moved-import-as-new`
 
@@ -958,15 +980,6 @@ as names from `irminsul.source_map`; a moved import with one spelling would have
 true answer, since `checks` does not depend on `cli` and nothing was added. Comparing per
 doc would close it: an edge one of the doc's changed files held at the merge base is not
 new. Whether a renamed file is read as new the same way has not been checked.
-
-### `the-renames-of-a-change-are-read-twice`
-
-Found the same day. `read_change` in `src/irminsul/checks/judged_change.py` calls
-`renamed_paths` for `JudgedChange.renames`, and `Sides._renamed_from` in
-`src/irminsul/evidence.py` calls it again for the same two ends, where `JudgedChange` holds
-that very `Sides`; `JudgedChange.renamed_from` and `Sides._renamed_from` then build the same
-map of new path to old. Before the seal's move the first of the two was a local of
-`run_diff_integrity`. `Sides` giving its renames in both directions would serve both.
 
 ### `a-pass-may-declare-a-code-of-another-source`
 
@@ -1102,8 +1115,10 @@ A repair in the scaffold, not built: `init` writes no INDEX for a layer it leave
 `irminsul new` writes it with the layer's first doc. Its known cost, measured on a fresh
 scaffold on 2026-12-09: a first component written by hand that no doc links to is
 `orphans/orphan-doc`, an error, once `docs/components/INDEX.md` is gone, and is not with the
-scaffolded INDEX beside it. The owner asked on 2026-12-09 for this as the next work after the
-change that retired the old code.
+scaffolded INDEX beside it; and the two rows of the scaffolded `docs/README.md` that link
+those INDEX files (`src/irminsul/init/scaffolds/docs/README.md.j2`) are `links/broken-link`
+until the template stops linking them. The owner asked on 2026-12-09 for this as the next
+work after the change that retired the old code.
 
 ### `review-items-carry-no-excerpt`
 
@@ -1849,6 +1864,16 @@ root; `ledger/store.py#open_store`, the spelling `describes` takes, is
 `claim-anchor/missing-file`, and `change finalize` refuses it as an unresolvable binding.
 `recommended_tests: [test_store.py]` is `coverage/tests-path-missing` while `owns_tests` accepts
 the same path. One spelling for a file in a declared source, in every field that names one.
+
+### `adoption-says-no-commit-of-a-repository-git-refuses-to-read`
+
+`head_revision` in `src/irminsul/git/changes.py` returns None whenever `git rev-parse HEAD`
+fails, and its caller in `src/irminsul/adoption.py` then says the source root's repository
+"has no commit to adopt at" and to "commit the source repository first". A review on
+2026-12-09 reproduced a failure where that is untrue: with
+`GIT_TEST_ASSUME_DIFFERENT_OWNER=1` git exits 128 with "detected dubious ownership" in a
+repository that has a commit, as it does for a checkout another user owns. The message
+should carry what git said.
 
 ## Release pipeline
 
