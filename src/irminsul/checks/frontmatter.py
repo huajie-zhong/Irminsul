@@ -9,12 +9,11 @@ from typing import ClassVar
 
 from irminsul.checks.base import Finding, FindingClass, Severity
 from irminsul.config import LAYER_NAMES, layer_of, layer_prefix
-from irminsul.docgraph import DocGraph, DocNode, is_rfc
+from irminsul.docgraph import DocGraph, DocNode, is_implemented_rfc
 from irminsul.frontmatter import (
     RETIRED_FIELDS,
     RETIRED_INVENTORY_FIELDS,
     DocFrontmatter,
-    RfcStateEnum,
     expected_id_for,
 )
 
@@ -64,9 +63,7 @@ def _needs_summary(graph: DocGraph, node: DocNode) -> bool:
     """
     if (node.frontmatter.summary or "").strip():
         return False
-    return not (
-        is_rfc(node, graph.config) and node.frontmatter.rfc_state == RfcStateEnum.implemented
-    )
+    return not is_implemented_rfc(node, graph.config)
 
 
 def _missing_frontmatter_suggestion(graph: DocGraph, path: Path) -> str:

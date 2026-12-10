@@ -2,7 +2,8 @@
 id: change
 title: Change lifecycle
 status: stable
-summary: Bound-change lifecycle reports and transitions for RFCs.
+describes:
+  - src/irminsul/change/**
 depends_on:
   - baseline
   - checks
@@ -11,8 +12,6 @@ depends_on:
   - frontmatter
   - git
   - user-errors
-describes:
-  - src/irminsul/change/**
 owns_tests:
   - tests/test_change_finalize.py
   - tests/test_change_footprint.py
@@ -33,6 +32,9 @@ claims:
     pinned:
       src/irminsul/change/transition.py: sha256:b01a0a810dae
       src/irminsul/change/finalize.py#plan_finalize: sha256:6ff66c706447
+summary: Bound-change lifecycle reports and transitions for RFCs.
+implements:
+  - every-warning-hint-has-an-answer
 inventory:
   - kind: cli
     source: src/irminsul/cli.py
@@ -111,3 +113,25 @@ A deleted path is matched against the same configured source policy as the on-di
 ## Scope & Limitations
 
 The module does not implement tasks, judge semantic completion, or transition an RFC on its own conclusions — acceptance and rejection are human decisions it validates and records.
+
+## Implemented requirements
+
+- **every-warning-hint-has-an-answer#all-tasks-done-finalizes** — `rfc-follow-through` SHALL report `rfc-follow-through/all-tasks-done`, certain, with the message "every task is done: run `irminsul change finalize`", on an accepted RFC that has at least one task, no task item that fails to parse and every task ticked; `change finalize` and `change status` SHALL NOT treat it as a blocker. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/change/gate.py#all_tasks_done @sha256:50a846194f5f -->
+  <!-- anchor: src/irminsul/checks/rfc_follow_through.py#RfcFollowThroughCheck._check_tasks @sha256:3cb117ba401c -->
+  <!-- anchor: tests/test_checks_rfc_follow_through.py#test_an_accepted_rfc_with_every_task_ticked_asks_to_be_finalized @sha256:b903b4163f70 -->
+  <!-- anchor: tests/test_checks_rfc_follow_through.py#test_a_task_list_that_is_not_wholly_ticked_does_not_ask @sha256:f0234551e7a1 -->
+  <!-- anchor: tests/test_checks_rfc_follow_through.py#test_only_an_accepted_rfc_is_asked_to_finalize @sha256:a0ffd6bed4eb -->
+  <!-- anchor: tests/test_change_finalize.py#test_finalizing_is_not_blocked_by_the_finding_that_asks_for_it @sha256:58aa6bc12bf7 -->
+- **every-warning-hint-has-an-answer#status-shows-task-progress** — `change status` SHALL report how many of an RFC's tasks are done, as "4 of 7 tasks done", from the ticks in the RFC alone and whether or not a diff baseline resolves, and its JSON SHALL carry each task's done state and the count. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/change/report.py#_tasks @sha256:169ba74f2dea -->
+  <!-- anchor: src/irminsul/change/report.py#_task_summary_words @sha256:e4bc3a93a568 -->
+  <!-- anchor: tests/test_change_report.py#test_status_reports_how_many_tasks_are_done @sha256:3f34f1667967 -->
+  <!-- anchor: tests/test_change_report.py#test_the_task_count_shows_where_no_diff_baseline_resolves @sha256:23fb91478784 -->
+  <!-- anchor: tests/test_change_report.py#test_the_json_carries_each_tasks_done_state_and_the_count @sha256:8cabd969d9a8 -->
+- **every-warning-hint-has-an-answer#review-queue-names-rfc-work** — `list review --changed` and `context --after-edit` SHALL list each accepted RFC that has a box on at least one task, declares a component the change touched and has an open task, with those tasks and the words "if this is its work, tick the task", and SHALL list none for a change that touched no declared component; the reminder SHALL NOT be a finding and SHALL NOT change a run's exit status. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/change/footprint.py#open_rfc_tasks @sha256:2e971ba8ab6d -->
+  <!-- anchor: src/irminsul/listing/review.py#_open_rfc_tasks @sha256:34a392995f24 -->
+  <!-- anchor: tests/test_change_footprint.py#test_a_change_in_a_declared_component_lists_the_rfc_with_its_open_tasks @sha256:84a88f17f97b -->
+  <!-- anchor: tests/test_change_footprint.py#test_a_change_that_is_not_an_open_rfcs_work_lists_none @sha256:f34c979ab4c6 -->
+  <!-- anchor: tests/test_change_footprint.py#test_the_reminder_is_no_finding_and_leaves_the_exit_status_alone @sha256:976bf7ab122f -->

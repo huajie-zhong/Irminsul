@@ -93,6 +93,19 @@ def test_a_trailer_accepts_a_widened_threshold(tmp_path: Path) -> None:
     assert severities_of(tmp_path, _WEAKENED, "--diff", base) == ["info"]
 
 
+def test_widening_the_docs_schema_leak_scans_asks_for_a_trailer_and_is_not_a_weakening(
+    tmp_path: Path,
+) -> None:
+    """Unset reads the components layer alone, so a list can read more as well as less:
+    the setting has no direction."""
+    base = _config_repo(tmp_path)
+    _reconfigure(tmp_path, '[checks.schema_leak]\nprotected_paths = ["docs/**/*.md"]\n')
+
+    codes = check_codes(tmp_path, "--diff", base)
+    assert _UNREVIEWED in codes
+    assert _WEAKENED not in codes
+
+
 _SURFACE_RULE = (
     '[[surface.rules]]\nkind = "routes"\nglobs = ["src/*.py"]\npattern = \'^ROUTE = "([a-z]+)"\'\n'
 )
@@ -301,30 +314,6 @@ _OLD_RULE = {"kind": "routes", "glob": "src/*.py", "pattern": r"^ROUTE = (\w+)"}
             {"frameworks": {"enabled": ["click"]}}, {}, [], id="set-or-narrowed-other-way"
         ),
         pytest.param(
-            {},
-            {"checks": {"schema_leak": {"protected_paths": ["docs/components/**"]}}},
-            [("setting-weakened", "checks.schema_leak.protected_paths")],
-            id="set-or-narrowed-protected-paths",
-        ),
-        pytest.param(
-            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**", "docs/b/**"]}}},
-            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**"]}}},
-            [("setting-weakened", "checks.schema_leak.protected_paths")],
-            id="set-or-narrowed-protected-paths-dropped",
-        ),
-        pytest.param(
-            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**"]}}},
-            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**", "docs/b/**"]}}},
-            [],
-            id="set-or-narrowed-protected-paths-widened",
-        ),
-        pytest.param(
-            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**"]}}},
-            {},
-            [],
-            id="set-or-narrowed-protected-paths-unset",
-        ),
-        pytest.param(
             {"checks": {"external_links": {"ttl_hours": 168}}},
             {"checks": {"external_links": {"ttl_hours": 720}}},
             [("setting-weakened", "checks.external_links.ttl_hours")],
@@ -376,6 +365,36 @@ def test_a_seal_reports_its_setting_moved_the_weaker_way_only(
             {}, {"frameworks": {"command_names": ["tool"]}}, "frameworks.command_names", id="names"
         ),
         pytest.param({}, {"paths": {"adoption": "debt.json"}}, "paths.adoption", id="adoption"),
+        pytest.param(
+            {},
+            {"checks": {"schema_leak": {"protected_paths": ["docs/**/*.md"]}}},
+            "checks.schema_leak.protected_paths",
+            id="protected-paths-set-wider-than-the-default",
+        ),
+        pytest.param(
+            {},
+            {"checks": {"schema_leak": {"protected_paths": ["docs/components/**"]}}},
+            "checks.schema_leak.protected_paths",
+            id="protected-paths-set",
+        ),
+        pytest.param(
+            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**", "docs/b/**"]}}},
+            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**"]}}},
+            "checks.schema_leak.protected_paths",
+            id="protected-paths-narrowed",
+        ),
+        pytest.param(
+            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**"]}}},
+            {"checks": {"schema_leak": {"protected_paths": ["docs/a/**", "docs/b/**"]}}},
+            "checks.schema_leak.protected_paths",
+            id="protected-paths-widened",
+        ),
+        pytest.param(
+            {"checks": {"schema_leak": {"protected_paths": ["docs/**/*.md"]}}},
+            {},
+            "checks.schema_leak.protected_paths",
+            id="protected-paths-unset",
+        ),
         pytest.param(
             {"surface": {"rules": [_RULE]}},
             {"surface": {"rules": [{**_RULE, "pattern": "x"}]}},

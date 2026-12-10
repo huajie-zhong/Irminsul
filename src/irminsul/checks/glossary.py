@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import ClassVar
 
 from irminsul.checks.base import Answer, Finding, FindingClass, Fix, Severity
-from irminsul.docgraph import DocGraph, DocNode
+from irminsul.docgraph import DocGraph, DocNode, is_implemented_rfc
 from irminsul.docgraph_index import Link, is_external, resolve_href, slugify
 from irminsul.fences import FenceTracker
 from irminsul.frontmatter_edit import split_frontmatter
@@ -368,8 +368,9 @@ class GlossaryDisciplineCheck:
             "addresses are left out as the check's patterns recognise them, the same "
             "patterns `irminsul fix` reads, and the glossary itself is not asked. Link "
             "the first use: `irminsul fix --only glossary-discipline --confirm` does it, "
-            "and its edits are read before they are committed. In an implemented RFC the "
-            "link is itself a change to a sealed record, which `diff-integrity` refuses."
+            "and its edits are read before they are committed. An implemented RFC is "
+            "not asked, and the fix never writes into one: its record is sealed, so a "
+            "link there would be a change `diff-integrity` refuses."
         ),
         CODE_UNUSED_TERM: (
             "A glossary entry with metadata is declared but never used or linked "
@@ -416,6 +417,7 @@ class GlossaryDisciplineCheck:
             )
             for node in graph.nodes.values()
         ]
+        asked = [cache for cache in node_caches if not is_implemented_rfc(cache.node, graph.config)]
         out: list[Finding] = [
             Finding(
                 check=self.name,
@@ -433,7 +435,7 @@ class GlossaryDisciplineCheck:
                 continue
 
             out.extend(self._forbidden_synonym_findings(node_caches, entry))
-            out.extend(self._unlinked_term_findings(node_caches, entry, glossary_rel))
+            out.extend(self._unlinked_term_findings(asked, entry, glossary_rel))
             if self._entry_is_unused(node_caches, entry):
                 out.append(
                     Finding(
@@ -457,7 +459,8 @@ class GlossaryDisciplineCheck:
 
         Edits prose, so it requires `--confirm`. Gated on the unlinked-term
         findings already emitted for a node, so which docs are asked is the
-        detector's to say.
+        detector's to say; an implemented RFC is left out here as well, whatever
+        findings it is handed.
         """
         if graph.config is None or graph.repo_root is None:
             return []
@@ -476,7 +479,11 @@ class GlossaryDisciplineCheck:
 
         entries, _anti, _issues = _parse_glossary_entries(glossary_text)
         glossary_posix = glossary_rel.as_posix()
-        flagged = [node for node in graph.nodes.values() if node.path in flagged_paths]
+        flagged = [
+            node
+            for node in graph.nodes.values()
+            if node.path in flagged_paths and not is_implemented_rfc(node, graph.config)
+        ]
         linked = {node.id: _linked_glossary_anchors(node, glossary_rel) for node in flagged}
 
         out: list[Fix] = []

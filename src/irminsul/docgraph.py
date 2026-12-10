@@ -28,6 +28,7 @@ from irminsul.config import (
 from irminsul.frontmatter import (
     DocFrontmatter,
     ParseFailure,
+    RfcStateEnum,
     parse_doc,
 )
 from irminsul.git.mtime import git_root_for, pending_time
@@ -490,6 +491,11 @@ def is_rfc(node: DocNode, config: IrminsulConfig | None) -> bool:
     return (
         node.path.name != "INDEX.md" and layer_of(config or IrminsulConfig(), node.path) == "rfcs"
     )
+
+
+def is_implemented_rfc(node: DocNode, config: IrminsulConfig | None) -> bool:
+    """A finalized proposal record, which `diff-integrity/implemented-rfc-changed` seals."""
+    return is_rfc(node, config) and node.frontmatter.rfc_state == RfcStateEnum.implemented
 
 
 def is_decision(node: DocNode, config: IrminsulConfig | None) -> bool:

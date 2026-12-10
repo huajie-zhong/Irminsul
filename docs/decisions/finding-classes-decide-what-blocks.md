@@ -139,11 +139,12 @@ status that excused every error would make one word of frontmatter the cheapest 
   declared `line`; one naming any other hint or time code is
   `ignore-comment/wrong-answer`, certain. A standalone comment directly above a fenced block, or
   an `ignore-start` and `ignore-end` pair around it, covers the fenced lines.
-- **Draft leniency lives in `drafts_exempt` alone** (accepted, not yet implemented). Failing on
+- **The draft exemption is the only place a draft's own findings are excused.** Failing on
   hints does not fail on a certain finding the draft exemption demoted, which fails again once
-  the doc is stable. `certain_severity` goes, `phantom-layer/hollow-layer` joins the exemption in
-  place of `layer-under-construction`, and the draft skip in `code-references` becomes a
-  declaration the pipeline applies. This replaces "`--fail-on hint` still fails on them" above.
+  the doc is stable. `certain_severity` goes, `phantom-layer/hollow-layer` joins the exemption
+  in place of `layer-under-construction`, and the draft skip in `code-references` becomes a
+  declaration the pipeline applies. A check may leave a draft out of the docs it reads as
+  current guidance. This replaces "`--fail-on hint` still fails on them" above.
 - **`mtime-drift` is deleted**, with
   `overrides.mtime_drift_days`: `co-change`, pins and `list review --changed` already ask about
   a doc whose source changed, and its tombstone is in this record.

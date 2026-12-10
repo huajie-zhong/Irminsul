@@ -13,34 +13,6 @@ before working it.
 
 ## Enforcement and correctness
 
-### `two-checks-leave-a-draft-out-by-reading-live-docs-only`
-
-The requirement `gate-fails-on-hints` of `every-warning-hint-has-an-answer` says the
-draft exemption is the only place a draft changes which findings are reported. Its
-design names four places where draft leniency was built. Since 2026-12-09 three are
-gone (`certain_severity`, the code `layer-under-construction`, and the draft skip of
-`code-references`), and so is a fifth the design did not name, the draft skip of
-`claim-provenance/evidence-drift`: each is now a code in `drafts_exempt`. Two checks
-still leave a draft doc out by another road: each reads `is_live_doc`
-(`src/irminsul/checks/code_spans.py`), which is stable guidance only.
-`duplicate-block/copied-block`, a hint, compares the blocks of live docs (`_copies` in
-`src/irminsul/checks/duplicate_block.py`), so a block copied into or out of a draft is
-not reported. An inventory entry explained in any doc is searched in live docs
-(`_explained_findings` in `src/irminsul/checks/inventory_drift.py`), so a draft that
-writes a flag our program does not have gets no `inventory-drift/unknown-mention`,
-which is certain, and a draft's explanation of an identity does not count. The same
-span is `code-references/unknown-option` there, which a draft is excused since
-2026-12-10: a warning that fails no run. So the draft loses the second code, and the
-first no longer fails.
-
-Each is the check's scope, current guidance, which leaves out a deprecated doc and a
-record as well. Reading drafts there and applying `drafts_exempt` would also report a
-stable doc that copies a draft, which nothing reports today. Whether the requirement's
-sentence means these two is the owner's call before the RFC is finalized, and the
-bullet "Draft leniency lives in `drafts_exempt` alone" of
-`docs/decisions/finding-classes-decide-what-blocks.md` keeps its "(accepted, not yet
-implemented)" mark until then.
-
 ### `a-finding-a-draft-is-excused-hides-when-the-doc-turns-stable`
 
 A baseline records a certain finding whatever its severity, and `--delta` and
@@ -195,20 +167,6 @@ the marked sentences of every claim whose evidence the change touched would have
 shown them. It changes what the review queue reports,
 so it takes the owner's word.
 
-### `protected-paths-unset-is-not-the-widest-reading`
-
-The requirement `setting-directions` of `every-warning-hint-has-an-answer` seals
-`checks.schema_leak.protected_paths` as weaker "when set or narrowed", on the reasoning
-that unset means every doc in the components layer, so a list can only read less. The
-first half is so and the second is not: `SchemaLeakCheck.run`
-(`src/irminsul/checks/schema_leak.py`) reads an unset list as the components layer
-alone, and a list replaces that, so `["docs/**/*.md"]` reads more. Since 2026-12-09,
-when the direction was built as decided, setting that wider list where none was set is
-the certain `diff-integrity/setting-weakened`, and taking it away again, which narrows
-the check back to the components layer, is reported by nothing, where every change to
-the setting used to be `unreviewed-setting-change`. Two repairs: `any-change`, which
-asks for a trailer either way, or comparing the globs each side stands for, with the
-default written out. Either changes what the requirement decides. The owner's call.
 
 ### `files-dropped-reads-the-working-tree-under-committed-only`
 
@@ -283,22 +241,44 @@ review on 2026-12-09, 3 of 28 items were such summaries, those of `cli.md`,
 `context.md` and `init.md`. A glossary link written into a body does the same, though
 it changes no word: the change that linked the terms queued 25 summaries.
 
-### `the-glossary-fix-waits-in-six-places`
+### `four-checks-treat-a-sealed-rfc-by-rules-of-their-own`
+
+`diff-integrity/implemented-rfc-changed` seals an implemented RFC's text, and
+`is_implemented_rfc` in `src/irminsul/docgraph.py` names that state; the `frontmatter`
+check passes over such an RFC for a missing summary, and `glossary-discipline` for an
+unlinked term and in its fix. Other checks decide by rules of their own. Found by the review
+of the RFC's finalizing branch on 2026-12-10:
+
+- `_forbidden_synonym_findings` in `src/irminsul/checks/glossary.py` reads every doc, so an
+  implemented RFC holding a synonym the glossary forbids is
+  `glossary-discipline/forbidden-synonym`, a certain error whose answer is a fix the seal
+  refuses (run in a probe). A synonym forbidden after the RFC was finalized fails every run,
+  with no answer short of folding the RFC into its record.
+- The fixer of `rfc-follow-through` can plan a status fix or a section stub for an
+  implemented RFC (`src/irminsul/checks/rfc_follow_through.py`; read, not run).
+- `rfc-structure` passes over a rejected RFC as well, and judges only a draft or accepted RFC, and its docstring calls a rejected RFC
+  "a sealed record" (`src/irminsul/checks/rfc_structure.py:11`), though `diff-integrity`
+  seals only an implemented one.
+- `retired-references` passes over every RFC, "frozen historical records"
+  (`src/irminsul/checks/retired_references.py:494`), a draft one included.
+
+The first two reach into a sealed RFC, the last two pass over more than one. One rule for
+what a sealed record is, read by each check, would end the four readings;
+passing `forbidden-synonym` over an implemented RFC, as the owner chose for `unlinked-term`,
+closes the dead end. Each changes what a check reports, so it is the owner's call.
+
+### `the-glossary-fix-waits-in-two-places`
 
 Task T11 of `every-warning-hint-has-an-answer` says to link the remaining glossary terms
 with `irminsul fix --confirm`. On 2026-12-09 that was done in 25 docs, and six findings
-of `glossary-discipline/unlinked-term` were left, each at info. One is in
-`docs/rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md`, an implemented RFC: the link
-would be `diff-integrity/implemented-rfc-changed`, certain, which no trailer answers, so
-the fix cannot be applied there. Three are in `docs/foundation/anti-patterns.md` and
-`docs/foundation/principles.md`, whose prose an agent changes only with the owner's word.
-Two are uses of "specificity", in `docs/rfcs/a-source-file-has-one-claim.md` and in the
-Decision of `docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md`: that
-accepted RFC deletes the glossary entry, so a link written now breaks when it lands.
-For the sealed RFC the choices are that the detector and the fixer both pass over an
-implemented RFC, as `_needs_summary` in `src/irminsul/checks/frontmatter.py` already does
-for a missing summary, or that the seal reads a link as its text, as the seal on a
-decision does. The owner's call; until then the fix stays held for these six.
+of `glossary-discipline/unlinked-term` were left, each at info. Four are closed: the
+detector and the fixer both pass over an implemented RFC, and the owner's word let the
+fix link the three terms in `docs/foundation/anti-patterns.md` and
+`docs/foundation/principles.md`. Two are uses of "specificity", in
+`docs/rfcs/a-source-file-has-one-claim.md` and in the Decision of
+`docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md`: that accepted RFC
+deletes the glossary entry, so a link written now breaks when it lands. Until then the fix
+stays held for those two.
 
 ### `the-glossary-mask-misses-some-markdown`
 
@@ -400,14 +380,6 @@ the change accepts them, or the finding is one of a draft doc's own unfinished-d
 so the sentence holds for its own CI and not for an adopter's that has one. Found on
 2026-12-09, when the same two were left out of a sentence in `README.md`. The sentence is
 foundation prose, so adding the clause is the owner's.
-
-### `the-foundation-says-schema-leak-prevents-schema-sprawl`
-
-`docs/foundation/anti-patterns.md` says Schema Sprawl is "Prevented by" the
-`schema-leak` check. Since task T19 of `every-warning-hint-has-an-answer`
-(2026-12-09) `schema-leak/pattern-match` is a hint: this repository's gate still fails
-on it, because it runs with `--fail-on hint`, and the gate `irminsul init` scaffolds
-only warns. The sentence is foundation prose, so rewording it is the owner's.
 
 ### `a-draft-that-names-another-tools-flag-is-never-review-shipped`
 
@@ -774,7 +746,10 @@ once a decision can be edited in place.
 `frontmatter_edit` re-emits keys in canonical order, so the first tool write to a doc authored
 in another order moves keys it did not change: `change finalize` moved `summary:` below
 `describes:` in `docs/components/new-list-regen.md`, and `change transition` did the same in a
-dogfood RFC (2026-10-29). Keep the author's order, or bring every doc into the canonical order
+dogfood RFC (2026-10-29). On 2026-12-10 finalize moved `summary:` in `docs/components/change.md`,
+`docgraph.md` and `frontmatter.md`, and the moved line counts as changed, so `list review
+--changed` no longer queued their `stale-summary` items (`_stale_summaries` in
+`src/irminsul/listing/review.py`): a reorder hides a summary to re-read. Keep the author's order, or bring every doc into the canonical order
 once so later writes change only what they mean to.
 
 ## Agent workflow
@@ -1336,7 +1311,7 @@ out, and each time the claim went unasked:
 change needed also wrote 60 glossary links into 40 files, stable decision records among them,
 and had to restore `docs` and redo its edits (PR 10c lane, 2026-10-28). On 2026-11-25 a clean
 tree holds 33 such fixes, every one a glossary link for an info finding; since 2026-12-09,
-when the terms were linked, it holds the six of `the-glossary-fix-waits-in-six-places`.
+when the terms were linked, it holds the two of `the-glossary-fix-waits-in-two-places`.
 Let `--confirm` leave info-level fixes alone unless `--only` names their check, or apply
 only the fixes in the files the change touched. The other half of this entry, the held fixes printed one line each, was
 closed on 2026-10-31: `fix` prints one summary line and `--dry-run --confirm` lists them.
