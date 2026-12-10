@@ -85,10 +85,11 @@ Comparing the flag with the program for equality would leave the first unjudged,
 another program's, and still report the second, where the program is the flag. It
 changes what the check reports, so it takes the owner's word.
 
-### `three-task-lists-the-parser-reads-short`
+### `three-task-lists-are-not-read-as-written`
 
-`parse_tasks` in `src/irminsul/docgraph_index.py` reads three lists as holding fewer
-tasks than a reader sees. Probed on 2026-12-09:
+`parse_tasks` in `src/irminsul/docgraph_index.py` reads two task lists as holding
+fewer tasks than they show, and lets a third count as finished though an id repeats
+in it. Probed on 2026-12-09:
 
 - A `## Tasks` heading with an HTML comment after it on its line is no tasks section,
   so the count, `requirement-grammar` on its items and
