@@ -131,21 +131,39 @@ def test_the_example_that_answers_a_missing_id_is_a_task_with_its_box(repo: Path
     assert (task.task_id, task.done) == ("T1", False)
 
 
-def _task_codes() -> list[str]:
-    return [
+_REFERENCE_CODES = [
+    "task-empty-reference",
+    "task-misplaced-reference",
+    "task-multiple-references",
+    "task-unresolved-component",
+    "task-unresolved-req",
+]
+
+
+def test_each_explanation_about_a_tasks_reference_says_what_ties_a_task() -> None:
+    explanations = RequirementGrammarCheck.explanations
+    for kind in _REFERENCE_CODES:
+        text = explanations[f"requirement-grammar/{kind}"]
+        assert "Only `(req: <id>)` or `(component: <id>)` at the end of a task ties it" in text
+        assert "a parenthesis of another kind, such as `(checks)` or `(requirement: x)`" in text
+        assert "any other parenthesis" not in text
+
+
+def test_the_other_task_explanations_do_not_say_it() -> None:
+    explanations = RequirementGrammarCheck.explanations
+    others = [
         code
-        for code in RequirementGrammarCheck.explanations
+        for code in explanations
         if code.startswith("requirement-grammar/task-") or code.endswith("/empty-tasks")
     ]
-
-
-def test_every_task_explanation_says_what_ties_a_task() -> None:
-    codes = _task_codes()
-    assert len(codes) == 8
-    for code in codes:
-        text = RequirementGrammarCheck.explanations[code]
-        assert "Only `(req: <id>)` or `(component: <id>)` at the end of a task ties it" in text
-        assert "any other parenthesis, such as `(checks)` or `(requirement: x)`" in text
+    others = [code for code in others if code.split("/")[1] not in _REFERENCE_CODES]
+    assert sorted(others) == [
+        "requirement-grammar/empty-tasks",
+        "requirement-grammar/task-duplicate-id",
+        "requirement-grammar/task-missing-id",
+    ]
+    for code in others:
+        assert "ties it" not in explanations[code]
 
 
 def test_explain_says_what_ties_a_task() -> None:

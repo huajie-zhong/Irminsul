@@ -346,15 +346,24 @@ _KIND_EXPLANATIONS: dict[str, str] = {
 
 
 _TASK_TIE = (
-    "Only `(req: <id>)` or `(component: <id>)` at the end of a task ties it; any other "
-    "parenthesis, such as `(checks)` or `(requirement: x)`, is the task's own text and ties "
-    "it to nothing."
+    "Only `(req: <id>)` or `(component: <id>)` at the end of a task ties it; a parenthesis "
+    "of another kind, such as `(checks)` or `(requirement: x)`, is the task's own text and "
+    "ties it to nothing."
+)
+
+_REFERENCE_KINDS = frozenset(
+    {
+        "task-multiple-references",
+        "task-misplaced-reference",
+        "task-empty-reference",
+        "task-unresolved-req",
+        "task-unresolved-component",
+    }
 )
 
 
 def _explained(kind: str, text: str) -> str:
-    is_task_code = kind.startswith("task-") or kind == "empty-tasks"
-    return f"{text} {_TASK_TIE}" if is_task_code else text
+    return f"{text} {_TASK_TIE}" if kind in _REFERENCE_KINDS else text
 
 
 class RequirementGrammarCheck:
