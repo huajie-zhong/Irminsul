@@ -1170,9 +1170,9 @@ other function-level imports and load nothing that start-up or their own module 
 load already, so each could move to the top alone without closing a cycle, for example
 `checks/change_range.py:58` and `code_references.py:169`; two of them,
 `checks/adoption_record.py:84` and `checks/pipeline.py:401`, are kept in place by tests
-that replace a name. Which of the 70 can move together depends on the order: measured at
-`245924b`, 45 is the smallest set found that must stay inside functions, the best of
-40,000 random orders and no proven minimum. The three moves of code between modules
+that replace a name. Which of the 70 can move together depends on the order: 45 is the
+smallest set found that must stay inside functions, the best of 40,000 random orders at
+`2e40c48` and of 2,000 at `b05e2af`, and no proven minimum. The three moves of code between modules
 measured with it, which would shorten that set, were not built, by the owner's choice on
 2026-12-10. Tightening the rule changes what the test holds, so it is the owner's call.
 
