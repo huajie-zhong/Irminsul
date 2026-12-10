@@ -296,9 +296,9 @@ review on 2026-12-09, 3 of 28 items were such summaries, those of `cli.md`,
 `context.md` and `init.md`. A glossary link written into a body does the same, though
 it changes no word: the change that linked the terms queued 25 summaries.
 
-### `a-sealed-rfc-is-passed-over-by-four-rules`
+### `four-checks-treat-a-sealed-rfc-by-rules-of-their-own`
 
-`diff-integrity/implemented-rfc-changed` seals an implemented RFC against any edit, and
+`diff-integrity/implemented-rfc-changed` seals an implemented RFC's text, and
 `is_implemented_rfc` in `src/irminsul/docgraph.py` names that state; the `frontmatter`
 check passes over such an RFC for a missing summary, and `glossary-discipline` for an
 unlinked term and in its fix. Other checks decide by rules of their own. Found by the review
@@ -307,17 +307,18 @@ of the RFC's finalizing branch on 2026-12-10:
 - `_forbidden_synonym_findings` in `src/irminsul/checks/glossary.py` reads every doc, so an
   implemented RFC holding a synonym the glossary forbids is
   `glossary-discipline/forbidden-synonym`, a certain error whose answer is a fix the seal
-  refuses (run in a probe). A synonym forbidden after the RFC was finalized fails every run
-  with no honest answer.
+  refuses (run in a probe). A synonym forbidden after the RFC was finalized fails every run,
+  with no answer short of folding the RFC into its record.
 - The fixer of `rfc-follow-through` can plan a status fix or a section stub for an
   implemented RFC (`src/irminsul/checks/rfc_follow_through.py`; read, not run).
-- `rfc-structure` judges only a draft or accepted RFC, and its docstring calls a rejected RFC
+- `rfc-structure` passes over a rejected RFC as well, and judges only a draft or accepted RFC, and its docstring calls a rejected RFC
   "a sealed record" (`src/irminsul/checks/rfc_structure.py:11`), though `diff-integrity`
   seals only an implemented one.
 - `retired-references` passes over every RFC, "frozen historical records"
   (`src/irminsul/checks/retired_references.py:494`), a draft one included.
 
-One rule for what a sealed record is, read by each check, would end the four readings;
+The first two reach into a sealed RFC, the last two pass over more than one. One rule for
+what a sealed record is, read by each check, would end the four readings;
 passing `forbidden-synonym` over an implemented RFC, as the owner chose for `unlinked-term`,
 closes the dead end. Each changes what a check reports, so it is the owner's call.
 
@@ -800,7 +801,10 @@ once a decision can be edited in place.
 `frontmatter_edit` re-emits keys in canonical order, so the first tool write to a doc authored
 in another order moves keys it did not change: `change finalize` moved `summary:` below
 `describes:` in `docs/components/new-list-regen.md`, and `change transition` did the same in a
-dogfood RFC (2026-10-29). Keep the author's order, or bring every doc into the canonical order
+dogfood RFC (2026-10-29). On 2026-12-10 finalize moved `summary:` in `docs/components/change.md`,
+`docgraph.md` and `frontmatter.md`, and the moved line counts as changed, so `list review
+--changed` no longer queued their `stale-summary` items (`_stale_summaries` in
+`src/irminsul/listing/review.py`): a reorder hides a summary to re-read. Keep the author's order, or bring every doc into the canonical order
 once so later writes change only what they mean to.
 
 ## Agent workflow
