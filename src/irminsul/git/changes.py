@@ -307,9 +307,9 @@ def files_changed_after(
 def head_revision(git: GitReader, repo_root: Path) -> str | None:
     """The commit `HEAD` names in this repository, or None when there is none.
 
-    None covers every way the question has no answer — no repository, no commit yet, git
-    absent from PATH — because the callers all treat those the same way: a boundary that
-    cannot be established is not one to record.
+    None covers a directory that is no repository and a repository with no commit yet,
+    because the callers treat those the same way: a boundary that cannot be established is
+    not one to record. With git absent from PATH it raises `GitChangesError`, which says so.
     """
     result = _run_git(git, repo_root, "rev-parse", "HEAD")
     if result.returncode != 0:
