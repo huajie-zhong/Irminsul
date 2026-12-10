@@ -85,8 +85,9 @@ A change also queues each sentence, in any file the queue reads, whose code span
 <!-- anchor: src/irminsul/listing/review.py#_sentences_naming_changed_code @sha256:0c4129753f51 -->
 <!-- anchor: tests/test_review_changed_code.py#test_a_file_renamed_to_a_name_no_reader_reads_removed_its_functions @sha256:e1af4868a184 -->
 
-Either list says what it compared with, in the header and as `base` in the JSON: `HEAD` when no `--base-ref` is given, which cannot see commits the branch already holds, else the merge base of that ref and `HEAD`. Without a base, when `unread_commits_note` finds `origin/HEAD`'s target, `origin/main` or `origin/master` lacking commits that `HEAD` holds, a `note` names that ref and the `--base-ref` that covers them. A `--base-ref` that names no commit is refused with exit 2 and the reason `unresolved_base_reason` words for `check --diff`, which says how to repair it.
-<!-- anchor: tests/test_cli_list.py#test_a_base_ref_that_names_no_commit_is_refused_with_the_repair @sha256:55eb2d94f83e -->
+Either list says what it compared with, in the header and as `base` in the JSON: `HEAD` when no `--base-ref` is given, which cannot see commits the branch already holds, else the merge base of that ref and `HEAD`. Without a base, when `unread_commits_note` finds `origin/HEAD`'s target, `origin/main` or `origin/master` lacking commits that `HEAD` holds, a `note` names that ref and the `--base-ref` that covers them. `list review` refuses a `--base-ref` that names nothing git can compare with, such as a ref this checkout does not hold: it exits 2 with the reason `unresolved_base_reason` gives, which `resolve_change_range` raises for `check --diff` too.
+<!-- anchor: tests/test_cli_list.py#test_a_base_ref_git_does_not_resolve_is_refused_with_the_repair @sha256:212da8f894da -->
+<!-- anchor: tests/test_cli_list.py#test_a_base_ref_where_there_is_no_repository_is_refused_for_that_reason @sha256:a131202d2ff9 -->
 
 A code name in a sentence of `--written` is `unbound-name` only when nothing in the repository resolves it and the enabled languages do not define it themselves: `CodeResolver` holds the union of their [profiles](languages.md)' `builtins`, so `IndexError` in a Python repository is the language's and is not queued, which is why this component depends on `languages`.
 

@@ -333,6 +333,16 @@ def has_revision(git: GitReader, repo_root: Path, rev: str) -> bool:
     )
 
 
+def can_diff_against(git: GitReader, repo_root: Path, rev: str) -> bool:
+    """Whether `git diff` can compare with `rev` here: it names a commit, a tag of one or a
+    tree. False for a name git does not resolve, for a blob, and where there is no
+    repository."""
+    return (
+        _run_git(git, repo_root, "rev-parse", "--verify", "--quiet", f"{rev}^{{tree}}").returncode
+        == 0
+    )
+
+
 def is_ancestor(git: GitReader, repo_root: Path, candidate: str, of: str) -> bool:
     """Whether `candidate` is contained in the history reachable from `of`.
 

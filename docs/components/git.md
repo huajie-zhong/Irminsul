@@ -37,7 +37,8 @@ instant, and every reader of history returns to commits alone.
 ([A change is judged from its merge base to the working tree](../decisions/a-change-is-judged-from-its-merge-base-to-the-working-tree.md)).
 `check --diff`, `--source-diff`, `context --after-edit`, `change status` and `verify` all
 ask it, so the commands that judge a change agree. The rest of the module answers questions
-at a ref (a file's content, whether it exists, every tracked path, a merge base, renames,
+at a ref (a file's content, whether it exists, every tracked path, a merge base, whether
+git can compare with the ref at all, renames,
 trailers, the commits before it that changed a file) and lists the working tree's staged,
 unstaged and untracked files. For a command
 run with no base it can also say how many commits `HEAD` holds that the default branch's

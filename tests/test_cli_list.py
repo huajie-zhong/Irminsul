@@ -228,7 +228,7 @@ def test_list_review_takes_the_base_ref_flag_the_other_commands_take(tmp_path: P
 
 
 @pytest.mark.parametrize("list_flag", ["--changed", "--written"])
-def test_a_base_ref_that_names_no_commit_is_refused_with_the_repair(
+def test_a_base_ref_git_does_not_resolve_is_refused_with_the_repair(
     tmp_path: Path, list_flag: str
 ) -> None:
     root, _ = _repo_with_one_edited_sentence(tmp_path)
@@ -240,6 +240,22 @@ def test_a_base_ref_that_names_no_commit_is_refused_with_the_repair(
     assert result.exit_code == 2
     assert "--base-ref: could not compute `git diff no-such-ref...HEAD`" in result.output
     assert "Pass a ref that exists here" in result.output
+    assert "fatal" not in result.output
+
+
+def test_a_base_ref_where_there_is_no_repository_is_refused_for_that_reason(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "r"
+    write_config(root)
+    write(root, "docs/components/note.md", "---\nid: note\ntitle: Note\n---\n\n# Note\n")
+
+    result = runner.invoke(
+        app, ["list", "review", "--changed", "--base-ref", "HEAD", "--path", str(root)]
+    )
+
+    assert result.exit_code == 2
+    assert "--base-ref: no git repository with commit history found" in result.output
     assert "fatal" not in result.output
 
 

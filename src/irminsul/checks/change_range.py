@@ -51,7 +51,7 @@ def resolve_change_range(
     git = GitReader()
     since = changed_since(git, repo_root, base, committed_only=committed_only)
     if since is None:
-        raise ChangeRangeError(_diff_failure_reason(git, repo_root, base))
+        raise ChangeRangeError(unresolved_base_reason(git, repo_root, base))
     sources: list[SourceRange] = []
     if source_refs:
         from irminsul.adoption import source_ranges
@@ -128,18 +128,15 @@ def after_paths(git: GitReader, repo_root: Path, head: str | None, directory: st
     return sorted({path for path in listing.split("\0") if path and (repo_root / path).is_file()})
 
 
-def _diff_failure_reason(git: GitReader, repo_root: Path, base: str) -> str:
+def unresolved_base_reason(git: GitReader, repo_root: Path, base: str) -> str:
+    """Why no change can be read from `base`: there is no repository with a commit to read
+    it from, or git does not resolve the ref here. A command says this in place of git's own
+    `fatal: bad revision`, which names no repair."""
     if not has_history(git, repo_root):
         return (
             f"no git repository with commit history found at {repo_root}; "
-            "co-change needs one to diff against"
+            "a change is measured from a commit of one"
         )
-    return unresolved_base_reason(base)
-
-
-def unresolved_base_reason(base: str) -> str:
-    """What a command says of a base it was given and git cannot resolve, in place of git's
-    own `fatal: bad revision`, which names no repair."""
     return (
         f"could not compute `git diff {base}...HEAD`; "
         f"at least one ref could not be resolved in this repository. Pass a ref that exists "

@@ -2428,7 +2428,7 @@ def list_review(
 ) -> None:
     """List the sentences to re-read, each with the code it names, selected by facts."""
     from irminsul.checks.change_range import unresolved_base_reason
-    from irminsul.git.changes import changed_line_numbers, has_revision, merge_base
+    from irminsul.git.changes import can_diff_against, changed_line_numbers, merge_base
     from irminsul.git.reader import GitReader
     from irminsul.listing.review import list_review as _list_review
     from irminsul.listing.review import unread_commits_note
@@ -2446,8 +2446,8 @@ def list_review(
     note: str | None = None
     names_change = changed or written
     if base_ref is not None:
-        if not has_revision(git, repo_root, base_ref):
-            raise UserError(f"--base-ref: {unresolved_base_reason(base_ref)}")
+        if not can_diff_against(git, repo_root, base_ref):
+            raise UserError(f"--base-ref: {unresolved_base_reason(git, repo_root, base_ref)}")
         since = merge_base(git, repo_root, base_ref, "HEAD") or base_ref
         changed_lines = changed_line_numbers(git, repo_root, since, committed_only=committed_only)
     elif names_change and committed_only:
