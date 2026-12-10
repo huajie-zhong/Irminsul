@@ -92,12 +92,13 @@ exit status cannot be listed.
   with `irminsul.toml` as the path, a removed check by its name, a gate file by its path, and a
   deleted one by the path it had. An added decision record answers nothing. A finding a trailer
   accepts prints at info with its reason.
-- **Four more settings have a direction:**
-  `checks.schema_leak.protected_paths` weakens when set or narrowed,
-  `checks.external_links.ttl_hours` and `checks.external_links.timeout_seconds` when raised,
-  and `checks.external_links.cache_path` on any change, each `setting-weakened` that way and
-  nothing the other. A narrowing that drops files still on disk is
-  `diff-integrity/files-dropped`, certain.
+- **Three more settings have a direction:**
+  `checks.external_links.ttl_hours` and `checks.external_links.timeout_seconds` weaken when
+  raised, and `checks.external_links.cache_path` on any change, each `setting-weakened` that
+  way and nothing the other. `checks.schema_leak.protected_paths` has none: unset reads the
+  components layer alone, so a list can read more than the default as well as less, and a
+  change to it is `unreviewed-setting-change`, answered by a trailer. A narrowing that drops
+  files still on disk is `diff-integrity/files-dropped`, certain.
 - **A base config that does not load is compared through the newest earlier one that loads**,
   read back through the commits that changed `irminsul.toml`;
   only when none loads is `base-config-unreadable` reported, at info, and
@@ -145,3 +146,7 @@ exit status cannot be listed.
   a change to a foundation doc's body is a hint under `--diff`, answered by a trailer.
 - 2026-10-30: A decision record no longer excuses a weakened setting, a removed check or a
   changed gate file: the commit trailer naming its subject does, as the trailer step implements.
+- 2026-12-10: The owner's decision while finalizing [Each finding code has one answer](../rfcs/every-warning-hint-has-an-answer.md):
+  `checks.schema_leak.protected_paths` has no direction, since unset reads the components
+  layer alone and a list can read more as well as less, so three settings have one and a
+  change to it is `unreviewed-setting-change`.

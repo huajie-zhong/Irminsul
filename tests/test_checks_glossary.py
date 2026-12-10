@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from irminsul.checks.base import Severity
+from irminsul.checks.base import Finding, Severity
 from irminsul.checks.glossary import (
     GlossaryDisciplineCheck,
     _blank_preserve_newlines,
@@ -15,7 +15,7 @@ from irminsul.checks.glossary import (
 )
 from irminsul.fix import apply_fixes
 
-from .conftest import check_fixes, run_check, write_config
+from .conftest import check_fixes, load_graph, run_check, write, write_config
 
 
 def test_missing_glossary_returns_empty(tmp_path: Path) -> None:
@@ -334,6 +334,63 @@ def test_the_glossary_itself_is_not_asked_to_link_its_terms(tmp_path: Path) -> N
     assert [fix.path.as_posix() for fix in fixes] == [_WIDGET]
     assert glossary.read_text(encoding="utf-8") == before
     assert _unlinked(repo) == []
+
+
+_LEGACY_RFC = "docs/rfcs/legacy.md"
+
+
+def _repo_with_an_rfc(tmp_path: Path, rfc_state: str) -> Path:
+    repo = _write_repo(tmp_path, glossary=_RFC_GLOSSARY, docs={_WIDGET: "Nothing to link."})
+    write(
+        repo,
+        _LEGACY_RFC,
+        f"---\nid: legacy\ntitle: legacy\nstatus: stable\nrfc_state: {rfc_state}\n"
+        "resolved_by: docs/decisions/legacy.md\n---\n\n# legacy\n\nAn RFC is a proposal.\n",
+    )
+    assert Path(_LEGACY_RFC) in load_graph(repo).by_path, "the RFC did not load"
+    return repo
+
+
+@pytest.mark.parametrize(
+    ("rfc_state", "asked"),
+    [
+        pytest.param("implemented", False, id="implemented"),
+        pytest.param("accepted", True, id="accepted"),
+        pytest.param("draft", True, id="draft"),
+    ],
+)
+def test_an_implemented_rfc_is_neither_asked_to_link_a_term_nor_linked_by_the_fix(
+    tmp_path: Path, rfc_state: str, asked: bool
+) -> None:
+    """A link written into an implemented RFC is a change to a sealed record, which no
+    trailer answers, so the detector does not ask for it and the fixer does not plan it."""
+    repo = _repo_with_an_rfc(tmp_path, rfc_state)
+    before = (repo / _LEGACY_RFC).read_text(encoding="utf-8")
+
+    assert ("legacy" in [doc_id for doc_id, _ in _unlinked(repo)]) is asked
+    fixes = check_fixes(GlossaryDisciplineCheck, repo)
+    assert ([fix.path.as_posix() for fix in fixes] == [_LEGACY_RFC]) is asked
+    apply_fixes(repo, fixes, dry_run=False, confirm=True)
+
+    assert ((repo / _LEGACY_RFC).read_text(encoding="utf-8") != before) is asked
+
+
+def test_the_fixer_leaves_an_implemented_rfc_alone_whatever_finding_it_is_handed(
+    tmp_path: Path,
+) -> None:
+    """The fixer is gated on the findings it is given, which are the detector's; it passes
+    over an implemented RFC itself too, so a finding from elsewhere cannot make it write."""
+    repo = _repo_with_an_rfc(tmp_path, "implemented")
+    graph = load_graph(repo)
+    handed = Finding(
+        check="glossary-discipline",
+        code="glossary-discipline/unlinked-term",
+        severity=Severity.info,
+        message="glossary term 'RFC' used without linking to docs/GLOSSARY.md#rfc",
+        path=Path(_LEGACY_RFC),
+    )
+
+    assert GlossaryDisciplineCheck().fixes([handed], graph) == []
 
 
 def test_unused_declared_term_warns(tmp_path: Path) -> None:

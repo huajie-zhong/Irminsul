@@ -3,7 +3,7 @@ id: every-warning-hint-has-an-answer
 title: "Each finding code has one answer"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - change
   - checks
@@ -311,12 +311,11 @@ later pull request that lowers the setting to 24 reports nothing and needs no tr
 ### Setting directions
 
 `_SEALS` gives a direction to every field of the schema except seven, and to none of the four
-fields compared inside a surface rule kept on both sides. Four of the seven get one, each
+fields compared inside a surface rule kept on both sides. Three of the seven get one, each
 reported as `setting-weakened` when it moves that way and as nothing when it moves the other:
 
 | Setting | Weaker when |
 |---|---|
-| `checks.schema_leak.protected_paths` | `none-means-all`: unset means every doc in the components layer, so setting the list, or dropping an entry, narrows it |
 | `checks.external_links.ttl_hours` | `raised`: a cached result is trusted longer |
 | `checks.external_links.timeout_seconds` | `raised`: a slow link has longer before it counts as unreachable |
 | `checks.external_links.cache_path` | `any-change`: it could point at a committed cache |
@@ -325,6 +324,8 @@ These have no clear direction yet, so `unreviewed-setting-change` stays for them
 field the schema gains later, and a trailer answers it:
 
 - `frameworks.command_names`: empty means the names come from `[project.scripts]`.
+- `checks.schema_leak.protected_paths`: unset means the components layer alone, so a list can
+  read more than the default as well as less, and the check it guards reports only a hint.
 - `paths.baseline` and `paths.adoption`: the baseline ratchet and the adoption seal already
   compare the file at the base's path with the one at the change's.
 - `surface.rules.pattern`, `surface.rules.identity`, `surface.rules.guard` and
@@ -565,9 +566,12 @@ is a normal state. So failing on hints does not fail on a finding the draft exem
 It still fails the moment the doc becomes stable. The decision record that accepts this
 proposal qualifies that record accordingly.
 
-Draft leniency is built five times today, and moves to one place:
+A draft's own findings are excused in five places today, and move to one:
 
-- `drafts_exempt`, which each check declares and the pipeline applies, stays the one place.
+- `drafts_exempt`, which each check declares and the pipeline applies, stays the one place. A
+  check may still leave a draft out of the docs it reads as current guidance, as
+  `duplicate-block` and `inventory-drift` do, since that is the check's scope and excuses no
+  finding of the draft.
 - `certain_severity` is called in eight checks to pick a warning for a draft, and
   `apply_classes` always overwrites the severity it picks, so it is dead code. The audit's
   reproductions show it: a draft orphan doc, a duplicate section in a draft decision record and an unknown
@@ -663,7 +667,7 @@ Coverage: fix 138, acknowledge (trailer) 23, line 11, pin 3, retired 10.
 | `rfc-follow-through/all-tasks-done` | certain | fix | **new**: finalize the RFC; finalization is not blocked by it |
 | `glossary-discipline/malformed-metadata` | certain | fix |  |
 | `glossary-discipline/forbidden-synonym` | certain | fix |  |
-| `glossary-discipline/unlinked-term` | hint (info) | fix | **changed**: the detector reads what the fixer links |
+| `glossary-discipline/unlinked-term` | hint (info) | fix | **changed**: the detector reads what the fixer links, and neither reaches an implemented RFC |
 | `glossary-discipline/unused-term` | hint | line | above the term's heading in the glossary |
 | `external-links/unreachable` | time | line |  |
 | `external-links/cached-results` | - | retired | its count moves to the run summary |
@@ -821,7 +825,7 @@ Both were accepted on 2026-10-29, so the fallback this proposal kept for that RF
 
 - The code: one declaration per code, the declaration test and the runtime guard, the
   acknowledgement step with its misuse codes, a subject on each finding it can accept, the
-  nine record tests deleted, four setting directions, the ignore-comment refusal and the
+  nine record tests deleted, three setting directions, the ignore-comment refusal and the
   pin-blind reading, the claim-downgrade rule, the base-config loader, the fenced-line
   coverage, the `unknown-mention` split, the glossary detector change, `co-change` reading the
   code repository's range, draft leniency in one place, and the task checkbox with its
@@ -847,10 +851,10 @@ Both were accepted on 2026-10-29, so the fallback this proposal kept for that RF
 - A decision record excuses no finding. The codes it excuses today take a trailer, and a
   trailer lapses when a later commit of the change touches the finding's file, so on a sealed
   file such as `irminsul.toml` it goes on the last commit that touches it.
-- Raising `checks.external_links.ttl_hours` or `timeout_seconds`, changing `cache_path`, or
-  setting `checks.schema_leak.protected_paths` becomes `setting-weakened`, certain, so an
-  adopter's default gate fails on it until a trailer names it. Today it is a hint that gate
-  passes.
+- Raising `checks.external_links.ttl_hours` or `timeout_seconds`, or changing `cache_path`,
+  becomes `setting-weakened`, certain, so an adopter's default gate fails on it until a trailer
+  names it. Today it is a hint that gate passes. A change to `checks.schema_leak.protected_paths`
+  stays the hint `unreviewed-setting-change`, which that gate passes.
 - A re-read of an anchored doc takes two acts, the re-pin and a trailer.
 - For a doc that owns Python code, `depends_on` means import dependencies only. An edge moved
   into the body is a weak reference, so `context`'s `depends_on` list and the strong-reference
@@ -1014,11 +1018,10 @@ ID: setting-directions
 Provenance: code
 
 The config seal SHALL report `diff-integrity/setting-weakened` when
-`checks.schema_leak.protected_paths` is set or loses an entry, when
 `checks.external_links.ttl_hours` or `checks.external_links.timeout_seconds` is raised, and
-when `checks.external_links.cache_path` changes, and nothing when one of the first three moves
+when `checks.external_links.cache_path` changes, and nothing when one of the first two moves
 the other way; it SHALL report `diff-integrity/unreviewed-setting-change` only for a setting
-with no direction.
+with no direction, such as `checks.schema_leak.protected_paths`.
 
 #### Scenario: A tightened setting
 - **WHEN** a change lowers `checks.external_links.ttl_hours` from 168 to 24
@@ -1031,6 +1034,10 @@ with no direction.
 #### Scenario: A setting with no direction
 - **WHEN** a change edits `frameworks.command_names`
 - **THEN** `diff-integrity/unreviewed-setting-change` is reported, and a trailer naming `frameworks.command_names` accepts it
+
+#### Scenario: A setting whose unset value is not its widest
+- **WHEN** a change sets `checks.schema_leak.protected_paths` to `["docs/**/*.md"]` where it was unset
+- **THEN** `diff-integrity/unreviewed-setting-change` is reported, and `diff-integrity/setting-weakened` is not
 
 ### Requirement: Each code takes only its declared answer
 ID: one-answer-per-code
@@ -1071,7 +1078,8 @@ Provenance: code
 
 `glossary-discipline/unlinked-term` SHALL be reported for a doc only when a use of the term
 lies outside code, comments, headings and links, the text that `irminsul fix` links, and SHALL
-be reported at info.
+be reported at info; an implemented RFC SHALL be passed over by the detector and by the fixer,
+since a link written into it is a change to a sealed record.
 
 #### Scenario: A term only in a link's text
 - **WHEN** a doc uses "RFC" only as the text of links to RFC docs, and no link of its reaches the glossary entry
@@ -1082,8 +1090,12 @@ be reported at info.
 - **THEN** `glossary-discipline/unlinked-term` is not reported for it
 
 #### Scenario: A term in prose
-- **WHEN** a doc uses "RFC" in a sentence, and no link of its reaches the glossary entry
+- **WHEN** a doc that is not an implemented RFC uses "RFC" in a sentence, and no link of its reaches the glossary entry
 - **THEN** `glossary-discipline/unlinked-term` is reported at info, and `irminsul fix --only glossary-discipline --confirm` links that use
+
+#### Scenario: A term in an implemented RFC
+- **WHEN** an implemented RFC uses "RFC" in a sentence, and no link of its reaches the glossary entry
+- **THEN** `glossary-discipline/unlinked-term` is not reported for it, and `irminsul fix --only glossary-discipline` plans no edit to it
 
 ### Requirement: The pull-request gate fails on hints
 ID: gate-fails-on-hints
@@ -1091,8 +1103,8 @@ Provenance: adr
 
 This repository's pull-request gate SHALL run `irminsul check --diff` with
 `--fail-on hint`, and failing on hints SHALL not include a finding the draft exemption
-demoted; the draft exemption SHALL be the only place a draft changes which findings are
-reported or at what severity.
+demoted; the draft exemption SHALL be the only place a draft's own findings are excused, and a
+check may leave a draft out of the docs it reads as current guidance.
 
 #### Scenario: An accepted draft RFC on main
 - **WHEN** a draft RFC with incomplete requirements is on the main branch
@@ -1436,7 +1448,7 @@ raise `rfc-follow-through/all-tasks-done`.
 - `T5` Give `index-too-long` the line of the INDEX's first heading. (req: every-hint-declares-answer)
 - `T6` Leave draft-demoted findings out of what `--fail-on hint` fails on. (req: gate-fails-on-hints)
 - `T7` Delete the nine record tests in `diff-integrity`, so the step's trailers answer what a decision record answers today. (req: acknowledgement-step)
-- `T8` Give the four settings their directions in `_SEALS`. (req: setting-directions)
+- `T8` Give the three settings their directions in `_SEALS`. (req: setting-directions)
 - `T9` Refuse an ignore comment on a code not declared `line`, and read docs with pins left out for `co-change` and `decision-rewritten`. (req: one-answer-per-code)
 - `T10` Report a claim downgraded to `follows-evidence`, first shown by a planted test. (req: sealed-narrowings)
 - `T11` Read the glossary body through the fixer's masking in the detector, then link the remaining terms with `irminsul fix --confirm` and re-pin any claim whose evidence that edit touched. (req: glossary-detector-matches-fixer)

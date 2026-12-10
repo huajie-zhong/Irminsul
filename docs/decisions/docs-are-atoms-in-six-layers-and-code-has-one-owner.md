@@ -158,7 +158,8 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   prose still names the moved file, read by the review queue's sentence reader, and a
   trailer answers it; this narrows "a file moved to another owner is
   `diff-integrity/owner-changed`" above. `glossary-discipline/unlinked-term` reads the body
-  its fixer links, so every use it reports can be linked.
+  its fixer links, so every use it reports can be linked, and passes over an implemented RFC,
+  which is sealed.
 - A trailer naming the adoption record answers `adoption-record-removed`.
 
 ## Alternatives Considered

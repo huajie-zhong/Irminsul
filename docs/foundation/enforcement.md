@@ -159,7 +159,7 @@ The point of the whole system is that you do not have to remember every rule. Th
 Every check is deterministic, and every finding it reports has one of three [finding classes](../GLOSSARY.md#finding-class): <!-- claim:checks-are-deterministic -->
 
 - **Certain** findings prove the tree breaks a rule, such as a link to a file that does not exist, and fail CI unless a commit trailer of the change accepts them, or the finding is one of a draft doc's own unfinished-doc codes. <!-- claim:certain-findings-block -->
-- **Hint** findings need judgment, such as a doc older than the code it claims, and fail a run only when the invocation opts in with `--fail-on`. <!-- claim:hints-advise -->
+- **Hint** findings need judgment, such as a doc that did not change in the change that edited the code it claims, and fail a run only when the invocation opts in with `--fail-on`. <!-- claim:hints-advise -->
 - **Time** findings come from elapsed time or the outside world, and a run given a diff range leaves them out, so a pull request is never blamed for one. <!-- claim:hints-advise -->
 
 Every finding is computed; what separates the classes is whether the computation proves a rule broken. A certain finding does, so it blocks until a trailer of the change accepts it, a draft doc's own unfinished-doc codes apart. A hint shows only that something may be wrong, and the judgment belongs to the agent or reviewer reading it, because build correctness never depends on model judgment ([Principles](principles.md#goals)). [Finding classes decide what blocks](../decisions/finding-classes-decide-what-blocks.md) records the classes, and `irminsul explain <code>` prints the class of any code. <!-- claim:checks-are-deterministic -->
