@@ -42,6 +42,12 @@ def _modules() -> dict[str, Path]:
     return modules
 
 
+def _is_type_checking(test: ast.expr) -> bool:
+    return (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+    )
+
+
 def _imports_in(
     node: ast.AST, function: str | None = None
 ) -> Iterator[tuple[ast.stmt, str | None]]:
@@ -52,8 +58,15 @@ def _imports_in(
             yield from _imports_in(child, node.name)
     else:
         children = ast.iter_child_nodes(node)
-        if isinstance(node, ast.If) and "TYPE_CHECKING" in ast.unparse(node.test):
+        if isinstance(node, ast.If) and _is_type_checking(node.test):
             children = iter(node.orelse)
+        elif (
+            isinstance(node, ast.If)
+            and isinstance(node.test, ast.UnaryOp)
+            and isinstance(node.test.op, ast.Not)
+            and _is_type_checking(node.test.operand)
+        ):
+            children = iter(node.body)
         for child in children:
             yield from _imports_in(child, function)
 
@@ -140,10 +153,11 @@ def test_an_import_of_a_package_module_inside_a_function_has_a_reason() -> None:
     ]
 
     assert not problems, (
-        "An import of a package module sits inside a function for one of three reasons: at the"
-        " top it would close an import cycle; it keeps a module out of what `irminsul.cli` loads"
-        " at start-up; or a test replaces the imported name on the module that defines it, and"
-        " then HELD_BY_A_TEST lists it with that test. Move the import to the top of its module"
+        "An import of a package module stays inside a function for one of three reasons: a"
+        " module it loads leads back to the module it sits in, through imports at the top or"
+        " inside functions; it loads a module that `import irminsul.cli` does not load; or a"
+        " test replaces the imported name on the module that defines it, and then"
+        " HELD_BY_A_TEST lists it with that test. Move the import to the top of its module"
         " unless one holds:\n" + "\n".join(problems)
     )
 

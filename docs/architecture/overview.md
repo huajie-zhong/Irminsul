@@ -67,8 +67,11 @@ The composite Action (`action.yml`) installs the CLI and calls it, holding no lo
 
 [Layers](layers.md) defines where docs are placed and which rules each layer's docs follow; the generated [manifest](../AGENTS.md) lists every doc with its summary.
 
-A module of the package imports the package's other modules at its top. One sits inside a function for one of three reasons: at the top it would close an import cycle; it keeps a module out of what the command line loads at start-up, which is what `irminsul.cli` imports; or a test replaces the imported name on the module that defines it, so the import has to run when the function is called. `test_an_import_of_a_package_module_inside_a_function_has_a_reason` in `tests/test_import_structure.py` holds the rule: it fails on a function-level import that none of the first two reasons explains, unless the list of held imports at the top of that file names it with the test that replaces the name. It reads only imports of the package's own modules, not those of the standard library or of other libraries.
-<!-- anchor: tests/test_import_structure.py#test_an_import_of_a_package_module_inside_a_function_has_a_reason @sha256:ea20a109cb48 -->
+## Imports
+
+A module of the package imports the package's other modules at its top. An import stays inside a function for one of three reasons. It is on an import cycle: a module it loads leads back to the module it sits in, through the package's imports at the top of a module or inside a function. It loads a module that `import irminsul.cli` does not load, so a command that does not need that module does not pay for it; this holds wherever the import sits, in a module start-up loads or in one it does not. Or a test replaces the imported name on the module that defines it, so the import has to run when the function is called. `test_an_import_of_a_package_module_inside_a_function_has_a_reason` in `tests/test_import_structure.py` holds the rule: `_imports_with_no_reason` finds each function-level import of a package module that the first two reasons do not explain, and the test fails on one unless the list of held imports at the top of that file names it with the test that replaces the name. It reads no import of the standard library or of another library.
+<!-- anchor: tests/test_import_structure.py#_imports_with_no_reason @sha256:5f570e02e4c5 -->
+<!-- anchor: tests/test_import_structure.py#test_an_import_of_a_package_module_inside_a_function_has_a_reason @sha256:c3af4055b9b6 -->
 
 ## What's not here
 
