@@ -86,14 +86,7 @@ class CodeReferencesCheck:
         ),
     }
     drafts_exempt: ClassVar[frozenset[str]] = frozenset(
-        {
-            CODE_UNKNOWN_COMMAND,
-            CODE_UNKNOWN_OPTION,
-            CODE_OPTION_NOT_ON_COMMAND,
-            CODE_UNKNOWN_SYMBOL,
-            CODE_UNKNOWN_ENV_VAR,
-            CODE_UNKNOWN_PATH,
-        }
+        {CODE_UNKNOWN_SYMBOL, CODE_UNKNOWN_ENV_VAR, CODE_UNKNOWN_PATH}
     )
     classes: ClassVar[dict[str, FindingClass]] = {
         CODE_UNKNOWN_COMMAND: FindingClass.certain,

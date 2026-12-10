@@ -37,8 +37,6 @@ _CERTAIN = [
     "prose-file-reference/unlinked-reference",
     "retired-references/retired-reference",
 ]
-_EXCUSED = "code-references/unknown-command"
-_STILL_ERRORS = [code for code in _CERTAIN if code != _EXCUSED]
 _HINT = "code-references/unknown-symbol"
 
 
@@ -73,9 +71,7 @@ def _on_widget(root: Path, *extra: str) -> tuple[int, dict[str, str]]:
     }
 
 
-def test_a_draft_reports_the_certain_findings_it_is_not_excused_as_a_stable_doc_does(
-    tmp_path: Path,
-) -> None:
+def test_a_draft_reports_the_certain_findings_a_stable_doc_does(tmp_path: Path) -> None:
     root = _repo(tmp_path)
 
     _widget(root, "stable")
@@ -84,8 +80,7 @@ def test_a_draft_reports_the_certain_findings_it_is_not_excused_as_a_stable_doc_
     draft_exit, draft = _on_widget(root)
 
     assert sorted(code for code, severity in stable.items() if severity == "error") == _CERTAIN
-    assert sorted(code for code, severity in draft.items() if severity == "error") == _STILL_ERRORS
-    assert draft[_EXCUSED] == "warning"
+    assert sorted(code for code, severity in draft.items() if severity == "error") == _CERTAIN
     assert (stable_exit, draft_exit) == (1, 1)
 
 
@@ -110,9 +105,7 @@ def test_a_deprecated_doc_is_not_read(tmp_path: Path) -> None:
     assert not set(deprecated) & {*_CERTAIN, _HINT}
 
 
-def test_flipping_a_stable_doc_to_draft_clears_only_what_a_draft_is_excused(
-    tmp_path: Path,
-) -> None:
+def test_flipping_a_stable_doc_to_draft_clears_nothing(tmp_path: Path) -> None:
     """The flip is one word of frontmatter in the change under review, so neither a plain
     run nor the pull request's `--diff` run may go green because of it."""
     root = _repo(tmp_path)
@@ -125,6 +118,6 @@ def test_flipping_a_stable_doc_to_draft_clears_only_what_a_draft_is_excused(
     plain_exit, plain = _on_widget(root)
     diff_exit, under_diff = _on_widget(root, "--diff", base)
 
-    assert sorted(code for code, severity in plain.items() if severity == "error") == _STILL_ERRORS
-    assert sorted(code for code, sev in under_diff.items() if sev == "error") == _STILL_ERRORS
+    assert sorted(code for code, severity in plain.items() if severity == "error") == _CERTAIN
+    assert sorted(code for code, sev in under_diff.items() if sev == "error") == _CERTAIN
     assert (plain_exit, diff_exit) == (1, 1)
