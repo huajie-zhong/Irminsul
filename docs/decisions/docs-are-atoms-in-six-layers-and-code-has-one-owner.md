@@ -151,6 +151,11 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   a setting that two stable decision records' `governs:` cover is
   `uniqueness/duplicate-governance`, certain, through the same matcher and `!` exclusions as one
   claim per source file.
+- **A layer's folder places the docs directly in it** (accepted, not yet implemented). A doc
+  directly in a layer's configured folder is never an orphan, with an index or without one;
+  elsewhere an index places the docs beside it, as above. `orphans` exempts no decision record
+  and reads no doc's own `resolved_by`. This adds to "A folder's index doc owns every doc
+  beside it" above.
 - **Two findings gain an answer.** `owner-changed` is reported only while the old owner's
   prose still names the moved file, read by the review queue's sentence reader, and a
   trailer answers it; this narrows "a file moved to another owner is
@@ -201,3 +206,6 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   a history file, the changelog by default, is read for its links alone.
 - 2026-10-30: A removed adoption record is answered by a trailer naming it, as the trailer step
   implements.
+- 2026-12-10: Accepted [A layer's folder places the docs directly in it](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md):
+  a doc directly in a layer's folder is placed by the folder, the scaffold writes the decisions
+  index alone, and `orphans` exempts no decision record and reads no doc's own `resolved_by`.

@@ -1,13 +1,15 @@
 ---
 id: a-layers-folder-places-the-docs-directly-in-it
 title: "A layer's folder places the docs directly in it"
-status: draft
-summary: A doc directly in a layer's folder would need no index file beside it, so the scaffold would write an index only where it says something of its own and a seeded project would start with no hollow-layer warning.
+status: stable
 describes: []
-rfc_state: draft
+rfc_state: accepted
 affects:
   - checks
   - init
+resolved_by: docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md
+summary: A doc directly in a layer's folder would need no index file beside it, so the scaffold would write an index only where it says something of its own and a seeded project would start with no hollow-layer warning.
+required_updates: []
 weight: large
 ---
 
@@ -312,3 +314,7 @@ Provenance: code
 - [ ] `T3` After T1, write the decisions index alone in `init`, name the other folders in the scaffolded README without a link, and hold a seeded scaffold at no `hollow-layer` warning. (req: the-scaffold-writes-one-index)
 - [ ] `T4` Reword the decision record's bullet, `docs/architecture/layers.md`, `docs/components/init.md`, the explanations, suggestions and docstrings of `orphans` and `phantom-layer`, the two backlog entries, and add the changelog line. (component: checks)
 - [ ] `T5` Delete this repository's foundation, architecture and guides index files and reword the docs that link them.
+
+## Resolution
+
+Accepted by the owner on 2026-12-10, with the answers recorded under Decisions, and resolved by [Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md), whose Changes item of that day records it and whose bullet "A layer's folder places the docs directly in it" states the rule until the implementation joins it to "Folders own their docs".
