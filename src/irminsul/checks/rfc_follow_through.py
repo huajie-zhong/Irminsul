@@ -91,9 +91,10 @@ class RfcFollowThroughCheck:
             "docs that must be created, updated, or reviewed."
         ),
         CODE_MISSING_REQUIRED_UPDATE_PATH: (
-            "A `required_updates` path listed on the RFC does not exist in the graph. "
-            "Create the doc or correct the path. An entry of `kind: create` is expected to "
-            "be missing until the RFC is implemented."
+            "A `required_updates` path listed on the RFC names no doc in the graph: no "
+            "file is there, or the graph could not load the one that is, and the message "
+            "says which. Create the doc, correct the path, or repair the doc. An entry of "
+            "`kind: create` is expected to be missing until the RFC is implemented."
         ),
         CODE_UPDATE_MISSING_IMPLEMENTS: (
             "A required-update doc of an implemented RFC does not name it in "

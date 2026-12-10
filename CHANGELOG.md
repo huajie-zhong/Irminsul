@@ -338,7 +338,8 @@ making a feature, a refactor and an RFC-driven change in it.
   the same reason for such a path where it said `no owning doc found`. So do
   `rfc-lifecycle/dangling-resolved-by` and `rfc-follow-through/missing-required-update-path`
   for a `resolved_by` or a required update that names such a file, where they said the doc
-  was not in the graph and advised checking the path or creating the doc.
+  was not in the graph and advised checking the path or creating the doc; `irminsul
+  explain` names both causes for the two codes.
 
 **Queries.**
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has

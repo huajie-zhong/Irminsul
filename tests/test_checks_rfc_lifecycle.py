@@ -265,4 +265,4 @@ def test_a_resolved_by_record_that_does_not_parse_is_said_to_be_not_loaded(tmp_p
 
     assert f"'{record}', which is not loaded: its frontmatter does not parse" in finding.message
     assert "no such doc" not in finding.message
-    assert finding.suggestion is not None and "check the path" not in finding.suggestion
+    assert finding.suggestion == "repair that doc so that the graph loads it"

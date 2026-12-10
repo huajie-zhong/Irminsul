@@ -54,7 +54,7 @@ def test_a_required_update_that_does_not_parse_is_said_to_be_not_loaded(repo: Pa
     assert f"required update path '{target}' listed on" in finding.message
     assert "RFC is not loaded: its frontmatter does not parse" in finding.message
     assert "does not exist" not in finding.message
-    assert finding.suggestion is not None and "create the doc" not in finding.suggestion
+    assert finding.suggestion == "repair that doc so that the graph loads it"
 
 
 def test_decision_doc_without_a_link_back_to_the_rfc_warns(repo: Path) -> None:

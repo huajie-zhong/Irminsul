@@ -32,7 +32,9 @@ class RfcLifecycleCheck:
         ),
         CODE_DANGLING_RESOLVED_BY: (
             "An accepted or implemented RFC's `resolved_by` names a path with no doc in "
-            "the graph. It must be a repo-relative POSIX path to an existing decision doc."
+            "the graph: no file is there, or the graph could not load the one that is, and "
+            "the message says which. It must be a repo-relative POSIX path to a decision doc "
+            "the graph loads."
         ),
         CODE_BROKEN_IMPLEMENTS: (
             "An `implements` entry does not match any doc in the graph. Correct the doc id."

@@ -35,8 +35,8 @@ A doc that cannot become a node does not stop the build. `build_graph` records i
 <!-- anchor: tests/test_list_review.py#test_doc_filter_says_a_doc_that_does_not_parse_is_not_loaded @sha256:1236d4575027 -->
 <!-- anchor: tests/test_cli_change.py#test_a_change_command_says_an_rfc_that_does_not_parse_is_not_loaded @sha256:fd771fe8a61c -->
 <!-- anchor: tests/test_cli_context.py#test_a_doc_that_does_not_parse_is_said_to_be_not_loaded @sha256:d4df64099e2e -->
-<!-- anchor: tests/test_checks_rfc_lifecycle.py#test_a_resolved_by_record_that_does_not_parse_is_said_to_be_not_loaded @sha256:3e947e01d4c6 -->
-<!-- anchor: tests/test_checks_rfc_required_updates.py#test_a_required_update_that_does_not_parse_is_said_to_be_not_loaded @sha256:e12a02c1ae51 -->
+<!-- anchor: tests/test_checks_rfc_lifecycle.py#test_a_resolved_by_record_that_does_not_parse_is_said_to_be_not_loaded @sha256:50149195b487 -->
+<!-- anchor: tests/test_checks_rfc_required_updates.py#test_a_required_update_that_does_not_parse_is_said_to_be_not_loaded @sha256:e0ebd3b87807 -->
 
 `DocNode.body` starts *after* the frontmatter block, but findings point at files. Any check that scans the body must translate through `DocNode.file_line(body_line)` rather than reporting the enumeration index, or its line numbers land inside the frontmatter. The offset is computed once at parse time (`ParsedDoc.body_offset`) because it is not a fixed function of the frontmatter's length — the parser also strips the blank run that follows the closing delimiter.
 
