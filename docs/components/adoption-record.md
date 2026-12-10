@@ -100,10 +100,7 @@ claims:
       - src/irminsul/context.py#_run_checks
       - src/irminsul/context.py#_edit_validation
       - src/irminsul/context.py#_change_validation
-      - src/irminsul/mcp_server.py#context_after_edit_json
-      - src/irminsul/mcp_server.py#check_json
-      - src/irminsul/mcp_server.py#change_status_json
-      - src/irminsul/mcp_server.py#change_verify_json
+      - src/irminsul/mcp_server.py
     pinned:
       src/irminsul/checks/pipeline.py#PASSES: sha256:74a18356d325
       src/irminsul/checks/pipeline.py#run_check: sha256:e20a9f7ba209
@@ -114,10 +111,7 @@ claims:
       src/irminsul/context.py#_run_checks: sha256:a6fa3ec68b29
       src/irminsul/context.py#_edit_validation: sha256:414c9eca7d9b
       src/irminsul/context.py#_change_validation: sha256:85d0b2ba18eb
-      src/irminsul/mcp_server.py#context_after_edit_json: sha256:b4b11eccb90c
-      src/irminsul/mcp_server.py#check_json: sha256:ffeb460cc4fa
-      src/irminsul/mcp_server.py#change_status_json: sha256:d6825722568d
-      src/irminsul/mcp_server.py#change_verify_json: sha256:bfe21ea26999
+      src/irminsul/mcp_server.py: sha256:a96dc80bc158
 ---
 
 # Adoption record
