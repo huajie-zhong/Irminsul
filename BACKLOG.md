@@ -103,18 +103,27 @@ in it. Probed on 2026-12-09:
 The first two are older than checkboxes, and since them they decide a certain
 finding. Each repair changes what a check reports, so it takes the owner's word.
 
-### `a-corrected-sentence-leaves-its-copies-in-strings-and-templates`
+### `the-rewritten-copy-item-lists-copies-of-docs-sentences-in-some-files-only`
 
-A sentence corrected in a doc can have copies the review queue does not read:
-`list review --changed` reads the docs and the guidance files, and a message in a
-Python string or a comment in a scaffolded workflow is in neither. On 2026-12-09 a
-change corrected "a code change is judged by nothing" in
-`docs/guides/private-docs.md` and left the same words in
-`src/irminsul/init/command.py` and in
-`src/irminsul/init/workflows/siblings/for-code-repo/code-pr.yml.j2`, which a reviewer
-found by searching for them. A queue item for a sentence the change removed that
-still stands elsewhere in the tree would have shown both. It is a new kind of item
-in the review queue, so it takes the owner's word.
+`list review --changed` lists a place that holds six consecutive words of a sentence the
+change rewrote or deleted (`REWRITTEN_COPY_WORDS` in `src/irminsul/listing/review.py`).
+The gone sentences are read from the files the queue reads, and the places are looked for
+in those files and in the files of the source roots. Each case below was run, and each
+lists nothing; a test in `tests/test_review_rewritten_copy.py` holds it.
+- A string or a comment corrected in source, whose copy stands in a doc: a changed source
+  file has no gone sentence, so the doc is not asked about
+  (`test_a_string_corrected_in_source_lists_no_doc_that_still_has_its_words`).
+- A clause appended to the end of a sentence: the old sentence's runs are all still in its
+  file, so none counts (`test_a_clause_appended_to_a_sentence_lists_nothing`).
+- An escape inside a Python string literal: `\n` in `"change\nis judged"` is read as the
+  word `nis`, which ends the run (`test_an_escape_inside_a_string_literal_breaks_a_run`).
+- A hyphenated word written apart in the copy: `gate-keeper` is one word and `gate keeper`
+  two (`test_a_hyphenated_word_written_apart_in_the_copy_breaks_a_run`).
+- A copy in an RFC, in `CHANGELOG.md`, in `BACKLOG.md` or in a test file outside the source
+  roots: none is a file the queue reads or one the source roots return
+  (`test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are`).
+
+Each would widen what the queue lists, so a fix takes the owner's word.
 
 ### `a-change-outside-a-components-source-reminds-of-no-rfc`
 

@@ -1,0 +1,429 @@
+"""Tests for the places `list review --changed` lists because they still hold words of a
+sentence the change rewrote or deleted, marked `rewritten-copy`.
+
+Each test builds a small repository, commits it at a fixed instant, rewrites or deletes one
+sentence of a doc in a second commit, and reads the queue of that commit under
+`--committed-only`, so what it lists was selected by the change alone.
+"""
+
+from __future__ import annotations
+
+import datetime as _dt
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from irminsul.listing import review
+from irminsul.listing.review import MARKER_MEANINGS, REWRITTEN_COPY_WORDS
+
+from .conftest import (
+    commit_all,
+    invoke,
+    invoke_json,
+    seed_repo,
+    write,
+    write_config,
+    write_doc,
+)
+
+SEEDED = _dt.datetime(2024, 1, 1, 12, tzinfo=_dt.UTC)
+LATER = _dt.datetime(2024, 2, 1, 12, tzinfo=_dt.UTC)
+
+MARKER = "rewritten-copy"
+GUIDE = "docs/guides/private-docs.md"
+OTHER_DOC = "docs/guides/other-guide.md"
+PY_FILE = "src/app/messages.py"
+J2_FILE = "src/app/templates/code-pr.yml.j2"
+
+OLD = (
+    "The two repositories have separate histories, so without a second workflow a code "
+    "change is judged by nothing until somebody opens a docs pull request."
+)
+NEW = (
+    "The two repositories have separate histories, so without a second workflow no gate "
+    "runs on a code change until somebody opens a docs pull request."
+)
+KEPT = "Nothing else in this guide is about the second workflow."
+
+PY_COPY = (
+    "MESSAGE = (\n"
+    '    "the second workflow is missing, so a code change is "\n'
+    '    "judged by nothing until somebody opens a docs pull request, and that is late."\n'
+    ")\n"
+)
+J2_COPY = (
+    "name: code-pr\n"
+    "# Without this file a code change is judged\n"
+    "# by nothing until somebody opens a docs\n"
+    "# pull request in the other repository.\n"
+    "on: pull_request\n"
+)
+PROSE_COPY = "A code change is judged by nothing until somebody opens a docs pull request."
+
+POOL = [f"w{index}x" for index in range(40)]
+
+
+def _run(count: int, start: int = 0) -> str:
+    return " ".join(POOL[start : start + count])
+
+
+def _guide(*sentences: str) -> str:
+    return "\n\n".join(sentences) + "\n"
+
+
+def _write_repo(root: Path, guide: str | None = None, files: dict[str, str] | None = None) -> None:
+    write_config(root, source_roots=["src"], extra='extra_docs = ["README.md"]\n')
+    write_doc(root, GUIDE, doc_id="private-docs", body=guide or _guide(OLD, KEPT))
+    write_doc(root, OTHER_DOC, doc_id="other-guide", body="Nothing here.\n")
+    write(root, "README.md", "# App\n\nNothing here.\n")
+    write(root, "src/app/__init__.py", "")
+    for rel, text in (files or {}).items():
+        write(root, rel, text)
+
+
+def _repo(root: Path, guide: str | None = None, files: dict[str, str] | None = None) -> str:
+    """A repository with the guide, one other live doc and the files named, committed whole."""
+    _write_repo(root, guide, files)
+    return seed_repo(root, "seed", when=SEEDED)
+
+
+def _rewrite(root: Path, guide: str, files: dict[str, str] | None = None) -> None:
+    write_doc(root, GUIDE, doc_id="private-docs", body=guide)
+    for rel, text in (files or {}).items():
+        write(root, rel, text)
+    commit_all(root, "rewrite", when=LATER)
+
+
+def _queue(root: Path, base: str, *args: str, flag: str = "--changed") -> list[dict[str, Any]]:
+    report = invoke_json(root, "list", "review", flag, "--base-ref", base, *args)
+    items: list[dict[str, Any]] = report["items"]
+    return items
+
+
+def _copies(root: Path, base: str) -> list[dict[str, Any]]:
+    items = _queue(root, base, "--committed-only")
+    return [item for item in items if MARKER in item["markers"]]
+
+
+def _line_of(root: Path, rel: str, needle: str) -> int:
+    for number, line in enumerate((root / rel).read_text(encoding="utf-8").splitlines(), 1):
+        if needle in line:
+            return number
+    raise AssertionError(f"{needle!r} not in {rel}")
+
+
+def test_a_rewritten_sentence_lists_its_copies_in_a_string_and_in_a_wrapped_comment(
+    tmp_path: Path,
+) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY, J2_FILE: J2_COPY})
+    _rewrite(tmp_path, "## A new heading\n\n" + _guide(NEW, KEPT))
+    line = _line_of(tmp_path, GUIDE, "The two repositories")
+
+    found = {item["path"]: item for item in _copies(tmp_path, base)}
+
+    assert set(found) == {PY_FILE, J2_FILE}
+    assert found[PY_FILE]["line"] == 2
+    assert found[PY_FILE]["sentence"] == (
+        '"the second workflow is missing, so a code change is " '
+        '"judged by nothing until somebody opens a docs pull request, and that is late."'
+    )
+    assert found[J2_FILE]["line"] == 2
+    assert found[J2_FILE]["sentence"].startswith(
+        "# Without this file a code change is judged # by nothing until somebody"
+    )
+    for item in found.values():
+        assert item["markers"] == [MARKER]
+        assert item["rewritten_from"] == {"path": GUIDE, "line": line, "was": OLD, "now": NEW}
+
+
+SHARED = "alpha bravo charlie delta echo foxtrot golf hotel india juliet"
+WORDS_BEHIND_A_CHANGE_OF_SPELLING = {
+    "a link target": "alpha bravo charlie [delta echo](../x/target.md) foxtrot golf hotel india juliet",
+    "an html comment": "alpha bravo charlie delta echo <!-- pin: 1234 --> foxtrot golf hotel india juliet",
+    "capitals": SHARED.title(),
+}
+
+
+@pytest.mark.parametrize("spelling", WORDS_BEHIND_A_CHANGE_OF_SPELLING)
+def test_a_run_of_words_is_read_past_what_is_not_a_word(tmp_path: Path, spelling: str) -> None:
+    assert REWRITTEN_COPY_WORDS <= len(SHARED.split()) - 1
+    old = f"The lead sentence says {WORDS_BEHIND_A_CHANGE_OF_SPELLING[spelling]}."
+    copy = f'X = "{SHARED}"\n'
+    base = _repo(tmp_path, guide=_guide(old), files={PY_FILE: copy})
+    _rewrite(tmp_path, _guide("A different sentence says something else altogether."))
+
+    assert [item["path"] for item in _copies(tmp_path, base)] == [PY_FILE]
+
+
+def test_a_deleted_sentence_lists_its_copy_with_no_new_sentence(tmp_path: Path) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY})
+    line = _line_of(tmp_path, GUIDE, "The two repositories")
+    _rewrite(tmp_path, _guide(KEPT))
+
+    (item,) = _copies(tmp_path, base)
+
+    assert item["path"] == PY_FILE
+    assert item["rewritten_from"] == {"path": GUIDE, "line": line, "was": OLD, "now": None}
+
+
+def test_a_copy_the_change_also_edited_is_not_listed(tmp_path: Path) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY, J2_FILE: J2_COPY})
+    _rewrite(tmp_path, _guide(NEW, KEPT), {PY_FILE: PY_COPY.replace("is late", "is too late")})
+
+    assert [item["path"] for item in _copies(tmp_path, base)] == [J2_FILE]
+
+
+def test_a_sentence_that_was_only_re_wrapped_lists_nothing(tmp_path: Path) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY})
+    words = OLD.split()
+    wrapped = "\n".join(" ".join(words[start : start + 9]) for start in range(0, len(words), 9))
+    _rewrite(tmp_path, _guide(wrapped, KEPT))
+
+    assert _copies(tmp_path, base) == []
+
+
+STEPS = (
+    "1. Open the repository settings and choose the branch protection page for main.\n"
+    "2. Require the status check named docs before a pull request may be merged here.\n"
+    "3. Save the rule and confirm that a pull request with a failing check is blocked.\n"
+)
+STEP_COPY = 'X = "confirm that a pull request with a failing check is blocked"\n'
+
+
+def test_a_renumbered_list_item_lists_nothing(tmp_path: Path) -> None:
+    base = _repo(tmp_path, guide=STEPS, files={PY_FILE: STEP_COPY})
+    after_removal = (
+        "2. Require the status check named docs before a pull request may be merged here.\n"
+    )
+    after_removal = after_removal.replace("2.", "1.") + STEPS.splitlines()[2].replace("3.", "2.")
+    _rewrite(tmp_path, after_removal + "\n")
+
+    queued = _queue(tmp_path, base, "--committed-only", flag="--written")
+    assert [item["sentence"][:2] for item in queued] == ["1."]
+    assert _copies(tmp_path, base) == []
+
+
+def test_a_run_of_the_size_is_listed_and_a_shorter_one_is_not(tmp_path: Path) -> None:
+    size = REWRITTEN_COPY_WORDS
+    old = f"This sentence changes entirely and ends with the run {_run(size)}."
+    base = _repo(
+        tmp_path,
+        guide=_guide(old),
+        files={
+            "src/app/exact.py": f'X = "before {_run(size)} after"\n',
+            "src/app/short.py": f'X = "before {_run(size - 1)} after"\n',
+            "src/app/tail.py": f'X = "before {_run(size)}"\n',
+        },
+    )
+    _rewrite(tmp_path, _guide("A different sentence says something else altogether."))
+
+    assert sorted(item["path"] for item in _copies(tmp_path, base)) == [
+        "src/app/exact.py",
+        "src/app/tail.py",
+    ]
+
+
+def test_a_sentence_of_fewer_words_than_the_size_lists_nothing(tmp_path: Path) -> None:
+    old = f"{_run(REWRITTEN_COPY_WORDS - 1)}."
+    base = _repo(
+        tmp_path, guide=_guide(old), files={PY_FILE: f'X = "{_run(REWRITTEN_COPY_WORDS)}"\n'}
+    )
+    _rewrite(tmp_path, _guide("Something else entirely."))
+
+    assert _copies(tmp_path, base) == []
+
+
+def test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are(
+    tmp_path: Path,
+) -> None:
+    _write_repo(tmp_path)
+    write_doc(
+        tmp_path, "docs/rfcs/old-plan.md", doc_id="old-plan", body=PROSE_COPY + "\n", status="draft"
+    )
+    write(tmp_path, "CHANGELOG.md", f"# Changes\n\n- {PROSE_COPY}\n")
+    write(tmp_path, "BACKLOG.md", f"# Backlog\n\n- {PROSE_COPY}\n")
+    write(tmp_path, "tests/test_old.py", f'WORDS = "{PROSE_COPY}"\n')
+    write_doc(tmp_path, OTHER_DOC, doc_id="other-guide", body=PROSE_COPY + "\n")
+    write(tmp_path, "README.md", f"# App\n\n{PROSE_COPY}\n")
+    base = seed_repo(tmp_path, "seed", when=SEEDED)
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+
+    assert sorted(item["path"] for item in _copies(tmp_path, base)) == ["README.md", OTHER_DOC]
+
+
+def _spaced(gap: int) -> str:
+    filler = ["pass"] * (gap - 1)
+    return "\n".join([f'X = "{PROSE_COPY}"', *filler, f'Y = "{PROSE_COPY}"']) + "\n"
+
+
+def test_copies_three_lines_apart_are_one_place_and_four_lines_apart_are_two(
+    tmp_path: Path,
+) -> None:
+    base = _repo(tmp_path, files={"src/app/near.py": _spaced(3), "src/app/far.py": _spaced(4)})
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+
+    found = sorted((item["path"], item["line"]) for item in _copies(tmp_path, base))
+
+    assert found == [("src/app/far.py", 1), ("src/app/far.py", 5), ("src/app/near.py", 1)]
+
+
+def test_a_place_two_sentences_reach_is_listed_once_for_the_first_doc(tmp_path: Path) -> None:
+    size = REWRITTEN_COPY_WORDS
+    first = f"First sentence of the private guide ends with the run {_run(size)}."
+    second = f"Second sentence of the other guide ends with the run {_run(size, 20)}."
+    _write_repo(tmp_path, _guide(first), {PY_FILE: f'X = "{_run(size)} and {_run(size, 20)}"\n'})
+    write_doc(tmp_path, OTHER_DOC, doc_id="other-guide", body=_guide(second))
+    base = seed_repo(tmp_path, "seed", when=SEEDED)
+    write_doc(tmp_path, OTHER_DOC, doc_id="other-guide", body=_guide("Changed."))
+    _rewrite(tmp_path, _guide("Also changed."))
+
+    (item,) = _copies(tmp_path, base)
+
+    assert item["rewritten_from"]["path"] == OTHER_DOC
+
+
+def test_neither_the_written_list_nor_the_whole_tree_list_carries_the_marker(
+    tmp_path: Path,
+) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY})
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+
+    assert _copies(tmp_path, base)
+    written = invoke_json(
+        tmp_path, "list", "review", "--written", "--base-ref", base, "--committed-only"
+    )
+    assert all(MARKER not in item["markers"] for item in written["items"])
+    assert MARKER not in written["markers"]
+    everything = invoke_json(tmp_path, "list", "review", "--all")
+    assert all(MARKER not in item["markers"] for item in everything["items"])
+
+
+def test_under_committed_only_other_files_are_read_at_head(tmp_path: Path) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY, "src/app/clean.py": "X = 1\n"})
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+    write(tmp_path, "src/app/fresh.py", PY_COPY)
+    write(tmp_path, "src/app/clean.py", PY_COPY)
+    write(tmp_path, PY_FILE, "MESSAGE = 'nothing of it is left'\n")
+
+    committed = _queue(tmp_path, base, "--committed-only")
+    working = _queue(tmp_path, base)
+
+    assert [i["path"] for i in committed if MARKER in i["markers"]] == [PY_FILE]
+    assert [i["path"] for i in working if MARKER in i["markers"]] == []
+
+
+@pytest.fixture
+def searches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
+    """The calls made to the function that reads the files a copy is looked for in."""
+    calls: list[str] = []
+    real: Callable[..., Iterator[tuple[str, str]]] = review._searched_texts
+
+    def spy(*args: Any) -> Iterator[tuple[str, str]]:
+        calls.append("read")
+        return real(*args)
+
+    monkeypatch.setattr(review, "_searched_texts", spy)
+    yield calls
+
+
+def test_a_change_that_rewrote_no_long_sentence_reads_no_other_file(
+    tmp_path: Path, searches: list[str]
+) -> None:
+    base = _repo(tmp_path, guide=_guide("This one is short.", OLD), files={PY_FILE: PY_COPY})
+    _rewrite(tmp_path, _guide("Another short one.", OLD, "A sentence added here."))
+
+    assert _copies(tmp_path, base) == []
+    assert searches == []
+
+    _rewrite(tmp_path, _guide("Another short one.", NEW, "A sentence added here."))
+
+    assert [item["path"] for item in _copies(tmp_path, base)] == [PY_FILE]
+    assert searches == ["read"]
+
+
+def test_plain_output_names_where_the_words_came_from(tmp_path: Path) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY})
+    line = _line_of(tmp_path, GUIDE, "The two repositories")
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+
+    code, output = invoke(
+        tmp_path, "list", "review", "--changed", "--base-ref", base, "--committed-only"
+    )
+
+    assert code == 0, output
+    place = (
+        '"the second workflow is missing, so a code change is " '
+        '"judged by nothing until somebody opens a docs pull request, and that is late."'
+    )
+    assert f"{PY_FILE}:2 ({MARKER})\n  {place}\n" in output
+    assert f"    rewritten at {GUIDE}:{line}\n      was: {OLD}\n      now: {NEW}\n" in output
+    assert f"  {MARKER}  {MARKER_MEANINGS[MARKER]}" in output
+
+
+def test_plain_output_says_a_sentence_was_deleted(tmp_path: Path) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY})
+    line = _line_of(tmp_path, GUIDE, "The two repositories")
+    _rewrite(tmp_path, _guide(KEPT))
+
+    _, output = invoke(
+        tmp_path, "list", "review", "--changed", "--base-ref", base, "--committed-only"
+    )
+
+    assert f"    deleted from {GUIDE} (line {line} at the base)\n      was: {OLD}\n" in output
+    assert "now:" not in output
+
+
+def test_an_uncommitted_change_in_the_working_tree_is_read_without_a_base_commit(
+    tmp_path: Path,
+) -> None:
+    _repo(tmp_path, files={PY_FILE: PY_COPY})
+    write_doc(tmp_path, GUIDE, doc_id="private-docs", body=_guide(NEW, KEPT))
+
+    items = invoke_json(tmp_path, "list", "review", "--changed")["items"]
+
+    assert [i["path"] for i in items if MARKER in i["markers"]] == [PY_FILE]
+
+
+def test_a_run_the_rewritten_sentences_file_still_holds_is_not_counted(tmp_path: Path) -> None:
+    size = REWRITTEN_COPY_WORDS
+    old = f"The lead sentence ends with the run {_run(size)}."
+    kept = f"Another sentence of the same guide holds the run {_run(size)} too."
+    base = _repo(tmp_path, guide=_guide(old, kept), files={PY_FILE: f'X = "{_run(size)}"\n'})
+    _rewrite(tmp_path, _guide("A different sentence says something else.", kept))
+
+    assert _copies(tmp_path, base) == []
+
+
+def test_a_clause_appended_to_a_sentence_lists_nothing(tmp_path: Path) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY})
+    _rewrite(tmp_path, _guide(OLD[:-1] + ", and that is all there is to it.", KEPT))
+
+    assert _copies(tmp_path, base) == []
+
+
+def test_a_string_corrected_in_source_lists_no_doc_that_still_has_its_words(
+    tmp_path: Path,
+) -> None:
+    base = _repo(tmp_path, guide=_guide(PROSE_COPY, KEPT), files={PY_FILE: PY_COPY})
+    _rewrite(tmp_path, _guide(PROSE_COPY, KEPT), {PY_FILE: "MESSAGE = 'a different message'\n"})
+
+    assert _copies(tmp_path, base) == []
+
+
+def test_an_escape_inside_a_string_literal_breaks_a_run(tmp_path: Path) -> None:
+    copy = 'X = "a code change\\nis judged by nothing\\nuntil somebody opens a docs pull request"\n'
+    base = _repo(tmp_path, files={PY_FILE: copy})
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+
+    assert _copies(tmp_path, base) == []
+
+
+def test_a_hyphenated_word_written_apart_in_the_copy_breaks_a_run(tmp_path: Path) -> None:
+    old = "The rule says a code change gate-keeper is judged until somebody opens."
+    copy = 'X = "a code change gate keeper is judged until somebody opens"\n'
+    base = _repo(tmp_path, guide=_guide(old), files={PY_FILE: copy})
+    _rewrite(tmp_path, _guide("A different sentence says something else."))
+
+    assert _copies(tmp_path, base) == []

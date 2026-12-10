@@ -333,6 +333,16 @@ making a feature, a refactor and an RFC-driven change in it.
   such a doc once for each RFC it links.
 
 **Queries.**
+- `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
+  consecutive words of a sentence the change rewrote or deleted, so the copy of a corrected
+  sentence in a Python string, a comment or a scaffolded template is asked about as a copy
+  in another doc is. The place is in a file the queue reads or in a file of the source
+  roots. The item gives the doc and line the words came from, the old sentence and the new
+  one, and is a reminder and no finding. A run its own file still holds is not counted, and
+  a place the change touched is not listed. An RFC, `CHANGELOG.md`, `BACKLOG.md` and a test
+  file outside the source roots are not searched. `--written` and a queue without a change
+  do not carry the marker. Every item of the JSON gains `rewritten_from`, `null` for the
+  other kinds, and `version` stays 2.
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has
   the pinned hash, in every doc or the one `--doc` names, read as `--re-pin` reads it. Each row
   gives the doc and line, the pin and the current hash, `reported_by`, the code of the

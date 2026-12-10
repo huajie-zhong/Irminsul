@@ -4,7 +4,8 @@ Items are selected by facts alone, and each label names the fact: a function or 
 change touched that a sentence names, a claim whose evidence it touched, a file it moved to
 another doc, a summary it left behind, a line it edited or deleted, or, across the whole
 tree, a sentence that names code. The sentences a change wrote or deleted are a list of
-their own, `--written`, so `--changed` asks only about what the change left as it was.
+their own, `--written`, so `--changed` asks about what the change left as it was, and about
+the places that still hold words of a sentence it rewrote or deleted.
 What a sentence means is the reader's to judge, so no list of words decides what is shown.
 The output explains each label it shows from `MARKER_MEANINGS`, the one place a label's
 meaning is written.
@@ -14,7 +15,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Iterator
 from dataclasses import asdict, dataclass, field
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -37,7 +38,12 @@ from irminsul.docgraph_index import extract_section
 from irminsul.errors import UserError
 from irminsul.evidence import EvidenceReader, Sides
 from irminsul.git.blame import LineTimes
-from irminsul.git.changes import changed_since, unmerged_branch_commits
+from irminsul.git.changes import (
+    GitChangesError,
+    changed_since,
+    unmerged_branch_commits,
+    working_tree_changed_paths,
+)
 from irminsul.git.mtime import git_root_for
 from irminsul.sentences import body_of, prose_sentences
 
@@ -97,7 +103,18 @@ MARKER_MEANINGS: Final[dict[str, str]] = {
         f"tasks to re-read: {OPEN_TASKS_REMINDER}; if not, leave it. A reminder, never a "
         "finding"
     ),
+    "rewritten-copy": (
+        "a place holding words of a sentence the change rewrote or deleted, named under it. "
+        "Stale if it says what that sentence said; leave it if it only shares the words"
+    ),
 }
+
+REWRITTEN_COPY_WORDS = 6
+"""How many consecutive words a place must share with a sentence the change rewrote or
+deleted, and its file no longer has, to be listed as `rewritten-copy`."""
+
+_PLACE_GAP = 3
+"""Hits this many lines apart or fewer, in one file, are one place."""
 
 
 class UnknownDocError(UserError, ValueError):
@@ -109,8 +126,23 @@ _SPAN_RE = re.compile(r"(`+)(.+?)\1")
 _ORDERED_MARKER_RE = re.compile(r"^\d+[.)]\s+")
 _LINK_RE = re.compile(r"\[([^\]]*)\]\(([^)]*)\)")
 _CODE_OR_COMMENT_RE = re.compile(r"(`+).+?\1|<!--.*?-->")
+_WORD_RE = re.compile(r"\w+(?:-\w+)*")
 ChangedLines = dict[str, set[int] | None]
 """Changed line numbers by repo-relative path; None means every line of the file."""
+
+
+@dataclass(frozen=True)
+class RewrittenFrom:
+    """The sentence a `rewritten-copy` place shares words with.
+
+    `line` is where the sentence that replaced it stands in `path`, or the line it had at
+    the base when the change deleted it, which `now` being None says.
+    """
+
+    path: str
+    line: int
+    was: str
+    now: str | None
 
 
 @dataclass
@@ -126,6 +158,8 @@ class ReviewItem:
     """The sentence an edit replaced, so a reader sees both texts."""
     changed_code: list[ChangedCode] = field(default_factory=list)
     """The functions and classes the sentence names that the change touched, and where."""
+    rewritten_from: RewrittenFrom | None = None
+    """The sentence the change rewrote or deleted whose words this place still holds."""
 
 
 def shipped_draft_evidence(resolver: CodeResolver, node: DocNode) -> list[str] | None:
@@ -232,7 +266,9 @@ def build_review(
     sentences the change left as they were and may have made stale: each sentence, in any
     file the queue reads, whose code span names a function or class the change touched,
     each claim whose evidence it touched, the sentences an old owner still has about a file
-    it moved, and a summary its body edit left behind. `"written"` holds what the change
+    it moved, a summary its body edit left behind, and each place elsewhere in the tree that
+    still holds a run of words of a sentence the change rewrote or deleted, as
+    `rewritten-copy`, with the sentence it came from. `"written"` holds what the change
     wrote, for whoever reviews it: every sentence on a changed line that its doc did not
     already say at `base_ref`, kept as `edited`, and every sentence the change deleted. A
     sentence that replaced one in place is one edit, which carries the sentence it replaced
@@ -330,6 +366,9 @@ def build_review(
                 ),
                 *_moved_file_sentences(graph, changed, base_ref, read),
                 *_open_rfc_tasks(graph, repo_root, changed, base_ref, committed_only),
+                *_rewritten_copies(
+                    graph, config, changed, sentences, revisions, read, guidance, committed_only
+                ),
             ]
     return sorted(
         items,
@@ -541,6 +580,134 @@ def _moved_file_sentences(
     ]
 
 
+def _words(text: str) -> list[str]:
+    """The lowercase words of one line, without HTML comments and link targets."""
+    return _WORD_RE.findall(_LINK_RE.sub(r"\1", _uncommented(text)).lower())
+
+
+def _word_lines(text: str) -> list[tuple[str, int]]:
+    """Each word of `text` with the line it stands on."""
+    return [
+        (word, number)
+        for number, line in enumerate(text.splitlines(), start=1)
+        for word in _words(line)
+    ]
+
+
+def _runs(words: list[str], size: int) -> Iterator[tuple[str, ...]]:
+    return (tuple(words[start : start + size]) for start in range(len(words) - size + 1))
+
+
+def _searched_texts(
+    graph: DocGraph,
+    config: IrminsulConfig,
+    sentences: dict[str, list[tuple[int, int, str]]],
+    read: Callable[[str], str | None],
+    guidance: set[str],
+    committed_only: bool,
+) -> Iterator[tuple[str, str]]:
+    """(path, text) of each file a copy is looked for in: the files the queue reads, as it
+    reads them, then every source file of the configured roots.
+
+    Under `committed_only` a source file with no uncommitted change is read from the working
+    tree, which holds what `HEAD` does and costs no git call; only the others are read at
+    `HEAD`.
+    """
+    pending: frozenset[str] | None = frozenset()
+    if committed_only:
+        assert graph.repo_root is not None
+        try:
+            pending = frozenset(working_tree_changed_paths(graph.git, graph.repo_root))
+        except GitChangesError:
+            pending = None
+    for path in sentences:
+        text = read(path)
+        if text is not None:
+            yield path, _reviewed_text(text, path, guidance, config)
+    for abs_path, display in graph.source.files:
+        if display in sentences:
+            continue
+        at_head = committed_only and (pending is None or display in pending)
+        text = read(display) if at_head else graph.source.text(abs_path)
+        if text is not None:
+            yield display, text
+
+
+def _rewritten_copies(
+    graph: DocGraph,
+    config: IrminsulConfig,
+    changed: ChangedLines,
+    sentences: dict[str, list[tuple[int, int, str]]],
+    revisions: dict[str, _Revision],
+    read: Callable[[str], str | None],
+    guidance: set[str],
+    committed_only: bool,
+) -> list[ReviewItem]:
+    """The places elsewhere in the tree that still hold a run of words of a sentence the
+    change rewrote or deleted.
+
+    A run of a gone sentence counts when the file it came from no longer has it. No source
+    file is read when no run counts. A place the change itself touched is not listed; hits at
+    most `_PLACE_GAP` lines apart in one file are one place, listed once for the first
+    sentence, by doc and line, that reaches it.
+    """
+    size = REWRITTEN_COPY_WORDS
+    sources: dict[tuple[str, ...], list[RewrittenFrom]] = {}
+    today: dict[str, frozenset[tuple[str, ...]]] = {}
+
+    def runs_today(path: str) -> frozenset[tuple[str, ...]]:
+        if path not in today:
+            text = _reviewed_text(read(path) or "", path, guidance, config)
+            today[path] = frozenset(_runs([word for word, _ in _word_lines(text)], size))
+        return today[path]
+
+    for path, revision in revisions.items():
+        gone = revision.gone(sentences[path], deletions=path.endswith(".md"))
+        for line, sentence, line_now, sentence_now in gone:
+            words = _words(sentence)
+            source = RewrittenFrom(
+                path, line if line_now is None else line_now, sentence, sentence_now
+            )
+            for run in set(_runs(words, size)) - runs_today(path):
+                sources.setdefault(run, []).append(source)
+    if not sources:
+        return []
+    firsts = {run[0] for run in sources}
+    found: dict[str, tuple[list[str], list[tuple[int, int, RewrittenFrom]]]] = {}
+    for display, text in _searched_texts(graph, config, sentences, read, guidance, committed_only):
+        stream = _word_lines(text)
+        words = [word for word, _ in stream]
+        for start in range(len(words) - size + 1):
+            if words[start] not in firsts:
+                continue
+            for source in sources.get(tuple(words[start : start + size]), ()):
+                hits = found.setdefault(display, (text.splitlines(), []))[1]
+                hits.append((stream[start][1], stream[start + size - 1][1], source))
+    out: list[ReviewItem] = []
+    for display, (lines, hits) in sorted(found.items()):
+        places: list[tuple[int, int, list[RewrittenFrom]]] = []
+        for first, last, source in sorted(hits, key=lambda hit: hit[:2]):
+            if places and first - places[-1][1] <= _PLACE_GAP:
+                begin, end, sources_here = places[-1]
+                places[-1] = (begin, max(end, last), [*sources_here, source])
+            else:
+                places.append((first, last, [source]))
+        for first, last, sources_here in places:
+            if _touches(changed, display, first, last):
+                continue
+            text = " ".join(line.strip() for line in lines[first - 1 : last] if line.strip())
+            out.append(
+                ReviewItem(
+                    path=display,
+                    line=first,
+                    sentence=text,
+                    markers=["rewritten-copy"],
+                    rewritten_from=min(sources_here, key=lambda s: (s.path, s.line)),
+                )
+            )
+    return out
+
+
 @dataclass(frozen=True)
 class _Revision:
     """How one file's sentences read at the base and now.
@@ -574,6 +741,25 @@ class _Revision:
             for index, (line, _, sentence) in enumerate(self.before)
             if index not in taken and _comparable(sentence) not in self.now
         ]
+
+    def gone(
+        self, rows: list[tuple[int, int, str]], *, deletions: bool
+    ) -> list[tuple[int, str, int | None, str | None]]:
+        """(line, sentence, line now, sentence now) of each base sentence the file no longer
+        has: one a sentence replaced, which names the replacement, and with `deletions`, one
+        nothing replaced, which has no line or sentence now. A renumbered item is not gone."""
+        out: list[tuple[int, str, int | None, str | None]] = []
+        for position, old in self.replaced.items():
+            line, _, sentence = self.before[old]
+            out.append((line, sentence, rows[position][0], rows[position][2]))
+        if deletions:
+            paired = {(line, sentence) for line, sentence, _, _ in out}
+            out.extend(
+                (line, sentence, None, None)
+                for line, sentence in self.deleted(set())
+                if (line, sentence) not in paired
+            )
+        return out
 
 
 def _revision(
@@ -720,8 +906,11 @@ def _comparable(text: str) -> str:
     next link's brackets however much text lies between, so a whole file does not reduce
     to the sentences it holds.
     """
-    uncommented = _CODE_OR_COMMENT_RE.sub(lambda m: m.group(0) if m.group(1) else "", text)
-    return " ".join(_LINK_RE.sub("[]", uncommented).split())
+    return " ".join(_LINK_RE.sub("[]", _uncommented(text)).split())
+
+
+def _uncommented(text: str) -> str:
+    return _CODE_OR_COMMENT_RE.sub(lambda m: m.group(0) if m.group(1) else "", text)
 
 
 def marker_meanings(items: list[ReviewItem]) -> dict[str, str]:
@@ -895,6 +1084,15 @@ def list_review(
                 typer.echo(f"    removed: `{code['span']}`, at {where} before this change")
             else:
                 typer.echo(f"    changed: `{code['span']}` at {where}")
+        origin = item["rewritten_from"]
+        if origin is not None:
+            if origin["now"] is None:
+                typer.echo(f"    deleted from {origin['path']} (line {origin['line']} at the base)")
+            else:
+                typer.echo(f"    rewritten at {origin['path']}:{origin['line']}")
+            typer.echo(f"      was: {origin['was']}")
+            if origin["now"] is not None:
+                typer.echo(f"      now: {origin['now']}")
     if not items:
         typer.echo("(none)")
         return
