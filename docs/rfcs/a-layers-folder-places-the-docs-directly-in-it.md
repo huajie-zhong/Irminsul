@@ -310,7 +310,7 @@ Provenance: code
 ## Tasks
 
 - [x] `T1` Place a doc directly in a layer's folder in `orphans`, and move the fixture and the tests that hold today's rule into sub-folders. (req: a-doc-directly-in-a-layers-folder-is-placed)
-- [ ] `T2` Drop the skip of a decision record and the clause on a doc's own `resolved_by` from `orphans`, with a test for each. (req: elsewhere-an-index-or-a-link-places-a-doc)
+- [x] `T2` Drop the skip of a decision record and the clause on a doc's own `resolved_by` from `orphans`, with a test for each. (req: elsewhere-an-index-or-a-link-places-a-doc)
 - [ ] `T3` After T1, write the decisions index alone in `init`, name the other folders in the scaffolded README without a link, and hold a seeded scaffold at no `hollow-layer` warning. (req: the-scaffold-writes-one-index)
 - [ ] `T4` Reword the decision record's bullet, `docs/architecture/layers.md`, `docs/components/init.md`, the explanations, suggestions and docstrings of `orphans` and `phantom-layer`, the two backlog entries, and add the changelog line. (component: checks)
 - [ ] `T5` Delete this repository's foundation, architecture and guides index files and reword the docs that link them.

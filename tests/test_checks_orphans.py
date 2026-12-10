@@ -66,9 +66,11 @@ def test_finding_has_suggestion(fixture_repo: Callable[[str], Path]) -> None:
     assert "INDEX" in stranded.suggestion or "link" in stranded.suggestion.lower()
 
 
-def test_an_rfc_whose_resolved_by_names_a_doc_is_not_an_orphan(tmp_path: Path) -> None:
-    """Nothing links to the RFC and the record does not link back: only its own
-    `resolved_by` places it, and only when it names a doc that exists."""
+def test_an_rfc_in_a_sub_folder_placed_only_by_its_own_resolved_by_is_an_orphan(
+    tmp_path: Path,
+) -> None:
+    """Nothing links to the RFC and the record does not link back: its own `resolved_by`
+    places it no more than an RFC that names no doc."""
     write_config(tmp_path)
     write_doc(tmp_path, "docs/decisions/record.md", doc_id="record", body="Decides.")
     write_doc(
@@ -78,18 +80,36 @@ def test_an_rfc_whose_resolved_by_names_a_doc_is_not_an_orphan(tmp_path: Path) -
         body="Proposes.",
         frontmatter_extra=["rfc_state: implemented", "resolved_by: docs/decisions/record.md"],
     )
-    write_doc(
-        tmp_path,
-        "docs/rfcs/old/dangling.md",
-        doc_id="dangling",
-        body="Proposes.",
-        frontmatter_extra=["rfc_state: implemented", "resolved_by: docs/decisions/gone.md"],
-    )
     write_doc(tmp_path, "docs/rfcs/old/open.md", doc_id="open", body="Proposes.")
 
     flagged = {f.doc_id for f in run_check(OrphansCheck, tmp_path)}
 
-    assert flagged == {"dangling", "open"}
+    assert flagged == {"resolved", "open"}
+
+
+def test_a_decision_record_in_a_sub_folder_with_nothing_placing_it_is_an_orphan(
+    tmp_path: Path,
+) -> None:
+    write_config(tmp_path)
+    write_doc(tmp_path, "docs/decisions/old/a-record.md", doc_id="a-record", body="Decides.")
+    write_doc(tmp_path, "docs/decisions/kept.md", doc_id="kept", body="Decides.")
+
+    findings = run_check(OrphansCheck, tmp_path)
+
+    assert [(f.code, f.doc_id) for f in findings] == [("orphans/orphan-doc", "a-record")]
+
+
+def test_a_decision_record_in_a_sub_folder_is_placed_by_a_link(tmp_path: Path) -> None:
+    write_config(tmp_path)
+    write_doc(tmp_path, "docs/decisions/old/a-record.md", doc_id="a-record", body="Decides.")
+    write_doc(
+        tmp_path,
+        "docs/decisions/kept.md",
+        doc_id="kept",
+        body="See [the old record](old/a-record.md).",
+    )
+
+    assert run_check(OrphansCheck, tmp_path) == []
 
 
 def test_a_first_doc_directly_in_a_layers_folder_is_placed_with_no_index(tmp_path: Path) -> None:

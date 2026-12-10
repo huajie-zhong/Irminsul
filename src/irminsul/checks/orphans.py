@@ -1,13 +1,10 @@
 """OrphansCheck — docs that nothing links to or claims as a sibling.
 
-Strong (`depends_on`), weak (markdown body links), and structural (folder
-co-location with an INDEX.md) inbound references all count, and so does a doc's own
-`resolved_by` naming a doc: an RFC is placed by the decision record that resolved it even
-when that record does not link back. A doc directly in a layer's configured folder is placed
-by the folder, with an INDEX.md beside it or without one. INDEX.md docs are
-exempt because they're navigation; ADRs are exempt because they're append-only
-and routinely orphaned (linked from PRs and future ADRs, not always from
-existing docs).
+A doc directly in a layer's configured folder is placed by the folder, with an INDEX.md beside
+it or without one. Elsewhere, strong (`depends_on`, `implements`, `resolved_by` of another
+doc), weak (markdown body links), and structural (folder co-location with an INDEX.md)
+inbound references place it. A decision record and an RFC are judged like any other doc, and a
+doc's own `resolved_by` places nothing. INDEX.md docs are exempt because they're navigation.
 """
 
 from __future__ import annotations
@@ -17,7 +14,7 @@ from typing import ClassVar
 
 from irminsul.checks.base import Finding, FindingClass, Severity
 from irminsul.config import IrminsulConfig, layer_of, layer_prefix
-from irminsul.docgraph import DocGraph, is_decision
+from irminsul.docgraph import DocGraph
 
 CODE_ORPHAN_DOC = "orphans/orphan-doc"
 
@@ -32,8 +29,8 @@ class OrphansCheck:
     default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_ORPHAN_DOC: (
-            "No doc links to or names this doc, no INDEX.md sits beside it, its own "
-            "`resolved_by` names no doc, and it is not directly in a layer's folder. Add a link "
+            "No doc links to or names this doc in `depends_on`, `implements` or `resolved_by`, no "
+            "INDEX.md sits beside it, and it is not directly in a layer's folder. Add a link "
             "from a parent doc, put the file directly in its layer's folder, or put it in a "
             "folder with an INDEX.md. Delete it only when what it "
             "documents is gone; an unreachable doc is usually a missing link, not a "
@@ -56,8 +53,6 @@ class OrphansCheck:
         for node in graph.nodes.values():
             if node.path.name == "INDEX.md":
                 continue
-            if is_decision(node, graph.config):
-                continue
 
             inbound: set[str] = set()
             inbound |= graph.inbound_strong.get(node.id, set())
@@ -67,9 +62,6 @@ class OrphansCheck:
             if _directly_in_a_layers_folder(config, node.path):
                 continue
             if inbound:
-                continue
-            resolved_by = node.frontmatter.resolved_by
-            if resolved_by is not None and graph.doc_at(resolved_by) is not None:
                 continue
 
             out.append(
