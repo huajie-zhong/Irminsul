@@ -351,7 +351,7 @@ making a feature, a refactor and an RFC-driven change in it.
   the line the old one had when the change deleted it, then the old sentence and the new
   one, and is a reminder and no finding. A run its own file still holds is not counted, and
   a place the change touched is not listed. An RFC, `CHANGELOG.md`, `BACKLOG.md` and a test
-  file outside the source roots are not searched. `--written` and a queue without a change
+  file are not searched unless a source root covers them. `--written` and a queue without a change
   do not carry the marker. Every item of the JSON gains `rewritten_from`, `null` for the
   other kinds, and `version` stays 2.
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has

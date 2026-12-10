@@ -139,11 +139,14 @@ These read text that `HEAD` does not hold, under `--committed-only`:
   bytes it cannot decode replaced, so it is searched, where the same file in the working
   tree is skipped
   (`test_a_source_file_that_is_not_utf_8_is_not_searched_with_an_uncommitted_change`, a
-  strict expected failure). A fix is to read a file at `HEAD` as UTF-8 strictly where the
-  queue asks, which changes how `SourceAtCommit` reads every file it reads at a commit.
+  strict expected failure). A fix is a strict read in `SourceAtCommit`, which changes how it reads
+  each file it reads at a commit, for `names-changed-code` too.
 - A file `git update-index --assume-unchanged` hides: `git status` does not list it, so it
   is read from the working tree. A copy that only the working tree holds is listed, and a
   copy that only `HEAD` holds is not. No test holds this.
+- A copy under a directory whose name starts with a dot, such as `.github/workflows`:
+  the walk skips it below a source root of `.`, so it is not listed; a source root
+  that names the directory lists it (checked by a run of both). No test holds this.
 
 A place has no size cap. A 2,000-line doc rewritten whole, whose old text stands whole in
 another doc, gives one item of 176,009 characters. No test holds this.

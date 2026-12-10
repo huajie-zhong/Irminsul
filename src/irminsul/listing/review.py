@@ -266,8 +266,8 @@ def build_review(
     each claim whose evidence it touched, the sentences an old owner still has about a file
     it moved, a summary its body edit left behind, and the places in those files and in the
     source that still hold a run of words of a sentence the change rewrote or deleted, as
-    `rewritten-copy`, with the sentence it came from. A run its own file still holds, and a
-    doc the change renamed or deleted, give none. `"written"` holds what the change
+    `rewritten-copy`, with the sentence it came from. Among what gives none are a run its own
+    file still holds and a doc the change renamed or deleted. `"written"` holds what the change
     wrote, for whoever reviews it: every sentence on a changed line that its doc did not
     already say at `base_ref`, kept as `edited`, and every sentence the change deleted. A
     sentence that replaced one in place is one edit, which carries the sentence it replaced

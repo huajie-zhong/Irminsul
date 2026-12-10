@@ -132,8 +132,8 @@ class ChangePairing:
     carries with it, no longer defines it, unless that file no longer parses: then what it
     defines cannot be read, and the definition is reported as changed with no line.
 
-    `after_tree` is the configured source where the change ends: the working tree's, or
-    under `committed_only` as `HEAD` holds it.
+    `after_tree` is the configured source where the change ends: the working tree, or
+    under `committed_only` the tree `SourceAtCommit` reads at `HEAD`.
     """
 
     def __init__(
