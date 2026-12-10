@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -239,6 +240,12 @@ def test_a_base_ref_the_repository_holds_no_object_for_gets_the_repair_after_git
     tmp_path: Path, list_flag: str, base: str
 ) -> None:
     root, _ = _repo_with_one_edited_sentence(tmp_path)
+    gits_words = subprocess.run(
+        ["git", "-C", str(root), "diff", base, "--", "."],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stderr.splitlines()
 
     result = runner.invoke(
         app, ["list", "review", list_flag, "--base-ref", base, "--path", str(root)]
@@ -246,8 +253,8 @@ def test_a_base_ref_the_repository_holds_no_object_for_gets_the_repair_after_git
 
     assert result.exit_code == 2
     said = result.output.strip().splitlines()
-    assert len(said) > 1
-    assert REPAIR not in said[0]
+    assert gits_words
+    assert said[:-1] == gits_words
     assert said[-1].startswith(REPAIR)
     assert f"fetch `{base}` first" in said[-1]
 
