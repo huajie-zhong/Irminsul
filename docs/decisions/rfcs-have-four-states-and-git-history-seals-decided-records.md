@@ -182,7 +182,8 @@ have recorded something false.
   `rfc-follow-through/all-tasks-done`, certain, which `change finalize` answers and which never
   blocks finalization. When a change touches a component an accepted RFC affects, and the RFC
   has a box on at least one task, `list review --changed` and `context --after-edit` print
-  its open tasks as a reminder, not a finding. A tick is the agent's statement, which review and the owner check.
+  its open tasks as a reminder, not a finding. A tick is the agent's statement, which review
+  and the owner check.
 - **`rfc-follow-through/stable-doc-links-draft-rfc` carries the line of its link**, so an
   ignore comment answers it.
 
@@ -251,3 +252,6 @@ have recorded something false.
   frontmatter laid out again where a claim's pin changed and a marker in its own spacing, so
   `implemented-rfc-changed` passes over those with the pin, through a comparison of its own,
   where the RFC said pins alone through the one reading with pins left out.
+- 2026-12-09: The owner's answer while task T26 was built: an RFC with no box on any task
+  is not tracked, so the reminder does not list it, where the RFC listed every accepted RFC
+  with an open task.

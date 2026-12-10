@@ -492,7 +492,8 @@ an item with no id is still `requirement-grammar/task-missing-id`.
   declared count. The count comes from the RFC alone, so it shows even when no diff baseline
   resolves.
 - **The reminder.** For each accepted RFC that has a box on at least one task and an open
-  task, and whose `affects` names a component in the change's own footprint, from `touched_components` as `change verify` computes it,
+  task, and whose `affects` names a component in the change's own footprint, from
+  `touched_components` as `change verify` computes it,
   `list review --changed` and `context --after-edit` print the RFC and its open tasks, worded
   "if this is its work, tick the task". The first adds a marker to `MARKER_MEANINGS` in
   `src/irminsul/listing/review.py`; the second adds a block beside the claim reviews in
