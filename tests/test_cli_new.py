@@ -17,7 +17,7 @@ from irminsul.checks.uniqueness import UniquenessCheck
 from irminsul.cli import app
 from irminsul.frontmatter import read_frontmatter
 
-from .conftest import check_findings, cli_output, load_graph, write_config
+from .conftest import check_codes, check_findings, cli_output, load_graph, write_config
 
 runner = CliRunner()
 
@@ -798,3 +798,87 @@ def test_a_scaffolded_rfc_declares_no_requirement_and_no_task(tmp_path: Path) ->
 
     assert graph.requirements["export-rows"].requirements == ()
     assert graph.tasks["export-rows"].tasks == ()
+
+
+_DRIFT = "agents-manifest/generated-section-drift"
+_STALE_MANIFEST = (
+    "# Agent Navigation Manifest\n\n"
+    "<!-- agents-manifest:generated-start -->\n\nold table\n\n"
+    "<!-- agents-manifest:generated-end -->\n\n## Foundations\n\n## Protocol\n"
+)
+
+
+def _fresh_scaffold(tmp_path: Path) -> Path:
+    target = tmp_path / "demo"
+    result = runner.invoke(
+        app,
+        ["init", "--fresh", "--language", "python", "--no-interactive", "--path", str(target)],
+    )
+    assert result.exit_code == 0, result.output
+    return target
+
+
+@pytest.mark.parametrize(
+    ("kind", "title", "doc_id"),
+    [
+        ("component", "Widget", "widget"),
+        ("adr", "Pick a store", "pick-a-store"),
+        ("rfc", "Try events", "try-events"),
+    ],
+)
+def test_new_leaves_the_generated_map_in_step_with_the_docs(
+    tmp_path: Path, kind: str, title: str, doc_id: str
+) -> None:
+    repo = _fresh_scaffold(tmp_path)
+    assert _DRIFT not in check_codes(repo)
+    manifest = repo / "docs" / "AGENTS.md"
+    curated = manifest.read_text(encoding="utf-8").split("<!-- agents-manifest:generated-end -->")[
+        1
+    ]
+
+    result = runner.invoke(app, ["new", kind, title, "--path", str(repo)])
+
+    assert result.exit_code == 0, result.output
+    assert "updated: docs/AGENTS.md" in unstyle(result.output)
+    assert _DRIFT not in check_codes(repo)
+    text = manifest.read_text(encoding="utf-8")
+    assert f"| `{doc_id}` |" in text
+    assert text.split("<!-- agents-manifest:generated-end -->")[1] == curated
+
+
+def test_new_creates_no_generated_map_where_there_is_none(tmp_path: Path) -> None:
+    repo = _make_repo(tmp_path)
+    write_config(repo, enabled=["agents-manifest"])
+
+    result = runner.invoke(app, ["new", "component", "Widget", "--path", str(repo)])
+
+    assert result.exit_code == 0, result.output
+    assert not (repo / "docs" / "AGENTS.md").exists()
+    assert "AGENTS.md" not in result.output
+
+
+def test_new_leaves_a_map_with_no_generated_section_as_it_is(tmp_path: Path) -> None:
+    repo = _make_repo(tmp_path)
+    write_config(repo, enabled=["agents-manifest"])
+    manifest = repo / "docs" / "AGENTS.md"
+    manifest.write_text("# Notes\n\n## Foundations\n\n## Protocol\n", encoding="utf-8")
+
+    result = runner.invoke(app, ["new", "component", "Widget", "--path", str(repo)])
+
+    assert result.exit_code == 0, result.output
+    assert (repo / "docs" / "components" / "widget.md").is_file()
+    assert manifest.read_text(encoding="utf-8") == "# Notes\n\n## Foundations\n\n## Protocol\n"
+    assert "AGENTS.md" not in result.output
+
+
+def test_new_leaves_the_map_alone_where_agents_manifest_is_not_enabled(tmp_path: Path) -> None:
+    """`irminsul fix` rewrites the section only through that check, so `new` does the same."""
+    repo = _make_repo(tmp_path)
+    manifest = repo / "docs" / "AGENTS.md"
+    manifest.write_text(_STALE_MANIFEST, encoding="utf-8")
+
+    result = runner.invoke(app, ["new", "component", "Widget", "--path", str(repo)])
+
+    assert result.exit_code == 0, result.output
+    assert manifest.read_text(encoding="utf-8") == _STALE_MANIFEST
+    assert "AGENTS.md" not in result.output

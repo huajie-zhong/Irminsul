@@ -1395,11 +1395,12 @@ def test_a_scaffolded_repository_enables_the_check_that_keeps_its_manifest_curre
         app, ["init", "--language", "python", "--no-interactive", "--path", str(target)]
     )
     assert init.exit_code == 0, init.output
-    new = runner.invoke(
-        app,
-        ["new", "component", "Store", "--describes", "src/ledger/store.py", "--path", str(target)],
+    write(
+        target,
+        "docs/components/store.md",
+        "---\nid: store\ntitle: Store\nstatus: stable\nsummary: The ledger store.\n"
+        "describes:\n  - src/ledger/store.py\n---\n\n# Store\n",
     )
-    assert new.exit_code == 0, cli_output(new)
     assert "`store`" not in (target / "docs" / "AGENTS.md").read_text(encoding="utf-8")
 
     fixed = runner.invoke(app, ["fix", "--path", str(target)])

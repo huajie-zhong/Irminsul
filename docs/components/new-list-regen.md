@@ -60,6 +60,12 @@ Nor is the code span that comment shows as an example a name the doc uses: the r
 <!-- anchor: tests/test_list_review.py#test_a_comment_over_several_lines_holds_no_sentence @sha256:fbc3efaeba09 -->
 <!-- anchor: tests/test_binding.py#test_suggest_reads_no_name_in_the_component_scaffolds_comment @sha256:087bb132e3b4 -->
 
+When it has written the doc, `new` rewrites the generated section of [`docs/AGENTS.md`](../AGENTS.md) with the fix `agents-manifest` supplies for a drifted section ([the agent manifest](#the-agent-manifest)), through `refresh_manifest`, so the new doc is in the table and `agents-manifest/generated-section-drift` is not left for `irminsul fix`; it prints `updated: docs/AGENTS.md` after `created:`. It never creates a manifest: where `fix` would scaffold a missing one, or finds markers that do not parse and gives no fix, `new` writes nothing, and it writes nothing either where `agents-manifest` is not in `checks.enabled`, since `fix` runs only the enabled checks.
+<!-- anchor: tests/test_cli_new.py#test_new_leaves_the_generated_map_in_step_with_the_docs @sha256:851b382b80b9 -->
+<!-- anchor: tests/test_cli_new.py#test_new_creates_no_generated_map_where_there_is_none @sha256:1a98f4281668 -->
+<!-- anchor: tests/test_cli_new.py#test_new_leaves_a_map_with_no_generated_section_as_it_is @sha256:3b751021a69b -->
+<!-- anchor: tests/test_cli_new.py#test_new_leaves_the_map_alone_where_agents_manifest_is_not_enabled @sha256:e9b6abdbccfa -->
+
 ## `irminsul list {undocumented,lifecycle,baseline}`
 
 Thin wrappers over existing checks, for the listings that are more than one check's findings, which `irminsul check --only <check>` prints. A row of `undocumented`, and of `lifecycle` without `--queue`, is the finding's path, with its line where it has one, and its message, so two findings of one doc are two rows a reader can tell apart. Each takes its check's findings through `run_check`, so they carry the classes `check` reports and an ignore comment answers them as it does there. `--format json` emits the same finding records as [`irminsul check --format json`](checks.md), `data` and `fixable`/`fix_command` included: `lifecycle` wraps checks that implement fixes, so a separate serializer would be the one findings surface that hides fixability from agents.

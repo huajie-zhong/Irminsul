@@ -2116,7 +2116,7 @@ app.add_typer(_new_app)
 
 
 def _write_new_doc(repo_root: Path, config: IrminsulConfig, spec: NewSpec, *, force: bool) -> None:
-    from irminsul.new.command import write_new
+    from irminsul.new.command import refresh_manifest, write_new
 
     try:
         dest = write_new(repo_root, spec, config, force=force)
@@ -2125,6 +2125,13 @@ def _write_new_doc(repo_root: Path, config: IrminsulConfig, spec: NewSpec, *, fo
         raise typer.Exit(1) from e
     rel = dest.relative_to(repo_root).as_posix()
     typer.echo(typer.style(f"created: {rel}", fg="green"))
+    refreshed = refresh_manifest(repo_root, config)
+    for written in refreshed.written:
+        typer.echo(typer.style(f"updated: {written.as_posix()}", fg="green"))
+    if refreshed.errors:
+        for error in refreshed.errors:
+            typer.echo(typer.style(error, fg="red"), err=True)
+        raise typer.Exit(code=1)
 
 
 @_new_app.command("adr")

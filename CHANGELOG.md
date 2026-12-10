@@ -34,6 +34,11 @@ making a feature, a refactor and an RFC-driven change in it.
   and the three ways to tie a sentence to code, a code span (`Class.method` binds a method), an
   anchor marker that `irminsul anchors --suggest` prints, or a claim. `--from-surface` names every
   file with no surface in one note that says what a surface is.
+- `irminsul new adr`, `component` and `rfc` rewrite the generated section of `docs/AGENTS.md`
+  after writing the doc, with the fix `irminsul fix` applies to it, and print
+  `updated: docs/AGENTS.md`. They used to leave `agents-manifest/generated-section-drift`,
+  an error, until `fix` ran. They create no manifest, and leave one alone whose markers do
+  not parse, or while `agents-manifest` is not in `checks.enabled`.
 - `frontmatter/missing-frontmatter` carries a suggestion: add a block on line 1 with the `id` the
   filename implies, a `title`, a `status` and a `summary`, and, for a file outside every layer
   folder, move it into its layer after `irminsul refs` shows what links to it.
