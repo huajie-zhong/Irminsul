@@ -955,7 +955,7 @@ listed no item, though the claim's sentence says a baseline that grew fails unle
 trailer names the baseline file. The review of that change ran both edits under `--diff`,
 which reported `co-change/unreflected-change` on `docs/components/checks.md`, the doc that
 owns the file: a question about that doc, not about the claim. The price of citing the
-tables, over the 9 of the last 80 non-merge commits of `main` that changed the file: the
+tables, over the 9 of the last 80 non-merge commits of `main` at `53b9e0a` that changed the file: the
 whole file asked the claim 9 times, the six parts 2 times, and the six parts with the two
 tables 6 times.
 
@@ -1021,9 +1021,11 @@ output was read. Two differences showed:
   test root got one, and the record still counted it among the files with no owning doc.
   With an `owns_tests:` entry in place of the `describes:` claim, the run said one entry
   names a file that is now owned.
-- **An entry written `./tests/test_x.py`, or with a backslash.** The test was reported as
-  `test-ownership/unowned-test` and no finding named the entry, where a pattern or a
-  directory in its place is reported as `test-ownership/inexact-ownership`.
+- **An entry written `./tests/test_x.py`, or with a backslash.** Run on Windows, the test
+  was reported as `test-ownership/unowned-test` and no finding named the entry, where a
+  pattern or a directory in its place is reported as `test-ownership/inexact-ownership`. A
+  review read in the code that a backslash entry is `test-ownership/not-a-test` on Linux
+  and macOS, which names it; that was not run.
 
 Two more places read the same entries. `Ranker._maintainer` in
 `src/irminsul/ranked_tests.py` names, for a test, the first doc by path whose entry is that
@@ -1058,11 +1060,13 @@ anyway, for example under a baseline that holds it or a gate that does not run t
 
 ### `list-undocumented-json-writes-warning-for-each-file`
 
-`irminsul list undocumented --format json` writes `"check": "uniqueness"` and
-`"severity": "warning"` on each file, a literal in `src/irminsul/listing/command.py`. The
-code `check` reports such a file under, `uniqueness/undocumented-file`, is certain, so
-`check` shows it as an error. Reading the level from the code, or dropping the key, changes
-a command's JSON, so it waits for the owner.
+`irminsul list undocumented --all --format json` writes `"check": "uniqueness"` and
+`"severity": "warning"` on each file, a literal in `src/irminsul/listing/command.py`;
+without `--all` the command prints the check's own findings. The code `check` reports such
+a file under, `uniqueness/undocumented-file`, is certain, so where `check` reports the file
+it is an error: it reports none the adoption record holds and, with no record, none outside
+a covered directory. Reading the level from the code, or dropping the key, changes a
+command's JSON, so it waits for the owner.
 
 ### `declared-dependencies-form-a-cycle-and-nothing-says-whether-that-matters`
 

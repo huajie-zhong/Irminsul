@@ -143,7 +143,7 @@ def test_a_doc_that_matches_nothing_is_refused(tmp_path: Path, mode: str) -> Non
 def test_a_doc_the_graph_refused_is_said_to_be_not_loaded(
     tmp_path: Path, text: str, said: str
 ) -> None:
-    """`no doc with id or path` sent the reader of a file that exists to look for a typo."""
+    """A file that exists is not answered as a mistyped name."""
     repo = _two_doc_repo(tmp_path)
     write(repo, "docs/components/c.md", text)
 

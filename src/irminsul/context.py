@@ -24,7 +24,7 @@ from irminsul.checks.pipeline import RunResult
 from irminsul.checks.uniqueness import Claim, most_specific_claims, resolve_claims
 from irminsul.config import IrminsulConfig, in_layer
 from irminsul.declared_tests import governed_as_test, matching_paths
-from irminsul.docgraph import ChangeRange, DocGraph, DocNode, build_graph
+from irminsul.docgraph import ChangeRange, DocGraph, DocNode, build_graph, unloaded_doc
 from irminsul.docgraph_index import headings_of, linked_node, prose_of, section_lines
 from irminsul.errors import UserError
 from irminsul.evidence import EvidenceReader, Sides, entries_on
@@ -764,7 +764,7 @@ def _unmatched(
 ) -> UnmatchedPath:
     return UnmatchedPath(
         path=display,
-        reason=ownership.reason or "no owning doc found",
+        reason=unloaded_doc(graph, display) or ownership.reason or "no owning doc found",
         candidates=[_doc_ref(node) for node in ownership.candidates],
         governed_by=governed_by,
         recorded_debt=None if ownership.candidates else _recorded_debt_note(graph, display),

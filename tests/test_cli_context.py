@@ -962,6 +962,18 @@ def test_a_missing_path_no_doc_would_own_is_reported_and_not_refused(tmp_path: P
     assert "src/mylib/missing.py: no owning doc found (does not exist)" in result.output
 
 
+def test_a_doc_that_does_not_parse_is_said_to_be_not_loaded(tmp_path: Path) -> None:
+    repo = _make_context_repo(tmp_path)
+    doc = "docs/components/broken.md"
+    (repo / doc).write_text("---\nid: [broken\n---\n\n# Broken\n", encoding="utf-8")
+
+    result = runner.invoke(app, ["context", doc, "--format", "json", "--path", str(repo)])
+
+    [unmatched] = json.loads(result.output)["unmatched"]
+    assert unmatched["path"] == doc
+    assert unmatched["reason"].startswith(f"{doc} is not loaded: its frontmatter does not parse")
+
+
 def test_a_file_that_does_not_exist_yet_is_answered_with_the_doc_that_would_own_it(
     tmp_path: Path,
 ) -> None:
