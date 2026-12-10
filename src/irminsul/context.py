@@ -20,7 +20,7 @@ from irminsul.checks.globs import (
     is_configured_source_path,
     resolve_display_path,
 )
-from irminsul.checks.pipeline import RunResult
+from irminsul.checks.pipeline import RunResult, failing_findings, run_checks, run_delta
 from irminsul.checks.uniqueness import Claim, most_specific_claims, resolve_claims
 from irminsul.config import IrminsulConfig, in_layer
 from irminsul.declared_tests import governed_as_test, matching_paths
@@ -30,6 +30,7 @@ from irminsul.errors import UserError
 from irminsul.evidence import EvidenceReader, Sides, entries_on
 from irminsul.frontmatter import RFC_OPEN_STATES, ClaimRelationEnum
 from irminsul.git.changes import working_tree_changed_paths
+from irminsul.git.reader import GitReader
 from irminsul.parts import split_part
 from irminsul.ranked_tests import Ranker
 from irminsul.regen.agents_md import manifest_rel_path
@@ -1342,8 +1343,6 @@ def _run_checks(graph: DocGraph) -> RunResult:
     here: a run assembled here would drift from it, leaving out the ignore-comment audit,
     the baseline or the passes that judge the run.
     """
-    from irminsul.checks.pipeline import run_checks
-
     return run_checks(graph)
 
 
@@ -1691,7 +1690,6 @@ def _validation_lines(validation: EditValidation) -> list[str]:
 def _resolve_base(repo_root: Path, base_ref: str | None, committed_only: bool) -> ResolvedBase:
     """Where the change starts, as `resolve_base` answers it."""
     from irminsul.change.report import resolve_base
-    from irminsul.git.reader import GitReader
 
     return resolve_base(GitReader(), repo_root, base_ref, committed_only=committed_only)
 
@@ -1748,7 +1746,6 @@ def _change_validation(
     because the one answer this must never give is a zero it did not measure.
     """
     from irminsul.change.report import BaselineSource
-    from irminsul.checks.pipeline import failing_findings, run_delta
     from irminsul.delta import DeltaError
 
     if baseline.source == BaselineSource.committed:
@@ -1821,8 +1818,6 @@ def _awaiting_trailer(findings: list[Finding], change: ChangeRange | None) -> li
     carried its trailer. Only a pass that judges a change raises a code declared `trailer`,
     so every one of these is the change's own.
     """
-    from irminsul.checks.pipeline import failing_findings
-
     if change is None:
         return []
     return [

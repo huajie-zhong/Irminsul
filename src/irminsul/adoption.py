@@ -38,11 +38,20 @@ from typing import TYPE_CHECKING, Final
 
 from irminsul.atomic import write_atomic
 from irminsul.errors import UserError
+from irminsul.git.changes import (
+    changed_since,
+    has_revision,
+    head_revision,
+    merge_base,
+    resolve_ref,
+    tracked_paths_at_ref,
+)
+from irminsul.git.mtime import git_root_for, history_state
+from irminsul.git.reader import GitReader
 
 if TYPE_CHECKING:
     from irminsul.config import IrminsulConfig
     from irminsul.docgraph import DocGraph, SourceRange
-    from irminsul.git.reader import GitReader
     from irminsul.source_map import SourceMap
     from irminsul.source_tree import SourceTree
 
@@ -407,8 +416,6 @@ def roots_outside_the_walk(repo_root: Path, config: object) -> list[str]:
     ends up resting on a coincidence. Run Irminsul from the worktree root, or bring the root
     under it.
     """
-    from irminsul.git.mtime import git_root_for
-
     own = git_root_for(repo_root)
     if own is None:
         return []
@@ -470,8 +477,6 @@ def cross_repo_source_boundaries(repo_root: Path, config: object) -> list[Source
     A root missing from disk entirely *is* skipped. The source walk reports it already, and
     a root with no files contributes no entries for a boundary to be about.
     """
-    from irminsul.git.mtime import git_root_for
-
     own = git_root_for(repo_root)
     own_resolved = own.resolve() if own is not None else None
     # What "inside this repository" means when this repository is in no git at all — a
@@ -520,8 +525,6 @@ def pin_source_revisions(git: GitReader, smap: SourceMap) -> list[AdoptionSource
     an adoption boundary, and writing a record that claims one anyway is how a file added
     tomorrow becomes yesterday's debt.
     """
-    from irminsul.git.changes import head_revision, merge_base, resolve_ref
-
     if stray := smap.outside_the_walk:
         raise AdoptionError(
             "these configured roots are inside this git repository but outside the tree "
@@ -616,8 +619,6 @@ def unpinnable_entries(
     record that is already wrong is worse than refusing: `irminsul adoption init` will not
     overwrite, so the repair is to delete the record by hand.
     """
-    from irminsul.git.changes import has_revision, tracked_paths_at_ref
-
     pinned = {source.source: source.revision for source in sources}
     out: list[str] = []
     at_revision: dict[str, set[str] | None] = {}
@@ -715,8 +716,6 @@ def verified_debt(
     The first element is always `record.unowned`; a caller that needs only the excepted
     paths reads that, and asks nothing of git.
     """
-    from irminsul.git.changes import has_revision, tracked_paths_at_ref
-
     if not record.unowned:
         return record.unowned, []
     ambiguous = source_map.ambiguous
@@ -916,8 +915,6 @@ def _missing_pin_problem(
     which from here**: saying the history is gone would be asserting something only the
     source repository can answer. So it says what it knows, names the command, and stops.
     """
-    from irminsul.git.mtime import history_state
-
     assert boundary.git_root is not None
     _, shallow = history_state(git, boundary.git_root)
     if shallow:
@@ -1057,8 +1054,6 @@ def source_ranges(
     `committed_only`.
     """
     from irminsul.docgraph import SourceRange, source_displays
-    from irminsul.git.changes import changed_since
-    from irminsul.git.reader import GitReader
     from irminsul.source_map import build_source_map
     from irminsul.source_tree import SourceTree
 

@@ -30,12 +30,17 @@ from git import GitCommandError, InvalidGitRepositoryError, NoSuchPathError, Rep
 from irminsul.baseline import finding_fingerprint, may_be_debt
 from irminsul.checks.base import Finding
 from irminsul.errors import UserError
-from irminsul.git.changes import option_refusal, reads_as_option
+from irminsul.git.changes import (
+    GitChangesError,
+    option_refusal,
+    reads_as_option,
+    working_tree_changed_paths,
+)
 from irminsul.git.mtime import git_root_for
+from irminsul.git.reader import GitReader
 
 if TYPE_CHECKING:
     from irminsul.config import IrminsulConfig
-    from irminsul.git.reader import GitReader
 
 
 class DeltaError(UserError):
@@ -178,8 +183,6 @@ def base_is_the_working_tree(repo_root: Path, config: IrminsulConfig, base_rev: 
     resolves to, name exactly the state the default does, so keying the refusal to
     `--delta-base` being absent would leave the same vacuous run one spelling away.
     """
-    from irminsul.git.reader import GitReader
-
     if reads_as_option(base_rev):
         return False
     git = GitReader()
@@ -199,7 +202,6 @@ def _changes_the_checks_can_see(git: GitReader, repo_root: Path, config: Irminsu
     change what `--delta` would compare.
     """
     from irminsul.config import CONFIG_FILENAME, docs_root_prefix
-    from irminsul.git.changes import GitChangesError, working_tree_changed_paths
 
     watched = {
         docs_root_prefix(config),

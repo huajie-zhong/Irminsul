@@ -23,8 +23,8 @@ except ImportError:  # typer before it bundled click
     from click.exceptions import NoSuchOption  # type: ignore[assignment]
 
 from irminsul import __version__
-from irminsul.adoption import assess
-from irminsul.anchors import RepinScope
+from irminsul.adoption import assess, record_adoption, retire_adoption
+from irminsul.anchors import RepinScope, repin_doc, stale_pins, unknown_selectors
 from irminsul.checks import (
     REGISTRY,
     Finding,
@@ -35,8 +35,12 @@ from irminsul.checks import (
     sort_findings,
     summarize,
 )
-from irminsul.checks.acknowledgement import trailer_block
+from irminsul.checks.acknowledgement import TRAILER_RULE, trailer_block, trailer_form
+from irminsul.checks.base import AnswerKind, did_you_mean
+from irminsul.checks.claim_anchor import ClaimAnchorCheck
+from irminsul.checks.code_spans import code_spans, is_live_doc
 from irminsul.checks.external_links import CacheReads
+from irminsul.checks.globs import external_display_for_path, resolve_display_path
 from irminsul.checks.render import (
     cached_links,
     escape_github_data,
@@ -44,9 +48,11 @@ from irminsul.checks.render import (
     github_annotation,
 )
 from irminsul.config import IrminsulConfig, find_config, load
-from irminsul.docgraph import ChangeRange, DocGraph, build_graph
+from irminsul.docgraph import ChangeRange, DocGraph, build_graph, resolve_doc_target, unloaded_doc
 from irminsul.errors import UserError
-from irminsul.fix import FixResult
+from irminsul.fix import FixResult, apply_fixes
+from irminsul.git.changes import changed_line_numbers, merge_base
+from irminsul.git.reader import GitReader
 from irminsul.init.command import (
     SUPPORTED_LANGUAGES,
     Topology,
@@ -960,8 +966,6 @@ def adoption_init(path: PathOpt = Path(".")) -> None:
 
     Those files alone are excepted from the ownership finding. Refuses when a record exists.
     """
-    from irminsul.adoption import record_adoption
-
     repo_root, config = _load_repo(path)
     adopted = record_adoption(build_graph(repo_root, config), repo_root, config)
     typer.echo(
@@ -989,8 +993,6 @@ def adoption_update(path: PathOpt = Path(".")) -> None:
 
     Exits 1 without writing when a file has no owner and no entry, since the record only shrinks.
     """
-    from irminsul.adoption import retire_adoption
-
     repo_root, config = _load_repo(path)
     name = config.paths.adoption
     result = retire_adoption(build_graph(repo_root, config), repo_root, config)
@@ -1312,8 +1314,6 @@ def explain_command(
         _list_all_codes()
         return
 
-    from irminsul.checks.acknowledgement import TRAILER_RULE, trailer_form
-    from irminsul.checks.base import AnswerKind
     from irminsul.checks.ignore_comments import comment_for
     from irminsul.checks.pipeline import answer_of, class_of, finding_sources
 
@@ -1343,8 +1343,6 @@ def explain_command(
         _explain_check(code, checks[code])
         return
 
-    from irminsul.checks.base import did_you_mean
-
     known = [*checks, *(known_code for cls in checks.values() for known_code in cls.explanations)]
     raise UserError(
         f"unknown code '{code}'{did_you_mean(code, known, limit=2)}\n"
@@ -1371,7 +1369,6 @@ def fix(
 ) -> None:
     """Apply deterministic remediations for fixable findings."""
     from irminsul.checks.pipeline import run_check, select_checks
-    from irminsul.fix import apply_fixes
 
     repo_root, config = _load_repo(path)
     selected = select_checks(config, only)
@@ -1582,7 +1579,6 @@ def anchors_command(
     re-pin only what you re-read. `--stale` lists every pin that no longer matches its
     file, including the claim evidence pins no check asks about, and fails nothing.
     """
-    from irminsul.checks.claim_anchor import ClaimAnchorCheck
     from irminsul.checks.pipeline import run_check
 
     if stale and (re_pin or suggest):
@@ -1599,8 +1595,6 @@ def anchors_command(
 
     wanted: str | None = None
     if doc is not None:
-        from irminsul.docgraph import resolve_doc_target, unloaded_doc
-
         wanted = resolve_doc_target(graph, doc)
         if wanted is None or Path(wanted) not in graph.by_path:
             # Filtering by a doc that matches nothing suggests or re-pins nothing and exits
@@ -1643,8 +1637,6 @@ def _list_stale(graph: DocGraph, *, doc: str | None, fmt: OutputFormat) -> None:
     """Print `stale_pins`: one row per line and a count, or the JSON report."""
     import json
 
-    from irminsul.anchors import stale_pins
-
     pins = stale_pins(graph, doc)
     if fmt == OutputFormat.json:
         typer.echo(json.dumps({"version": 1, "stale": [pin.as_json() for pin in pins]}, indent=2))
@@ -1686,10 +1678,6 @@ def _re_pin(
     A selector that names nothing in the doc is refused before anything is written, so a
     typo in one of several does not leave the rest applied.
     """
-    from irminsul.anchors import repin_doc, unknown_selectors
-    from irminsul.checks.globs import resolve_display_path
-    from irminsul.fix import apply_fixes
-
     if wanted is not None and (scope.selective or scope.evidence):
         node = graph.by_path[Path(wanted)]
         unknown = unknown_selectors(node.body, node.frontmatter.claims, scope)
@@ -1764,7 +1752,6 @@ def _suggest_anchors(
         suggest,
         unbound_names,
     )
-    from irminsul.checks.code_spans import code_spans, is_live_doc
     from irminsul.code_references import CodeResolver
 
     resolver = CodeResolver(graph.source)
@@ -1984,7 +1971,6 @@ def change_transition(
     it, after verification.
     """
     from irminsul.change.transition import plan_transition
-    from irminsul.fix import apply_fixes
 
     repo_root, config = _load_repo(path)
     graph = build_graph(repo_root, config)
@@ -2056,8 +2042,6 @@ def change_finalize(
     work is refused, with or without `--confirm`: commit or stash first.
     """
     from irminsul.change.finalize import parse_binding_flags, plan_finalize, refuse_uncommitted_work
-    from irminsul.fix import apply_fixes
-    from irminsul.git.reader import GitReader
 
     repo_root, config = _load_repo(path)
     refuse_uncommitted_work(GitReader(), repo_root)
@@ -2204,7 +2188,6 @@ def new_component(
     )
 
     repo_root, config = _load_repo(path)
-    from irminsul.checks.globs import external_display_for_path, resolve_display_path
 
     roots = config.paths.source_roots
 
@@ -2430,8 +2413,6 @@ def list_review(
     path: PathOpt = Path("."),
 ) -> None:
     """List the sentences to re-read, each with the code it names, selected by facts."""
-    from irminsul.git.changes import changed_line_numbers, merge_base
-    from irminsul.git.reader import GitReader
     from irminsul.listing.review import list_review as _list_review
     from irminsul.listing.review import unread_commits_note
 

@@ -33,6 +33,7 @@ from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.change_range import after_text
 from irminsul.checks.uniqueness import most_specific_claims, resolve_claims
 from irminsul.docgraph import ChangeRange, DocGraph, DocNode
+from irminsul.git.changes import GitChangesError, file_at_ref
 
 CHECK_NAME: Final = "co-change"
 CODE_UNREFLECTED_CHANGE: Final = "co-change/unreflected-change"
@@ -89,7 +90,6 @@ def cosmetic_docs(graph: DocGraph, repo_root: Path, change: ChangeRange) -> froz
     not exact, so a first pin whose writing changes more of the frontmatter than its
     whitespace still counts as an edit. A changed file that is no doc of the graph owns no
     code, so it is not read."""
-    from irminsul.git.changes import GitChangesError, file_at_ref
 
     def words(text: str) -> str:
         return " ".join(without_pins(text).split())
