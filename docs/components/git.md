@@ -48,6 +48,18 @@ path prefixes to print, keeps paths relative to the git root and asks for one hu
 git settings changes nothing it reads. It also drops the tab git puts after a file name that
 holds a space. `renamed_paths` keeps paths relative to the git root in the same way.
 
+`changed_line_numbers` reports a failed diff with what git printed, or `git diff failed`
+when it printed nothing. Where a base was given that does not begin with a dash, `HEAD`
+resolves, and `git cat-file -e` finds no object under the base as written, it adds on a
+line of its own the repair `missing_ref_repair` words, which `check --diff` names too: pass
+a ref that exists here, or fetch this one first. So `list review --base-ref` given a ref
+this checkout does not hold, or an id a shallow clone lacks, says what to do about it
+after git's `fatal:` line.
+<!-- anchor: tests/test_cli_list.py#test_a_base_ref_the_repository_holds_no_object_for_gets_the_repair_after_gits_words @sha256:855c9d76cab7 -->
+<!-- anchor: tests/test_cli_list.py#test_a_base_ref_git_cannot_diff_for_another_reason_gets_gits_words_alone @sha256:36f9993c4069 -->
+<!-- anchor: tests/test_cli_list.py#test_a_base_ref_where_head_names_no_commit_gets_gits_words_alone @sha256:a653febde07d -->
+<!-- anchor: tests/test_cli_list.py#test_a_base_ref_unknown_to_a_repository_rooted_above_the_project_gets_the_repair @sha256:100f8e4485d8 -->
+
 `reader.py` holds `GitReader`, which every helper here asks through. It runs a git command
 at most once per reader and keeps only the answers a run cannot change (what a commit, a
 ref or the history holds), while what the working tree holds is asked every time, because

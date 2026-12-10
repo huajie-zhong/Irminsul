@@ -1129,6 +1129,93 @@ honest one. A search of `docs/` outside the RFCs for "forbid" and "prohibit" tha
 that reason in no doc. A rule against a cycle would be such a prohibition. Whether a cycle
 among declared dependencies is worth showing anywhere is the owner's call.
 
+### `the-base-of-a-change-is-resolved-by-three-rules`
+
+Three functions decide where a change starts, and they answer the same input differently.
+`resolve_base` in `src/irminsul/change/report.py` serves `irminsul change status`, `change
+verify` and `context --after-edit`; `resolve_change_range` in
+`src/irminsul/checks/change_range.py` serves `check --diff`; the body of `list_review` in
+`src/irminsul/cli.py` serves `list review`. Found on 2026-12-10 by runs on throwaway
+repositories, each difference read in the code afterwards:
+
+- **A base named by the environment.** With no `--base-ref`, `resolve_base` reads
+  `IRMINSUL_BASE_REF`, then `GITHUB_BASE_REF`. `list review` reads neither and compares
+  with `HEAD`, so in CI `context --after-edit` and `list review --changed` run without a
+  flag judge different changes. `AGENTS.md` tells an agent to give both `--base-ref`.
+- **A base that has no merge base with `HEAD`.** `list_review` computes `merge_base(...)
+  or base_ref`, so it hands git the value as written and lists the difference from it with
+  exit 0, under a header that still says "the merge base of". That is so for a commit that
+  shares no history with `HEAD`, as in a shallow clone whose fetched base holds none of the
+  branch's commits, for a tree, and for a range such as `HEAD~1..HEAD`, which git refuses
+  only under `--committed-only`. For each of the three `resolve_base` answers `unknown`
+  and `check --diff` exits with an error.
+  `docs/components/new-list-regen.md` says the list compares with the merge base and does
+  not name the fallback.
+- **An empty value.** `check --diff ""` exits 2 with "--diff was given an empty value";
+  `list review --base-ref ""` compares with `HEAD` and exits 0.
+- **A repository with no commit.** `resolve_base` lists the working tree's files; `list
+  review --changed` lists nothing.
+
+A base the repository holds no object for was a fifth: `list review` printed git's `fatal:`
+line alone, and now adds the repair `check --diff` names. One function for the three would change
+what `list review` reports or its exit code in the cases above, so it waits for the owner.
+
+### `a-base-ref-that-begins-with-a-dash-reaches-git-as-an-option`
+
+`list_review` in `src/irminsul/cli.py` hands `--base-ref` to `git diff` as written when it
+has no merge base with `HEAD`, and `changed_line_numbers` in `src/irminsul/git/changes.py`
+places it before the `--` that ends git's options. So `irminsul list review --changed
+--base-ref=--output=<path>` makes git write a file at `<path>` and exits 0 with an empty
+list, and `--base-ref=-R` is read as git's reverse flag (run on 2026-12-10, on `main` at
+`2e40c48`). `check --diff=--output=<path>` writes nothing and exits 2: `changed_since` asks
+for the merge base first and stops when git gives none. Refusing a base that begins with a
+dash turns an exit 0 into an exit 2, so it waits for the owner; it comes for free with one
+rule for the base of a change, the entry above.
+
+### `an-import-inside-a-function-does-not-say-why`
+
+`src/irminsul` holds 174 import statements of its own modules inside a function body, 50 of
+them in `src/irminsul/cli.py` (counted from the syntax tree at `2e40c48`). Two have a comment
+beside them, and no doc says when an import belongs in a function, so a reader cannot tell
+the ones that hold the import graph together from the ones that are there by habit. A
+research agent sorted them on 2026-12-10, from the import graph and by importing each
+module alone:
+
+- 70 are on a cycle of the graph that has every one of the 174 at the top of its module;
+  40 of them close a loop when moved alone. The smallest set found that must stay in a
+  function for the graph to keep no cycle has 45, the best of 40,000 random orders and no
+  proven minimum.
+- 52 are on no cycle and name only modules that `import irminsul.cli` loads already, so
+  they defer nothing. Moved to the top in a copy, 50 of them left the graph without a cycle,
+  every module importable alone, the check registry in the same order, `ruff` clean, the
+  start-up time inside its own spread (441 to 484 ms before, 459 to 481 after) and nine
+  test files green. The move touches 14 files and asks for eleven pins to be re-read.
+- Two of the 52 stay where they are for a test: `_trailers_in` in
+  `src/irminsul/checks/acknowledgement.py` and `action_ref` in
+  `src/irminsul/init/command.py` import a name that `tests/test_acknowledgement.py` and
+  `tests/test_init.py` replace on the module that defines it, which works only while the
+  import runs at call time.
+
+What does defer a cost is an import of a library: GitPython, reached through
+`irminsul.delta`, costs about 125 ms, and `httpx` about 90 ms.
+
+The same run measured three moves meant to shorten the list of 45. Taking the adoption
+record's reader out of `src/irminsul/adoption.py` frees 1. Taking the path helpers out of
+`src/irminsul/checks/globs.py` frees 5 and moves 18 names. Letting `src/irminsul/config.py`
+read check names without importing the checks frees 4, and only when the names are kept
+as data a second time. None was built.
+
+Moving the 50 and writing the rule down, with a test that holds it, is the owner's call.
+
+### `the-abort-of-change-finalize-is-held-by-no-test`
+
+`change_finalize` in `src/irminsul/cli.py` applies the fixes to an RFC's component docs
+before the fixes to the RFC itself, and when one of the first fails it prints `aborted
+before the lifecycle transition; rfc_state unchanged` and exits 1, so that an RFC is not
+marked implemented over docs the run could not write. The message is in no file under
+`tests/` on 2026-12-10, so no test asserts that branch. A test needs a component fix that
+fails to apply.
+
 ### `a-doc-that-does-not-load-is-still-treated-as-absent-elsewhere`
 
 A file named by path that the graph could not load is said to be not loaded, with the

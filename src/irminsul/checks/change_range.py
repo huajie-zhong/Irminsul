@@ -27,6 +27,7 @@ from irminsul.git.changes import (
     changed_since,
     file_at_ref,
     files_at_ref,
+    missing_ref_repair,
 )
 from irminsul.git.mtime import has_history
 from irminsul.git.reader import GitReader
@@ -136,7 +137,5 @@ def _diff_failure_reason(git: GitReader, repo_root: Path, base: str) -> str:
         )
     return (
         f"could not compute `git diff {base}...HEAD`; "
-        f"at least one ref could not be resolved in this repository. Pass a ref that exists "
-        f"here, such as the base commit or `HEAD~1`, or fetch `{base}` first "
-        "(`fetch-depth: 0` in CI)"
+        f"at least one ref could not be resolved in this repository. {missing_ref_repair(base)}"
     )

@@ -331,6 +331,10 @@ making a feature, a refactor and an RFC-driven change in it.
   an ignore comment with a reason on the link's line answers it while the RFC is a draft and
   is `ignore-comment/unused` once the RFC is decided. `list lifecycle --queue` still lists
   such a doc once for each RFC it links.
+- `irminsul list review --base-ref <ref>` given a ref the repository holds no object for,
+  such as one not fetched, adds the repair `check --diff` names after git's own line:
+  pass a ref that exists here, or fetch this one first. It does so where `HEAD` names a
+  commit. The exit code stays 2.
 - `irminsul anchors --doc`, `irminsul list review --doc` and the four `irminsul change`
   commands, given the path of a doc whose frontmatter does not parse or that has none, say
   that the file is not loaded and why. They said `no doc with id or path`, or `no RFC

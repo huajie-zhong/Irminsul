@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -225,6 +226,92 @@ def test_list_review_takes_the_base_ref_flag_the_other_commands_take(tmp_path: P
     assert [item["sentence"] for item in json.loads(result.output)["items"]] == [
         "The note was edited."
     ]
+
+
+REPAIR = "Pass a ref that exists here"
+
+
+@pytest.mark.parametrize(
+    ("list_flag", "base"),
+    [
+        ("--changed", "no-such-ref"),
+        ("--written", "no-such-ref"),
+        ("--changed", "1" * 40),
+        ("--changed", "HEAD^{blob}"),
+    ],
+    ids=["changed", "written", "an-id-the-repository-lacks", "two-lines-from-git"],
+)
+def test_a_base_ref_the_repository_holds_no_object_for_gets_the_repair_after_gits_words(
+    tmp_path: Path, list_flag: str, base: str
+) -> None:
+    root, _ = _repo_with_one_edited_sentence(tmp_path)
+    gits_words = subprocess.run(
+        ["git", "-C", str(root), "diff", base, "--", "."],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    ).stderr.splitlines()
+
+    result = runner.invoke(
+        app, ["list", "review", list_flag, "--base-ref", base, "--path", str(root)]
+    )
+
+    assert result.exit_code == 2
+    said = result.output.strip().splitlines()
+    assert gits_words
+    assert said[:-1] == gits_words
+    assert said[-1].startswith(REPAIR)
+    assert f"fetch `{base}` first" in said[-1]
+
+
+@pytest.mark.parametrize("base", ["HEAD:docs/components/note.md", "--no-such-option"])
+def test_a_base_ref_git_cannot_diff_for_another_reason_gets_gits_words_alone(
+    tmp_path: Path, base: str
+) -> None:
+    """A blob is an object the repository holds and nothing to compare a tree with; a value
+    with a leading dash is read by git as an option."""
+    root, _ = _repo_with_one_edited_sentence(tmp_path)
+
+    result = runner.invoke(
+        app, ["list", "review", "--changed", f"--base-ref={base}", "--path", str(root)]
+    )
+
+    assert result.exit_code == 2
+    assert REPAIR not in result.output
+
+
+def _one_doc(root: Path) -> None:
+    write_config(root)
+    write(root, "docs/components/note.md", "---\nid: note\ntitle: Note\n---\n\n# Note\n")
+
+
+def test_a_base_ref_where_head_names_no_commit_gets_gits_words_alone(tmp_path: Path) -> None:
+    root = tmp_path / "r"
+    _one_doc(root)
+    git_init(root)
+
+    result = runner.invoke(
+        app, ["list", "review", "--changed", "--base-ref", "no-such-ref", "--path", str(root)]
+    )
+
+    assert result.exit_code == 2
+    assert REPAIR not in result.output
+
+
+def test_a_base_ref_unknown_to_a_repository_rooted_above_the_project_gets_the_repair(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "top" / "project"
+    _one_doc(root)
+    seed_repo(tmp_path / "top", "seed", when=_dt.datetime(2024, 1, 1, tzinfo=_dt.UTC))
+
+    result = runner.invoke(
+        app, ["list", "review", "--changed", "--base-ref", "no-such-ref", "--path", str(root)]
+    )
+
+    assert result.exit_code == 2
+    assert REPAIR in result.output
 
 
 def test_base_ref_alone_prints_the_list_changed_prints(tmp_path: Path) -> None:

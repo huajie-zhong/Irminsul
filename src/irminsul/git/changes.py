@@ -136,10 +136,7 @@ def changed_line_numbers(
     not read.
     """
     prefix = _git_worktree_prefix(git, repo_root)
-    if (
-        base_ref is None
-        and _run_git(git, repo_root, "rev-parse", "--verify", "-q", "HEAD").returncode
-    ):
+    if base_ref is None and not _resolves(git, repo_root, "HEAD"):
         base_ref = _EMPTY_TREE
     result = _run_git(
         git,
@@ -167,7 +164,15 @@ def changed_line_numbers(
         live=not committed_only,
     )
     if result.returncode != 0:
-        raise GitChangesError(_git_error_detail(result, "git diff failed"))
+        detail = _git_error_detail(result, "git diff failed")
+        if (
+            base_ref
+            and not base_ref.startswith("-")
+            and _resolves(git, repo_root, "HEAD")
+            and not _holds_object(git, repo_root, base_ref)
+        ):
+            detail = f"{detail}\n{missing_ref_repair(base_ref)}"
+        raise GitChangesError(detail)
 
     changed: dict[str, set[int] | None] = {}
     current: str | None = None
@@ -199,6 +204,22 @@ def changed_line_numbers(
         if record:
             changed[record.replace(chr(92), "/")] = None
     return changed
+
+
+def missing_ref_repair(base: str) -> str:
+    """What to do about a base this repository holds no object for."""
+    return (
+        f"Pass a ref that exists here, such as the base commit or `HEAD~1`, or fetch `{base}` "
+        "first (`fetch-depth: 0` in CI)"
+    )
+
+
+def _resolves(git: GitReader, repo_root: Path, rev: str) -> bool:
+    return _run_git(git, repo_root, "rev-parse", "--verify", "--quiet", rev).returncode == 0
+
+
+def _holds_object(git: GitReader, repo_root: Path, name: str) -> bool:
+    return _run_git(git, repo_root, "cat-file", "-e", name).returncode == 0
 
 
 def merge_base(git: GitReader, repo_root: Path, first: str, second: str) -> str | None:
