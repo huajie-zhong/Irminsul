@@ -78,17 +78,17 @@ The point of the whole system is that you do not have to remember every rule. Th
 
 Every check is deterministic, and every finding it reports has one of three [finding classes](../GLOSSARY.md#finding-class): <!-- claim:checks-are-deterministic -->
 
-- **Certain** findings prove the tree breaks a rule, such as a link to a file that does not exist, and fail CI unless a commit trailer of the change accepts them. <!-- claim:certain-findings-block -->
+- **Certain** findings prove the tree breaks a rule, such as a link to a file that does not exist, and fail CI unless a commit trailer of the change accepts them, or the finding is one of a draft doc's own unfinished-doc codes. <!-- claim:certain-findings-block -->
 - **Hint** findings need judgment, such as a doc older than the code it claims, and fail a run only when the invocation opts in with `--fail-on`. <!-- claim:hints-advise -->
 - **Time** findings come from elapsed time or the outside world, and a run given a diff range leaves them out, so a pull request is never blamed for one. <!-- claim:hints-advise -->
 
-Every finding is computed; what separates the classes is whether the computation proves a rule broken. A certain finding does, so it blocks until a trailer of the change accepts it. A hint shows only that something may be wrong, and the judgment belongs to the agent or reviewer reading it, because build correctness never depends on model judgment ([Principles](principles.md#goals)). [Finding classes decide what blocks](../decisions/finding-classes-decide-what-blocks.md) records the classes, and `irminsul explain <code>` prints the class of any code. <!-- claim:checks-are-deterministic -->
+Every finding is computed; what separates the classes is whether the computation proves a rule broken. A certain finding does, so it blocks until a trailer of the change accepts it, a draft doc's own unfinished-doc codes apart. A hint shows only that something may be wrong, and the judgment belongs to the agent or reviewer reading it, because build correctness never depends on model judgment ([Principles](principles.md#goals)). [Finding classes decide what blocks](../decisions/finding-classes-decide-what-blocks.md) records the classes, and `irminsul explain <code>` prints the class of any code. <!-- claim:checks-are-deterministic -->
 
 ## Where the Gate Holds
 
 Pre-commit hooks ([`.pre-commit-config.yaml`](../../.pre-commit-config.yaml)) run only in a clone where someone installed them, and a commit can skip them, so they catch a violation early but cannot stop one: the gate every pull request meets is CI. <!-- claim:certain-findings-block -->
 
-The `dogfood` job of the [CI workflow](../../.github/workflows/ci.yml) runs `irminsul check --diff` against the base branch on a pull request or in a merge queue, and `irminsul check` on a push to `main`, both with `--fail-on hint`, so a certain finding or a hint fails it. <!-- claim:certain-findings-block --> Its checkout uses `fetch-depth: 0` because every history-reading check finds nothing at depth 1 and reports nothing, which reads exactly like a clean tree. [CI runs each gate once, and the Action takes typed inputs](../decisions/ci-runs-each-gate-once-and-the-action-takes-typed-inputs.md) records why the jobs and legs are these.
+The `dogfood` job of the [CI workflow](../../.github/workflows/ci.yml) runs `irminsul check --diff` against the base branch on a pull request or in a merge queue, and `irminsul check` on a push to `main`, both with `--fail-on hint`, so a certain finding or a hint fails it, a draft's excused findings apart. <!-- claim:certain-findings-block --> Its checkout uses `fetch-depth: 0` because every history-reading check finds nothing at depth 1 and reports nothing, which reads exactly like a clean tree. [CI runs each gate once, and the Action takes typed inputs](../decisions/ci-runs-each-gate-once-and-the-action-takes-typed-inputs.md) records why the jobs and legs are these.
 
 ### What the workflow cannot enforce
 
