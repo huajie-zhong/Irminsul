@@ -13,6 +13,9 @@ claims:
     evidence:
       - pyproject.toml#project.dependencies
       - pyproject.toml#project.optional-dependencies
+      - src/irminsul/checks/pipeline.py#finding_sources
+      - src/irminsul/checks/pipeline.py#_classes
+      - src/irminsul/checks/pipeline.py#class_of
       - src/irminsul/checks/pipeline.py#effective_class
       - src/irminsul/checks/pipeline.py#apply_classes
       - src/irminsul/checks/pipeline.py#run_check
@@ -23,6 +26,9 @@ claims:
     pinned:
       pyproject.toml#project.dependencies: sha256:fdbc39214086
       pyproject.toml#project.optional-dependencies: sha256:cc4abf973bce
+      src/irminsul/checks/pipeline.py#finding_sources: sha256:4bd552f7abf7
+      src/irminsul/checks/pipeline.py#_classes: sha256:1d32fc6275ec
+      src/irminsul/checks/pipeline.py#class_of: sha256:1ffa68696f57
       src/irminsul/checks/pipeline.py#effective_class: sha256:9ea0c0875a44
       src/irminsul/checks/pipeline.py#apply_classes: sha256:c73d348ca28a
       src/irminsul/checks/pipeline.py#run_check: sha256:e20a9f7ba209
@@ -43,6 +49,9 @@ claims:
       - src/irminsul/checks/pipeline.py#_classes
       - src/irminsul/checks/pipeline.py#_drafts_exempt
       - src/irminsul/checks/pipeline.py#class_of
+      - src/irminsul/checks/pipeline.py#_answers
+      - src/irminsul/checks/pipeline.py#_FIX
+      - src/irminsul/checks/pipeline.py#answer_of
       - src/irminsul/checks/pipeline.py#effective_class
       - src/irminsul/checks/pipeline.py#apply_classes
       - src/irminsul/checks/pipeline.py#finish
@@ -62,6 +71,9 @@ claims:
       src/irminsul/checks/pipeline.py#_classes: sha256:1d32fc6275ec
       src/irminsul/checks/pipeline.py#_drafts_exempt: sha256:7e7db41d8df4
       src/irminsul/checks/pipeline.py#class_of: sha256:1ffa68696f57
+      src/irminsul/checks/pipeline.py#_answers: sha256:48be6a3fe2c5
+      src/irminsul/checks/pipeline.py#_FIX: sha256:3d58509d78e2
+      src/irminsul/checks/pipeline.py#answer_of: sha256:2215b944043e
       src/irminsul/checks/pipeline.py#effective_class: sha256:9ea0c0875a44
       src/irminsul/checks/pipeline.py#apply_classes: sha256:c73d348ca28a
       src/irminsul/checks/pipeline.py#finish: sha256:e1a6840f3570
