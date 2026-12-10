@@ -705,6 +705,21 @@ that every reader of markers shares, and the re-pin writes by position in a line
 belongs with `the-re-pin-and-the-checks-read-different-markers`, whose one walk over the
 body would carry it.
 
+### `an-indented-code-block-is-read-as-prose-by-the-marker-readers`
+
+A search of `src/irminsul` for "indented" finds no reader that knows an indented code block
+but `prose_file_reference`, and `FenceTracker` in `src/irminsul/fences.py` recognises
+fences alone. A claim marker written in
+an indented block, as `    <!-- claim:some-id -->`, is therefore `claim-provenance/unknown-claim-ref`,
+certain, and an anchor marker in one is a live anchor; a code span in one is read by
+`code_spans` as it is in prose. An indented line is also the continuation of a list item,
+which a reader of lines cannot tell from a block without the paragraph's own start: a line
+that opens a paragraph and is indented four spaces is what `code_spans` reads alone, and
+the markers readers have no such rule. One shared reading of what an indented block is,
+added to `FenceTracker` or beside it, would give all of them the fence's answer; each
+reader is then asked whether an indented example should be exempt. Found on 2026-12-10 while
+masking code spans in `claim-provenance`.
+
 ### `a-re-pin-respaces-a-marker-whose-pin-is-current`
 
 `repin_text` in `src/irminsul/anchors.py` writes every marker it resolves in its own form,

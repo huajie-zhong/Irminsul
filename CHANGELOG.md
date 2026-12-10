@@ -59,6 +59,10 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A `claim:<id>` marker written in a code span is an example, as one in a fenced block
+  already was. `claim-provenance/unknown-claim-ref`, certain, reported
+  `<!-- claim:some-id -->` shown in a doc's prose as a reference to a claim the doc does not
+  declare. A marker in an indented code block is still read as a reference.
 - A code span that wraps over a line break is read. `code-references`, `inventory-drift`,
   `rfc-structure`, `list review` and `anchors --suggest` read a doc line by line, so a flag
   or a command whose span broke after its first words was judged by none of them, and the
