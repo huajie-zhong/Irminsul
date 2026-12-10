@@ -14,7 +14,9 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
-from irminsul.checks.base import Finding, finding_records
+from irminsul.checks import REGISTRY, sort_findings
+from irminsul.checks.base import CheckFlag, Finding, FindingClass, finding_records, flags_of
+from irminsul.checks.uniqueness import source_ownership
 from irminsul.config import IrminsulConfig, doc_folder
 from irminsul.docgraph import DocGraph, build_graph
 
@@ -215,8 +217,6 @@ def build_orient_report(repo_root: Path, config: IrminsulConfig) -> OrientReport
 def _source_coverage(graph: DocGraph) -> SourceCoverage:
     """Counted by `source_ownership`, the helper `irminsul list undocumented --all` lists
     from, so noise and test files are left out of both and the two cannot disagree."""
-    from irminsul.checks.uniqueness import source_ownership
-
     managed, unclaimed = source_ownership(graph)
     claimed = len(managed) - len(unclaimed)
     dir_counts: Counter[str] = Counter(
@@ -232,8 +232,6 @@ def _source_coverage(graph: DocGraph) -> SourceCoverage:
 
 
 def _time_findings(config: IrminsulConfig, graph: DocGraph) -> list[Finding]:
-    from irminsul.checks import REGISTRY, sort_findings
-    from irminsul.checks.base import CheckFlag, FindingClass, flags_of
     from irminsul.checks.pipeline import is_time, run_check
 
     findings: list[Finding] = []

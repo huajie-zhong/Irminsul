@@ -24,7 +24,7 @@ import typer
 
 from irminsul.change.footprint import OPEN_TASKS_REMINDER, open_rfc_tasks
 from irminsul.checks.change_range import after_text
-from irminsul.checks.code_spans import is_live_doc
+from irminsul.checks.code_spans import code_spans, is_live_doc
 from irminsul.code_references import CodeResolver, Reference
 from irminsul.config import IrminsulConfig, docs_root_prefix, in_layer
 from irminsul.docgraph import (
@@ -38,8 +38,15 @@ from irminsul.docgraph_index import extract_section
 from irminsul.errors import UserError
 from irminsul.evidence import EvidenceReader, Sides
 from irminsul.git.blame import LineTimes
-from irminsul.git.changes import changed_since, unmerged_branch_commits
+from irminsul.git.changes import (
+    GitChangesError,
+    changed_since,
+    file_at_ref,
+    unmerged_branch_commits,
+)
 from irminsul.git.mtime import git_root_for
+from irminsul.inventory.cli_options import CliOptionsExtractor
+from irminsul.regen.agents_md import without_generated_region
 from irminsul.sentences import body_of, prose_sentences
 
 if TYPE_CHECKING:
@@ -131,8 +138,6 @@ class ReviewItem:
 
 def shipped_draft_evidence(resolver: CodeResolver, node: DocNode) -> list[str] | None:
     """Live identities a draft names, or None when it names something absent or too little."""
-    from irminsul.checks.code_spans import code_spans
-
     present: set[str] = set()
     for span in code_spans(node.body):
         text, invoked = resolver.strip_program(span.text)
@@ -187,8 +192,6 @@ def _guidance_prose(display: str, text: str, config: IrminsulConfig) -> str:
     """A guidance file's prose: the manifest's generated table and the glossary's metadata
     lines blanked, keeping line numbers."""
     if display == f"{docs_root_prefix(config)}/AGENTS.md":
-        from irminsul.regen.agents_md import without_generated_region
-
         text = without_generated_region(text)
     return "\n".join("" if _GLOSSARY_META_RE.match(line) else line for line in text.splitlines())
 
@@ -356,8 +359,6 @@ def docs_naming(
     A `context` packet asks this before a change, so the docs that speak of a file are read
     before it is edited.
     """
-    from irminsul.inventory.cli_options import CliOptionsExtractor
-
     assert graph.repo_root is not None
     repo_root = graph.repo_root
     resolver = CodeResolver(graph.source)
@@ -686,8 +687,6 @@ def _prose_at_ref(
     guidance: set[str],
 ) -> str | None:
     """A file's prose as the queue reads it at `base_ref`, or None when it had none there."""
-    from irminsul.git.changes import GitChangesError, file_at_ref
-
     try:
         text = file_at_ref(graph.git, repo_root, base_ref, path)
     except GitChangesError:

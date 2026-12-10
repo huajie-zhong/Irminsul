@@ -28,7 +28,7 @@ claims:
       - src/irminsul/checks/uniqueness.py
       - src/irminsul/checks/owned_tests.py
     pinned:
-      src/irminsul/adoption.py: sha256:819326350fe2
+      src/irminsul/adoption.py: sha256:6854bdb1510a
       src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
       src/irminsul/checks/owned_tests.py: sha256:0643881c0a53
   - id: adoption-record-only-shrinks
@@ -42,8 +42,8 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/adoption.py: sha256:819326350fe2
-      src/irminsul/checks/adoption_seal.py: sha256:677c771db90c
+      src/irminsul/adoption.py: sha256:6854bdb1510a
+      src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: adoption-exception-does-not-return
@@ -56,7 +56,7 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:677c771db90c
+      src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: cross-repo-debt-is-pinned
@@ -69,7 +69,7 @@ claims:
       - src/irminsul/checks/uniqueness.py
       - src/irminsul/checks/adoption_record.py
     pinned:
-      src/irminsul/adoption.py: sha256:819326350fe2
+      src/irminsul/adoption.py: sha256:6854bdb1510a
       src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
       src/irminsul/checks/adoption_record.py: sha256:210962a2c53c
   - id: adopting-obligations-are-complete
@@ -82,7 +82,7 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:677c771db90c
+      src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: record-validity-is-asked-on-every-path

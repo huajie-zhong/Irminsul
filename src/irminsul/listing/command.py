@@ -27,10 +27,11 @@ from irminsul.checks.rfc_lifecycle import (
     CODE_MISSING_RFC_STATE,
     RfcLifecycleCheck,
 )
-from irminsul.checks.uniqueness import UniquenessCheck, source_ownership
+from irminsul.checks.uniqueness import CODE_UNDOCUMENTED_FILE, UniquenessCheck, source_ownership
 from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph, build_graph, rfc_nodes
 from irminsul.errors import UserError
+from irminsul.frontmatter import RfcStateEnum
 
 LIST_KINDS = ("undocumented", "lifecycle", "review")
 
@@ -59,8 +60,6 @@ def findings_and_graph_for_kind(
     """
     graph = build_graph(repo_root, config)
     if kind == "undocumented":
-        from irminsul.checks.uniqueness import CODE_UNDOCUMENTED_FILE
-
         undocumented = run_check(UniquenessCheck, graph)
         return [f for f in undocumented if f.code == CODE_UNDOCUMENTED_FILE], graph
     if kind == "lifecycle":
@@ -204,8 +203,6 @@ def _to_queue_item(f: Finding) -> _QueueItem:
 def _accepted_backlog_items(config: IrminsulConfig, graph: DocGraph) -> list[_QueueItem]:
     """Accepted-but-not-implemented RFCs and their next mechanical action, in document
     order."""
-    from irminsul.frontmatter import RfcStateEnum
-
     out: list[_QueueItem] = []
     for node in rfc_nodes(graph).values():
         state = node.frontmatter.rfc_state
@@ -230,7 +227,6 @@ def _shipped_draft_items(repo_root: Path, graph: DocGraph) -> list[_QueueItem]:
     That is evidence the proposal may already have shipped, never a recommended state.
     """
     from irminsul.code_references import CodeResolver
-    from irminsul.frontmatter import RfcStateEnum
     from irminsul.listing.review import shipped_draft_evidence
 
     drafts = [

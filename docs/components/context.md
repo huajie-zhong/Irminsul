@@ -37,7 +37,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:11b8a8eb6d81
+      src/irminsul/context.py: sha256:07c59640b9a3
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
 implements:
@@ -229,7 +229,7 @@ Content extraction does not rank relationships, estimate tokens, perform semanti
   <!-- anchor: tests/test_cli_context.py#test_context_topic_caps_only_the_matches_that_need_the_body @sha256:04ba8d67e9b5 -->
 - **a-change-re-asks-the-sentences-that-name-its-code#packet-names-docs-naming-a-file** — `irminsul context <path>` SHALL list, under `named_by`, each live doc, decision record and guidance file with a sentence whose code span names anything Irminsul resolves to code in that path, other than the path itself, with the number of such sentences, the eight docs with the most in the plain output with a count of the rest, and every doc in the JSON. An option SHALL count only when its sentence names the command that declares it, or one command alone declares it. (provenance: code; [RFC](../rfcs/a-change-re-asks-the-sentences-that-name-its-code.md))
   <!-- anchor: src/irminsul/context.py#_named_by @sha256:06d48241ea4e -->
-  <!-- anchor: src/irminsul/listing/review.py#docs_naming @sha256:ef7598065eb2 -->
+  <!-- anchor: src/irminsul/listing/review.py#docs_naming @sha256:7f253536007f -->
   <!-- anchor: tests/test_cli_context.py#test_a_packet_names_the_docs_that_name_code_in_the_file @sha256:ff7117d60505 -->
   <!-- anchor: tests/test_cli_context.py#test_named_by_counts_a_typescript_export @sha256:1ef8ec6045fc -->
   <!-- anchor: tests/test_cli_context.py#test_the_plain_packet_lists_eight_docs_and_counts_the_rest @sha256:f78856282a79 -->

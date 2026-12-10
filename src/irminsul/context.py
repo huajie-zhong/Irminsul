@@ -30,6 +30,7 @@ from irminsul.errors import UserError
 from irminsul.evidence import EvidenceReader, Sides, entries_on
 from irminsul.frontmatter import RFC_OPEN_STATES, ClaimRelationEnum
 from irminsul.git.changes import working_tree_changed_paths
+from irminsul.git.reader import GitReader
 from irminsul.parts import split_part
 from irminsul.ranked_tests import Ranker
 from irminsul.regen.agents_md import manifest_rel_path
@@ -1691,7 +1692,6 @@ def _validation_lines(validation: EditValidation) -> list[str]:
 def _resolve_base(repo_root: Path, base_ref: str | None, committed_only: bool) -> ResolvedBase:
     """Where the change starts, as `resolve_base` answers it."""
     from irminsul.change.report import resolve_base
-    from irminsul.git.reader import GitReader
 
     return resolve_base(GitReader(), repo_root, base_ref, committed_only=committed_only)
 
