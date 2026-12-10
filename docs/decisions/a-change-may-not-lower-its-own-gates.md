@@ -92,12 +92,13 @@ exit status cannot be listed.
   with `irminsul.toml` as the path, a removed check by its name, a gate file by its path, and a
   deleted one by the path it had. An added decision record answers nothing. A finding a trailer
   accepts prints at info with its reason.
-- **Four more settings have a direction:**
-  `checks.schema_leak.protected_paths` weakens when set or narrowed,
-  `checks.external_links.ttl_hours` and `checks.external_links.timeout_seconds` when raised,
-  and `checks.external_links.cache_path` on any change, each `setting-weakened` that way and
-  nothing the other. A narrowing that drops files still on disk is
-  `diff-integrity/files-dropped`, certain.
+- **Three more settings have a direction:**
+  `checks.external_links.ttl_hours` and `checks.external_links.timeout_seconds` weaken when
+  raised, and `checks.external_links.cache_path` on any change, each `setting-weakened` that
+  way and nothing the other. `checks.schema_leak.protected_paths` has none: unset reads the
+  components layer alone, so a list can read more than the default as well as less, and a
+  change to it is `unreviewed-setting-change`, answered by a trailer. A narrowing that drops
+  files still on disk is `diff-integrity/files-dropped`, certain.
 - **A base config that does not load is compared through the newest earlier one that loads**,
   read back through the commits that changed `irminsul.toml`;
   only when none loads is `base-config-unreadable` reported, at info, and
@@ -137,7 +138,7 @@ exit status cannot be listed.
 ## Changes
 
 - 2026-10-29: Accepted [Each finding code has one answer](../rfcs/every-warning-hint-has-an-answer.md):
-  a trailer replaces the record excuse, four settings gain a direction, and a base config
+  a trailer replaces the record excuse, three settings gain a direction, and a base config
   that does not load is compared through an earlier one.
 - 2026-10-29: Accepted [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
   dropping a history file is sealed as dropping a guidance file is.

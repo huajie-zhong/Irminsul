@@ -1423,7 +1423,6 @@ _SEALS: Final[dict[str, _Seal]] = {
     "paths.sources.ref": _Seal("any-change", CODE_SETTING_WEAKENED),
     # A trailer names the check it turns off.
     "checks.enabled": _Seal("narrowed", CODE_CHECK_DISABLED, cites_entry=True),
-    "checks.schema_leak.protected_paths": _Seal("set-or-narrowed", CODE_SETTING_WEAKENED),
     "checks.external_links.enabled": _Seal("false", CODE_SETTING_WEAKENED),
     "checks.external_links.timeout_seconds": _Seal("raised", CODE_SETTING_WEAKENED),
     "checks.external_links.cache_path": _Seal(

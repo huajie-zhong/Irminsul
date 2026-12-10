@@ -189,21 +189,6 @@ the marked sentences of every claim whose evidence the change touched would have
 shown them. It changes what the review queue reports,
 so it takes the owner's word.
 
-### `protected-paths-unset-is-not-the-widest-reading`
-
-The requirement `setting-directions` of `every-warning-hint-has-an-answer` seals
-`checks.schema_leak.protected_paths` as weaker "when set or narrowed", on the reasoning
-that unset means every doc in the components layer, so a list can only read less. The
-first half is so and the second is not: `SchemaLeakCheck.run`
-(`src/irminsul/checks/schema_leak.py`) reads an unset list as the components layer
-alone, and a list replaces that, so `["docs/**/*.md"]` reads more. Since 2026-12-09,
-when the direction was built as decided, setting that wider list where none was set is
-the certain `diff-integrity/setting-weakened`, and taking it away again, which narrows
-the check back to the components layer, is reported by nothing, where every change to
-the setting used to be `unreviewed-setting-change`. Two repairs: `any-change`, which
-asks for a trailer either way, or comparing the globs each side stands for, with the
-default written out. Either changes what the requirement decides. The owner's call.
-
 ### `a-layers-path-may-be-dot-or-leave-the-docs-root`
 
 `Layers._distinct_paths` in `src/irminsul/config.py` refuses an empty layer path and one
