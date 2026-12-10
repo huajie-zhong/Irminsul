@@ -1384,10 +1384,11 @@ task's done state and the count.
 ID: review-queue-names-rfc-work
 Provenance: code
 
-`list review --changed` and `context --after-edit` SHALL list each accepted RFC that declares a
-component the change touched and has an open task, with those tasks and the words "if this is its
-work, tick the task", and SHALL list none for a change that touched no declared component; the
-reminder SHALL NOT be a finding and SHALL NOT change a run's exit status.
+`list review --changed` and `context --after-edit` SHALL list each accepted RFC that has a box on
+at least one task, declares a component the change touched and has an open task, with those tasks
+and the words "if this is its work, tick the task", and SHALL list none for a change that touched
+no declared component; the reminder SHALL NOT be a finding and SHALL NOT change a run's exit
+status.
 
 #### Scenario: A change in a declared component
 - **WHEN** an accepted RFC declares the component `checks`, its tasks `T2` and `T3` are open, and a change edits `src/irminsul/checks/rfc_follow_through.py`
@@ -1399,6 +1400,10 @@ reminder SHALL NOT be a finding and SHALL NOT change a run's exit status.
 
 #### Scenario: An RFC with nothing open
 - **WHEN** every task of that RFC is ticked and a change edits `src/irminsul/checks/rfc_follow_through.py`
+- **THEN** neither lists the RFC
+
+#### Scenario: An RFC with no box on any task
+- **WHEN** an accepted RFC declares the component `checks`, none of its tasks has a checkbox, and a change edits `src/irminsul/checks/rfc_follow_through.py`
 - **THEN** neither lists the RFC
 
 #### Scenario: A reminder is not a finding
@@ -1448,7 +1453,7 @@ raise `rfc-follow-through/all-tasks-done`.
 - `T24` Report `rfc-follow-through/all-tasks-done` from `RfcFollowThroughCheck` as one predicate in `gate.py`, judged but not raised when finalizing, certain and with no trailer. (req: all-tasks-done-finalizes)
 - `T25` Carry the done state in `TaskItem` and `TaskSummary`, which holds only the total today, and print "N of M tasks done" in `change status` and its JSON. (req: status-shows-task-progress)
 - `T26` List an accepted RFC's open tasks in `list review --changed` and `context --after-edit` when the change's footprint holds a component it declares, without making it a finding. (req: review-queue-names-rfc-work)
-- `T27` Count a task with no box as open, report an RFC with no box as not tracked, and keep it out of the finding. (req: old-style-tasks-stay-valid)
+- `T27` Count a task with no box as open, report an RFC with no box as not tracked, and keep it out of the finding and the reminder. (req: old-style-tasks-stay-valid)
 - `T28` Show the box in the `new rfc` scaffold, write the tick flow into step 4 of the agent protocol, and qualify the sentence in the change doc that says a task carries no status. (req: all-tasks-done-finalizes)
 
 ## Resolution
