@@ -2384,9 +2384,12 @@ def list_review(
         typer.Option(
             "--changed",
             help="What a change may have made stale, in the working tree vs HEAD: the "
-            "sentences in any doc that name a function or class it touched, the "
-            "claims whose evidence it touched, the files it moved, and the summaries of docs "
-            "whose bodies it edited. The sentences it wrote are --written's.",
+            "sentences in the docs the queue reads that name a function or class it touched, "
+            "the claims whose evidence it touched, what an old owner still says of a file it "
+            "moved, the summaries of docs whose bodies it edited, an accepted RFC's open "
+            "tasks, and the places in those docs or the source that still hold a run of "
+            "words of a sentence it rewrote or deleted. The sentences it wrote are "
+            "--written's.",
         ),
     ] = False,
     written: Annotated[

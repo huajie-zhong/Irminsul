@@ -80,6 +80,15 @@ def replace_text(root: Path, rel: str, old: str, new: str) -> None:
     path.write_bytes(text.replace(old, new).encode("utf-8"))
 
 
+def line_of(root: Path, rel: str, needle: str) -> int:
+    """The 1-based line of `root/rel` that first holds `needle`; text that is absent fails here."""
+    lines = (root / rel).read_text(encoding="utf-8").splitlines()
+    for number, line in enumerate(lines, start=1):
+        if needle in line:
+            return number
+    raise AssertionError(f"{rel} holds no line with {needle!r}")
+
+
 def config_toml(
     *,
     project_name: str = "r",

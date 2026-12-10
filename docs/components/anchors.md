@@ -309,7 +309,7 @@ names a target. Plain output prints one row per line and a count, and `--format 
 ([Code is named in code spans and bound by anchors](../decisions/code-is-named-in-code-spans-and-bound-by-anchors.md)),
 and with `--re-pin` or `--suggest` it exits 2 and writes nothing: one action per run.
 <!-- anchor: src/irminsul/anchors.py#stale_pins @sha256:90479d197591 -->
-<!-- anchor: tests/test_cli_anchors.py#test_stale_lists_a_component_claims_changed_evidence @sha256:fc748e708176 -->
+<!-- anchor: tests/test_cli_anchors.py#test_stale_lists_a_component_claims_changed_evidence @sha256:8813bfe62f03 -->
 <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_nothing_when_every_pin_matches @sha256:266cf2aec24d -->
 <!-- anchor: tests/test_cli_anchors.py#test_stale_with_another_action_exits_2_and_writes_nothing @sha256:f4c0c567ab07 -->
 <!-- anchor: tests/test_cli_anchors.py#test_an_anchor_whose_target_no_longer_resolves_is_not_listed @sha256:4af54ba20883 -->
@@ -325,8 +325,8 @@ anchor, `claim-provenance/evidence-drift` for each evidence entry of a claim tha
 names, and null for a pin no finding names, such as a second stale pin of a claim whose
 finding names only the evidence that changed after the doc.
 <!-- anchor: src/irminsul/anchors.py#StalePin.reported_by @sha256:a0876d8fce1b -->
-<!-- anchor: tests/test_cli_anchors.py#test_only_the_evidence_a_drift_finding_names_is_reported_by_it @sha256:0a8f078dddec -->
-<!-- anchor: tests/test_cli_anchors.py#test_stale_lists_a_changed_anchor_with_its_finding @sha256:88b2549e0dd3 -->
+<!-- anchor: tests/test_cli_anchors.py#test_only_the_evidence_a_drift_finding_names_is_reported_by_it @sha256:08e704626739 -->
+<!-- anchor: tests/test_cli_anchors.py#test_stale_lists_a_changed_anchor_with_its_finding @sha256:49567b7da15a -->
 <!-- anchor: tests/test_cli_anchors.py#test_every_evidence_file_a_drift_finding_names_is_reported_by_it @sha256:1141f4a7bfa1 -->
 <!-- anchor: tests/test_cli_anchors.py#test_reported_by_names_only_a_finding_of_an_enabled_check @sha256:cf7e9b2ad0eb -->
 
@@ -381,10 +381,10 @@ test file was read. Nothing measures how much of a function its tests guard.
   <!-- anchor: tests/test_languages_rust_reader.py#test_suggest_offers_the_integration_test_that_calls_the_function_a_guide_names @sha256:6ed061e33ad5 -->
 - **a-pin-that-no-longer-matches-its-file-is-listed#stale-pins-are-listed** — `irminsul anchors --stale` SHALL list each anchor and each claim evidence pin, in every doc or the one `--doc` names, whose target's current hash differs from its pin, each with the command that re-pins only that pin, or that pin and the other anchors of its doc that name the same target, and SHALL exit 0. (provenance: code; [RFC](../rfcs/a-pin-that-no-longer-matches-its-file-is-listed.md))
   <!-- anchor: src/irminsul/anchors.py#stale_pins @sha256:90479d197591 -->
-  <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_a_component_claims_changed_evidence @sha256:fc748e708176 -->
+  <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_a_component_claims_changed_evidence @sha256:8813bfe62f03 -->
   <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_nothing_when_every_pin_matches @sha256:266cf2aec24d -->
   <!-- anchor: tests/test_cli_anchors.py#test_stale_with_another_action_exits_2_and_writes_nothing @sha256:f4c0c567ab07 -->
-  <!-- anchor: tests/test_cli_anchors.py#test_anchors_that_share_a_target_are_each_listed_with_one_re_pin @sha256:0a3dea875ed1 -->
+  <!-- anchor: tests/test_cli_anchors.py#test_anchors_that_share_a_target_are_each_listed_with_one_re_pin @sha256:f161a5bd8ee4 -->
 - **claim-evidence-names-a-part#evidence-names-a-part** — A claim's evidence entry `path#part` SHALL resolve to the lines between `irminsul:part` and `irminsul:end` markers of that name when the file has them, and otherwise through the finder its extension selects. An entry whose file has neither SHALL be reported as `claim-provenance/evidence-part-unsupported`, a certain finding; a bare path SHALL keep the whole-file pin. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
   <!-- anchor: src/irminsul/evidence.py#resolve_entry @sha256:2ed164794631 -->
   <!-- anchor: src/irminsul/parts.py#find_part @sha256:f885a5e5c2ca -->
