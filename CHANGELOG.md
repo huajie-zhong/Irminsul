@@ -59,6 +59,10 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- orphans no longer reports a doc that sits directly in the folder a layer names, such as a
+  first docs/components/widget.md that nothing links to, whether or not an INDEX.md sits
+  beside it; a doc in a sub-folder of a layer is placed as before, by an INDEX.md in its folder
+  or a doc that links to it or names it.
 - A base that begins with a dash is not handed to git, which read it as one of its own
   options. `check --diff`, the ref of a `--source-diff`, `--delta-base` and `list review
   --base-ref` exit 2 with a sentence that says why: git would read it as an option, and a ref with such

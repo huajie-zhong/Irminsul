@@ -5,6 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
+import pytest
+
 from irminsul.checks.orphans import OrphansCheck
 
 from .conftest import run_check, write_config, write_doc
@@ -26,30 +28,25 @@ def test_index_doc_exempt(fixture_repo: Callable[[str], Path]) -> None:
     assert "widget" not in flagged_ids
 
 
-def test_layer_doc_with_back_link_not_orphan(fixture_repo: Callable[[str], Path]) -> None:
-    """A layer-entry doc is only safe from the orphan check when something
-    actually links to it. The fixture has `hub.md` link back to `overview.md`."""
-    repo = fixture_repo("soft-orphans")
+def test_a_doc_in_a_sub_folder_with_an_inbound_link_is_not_an_orphan(tmp_path: Path) -> None:
+    write_config(tmp_path)
+    write_doc(
+        tmp_path,
+        "docs/components/core/hub.md",
+        doc_id="hub",
+        body="Back to the [overview](../../architecture/core/overview.md).",
+    )
+    write_doc(
+        tmp_path,
+        "docs/architecture/core/overview.md",
+        doc_id="overview",
+        body="See the [hub](../../components/core/hub.md).",
+    )
+    write_doc(tmp_path, "docs/components/core/lone.md", doc_id="lone", body="Nothing links here.")
 
-    findings = run_check(OrphansCheck, repo)
-    flagged_ids = {f.doc_id for f in findings}
-    assert "overview" not in flagged_ids
+    flagged = {f.doc_id for f in run_check(OrphansCheck, tmp_path)}
 
-
-def test_adr_exempt(fixture_repo: Callable[[str], Path]) -> None:
-    repo = fixture_repo("soft-orphans")
-
-    findings = run_check(OrphansCheck, repo)
-    flagged_ids = {f.doc_id for f in findings}
-    assert "0001-pick-something" not in flagged_ids
-
-
-def test_doc_with_inbound_link_not_orphan(fixture_repo: Callable[[str], Path]) -> None:
-    repo = fixture_repo("soft-orphans")
-
-    findings = run_check(OrphansCheck, repo)
-    flagged_ids = {f.doc_id for f in findings}
-    assert "hub" not in flagged_ids
+    assert flagged == {"lone"}
 
 
 def test_sibling_of_index_not_orphan(fixture_repo: Callable[[str], Path]) -> None:
@@ -76,20 +73,75 @@ def test_an_rfc_whose_resolved_by_names_a_doc_is_not_an_orphan(tmp_path: Path) -
     write_doc(tmp_path, "docs/decisions/record.md", doc_id="record", body="Decides.")
     write_doc(
         tmp_path,
-        "docs/rfcs/resolved.md",
+        "docs/rfcs/old/resolved.md",
         doc_id="resolved",
         body="Proposes.",
         frontmatter_extra=["rfc_state: implemented", "resolved_by: docs/decisions/record.md"],
     )
     write_doc(
         tmp_path,
-        "docs/rfcs/dangling.md",
+        "docs/rfcs/old/dangling.md",
         doc_id="dangling",
         body="Proposes.",
         frontmatter_extra=["rfc_state: implemented", "resolved_by: docs/decisions/gone.md"],
     )
-    write_doc(tmp_path, "docs/rfcs/open.md", doc_id="open", body="Proposes.")
+    write_doc(tmp_path, "docs/rfcs/old/open.md", doc_id="open", body="Proposes.")
 
     flagged = {f.doc_id for f in run_check(OrphansCheck, tmp_path)}
 
     assert flagged == {"dangling", "open"}
+
+
+def test_a_first_doc_directly_in_a_layers_folder_is_placed_with_no_index(tmp_path: Path) -> None:
+    write_config(tmp_path)
+    write_doc(tmp_path, "docs/components/widget.md", doc_id="widget", body="Nothing links here.")
+
+    assert run_check(OrphansCheck, tmp_path) == []
+
+
+def test_a_doc_directly_in_a_layers_folder_is_placed_beside_an_index(tmp_path: Path) -> None:
+    write_config(tmp_path)
+    write_doc(tmp_path, "docs/components/INDEX.md", doc_id="components", body="Index.")
+    write_doc(tmp_path, "docs/components/widget.md", doc_id="widget", body="Nothing links here.")
+
+    assert run_check(OrphansCheck, tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("layer_path", "folder"),
+    [("parts", "docs/parts"), ("sys/parts", "docs/sys/parts")],
+)
+def test_a_layer_at_another_path_places_the_docs_directly_in_its_folder(
+    tmp_path: Path, layer_path: str, folder: str
+) -> None:
+    write_config(tmp_path, extra=f'[layers.components]\npath = "{layer_path}"\n')
+    write_doc(tmp_path, f"{folder}/widget.md", doc_id="widget", body="Nothing links here.")
+    write_doc(tmp_path, f"{folder}/inner/refunds.md", doc_id="refunds", body="Nor here.")
+    write_doc(tmp_path, "docs/components/stray.md", doc_id="stray", body="No layer's folder.")
+
+    flagged = {f.doc_id for f in run_check(OrphansCheck, tmp_path)}
+
+    assert flagged == {"refunds", "stray"}
+
+
+def test_a_doc_in_a_sub_folder_of_a_layer_with_nothing_placing_it_is_an_orphan(
+    tmp_path: Path,
+) -> None:
+    write_config(tmp_path)
+    write_doc(
+        tmp_path, "docs/components/payments/refunds.md", doc_id="refunds", body="Nothing links."
+    )
+
+    findings = run_check(OrphansCheck, tmp_path)
+
+    assert [(f.code, f.doc_id) for f in findings] == [("orphans/orphan-doc", "refunds")]
+
+
+def test_a_sub_folder_with_an_index_places_its_docs(tmp_path: Path) -> None:
+    write_config(tmp_path)
+    write_doc(tmp_path, "docs/components/payments/INDEX.md", doc_id="payments", body="Index.")
+    write_doc(
+        tmp_path, "docs/components/payments/refunds.md", doc_id="refunds", body="Nothing links."
+    )
+
+    assert run_check(OrphansCheck, tmp_path) == []
