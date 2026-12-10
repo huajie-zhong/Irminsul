@@ -296,18 +296,18 @@ review on 2026-12-09, 3 of 28 items were such summaries, those of `cli.md`,
 `context.md` and `init.md`. A glossary link written into a body does the same, though
 it changes no word: the change that linked the terms queued 25 summaries.
 
-### `the-glossary-fix-waits-in-six-places`
+### `the-glossary-fix-waits-in-two-places`
 
 Task T11 of `every-warning-hint-has-an-answer` says to link the remaining glossary terms
 with `irminsul fix --confirm`. On 2026-12-09 that was done in 25 docs, and six findings
-of `glossary-discipline/unlinked-term` were left, each at info. The one in an implemented
-RFC is closed: the detector and the fixer both pass over one. Three are in
-`docs/foundation/anti-patterns.md` and `docs/foundation/principles.md`, whose prose an
-agent changes only with the owner's word. Two are uses of "specificity", in
+of `glossary-discipline/unlinked-term` were left, each at info. Four are closed: the
+detector and the fixer both pass over an implemented RFC, and the owner's word let the
+fix link the three terms in `docs/foundation/anti-patterns.md` and
+`docs/foundation/principles.md`. Two are uses of "specificity", in
 `docs/rfcs/a-source-file-has-one-claim.md` and in the Decision of
 `docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md`: that accepted RFC
 deletes the glossary entry, so a link written now breaks when it lands. Until then the fix
-stays held for those five.
+stays held for those two.
 
 ### `the-glossary-mask-misses-some-markdown`
 
@@ -409,14 +409,6 @@ the change accepts them, or the finding is one of a draft doc's own unfinished-d
 so the sentence holds for its own CI and not for an adopter's that has one. Found on
 2026-12-09, when the same two were left out of a sentence in `README.md`. The sentence is
 foundation prose, so adding the clause is the owner's.
-
-### `the-foundation-says-schema-leak-prevents-schema-sprawl`
-
-`docs/foundation/anti-patterns.md` says Schema Sprawl is "Prevented by" the
-`schema-leak` check. Since task T19 of `every-warning-hint-has-an-answer`
-(2026-12-09) `schema-leak/pattern-match` is a hint: this repository's gate still fails
-on it, because it runs with `--fail-on hint`, and the gate `irminsul init` scaffolds
-only warns. The sentence is foundation prose, so rewording it is the owner's.
 
 ### `a-draft-that-names-another-tools-flag-is-never-review-shipped`
 
@@ -1345,7 +1337,7 @@ out, and each time the claim went unasked:
 change needed also wrote 60 glossary links into 40 files, stable decision records among them,
 and had to restore `docs` and redo its edits (PR 10c lane, 2026-10-28). On 2026-11-25 a clean
 tree holds 33 such fixes, every one a glossary link for an info finding; since 2026-12-09,
-when the terms were linked, it holds the six of `the-glossary-fix-waits-in-six-places`.
+when the terms were linked, it holds the two of `the-glossary-fix-waits-in-two-places`.
 Let `--confirm` leave info-level fixes alone unless `--only` names their check, or apply
 only the fixes in the files the change touched. The other half of this entry, the held fixes printed one line each, was
 closed on 2026-10-31: `fix` prints one summary line and `--dry-run --confirm` lists them.
