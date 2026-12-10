@@ -103,6 +103,26 @@ in it. Probed on 2026-12-09:
 The first two are older than checkboxes, and since them they decide a certain
 finding. Each repair changes what a check reports, so it takes the owner's word.
 
+### `a-task-reference-of-another-kind-is-read-as-text`
+
+`_TASK_REF_RE` in `src/irminsul/docgraph_index.py` reads `(req: <id>)` and
+`(component: <id>)` at the end of a task, and every other parenthesis is the task's text.
+Probed on 2026-12-10 on a repository made with `irminsul init --fresh`, with an RFC from
+`irminsul new rfc "Example" --small` that declares the requirement `widget-is-round`, lists
+`widget` in `affects` and has nine tasks. `change status example --format json` lists a
+task ending `(checks)`, `(requirement: widget-is-round)`, `(req widget-is-round)` or
+`(Req: widget-is-round)` with `"req": null, "component": null` and the parenthesis inside
+its `text`, and neither `irminsul check` nor `change status` says anything about them. So
+an author who writes `(requirement: widget-is-round)` believes the task is tied to the
+requirement, and nothing tells them it is not. A task with no parenthesis at all is accepted
+too, though the scaffold's comment asks each task to name one requirement or component.
+Two shapes are reported: `(req: no-such-id)` is
+`requirement-grammar/task-unresolved-req` and `(component: no-such-doc)` is
+`requirement-grammar/task-unresolved-component`, both on `check` and as blockers of
+`change status`. Reading another kind or a missing colon as a reference, or reporting a
+task that carries none, changes what `requirement-grammar` accepts, so it is the owner's
+call.
+
 ### `the-rewritten-copy-item-lists-copies-of-docs-sentences-in-some-files-only`
 
 `list review --changed` lists a place that holds six consecutive words of a sentence the
@@ -208,6 +228,30 @@ the check back to the components layer, is reported by nothing, where every chan
 the setting used to be `unreviewed-setting-change`. Two repairs: `any-change`, which
 asks for a trailer either way, or comparing the globs each side stands for, with the
 default written out. Either changes what the requirement decides. The owner's call.
+
+### `a-layers-path-may-be-dot-or-leave-the-docs-root`
+
+`Layers._distinct_paths` in `src/irminsul/config.py` refuses an empty layer path and one
+two layers share, and `normalize_layer_path` only turns backslashes into slashes and strips
+outer slashes, so `[layers.guides] path = "."` and `path = "../out"` load. `layer_prefix`
+then makes the folders `docs/.` and `docs/../out`, and `in_layer` asks whether a path
+starts with `docs/./` or `docs/../out/`, which no repository-relative doc path does, so
+`layer_of` is `None` for every doc. Probed on 2026-12-10 on repositories made with
+`irminsul init --fresh`: `irminsul check` and `irminsul orient` print what they print with
+the default path, and no finding names either value. With `path = "."` the docs under
+`docs/guides/` and those at the top of `docs/` are in no layer, and a doc there with no
+frontmatter is told to move into a layer folder, the list of which ends in `docs/./`. With
+`path = "../out"` that list ends in `docs/../out/`, and a doc under `out/` is never loaded,
+since the walk covers `docs_root` alone, so no doc can be in that layer. A layer that has
+rules shows the cost: with `[layers.components] path = "."`, `irminsul new component
+widget` writes `docs/widget.md`, which has no layer, so the `boundary/unfilled-scope-section`
+warning it gets under `docs/components/` is gone, and `docs/components/` is a
+`phantom-layer/hollow-layer`; with `path = "../out"` it writes `out/widget.md` and says
+`created: docs/../out/widget.md`, and `check` never loads the file. `docs_root_prefix`
+falls back to its default for a value like these; the layer path has no such guard. Not
+run: what `irminsul init` or the generated manifest do with such a path. Refusing a
+layer path that normalizes to `.` or holds `..` changes what the configuration accepts, so
+it is the owner's call.
 
 ### `files-dropped-reads-the-working-tree-under-committed-only`
 
@@ -1056,19 +1100,50 @@ back for every file but one missing at the base and present now. Whether the dif
 and returns the owned files would serve the four.
 
 A research agent ran the four over a fixture of test-shaped files on 2026-12-09, and its
-output was read. Two differences showed:
+output was read. Two differences showed. The one about a test beside the code is
+researched again below the list; the other:
 
-- **A test file beside the code that a doc claims with `describes:`.** No doc named it in
-  `owns_tests:` and the adoption record held it. A change that edited it got no
-  `diff-integrity/adoption-debt-touched`, where the same edit to a recorded test under the
-  test root got one, and the record still counted it among the files with no owning doc.
-  With an `owns_tests:` entry in place of the `describes:` claim, the run said one entry
-  names a file that is now owned.
 - **An entry written `./tests/test_x.py`, or with a backslash.** Run on Windows, the test
   was reported as `test-ownership/unowned-test` and no finding named the entry, where a
   pattern or a directory in its place is reported as `test-ownership/inexact-ownership`. A
   review read in the code that a backslash entry is `test-ownership/not-a-test` on Linux
   and macOS, which names it; that was not run.
+
+**A test file beside the code that a doc claims with `describes:`.** Researched on
+2026-12-10 and re-run on a repository with `src/*.py` claimed by one doc, and
+`src/test_widget.py` and `tests/test_root.py` held by the adoption record with no
+`owns_tests:` entry. The four
+readers answer differently for `src/test_widget.py`. `TestOwnershipCheck.run` builds its
+owners from `owns_tests:` alone (`src/irminsul/checks/owned_tests.py:124`), so the file is
+unowned: the warning `test-ownership/ungoverned-test-file` (`owned_tests.py:242`), or
+`unowned-test` where a sibling test is already owned. `unowned_managed_files` holds a test
+by `owns_tests:` alone (`src/irminsul/adoption.py:1138`), so `adoption update` keeps it in
+the record. `Ranker._maintainer` reads `owns_tests:` alone
+(`src/irminsul/ranked_tests.py:247`). The adoption seal starts from every claim,
+`owned = set(graph.claims)` in `_owned_now` (`src/irminsul/checks/adoption_seal.py:670`),
+and `_owned_at_ref` adds `owners(describes, displays)` to the exact entries
+(`adoption_seal.py:756`), so for the seal the file is owned: `check --diff` on a change that
+edits both recorded files is `diff-integrity/adoption-debt-touched` for `tests/test_root.py`
+and not for `src/test_widget.py`.
+
+No sentence decides it. The decision record
+`docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md` (line 134), says
+every managed file it does not name is reportable "apart from the skip list and files
+governed as tests"; `docs/components/frontmatter.md` (line 39) calls `owns_tests:`
+"maintenance ownership of a test implementation file ... enforced by `test-ownership`"; the
+suggestion of `adoption-debt-touched` says `describes:` "(or `owns_tests:` for a test)"
+(`adoption_seal.py:106`). Those point to `owns_tests:` alone, and the suggestion at
+`adoption_seal.py:655` to add the file to a doc's `describes:` would then send a test's
+author wrong. `docs/components/adoption-record.md` (line 122), "every managed file with no
+owning document today", reads either way. Neither this repository nor any fixture under
+`tests/fixtures/repos` holds such a file (swept 2026-12-10: 38 loaded repositories, none
+with a test-shaped file that `describes:` claims and no `owns_tests:` entry names), so
+either answer changes nothing here.
+
+Two answers. A `describes:` claim owns a test everywhere: the check, the record and the
+ranker change. Or only `owns_tests:` owns a test everywhere: the seal changes. Either
+decides what `test-ownership`, the adoption record and the seal report, so it is the
+owner's call.
 
 Two more places read the same entries. `Ranker._maintainer` in
 `src/irminsul/ranked_tests.py` names, for a test, the first doc by path whose entry is that
