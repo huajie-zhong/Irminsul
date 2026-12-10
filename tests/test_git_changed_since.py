@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from irminsul.git.changes import changed_line_numbers, changed_since, renamed_paths
+from irminsul.git.changes import changed_line_numbers, changed_since, merge_base, renamed_paths
 from irminsul.git.reader import GitReader
 
 from .conftest import commit_all, commit_file, git, git_init, write
@@ -176,6 +176,32 @@ def test_a_ref_git_cannot_resolve_or_a_missing_history_reads_as_none(tmp_path: P
 
     assert _since(root, "no-such-ref") is None
     assert _since(tmp_path / "elsewhere", "main") is None
+
+
+@pytest.mark.parametrize("value", ["--independent", "--octopus", "--fork-point"])
+@pytest.mark.parametrize("first", [True, False])
+def test_merge_base_does_not_hand_git_a_value_it_would_read_as_an_option(
+    tmp_path: Path, value: str, first: bool
+) -> None:
+    """`git merge-base --independent HEAD` prints `HEAD`'s id and exits 0, which reads as a
+    merge base."""
+    root = tmp_path / "r"
+    base = _seed(root)
+    git(root, "checkout", "-q", "-b", "feature")
+    commit_file(root, "a.py", "a = 2\n", "edit", when=_at(2))
+    args = (value, "HEAD") if first else ("HEAD", value)
+
+    assert git(root, "merge-base", *args) != ""
+    assert merge_base(GitReader(), root, *args) is None
+    assert merge_base(GitReader(), root, "main", "HEAD") == base
+
+
+def test_a_base_that_reads_as_an_option_is_no_range(tmp_path: Path) -> None:
+    root = tmp_path / "r"
+    _seed(root)
+
+    assert _since(root, "--independent") is None
+    assert _since(root, "--independent", committed_only=True) is None
 
 
 @pytest.mark.parametrize(

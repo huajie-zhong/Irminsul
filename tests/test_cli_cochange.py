@@ -15,6 +15,7 @@ import pytest
 from typer.testing import CliRunner
 
 from irminsul.cli import app
+from irminsul.git.changes import option_refusal
 
 from .conftest import (
     check_codes,
@@ -581,3 +582,29 @@ def test_cochange_unresolvable_base_says_what_to_pass_instead(tmp_path: Path) ->
     assert "could not compute `git diff origin/main...HEAD`" in output
     assert "Pass a ref that exists here, such as the base commit or `HEAD~1`" in output
     assert "fetch `origin/main` first (`fetch-depth: 0` in CI)" in output
+
+
+@pytest.mark.parametrize("committed_only", [[], ["--committed-only"]])
+@pytest.mark.parametrize(
+    "base", ["--independent", "--octopus", "--fork-point", "-R", "--output=<out>"]
+)
+def test_cochange_a_base_that_begins_with_a_dash_is_refused_and_not_read_as_an_option(
+    tmp_path: Path, base: str, committed_only: list[str]
+) -> None:
+    """`git merge-base --independent HEAD` prints `HEAD`'s id, so the base was `HEAD` and the
+    run exited 0 over an empty change."""
+    repo_root, _base = _seed_repo(tmp_path)
+    (repo_root / "app" / "alpha.py").write_text("a = 2\n", encoding="utf-8")
+    commit_all(repo_root, "change source only")
+    written = tmp_path / "written-by-git.txt"
+    base = base.replace("<out>", written.as_posix())
+
+    result = runner.invoke(
+        app, ["check", f"--diff={base}", *committed_only, "--path", str(repo_root)]
+    )
+
+    output = " ".join(cli_output(result).split())
+    assert result.exit_code == 2
+    assert " ".join(option_refusal(base).split()) in output
+    assert "fetch" not in output
+    assert not written.exists()

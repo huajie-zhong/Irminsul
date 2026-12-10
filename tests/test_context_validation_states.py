@@ -235,6 +235,37 @@ def test_an_unresolvable_base_ref_is_named_in_the_reason(
     assert "'no-such-ci-ref' could not be resolved" in from_env["validation"]["change"]["reason"]
 
 
+@pytest.mark.parametrize("given", ["--base-ref", "IRMINSUL_BASE_REF", "GITHUB_BASE_REF"])
+@pytest.mark.parametrize("base", ["--independent", "--octopus", "-R"])
+def test_a_base_that_begins_with_a_dash_is_unresolved_and_no_base_is_checked_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, given: str, base: str
+) -> None:
+    """`git merge-base --independent HEAD` prints `HEAD`'s id, so the base read as `HEAD`:
+    nothing had changed, and the run checked out `HEAD` as the base and reported a zero."""
+    root = _repo(tmp_path)
+    write(root, "src/core.py", "X = 2\n")
+    monkeypatch.delenv("IRMINSUL_BASE_REF", raising=False)
+    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
+
+    def refuse(*args: object, **kwargs: object) -> None:
+        raise AssertionError("the base was checked out")
+
+    monkeypatch.setattr("irminsul.delta.pristine_checkout", refuse)
+
+    def validated(value: str) -> dict:
+        if given == "--base-ref":
+            return _ctx(root, "--after-edit", f"--base-ref={value}")[1]["validation"]["change"]
+        monkeypatch.setenv(given, value)
+        return _ctx(root, "--after-edit")[1]["validation"]["change"]
+
+    unknown = validated("no-such-rev")
+    dashed = validated(base)
+
+    assert dashed["state"] == "not_run"
+    assert dashed["baseline"] == base
+    assert dashed["reason"] == unknown["reason"].replace("no-such-rev", base)
+
+
 def test_after_edit_without_git_refuses_rather_than_reporting(tmp_path: Path) -> None:
     """After-edit reads the changed set from git before it validates anything, so with no
     repository it cannot start. It says so instead of reporting an empty change set."""

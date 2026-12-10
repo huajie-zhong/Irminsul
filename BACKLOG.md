@@ -1105,7 +1105,8 @@ repositories, each difference read in the code afterwards:
   shares no history with `HEAD`, as in a shallow clone whose fetched base holds none of the
   branch's commits, for a tree, and for a range such as `HEAD~1..HEAD`, which git refuses
   only under `--committed-only`. For each of the three `resolve_base` answers `unknown`
-  and `check --diff` exits with an error.
+  and `check --diff` exits with an error. A value that begins with a dash
+  is not among these cases: `changed_line_numbers` refuses it before git runs.
   `docs/components/new-list-regen.md` says the list compares with the merge base and does
   not name the fallback.
 - **An empty value.** `check --diff ""` exits 2 with "--diff was given an empty value";
@@ -1116,18 +1117,6 @@ repositories, each difference read in the code afterwards:
 A base the repository holds no object for was a fifth: `list review` printed git's `fatal:`
 line alone, and now adds the repair `check --diff` names. One function for the three would change
 what `list review` reports or its exit code in the cases above, so it waits for the owner.
-
-### `a-base-ref-that-begins-with-a-dash-reaches-git-as-an-option`
-
-`list_review` in `src/irminsul/cli.py` hands `--base-ref` to `git diff` as written when it
-has no merge base with `HEAD`, and `changed_line_numbers` in `src/irminsul/git/changes.py`
-places it before the `--` that ends git's options. So `irminsul list review --changed
---base-ref=--output=<path>` makes git write a file at `<path>` and exits 0 with an empty
-list, and `--base-ref=-R` is read as git's reverse flag (run on 2026-12-10, on `main` at
-`2e40c48`). `check --diff=--output=<path>` writes nothing and exits 2: `changed_since` asks
-for the merge base first and stops when git gives none. Refusing a base that begins with a
-dash turns an exit 0 into an exit 2, so it waits for the owner; it comes for free with one
-rule for the base of a change, the entry above.
 
 ### `an-import-inside-a-function-does-not-say-why`
 

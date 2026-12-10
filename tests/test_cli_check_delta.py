@@ -12,6 +12,7 @@ import pytest
 from typer.testing import CliRunner
 
 from irminsul import docgraph
+from irminsul.git.changes import option_refusal
 
 from .conftest import (
     commit_all,
@@ -229,6 +230,23 @@ def test_delta_unresolvable_base_exits_loudly(fixture_repo: Callable[[str], Path
     code, out = invoke(repo, "check", "--delta-base", "no-such-rev")
     assert code == 2
     assert "no-such-rev" in out
+
+
+@pytest.mark.parametrize("base", ["--force", "--lock", "--quiet", "--no-checkout", "--"])
+def test_delta_base_that_begins_with_a_dash_is_refused_before_a_worktree_is_made(
+    fixture_repo: Callable[[str], Path], base: str
+) -> None:
+    """Git read these as options of `worktree add`: `--force` and `--quiet` checked out
+    `HEAD` and the run exited 0, and `--lock` left a locked worktree behind."""
+    repo = fixture_repo("good")
+    seed_repo(repo)
+
+    code, out = invoke(repo, "check", f"--delta-base={base}")
+
+    assert code == 2
+    assert " ".join(option_refusal(base).split()) in " ".join(out.split())
+    assert "could not check out --delta-base" in out
+    assert list((repo / ".git" / "worktrees").glob("*")) == []
 
 
 def test_delta_without_git_history_exits_loudly(fixture_repo: Callable[[str], Path]) -> None:
