@@ -3,7 +3,7 @@ id: the-review-queue-lists-the-copies-of-a-rewritten-sentence
 title: "The review queue lists the copies of a rewritten sentence"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - new-list-regen
   - cli

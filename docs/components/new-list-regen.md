@@ -40,6 +40,7 @@ implements:
   - an-rfc-has-an-owners-part-and-an-agents-part
   - a-change-re-asks-the-sentences-that-name-its-code
   - the-change-queue-asks-about-what-the-change-did-not-write
+  - the-review-queue-lists-the-copies-of-a-rewritten-sentence
 inventory:
   - kind: cli
     source: src/irminsul/cli.py
@@ -170,3 +171,15 @@ A check that judges the manifest's prose reads it through `without_generated_reg
   <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:efd489fb6674 -->
   <!-- anchor: tests/test_list_review.py#test_a_reworded_sentence_under_the_flag_is_one_edit_beside_the_one_it_replaced @sha256:0d1c52069390 -->
   <!-- anchor: tests/test_list_review.py#test_a_deleted_sentence_under_the_flag_is_a_removed_sentence @sha256:034e2c315117 -->
+- **the-review-queue-lists-the-copies-of-a-rewritten-sentence#a-place-holding-the-words-that-left-is-listed** — `irminsul list review --changed` SHALL list, as `rewritten-copy`, a place in a doc the queue reads or in a file the walk of the configured source roots returns that holds a run of six words of a sentence the change rewrote or deleted, when the sentence's own file no longer holds that run and the change did not touch the place. (provenance: code; [RFC](../rfcs/the-review-queue-lists-the-copies-of-a-rewritten-sentence.md))
+  <!-- anchor: src/irminsul/listing/review.py#_rewritten_copies @sha256:36596da54f09 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_rewritten_sentence_lists_its_copies_in_a_string_and_in_a_wrapped_comment @sha256:dda93a497905 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_sentence_moved_within_its_doc_lists_nothing @sha256:fd3531f30f98 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_run_the_rewritten_sentences_file_still_holds_is_not_counted @sha256:4ee81430b324 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_copy_the_change_also_edited_is_not_listed @sha256:d9c8ade7a8b0 -->
+- **the-review-queue-lists-the-copies-of-a-rewritten-sentence#the-item-names-the-sentence-it-came-from** — A `rewritten-copy` item SHALL give the file and line of the sentence, its old text, and its new text or that it was deleted, in the plain output and in the JSON output. (provenance: code; [RFC](../rfcs/the-review-queue-lists-the-copies-of-a-rewritten-sentence.md))
+  <!-- anchor: src/irminsul/listing/review.py#RewrittenFrom @sha256:6ea58b36daa0 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_rewritten_sentence_lists_its_copies_in_a_string_and_in_a_wrapped_comment @sha256:dda93a497905 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_deleted_sentence_lists_its_copy_with_no_new_sentence @sha256:8109b563bac3 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_plain_output_names_where_the_words_came_from @sha256:d6f909f0a389 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_plain_output_says_a_sentence_was_deleted @sha256:c605eb3fcd5b -->
