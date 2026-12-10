@@ -935,6 +935,15 @@ claim holds: `_base_config_and_baseline` in that module runs before the seal on 
 `JudgedChange`, whose `sides.renames` is a `dict` and whose `config` is a model that can be
 assigned to, so a line there that changed either would change what the seal reads.
 
+### `context-after-edit-reads-one-change-through-two-sides`
+
+`context --after-edit` builds a `Sides` of its own for the claim reviews (`_sides` in
+`src/irminsul/context.py`), with the merge base and head of the change the graph judges.
+`read_change` in `src/irminsul/checks/judged_change.py` builds another with the same two ends
+when `diff-integrity` runs in that call. Each asks git for the change's renames itself: a
+review on 2026-12-10 counted two runs of `renamed_paths` under `context --after-edit` and one
+under `check --diff`. One `Sides` held with the change range would serve both.
+
 ### `new-dependency-reads-a-moved-import-as-new`
 
 Found on 2026-12-08 while moving the adoption record's seal into
