@@ -68,7 +68,7 @@ Read the curated layers — GitHub and your IDE render the markdown. The tree ha
 
 ## What it checks
 
-Every check is deterministic and makes no LLM call. Each finding has a class: a **certain** finding proves the tree breaks a rule and fails CI; a **hint** points at something to investigate and fails only under `--fail-on hint` when it is a warning; a **time** finding comes from elapsed time and stays off pull requests. Checks enabled by default include:
+Every check is deterministic and makes no LLM call. Each finding has a class: a **certain** finding proves the tree breaks a rule and fails CI, unless it reports a draft doc as unfinished or a commit trailer accepts it; a **hint** points at something to investigate and fails only under `--fail-on hint` when it is a warning; a **time** finding comes from elapsed time and stays off pull requests. Checks enabled by default include:
 
 - **Frontmatter validity** — required fields present, enums valid, IDs match filenames
 - **Glob resolution** — every `describes` glob resolves to ≥1 source file
