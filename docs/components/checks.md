@@ -73,6 +73,7 @@ implements:
   - a-gate-file-is-sealed-not-scored
   - an-rfc-has-an-owners-part-and-an-agents-part
   - claim-evidence-names-a-part
+  - every-warning-hint-has-an-answer
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -364,3 +365,105 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   <!-- anchor: src/irminsul/checks/claim_provenance.py#ClaimProvenanceCheck.run @sha256:1aff92320550 -->
   <!-- anchor: tests/test_claim_parts.py#test_a_pinned_part_drifts_in_a_doc_of_any_layer @sha256:abe711a3fcca -->
   <!-- anchor: tests/test_claim_part_rules.py#test_a_part_that_is_not_there_is_reported_in_every_doc_and_a_drafts_drift_is_dropped_by_the_run @sha256:a448cba9f25e -->
+- **every-warning-hint-has-an-answer#every-hint-declares-answer** — Every hint and time code a check explains, info included, SHALL be declared `line`, `trailer`, `pin` or `fix`, and a certain code SHALL be declared `trailer` or not at all; every finding of a code declared `line` SHALL carry a line in a file the ignore-comment pass reads, and every finding of a code declared `trailer` SHALL carry a subject. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/base.py#Answer @sha256:f32983f141d1 -->
+  <!-- anchor: src/irminsul/checks/pipeline.py#answer_of @sha256:2215b944043e -->
+  <!-- anchor: tests/test_finding_codes.py#test_every_code_declares_its_answer @sha256:682bca616d12 -->
+  <!-- anchor: tests/test_finding_codes.py#test_the_declaration_test_catches_a_planted_gap @sha256:35027bc5ea21 -->
+  <!-- anchor: tests/test_check_runner.py#test_the_guard_records_a_line_code_off_every_line_a_comment_covers @sha256:94201683cebf -->
+  <!-- anchor: tests/test_check_runner.py#test_the_guard_records_a_trailer_code_without_a_subject @sha256:b5a2631112d4 -->
+- **every-warning-hint-has-an-answer#trailer-pass** — An `Irminsul-Reviewed` trailer SHALL acknowledge a finding whose code is declared `trailer` when its code, path, and subject match and neither a later commit of this change nor uncommitted work touches a file the finding is about, reporting it at info under its own code. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/acknowledgement.py#acknowledge @sha256:9ef4dde1ac66 -->
+  <!-- anchor: src/irminsul/checks/acknowledgement.py#_lapse @sha256:c1af8bd97b85 -->
+  <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_claim_rewording_is_info_and_the_other_claim_still_warns @sha256:58c1f4122d91 -->
+  <!-- anchor: tests/test_acknowledgement.py#test_a_later_commit_to_the_doc_makes_a_reviewed_rewording_a_warning_again @sha256:670e3c61c4e7 -->
+- **every-warning-hint-has-an-answer#acknowledgement-step** — One acknowledgement step SHALL read the change's `Irminsul-Reviewed` trailers, accept a finding only through the answer its code declares, by its code, path and subject, and report each finding it accepts at info under its own code with the trailer's reason; no check SHALL test for a decision record. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/acknowledgement.py#apply_acknowledgements @sha256:8f261711494d -->
+  <!-- anchor: src/irminsul/checks/acknowledgement.py#_code_named @sha256:46b95dc4dc3d -->
+  <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_widening_of_a_setting_is_info_quoting_its_reason @sha256:7ae7e05426fc -->
+  <!-- anchor: tests/test_acknowledgement.py#test_the_same_widening_with_no_trailer_is_an_error @sha256:6eebccf7aa31 -->
+  <!-- anchor: tests/test_acknowledgement.py#test_a_trailer_for_a_fix_code_is_invalid_and_accepts_nothing @sha256:066070d78a50 -->
+  <!-- anchor: tests/test_acknowledgement.py#test_a_decision_record_alone_leaves_the_widening_an_error @sha256:9a93d1386455 -->
+- **every-warning-hint-has-an-answer#setting-directions** — The config seal SHALL report `diff-integrity/setting-weakened` when `checks.external_links.ttl_hours` or `checks.external_links.timeout_seconds` is raised, and when `checks.external_links.cache_path` changes, and nothing when one of the first two moves the other way; it SHALL report `diff-integrity/unreviewed-setting-change` only for a setting with no direction, such as `checks.schema_leak.protected_paths`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_SEALS @sha256:baca5b5d0b03 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_config_weakening @sha256:65eacb462dd2 -->
+  <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_seal_reports_its_setting_moved_the_weaker_way_only @sha256:006cd4ad84e4 -->
+  <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_setting_no_seal_judges_is_reported_when_it_changes @sha256:9a596bd187f8 -->
+  <!-- anchor: tests/test_diff_integrity_bypasses.py#test_widening_the_docs_schema_leak_scans_asks_for_a_trailer_and_is_not_a_weakening @sha256:8d9a91aeced7 -->
+  <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_trailer_answers_an_unreviewed_setting_change @sha256:8cef2a2a8af3 -->
+- **every-warning-hint-has-an-answer#one-answer-per-code** — An ignore comment SHALL waive a hint or time finding only when its code is declared `line`, and SHALL be reported as `ignore-comment/wrong-answer` when it names a hint or time code declared otherwise; a doc change that only moves pins SHALL NOT count as a change to that doc for `co-change`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/ignore_comments.py#apply_ignore_comments @sha256:af026ea2d342 -->
+  <!-- anchor: src/irminsul/checks/co_change.py#cosmetic_docs @sha256:6c205e211a0f -->
+  <!-- anchor: tests/test_ignore_comments.py#test_a_comment_on_a_code_answered_another_way_waives_nothing @sha256:5059cd75713a -->
+  <!-- anchor: tests/test_cli_cochange.py#test_cochange_is_not_satisfied_by_a_re_pin_alone @sha256:46d1cf290a88 -->
+- **every-warning-hint-has-an-answer#sealed-narrowings** — `diff-integrity` SHALL report `diff-integrity/claim-downgraded`, a hint, when a claim whose relation at the base is `review-on-divergence`, stated or omitted, becomes `follows-evidence`, and a trailer naming the claim id SHALL answer it. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_downgraded_claims @sha256:f4a45045c4d0 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_claim_is_downgraded_when_it_asked_for_review_at_the_base_and_follows_now @sha256:ef56464f27be -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_downgraded_claim_is_a_hint_that_names_the_claim @sha256:085c9a64e192 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_removing_a_claim_that_already_followed_its_evidence_is_not_reported @sha256:c943cbcd3d63 -->
+- **every-warning-hint-has-an-answer#glossary-detector-matches-fixer** — `glossary-discipline/unlinked-term` SHALL be reported for a doc only when a use of the term lies outside code, comments, headings and links, the text that `irminsul fix` links, and SHALL be reported at info; an implemented RFC SHALL be passed over by the detector and by the fixer, since a link written into it is a change to a sealed record. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/glossary.py#GlossaryDisciplineCheck.run @sha256:4923f0a83344 -->
+  <!-- anchor: src/irminsul/checks/glossary.py#GlossaryDisciplineCheck.fixes @sha256:889d6c779167 -->
+  <!-- anchor: tests/test_checks_glossary.py#test_a_term_is_reported_only_where_the_fixer_can_link_it @sha256:0791dfaccaf2 -->
+  <!-- anchor: tests/test_checks_glossary.py#test_an_implemented_rfc_is_neither_asked_to_link_a_term_nor_linked_by_the_fix @sha256:f59143ea9ee0 -->
+- **every-warning-hint-has-an-answer#gate-fails-on-hints** — This repository's pull-request gate SHALL run `irminsul check --diff` with `--fail-on hint`, and failing on hints SHALL not include a finding the draft exemption demoted; the draft exemption SHALL be the only place a draft's own findings are excused, and a check may leave a draft out of the docs it reads as current guidance. (provenance: adr; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+- **every-warning-hint-has-an-answer#implemented-rfc-removal-answered** — A trailer SHALL accept `diff-integrity/implemented-rfc-removed` when it names the path at the base of the implemented RFC that is gone; `diff-integrity/implemented-rfc-changed` SHALL compare an implemented RFC with its pins, and what `irminsul anchors --re-pin` writes with a pin, left out, and SHALL still be reported for any other edit. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_records @sha256:bc37d5515cdc -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:79fffc62228e -->
+  <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_removal_of_an_implemented_rfc_is_info_quoting_its_reason @sha256:5ec3dfb4c8cd -->
+  <!-- anchor: tests/test_acknowledgement.py#test_the_same_removal_with_no_trailer_is_an_error @sha256:1896cbdf355a -->
+  <!-- anchor: tests/test_diff_integrity.py#test_moving_an_anchors_pin_in_an_implemented_rfc_is_not_a_change @sha256:202993da3f29 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_an_edit_of_an_implemented_rfc_that_is_not_a_pin_is_a_change @sha256:f44e88c65f01 -->
+  <!-- anchor: tests/test_acknowledgement.py#test_a_trailer_for_an_edited_implemented_rfc_is_invalid_and_the_edit_stays_an_error @sha256:0237dfe9fb39 -->
+- **every-warning-hint-has-an-answer#removed-governance-answered** — A trailer SHALL accept `diff-integrity/anchor-removed` when it names the anchor as `path#symbol`, and `diff-integrity/inventory-removed` when it names the entry as `source#kind`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_removed_governance @sha256:afd792c797e5 -->
+  <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_pruned_paragraph_is_info_quoting_its_reason @sha256:bf7bb4ab1528 -->
+  <!-- anchor: tests/test_acknowledgement.py#test_the_same_pruned_paragraph_with_no_trailer_is_an_error @sha256:70be5d9a38c0 -->
+  <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_inventory_entry_removal_is_info_and_the_entry_that_stays_is_silent @sha256:e24f87ea90c2 -->
+- **every-warning-hint-has-an-answer#base-config-nearest-ancestor** — When the `irminsul.toml` at the base does not load, `diff-integrity` SHALL compare the change, in both the config seal and the adoption seal, with the newest earlier version of `irminsul.toml` that loads, and SHALL report `diff-integrity/base-config-unreadable`, at info, only when no earlier version loads. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/judged_change.py#_base_config @sha256:b32ddd7714ad -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_base_config_and_baseline @sha256:728e67f0e91b -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_base_config_that_does_not_load_is_read_as_the_newest_earlier_one_that_loads @sha256:427d87bc04b4 -->
+  <!-- anchor: tests/test_adoption_validation_contract.py#test_a_base_whose_config_does_not_load_is_not_judged_by_the_head_s_rules @sha256:8f3b2215c113 -->
+  <!-- anchor: tests/test_adoption_validation_contract.py#test_a_base_no_version_of_whose_config_loads_is_reported_once_at_info @sha256:50442acfb0cd -->
+- **every-warning-hint-has-an-answer#mtime-drift-retired** — [`mtime-drift`](../decisions/finding-classes-decide-what-blocks.md) SHALL NOT be a registered check, its codes and the setting [`overrides.mtime_drift_days`](../decisions/finding-classes-decide-what-blocks.md) SHALL be gone, and a stable decision record SHALL declare a `retires:` tombstone for it, so `retired-references` reports current guidance that presents it as live. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/pipeline.py#DELETED_CHECKS @sha256:9abdce07fecc -->
+  <!-- anchor: tests/test_config.py#test_a_check_deleted_from_the_registry_is_named_as_deleted_not_as_a_misspelling @sha256:2186143be970 -->
+  <!-- anchor: tests/test_config.py#test_the_overrides_table_is_refused_with_a_message_that_the_check_is_gone @sha256:74c87ed7c8f1 -->
+  <!-- anchor: tests/test_cli_check.py#test_a_doc_whose_source_was_committed_forty_days_after_it_is_not_asked_about @sha256:670a178fb7e6 -->
+- **every-warning-hint-has-an-answer#co-change-source-range** — When a run is given `--source-diff` beside `--diff`, `co-change` SHALL also read the source repository's range and report `co-change/unreflected-change` on a doc that claims a file that range changed, as it does for a file the docs repository's range changed, and a trailer on a commit of the source repository's range SHALL acknowledge it. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/co_change.py#CoChangePass.run @sha256:feee570191fe -->
+  <!-- anchor: src/irminsul/checks/co_change.py#run_co_change @sha256:47b228ca6f0d -->
+  <!-- anchor: tests/test_private_docs_siblings.py#test_a_code_change_in_the_other_repository_asks_the_doc_that_claims_it @sha256:357cf5b41157 -->
+  <!-- anchor: tests/test_private_docs_siblings.py#test_a_trailer_on_a_commit_of_the_code_repository_answers_its_change @sha256:b887d6663d7a -->
+- **every-warning-hint-has-an-answer#fenced-lines-ignorable** — A standalone ignore comment directly above a fenced block SHALL cover every line of that block, and an `ignore-start` and `ignore-end` pair SHALL cover the fenced lines between them; a comment written inside a fence SHALL NOT be read. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/ignore_comments.py#_scan @sha256:054fb2b46e3f -->
+  <!-- anchor: tests/test_ignore_comments.py#test_a_comment_above_a_fence_covers_its_lines @sha256:3aebf53bfbdf -->
+  <!-- anchor: tests/test_ignore_comments.py#test_a_block_around_a_fence_covers_its_lines @sha256:17db37188c8e -->
+  <!-- anchor: tests/test_ignore_comments.py#test_a_comment_inside_a_fence_covers_nothing_and_is_not_reported @sha256:ca8afbb6485a -->
+- **every-warning-hint-has-an-answer#line-less-warnings-answered** — `diff-integrity/decision-rewritten` SHALL be acknowledged by a trailer naming the record; `diff-integrity/owner-changed` SHALL be reported only while the old owner's body still names the moved file, on that doc, and SHALL be acknowledged by a trailer naming the file; `rfc-follow-through/stable-doc-links-draft-rfc` SHALL carry the line of its link; and `import-deps` SHALL count a call of `importlib.import_module` with a string literal as an import. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:79fffc62228e -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_owner_changes @sha256:23d29efb3219 -->
+  <!-- anchor: src/irminsul/checks/rfc_follow_through.py#RfcFollowThroughCheck._check_draft @sha256:9fe3c7496b7c -->
+  <!-- anchor: src/irminsul/languages/python_reader.py#_dynamic_imports @sha256:36a66cce2b3f -->
+  <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_typo_fix_in_a_decision_is_info_under_its_own_code @sha256:9c3e7ce88630 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed @sha256:dcab840a2251 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_trailer_that_names_the_moved_file_acknowledges_the_old_owners_mention @sha256:6419ee4c69bf -->
+  <!-- anchor: tests/test_checks_rfc_lifecycle.py#test_an_ignore_comment_answers_a_link_to_a_draft_rfc_until_the_rfc_is_decided @sha256:69dae2893519 -->
+  <!-- anchor: tests/test_checks_dependency.py#test_every_python_import_form_backs_a_dependency @sha256:27e36f5d464b -->
+- **every-warning-hint-has-an-answer#narrowing-of-present-files-is-certain** — `diff-integrity/files-dropped`, certain, SHALL be reported when a change removes a source root that still holds files, removes a test root or empties `paths.test_patterns` while test files exist, or removes an `extra_docs` entry whose file still exists, and a trailer naming the setting's dotted name SHALL accept it. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_config_weakening @sha256:65eacb462dd2 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_Disk @sha256:c34037a89554 -->
+  <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_narrowing_is_certain_only_while_the_files_it_drops_are_on_disk @sha256:4d5f8c9211bb -->
+  <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_narrowing_that_leaves_files_on_disk_is_files_dropped_under_the_settings_name @sha256:b598f3f88b7a -->
+- **every-warning-hint-has-an-answer#meaning-codes-are-hints** — A flag in a code span that no program name precedes SHALL be reported as `inventory-drift/unattributed-mention`, a hint declared `line`, while a flag in a span that invokes this project's program SHALL stay `inventory-drift/unknown-mention`, certain; and `schema-leak/pattern-match` SHALL be a hint declared `line`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/inventory_drift.py#InventoryDriftCheck._explained_findings @sha256:1d568c3ecc13 -->
+  <!-- anchor: src/irminsul/checks/schema_leak.py#SchemaLeakCheck @sha256:6549d106e86d -->
+  <!-- anchor: tests/test_checks_inventory_drift.py#test_an_ignore_comment_above_a_bare_flag_of_another_tool_answers_it @sha256:7822fe297150 -->
+  <!-- anchor: tests/test_checks_inventory_drift.py#test_a_wrong_flag_of_ours_is_not_hidden_behind_the_same_flag_written_alone @sha256:bd699f98cdaa -->
+  <!-- anchor: tests/test_checks_schema_leak.py#test_an_ignore_comment_above_the_fence_answers_a_users_model @sha256:b7a6eee013a9 -->
+- **every-warning-hint-has-an-answer#cached-results-in-summary** — `external-links` SHALL report how many results came from the cache, and the oldest observation among them, in the run's summary and SHALL NOT report them as a finding. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/external_links.py#cache_reads @sha256:a138aedfb1e8 -->
+  <!-- anchor: src/irminsul/checks/render.py#findings_json @sha256:0175029fbb47 -->
+  <!-- anchor: tests/test_checks_external_links.py#test_the_summary_says_how_many_results_came_from_the_cache_and_the_oldest @sha256:cde22435a137 -->
+  <!-- anchor: tests/test_checks_external_links.py#test_the_json_summary_carries_the_cached_count_and_no_finding_does @sha256:8ca26b89927b -->

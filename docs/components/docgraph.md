@@ -2,12 +2,6 @@
 id: docgraph
 title: DocGraph
 status: stable
-summary: The in-memory model of the docs tree every check receives, and the one reader of fences and marked regions.
-depends_on:
-  - checks
-  - config
-  - frontmatter
-  - surface
 describes:
   - src/irminsul/docgraph.py
   - src/irminsul/docgraph_index.py
@@ -15,12 +9,20 @@ describes:
   - src/irminsul/marked_region.py
   - src/irminsul/clock.py
   - src/irminsul/source_tree.py
+depends_on:
+  - checks
+  - config
+  - frontmatter
+  - surface
 owns_tests:
   - tests/test_docgraph.py
   - tests/test_docgraph_index.py
   - tests/test_fences.py
   - tests/test_marked_region.py
   - tests/test_source_tree.py
+summary: The in-memory model of the docs tree every check receives, and the one reader of fences and marked regions.
+implements:
+  - every-warning-hint-has-an-answer
 ---
 
 # DocGraph
@@ -70,3 +72,16 @@ DocGraph does not check link targets — that is the `links` check's job. The gr
 Checks use the graph as read-only: every check in a run reads the same graph object, and what the graph derives on first use, such as `source`, `claims` and `source_map`, is derived once for all of them, so a check that wrote to it would change what later checks see. Nothing enforces this. `DocGraph` is a mutable dataclass, while `DocNode`, `GuidanceFile` and `ChangeRange` are frozen.
 
 The graph is kept independent of individual checks, so the shared representation does not take on one check's behaviour and a check can be added or removed without the graph changing shape. That is a preference with a reason, not a rule: nothing enforces it and no claim declares it, so a concrete case that needs otherwise is a reason to revisit this paragraph, not to work around it. Say why in the change if you add such an import. `src/irminsul/source_tree.py` is one: it walks with `walk_configured_source_files`, which lives in `checks/globs.py` beside the `globs` check that reports what the walk finds, because a second walker would be a second answer to which files are source. `DocGraph.claims` is the other: it reads `uniqueness.resolve_claims`, the one routine that matches `describes` patterns for ownership, so `uniqueness`, `globs`, both import checks, `diff-integrity` and adoption read one claims table per graph instead of each matching every pattern again.
+
+## Implemented requirements
+
+- **every-warning-hint-has-an-answer#task-checkboxes-parse** — A `## Tasks` item SHALL accept `[ ]`, `[x]` or `[X]` between its bullet and its backticked id, reading the first as an open task and the others as a done one, and its id, text and reference SHALL read as they do without the box. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/docgraph_index.py#_parse_task_bullet @sha256:2986e8c5673f -->
+  <!-- anchor: tests/test_tasks_parser.py#test_a_ticked_box_marks_the_task_done_and_leaves_the_rest_as_written @sha256:24da2fabbf46 -->
+  <!-- anchor: tests/test_tasks_parser.py#test_an_open_box_marks_the_task_open_and_leaves_the_rest_as_written @sha256:f044efe6318f -->
+  <!-- anchor: tests/test_checks_requirement_grammar.py#test_a_box_without_an_id_is_a_task_missing_its_id @sha256:9aed3be730cc -->
+- **every-warning-hint-has-an-answer#old-style-tasks-stay-valid** — A task item with no checkbox SHALL stay valid and count as open; an RFC none of whose tasks has a checkbox SHALL be reported by `change status` as not tracked instead of as zero done, and SHALL NOT raise `rfc-follow-through/all-tasks-done`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/docgraph_index.py#TasksSection.tracked @sha256:58a1708cb8b8 -->
+  <!-- anchor: tests/test_checks_requirement_grammar.py#test_a_task_list_is_silent_whether_or_not_its_items_carry_a_box @sha256:208732335ed0 -->
+  <!-- anchor: tests/test_change_report.py#test_an_implemented_rfc_with_no_checkbox_is_not_tracked_rather_than_zero_done @sha256:3996f3823003 -->
+  <!-- anchor: tests/test_change_report.py#test_a_task_with_no_checkbox_among_ticked_ones_counts_as_open @sha256:f06f87ed1a46 -->

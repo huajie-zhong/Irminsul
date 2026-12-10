@@ -3,7 +3,7 @@ id: every-warning-hint-has-an-answer
 title: "Each finding code has one answer"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - change
   - checks
