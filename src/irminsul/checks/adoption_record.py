@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, ClassVar, Final
 
 from irminsul.checks import flagged
 from irminsul.checks.base import CheckFlag, Finding, FindingClass, Severity
+from irminsul.declared_tests import governed_as_test
 
 if TYPE_CHECKING:
     from collections.abc import Collection
@@ -122,7 +123,13 @@ def _finding(graph: DocGraph, problem: DebtProblem) -> Finding:
             path=Path(str(problem.display)),
             message=problem.detail,
             suggestion=(
-                "give it an owning doc — add it to a doc's `describes:`, or write one with "
+                "give it an owner — add it to a doc's `owns_tests:`"
+                if governed_as_test(
+                    str(problem.display),
+                    graph.config,
+                    in_test_root=str(problem.display) in graph.source.test_displays,
+                )
+                else "give it an owning doc — add it to a doc's `describes:`, or write one with "
                 "`irminsul new component`"
             ),
             data={"path": str(problem.display)},

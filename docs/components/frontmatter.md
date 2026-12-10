@@ -11,6 +11,7 @@ owns_tests:
   - tests/test_declared_tests.py
   - tests/test_frontmatter.py
   - tests/test_frontmatter_edit.py
+  - tests/test_test_ownership_readers.py
 
 
 inventory:
@@ -37,6 +38,10 @@ Every doc carries a one-sentence `summary:`, which a draft may omit with a warni
 A string where a list of mappings belongs, such as a bare path under `required_updates:`, fails with the keys an entry takes, which `entry_shape()` reads from the model so the message cannot drift from the schema.
 
 Two fields name test paths and mean different things. `recommended_tests:` is what an agent editing this component should run — a recommendation, not an inventory of what covers it or evidence that anything ran, so several docs may recommend one shared test; unset, it defaults to the tests the doc owns. `owns_tests:` is maintenance ownership of a test implementation file, singular per file and written as exact paths, enforced by `test-ownership`.
+
+Only an `owns_tests:` entry owns a test file, and one function says which files the entries own: `resolve_owns_tests` in `src/irminsul/declared_tests.py`. An entry owns a file when it is the file's exact path, the file is governed as a test, and the file exists. `test-ownership`, the [adoption record](adoption-record.md) and its seal, and the ranker `irminsul context` orders tests with all read that answer through `graph.test_owners`, so a `describes:` claim that covers a test-shaped file, such as Go's `parser_test.go` beside `parser.go`, does not own it, and a test no entry names is unowned for all of them. `co-change` is the one reader that still counts such a claim: it asks which doc to re-read when a file changes, which is a different question from who maintains the test.
+<!-- anchor: src/irminsul/declared_tests.py#resolve_owns_tests @sha256:6d81e7274d26 -->
+<!-- anchor: tests/test_test_ownership_readers.py#test_a_describes_claim_owns_a_test_for_no_reader @sha256:a75b05d9a514 -->
 
 An `inventory:` entry names a surface `kind` and optional `source` glob, lists the `items` the doc calls out, and may opt into watching: `complete` compares the live surface against `items` plus `omit`, and `explained_in` (`self` or `any`) requires every live identity outside `omit` to be named in a code span of this doc or of any stable live doc. For a `cli-options` entry, a flag-shaped code span naming no live option is reported — but only in a span this project's inventory is entitled to judge: one that opens by invoking another program names that program's options, not ours. A span that invokes this project's program is an error, and a flag no program precedes is a hint that an ignore comment on its line answers, as [checks](checks.md) says. An entry's `foreign` key, a list of other tools' flags that no finding was raised for, is retired and reported as `frontmatter/retired-field`: the list also hid a wrong flag of this project's own program, and nothing reported a flag added to it.
 <!-- anchor: tests/test_checks_frontmatter.py#test_a_foreign_list_is_a_retired_key_that_names_the_ignore_comment @sha256:c3d412f176da -->

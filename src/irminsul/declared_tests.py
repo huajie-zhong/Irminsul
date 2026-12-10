@@ -23,6 +23,7 @@ file changed is not evidence that anything was verified.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable, Container, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -173,7 +174,72 @@ def governed_as_test(
     return not _under(path, config.paths.source_roots)
 
 
+OwnsTestsFault = Literal["inexact", "not-a-test", "missing"]
+
+
+@dataclass(frozen=True)
+class RejectedOwnership[K]:
+    """One `owns_tests:` entry that owns nothing, and the first rule it failed."""
+
+    owner: K
+    entry: str
+    fault: OwnsTestsFault
+
+
+@dataclass(frozen=True)
+class ResolvedOwnership[K]:
+    """What a set of `owns_tests:` entries owns: each test file's owners, in declaration
+    order, and the entries that owned nothing."""
+
+    owners: dict[str, list[K]]
+    rejected: list[RejectedOwnership[K]]
+
+
+def resolve_owns_tests[K](
+    declared: Iterable[tuple[K, Iterable[str]]],
+    config: IrminsulConfig,
+    repo_root: Path,
+    *,
+    in_test_root: Container[str],
+    exists: Callable[[str], bool],
+) -> ResolvedOwnership[K]:
+    """Which test files `owns_tests:` entries own. Only an entry owns a test file.
+
+    A `describes:` claim never does, even where it covers the file: `co-change` asks which
+    doc to re-read when a file changes, and that is a different question from who is
+    answerable for a test. An entry owns a file when it is the file's exact path, the file
+    is `governed_as_test`, and `exists` finds it. `exists` is the caller's, because a
+    caller asks about a tree at its own ref.
+
+    Every reader that asks who owns a test goes through here, so that two of them cannot
+    hold one file to different rules: the `test-ownership` check, the adoption record, the
+    adoption seal on both sides of a change, and the ranker `irminsul context` orders tests
+    with. `K` is whatever names a doc to the caller.
+    """
+    owners: dict[str, list[K]] = {}
+    rejected: list[RejectedOwnership[K]] = []
+    for owner, entries in declared:
+        for entry in entries:
+            reference = classify_test_reference(entry, repo_root)
+            path = reference.raw
+            fault: OwnsTestsFault | None = None
+            if not reference.is_exact:
+                fault = "inexact"
+            elif not governed_as_test(path, config, in_test_root=path in in_test_root):
+                fault = "not-a-test"
+            elif not exists(path):
+                fault = "missing"
+            if fault is None:
+                owners.setdefault(path, []).append(owner)
+            else:
+                rejected.append(RejectedOwnership(owner, entry, fault))
+    return ResolvedOwnership(owners, rejected)
+
+
 __all__ = [
+    "OwnsTestsFault",
+    "RejectedOwnership",
+    "ResolvedOwnership",
     "TestReference",
     "TestReferenceKind",
     "classify_test_reference",
@@ -181,5 +247,6 @@ __all__ = [
     "governed_as_test",
     "is_test_path",
     "matching_paths",
+    "resolve_owns_tests",
     "test_reference_spec",
 ]

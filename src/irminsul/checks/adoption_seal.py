@@ -12,10 +12,11 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from irminsul.adoption import AdoptionRecord, parse_record
+from irminsul.adoption import AdoptionRecord, managed_walk, owned_displays, parse_record
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.judged_change import JudgedChange, finding, frontmatter_of, repo_path
 from irminsul.config import IrminsulConfig, docs_root_prefix
+from irminsul.declared_tests import governed_as_test
 from irminsul.docgraph import DocGraph
 from irminsul.git.changes import exists_at_ref, is_ancestor, resolve_ref, tracked_paths_at_ref
 from irminsul.source_map import (
@@ -102,9 +103,9 @@ EXPLANATIONS: Final[Mapping[str, str]] = {
     CODE_ADOPTION_DEBT_TOUCHED: (
         "This change edits a file the adoption record excepts. The exception covers "
         "pre-existing code nobody has gone back to; editing it means somebody has, so "
-        "the same change gives it an owning doc and the exception retires. Add it to a "
-        "doc's `describes:` (or `owns_tests:` for a test), or write one with "
-        "`irminsul new component`."
+        "the same change gives it an owner and the exception retires. Add a source file to "
+        "a doc's `describes:` and a test to a doc's `owns_tests:` — a `describes:` claim "
+        "does not own a test — or write a doc with `irminsul new component`."
     ),
 }
 CLASSES: Final[Mapping[str, FindingClass]] = {
@@ -195,13 +196,20 @@ def run_adoption_seal(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
                 base_path=base_adoption,
                 removed=base_record is not None and head_record is None,
                 adopting=exists_at_ref(git, repo_root, base, base_adoption) is False,
-                owned=_owned_now(graph),
+                owned=owned_displays(graph),
                 owned_at_base=_owned_at_ref(
                     graph, walked_displays, base_docs, before, sealing, base_tree.test_displays
                 ),
                 # A recorded path the tree no longer holds excepts nothing, and its owner
                 # at the base went away with the file rather than with this change's docs.
                 present=frozenset(display for _, display in managed),
+                tests=frozenset(
+                    display
+                    for _, display in managed
+                    if governed_as_test(
+                        display, config, in_test_root=display in graph.source.test_displays
+                    )
+                ),
                 at_base=tracked_paths_at_ref(git, repo_root, base),
                 in_this_repo=in_this_repo,
                 configured_roots=frozenset((*config.paths.source_roots, *config.paths.test_roots)),
@@ -377,6 +385,7 @@ def _adoption_seal(
     owned: frozenset[str],
     owned_at_base: frozenset[str],
     present: frozenset[str],
+    tests: frozenset[str],
     at_base: set[str] | None,
     in_this_repo: frozenset[str],
     configured_roots: frozenset[str],
@@ -528,7 +537,9 @@ def _adoption_seal(
             # untouched history — while the identical edit one commit later is caught. The
             # record describes code nobody has gone back to; this change went back to it.
             out.extend(
-                _touched_findings(sorted((added & changed) - set(owned) - set(revived)), present)
+                _touched_findings(
+                    sorted((added & changed) - set(owned) - set(revived)), present, tests
+                )
             )
             return out
         listed = ", ".join(f"`{item}`" for item in sorted(added)[:3])
@@ -628,12 +639,35 @@ def _adoption_seal(
     touched = sorted(
         (base_paths & head_paths & changed) - set(owned) - set(revived) - source_deleted
     )
-    out.extend(_touched_findings(touched, present))
+    out.extend(_touched_findings(touched, present, tests))
     return out
 
 
-def _touched_findings(touched: list[str], present: frozenset[str]) -> list[Finding]:
-    """Touch-to-own over recorded debt, for one set of paths this change worked on."""
+def _touched_findings(
+    touched: list[str], present: frozenset[str], tests: frozenset[str]
+) -> list[Finding]:
+    """Touch-to-own over recorded debt, for one set of paths this change worked on.
+
+    `tests` are the managed files `governed_as_test` holds to `owns_tests:`, whose owner
+    is named there and not in `describes:`, which owns none of them.
+    """
+
+    def remedy(path: str) -> str:
+        if path not in present:
+            return (
+                "retire the entry: run `irminsul adoption update` and commit the record in "
+                "this change"
+            )
+        if path in tests:
+            return (
+                "give it an owner in this change — add it to a doc's `owns_tests:` — and the "
+                "exception retires"
+            )
+        return (
+            "give it an owning doc in this change — add it to a doc's `describes:`, or write "
+            "one with `irminsul new component` — and the exception retires"
+        )
+
     return [
         finding(
             CODE_ADOPTION_DEBT_TOUCHED,
@@ -648,45 +682,10 @@ def _touched_findings(touched: list[str], present: frozenset[str]) -> list[Findi
                 if path not in present
                 else "edits it, so it is no longer untouched history"
             ),
-            "retire the entry: run `irminsul adoption update` and commit the record in this change"
-            if path not in present
-            else "give it an owning doc in this change — add it to a doc's `describes:`, "
-            "or write one with `irminsul new component` — and the exception retires",
+            remedy(path),
         )
         for path in touched
     ]
-
-
-def _owned_now(graph: DocGraph) -> frozenset[str]:
-    """Every managed file this change gives an owner, under either ownership rule."""
-    from irminsul.declared_tests import classify_test_reference
-
-    if graph.repo_root is None or graph.config is None:
-        return frozenset()
-    from irminsul.declared_tests import governed_as_test
-
-    owned = set(graph.claims)
-    # A declaration is ownership only where the ownership rule would accept it. Counting
-    # every exact entry would let `owns_tests: [src/b.py]` on an ordinary recorded source file
-    # buy its way out of touch-to-own — and `test-ownership`, the only check that rejects
-    # such a declaration as `not-a-test`, is one a repository may leave out of
-    # `checks.enabled`, so with `uniqueness` alone the edit would pass and the record would
-    # go on excepting the file.
-    in_test_root = graph.source.test_displays
-    managed = {display for _, display in graph.source_map.walk}
-    for node in graph.nodes.values():
-        for entry in node.frontmatter.owns_tests:
-            reference = classify_test_reference(entry, graph.repo_root)
-            if not reference.is_exact:
-                continue
-            if not governed_as_test(
-                reference.raw, graph.config, in_test_root=reference.raw in in_test_root
-            ):
-                continue
-            if reference.raw not in managed and not (graph.repo_root / reference.raw).is_file():
-                continue
-            owned.add(reference.raw)
-    return frozenset(owned)
 
 
 def _relative_to(source: Path, repo_root: Path) -> str | None:
@@ -707,10 +706,13 @@ def _owned_at_ref(
 ) -> frozenset[str]:
     """Every managed file some doc claimed at one ref, under either ownership rule.
 
-    The head-side twin is `_owned_now`, which reads the built graph. Here there is no
+    The head-side twin is `owned_displays`, which reads the built graph. Here there is no
     graph for the other ref, so the frontmatter is read off the blobs and run through the
     same specificity resolution — `owners` keys claimants by whatever name it is handed,
-    and this hands it doc paths, because only the claimed set is wanted back.
+    and this hands it doc paths, because only the claimed set is wanted back. A test is
+    owned by an `owns_tests:` entry alone, resolved by the same `resolve_owns_tests`; a file
+    exists for it when the tree now holds it, which is the only side of the question this
+    result is used on, since the seal keeps the files present now.
 
     `config` is the configuration **of that ref**, and the distinction is the point.
     Ownership is a declaration plus the rule that accepts it, and the rule lives in
@@ -724,13 +726,14 @@ def _owned_at_ref(
     tree, so a declared root's membership is walked in the checkout that exists, and
     `test_displays` is what that walk produced for the declared test roots.
     """
-    from irminsul.declared_tests import classify_test_reference, governed_as_test
+    from irminsul.declared_tests import resolve_owns_tests
     from irminsul.ownership_moves import owners
 
     if graph.repo_root is None or graph.config is None:
         return frozenset()
+    repo_root = graph.repo_root
     describes: dict[str, list[str]] = {}
-    exact_tests: set[str] = set()
+    declared: dict[str, list[str]] = {}
     for path in docs:
         text = read(path)
         if text is None:
@@ -739,16 +742,20 @@ def _owned_at_ref(
         claims = meta.get("describes")
         if isinstance(claims, list):
             describes[path] = [str(item) for item in claims]
-        declared = meta.get("owns_tests")
-        if isinstance(declared, list):
-            for entry in declared:
-                reference = classify_test_reference(str(entry), graph.repo_root)
-                # Validated exactly as `_owned_now` validates it. Counting a declaration the
-                # ownership rule rejects would make the two sides disagree about the
-                # same file, and the disagreement would surface as a revived exception that
-                # is not one.
-                if reference.is_exact and governed_as_test(
-                    reference.raw, config, in_test_root=reference.raw in test_displays
-                ):
-                    exact_tests.add(reference.raw)
-    return frozenset(set(owners(describes, displays)) | exact_tests)
+        entries = meta.get("owns_tests")
+        if isinstance(entries, list):
+            declared[path] = [str(entry) for entry in entries]
+    managed = {display for _, display in managed_walk(graph.source)}
+    tests = resolve_owns_tests(
+        declared.items(),
+        config,
+        repo_root,
+        in_test_root=test_displays,
+        exists=lambda path: path in managed or (repo_root / path).is_file(),
+    )
+    claimed = {
+        display
+        for display in owners(describes, displays)
+        if not governed_as_test(display, config, in_test_root=display in test_displays)
+    }
+    return frozenset(claimed | tests.owners.keys())

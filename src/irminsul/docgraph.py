@@ -38,6 +38,7 @@ if TYPE_CHECKING:
 
     from irminsul.adoption import AdoptionRecord
     from irminsul.checks.uniqueness import Claim
+    from irminsul.declared_tests import ResolvedOwnership
     from irminsul.docgraph_index import Heading, Link, RequirementsSection, TasksSection
     from irminsul.source_map import SourceMap
     from irminsul.source_tree import SourceTree
@@ -235,6 +236,9 @@ class DocGraph:
     _claims: dict[str, list[Claim]] | None = field(
         default=None, init=False, repr=False, compare=False
     )
+    _test_owners: ResolvedOwnership[DocNode] | None = field(
+        default=None, init=False, repr=False, compare=False
+    )
     _git: GitReader | None = field(default=None, init=False, repr=False, compare=False)
     _guidance_files: list[GuidanceFile] | None = field(
         default=None, init=False, repr=False, compare=False
@@ -304,6 +308,32 @@ class DocGraph:
 
             self._claims = resolve_claims(self, [display for _, display in self.source.files])
         return self._claims
+
+    @property
+    def test_owners(self) -> ResolvedOwnership[DocNode]:
+        """Which docs own each test file, by `owns_tests:` and nothing else, resolved once.
+
+        `test-ownership`, the adoption record and seal and the test ranker all ask who owns
+        a test, and reading one table is what keeps them from answering differently. A file
+        exists when the managed walk or the disk holds it. Shared, so a reader must not
+        change it.
+        """
+        if self._test_owners is None:
+            from irminsul.adoption import managed_walk
+            from irminsul.declared_tests import resolve_owns_tests
+
+            if self.config is None or self.repo_root is None:
+                raise ValueError("a DocGraph with no config or no repo root has no test owners")
+            repo_root = self.repo_root
+            managed = {display for _, display in managed_walk(self.source)}
+            self._test_owners = resolve_owns_tests(
+                ((node, node.frontmatter.owns_tests) for node in self.nodes.values()),
+                self.config,
+                repo_root,
+                in_test_root=self.source.test_displays,
+                exists=lambda path: path in managed or (repo_root / path).is_file(),
+            )
+        return self._test_owners
 
     def _read_adoption(self) -> tuple[AdoptionRecord | None, str | None]:
         if self._adoption is None:

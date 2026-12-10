@@ -59,6 +59,18 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- Only an `owns_tests:` entry owns a test file, and `test-ownership`, the adoption record, the
+  adoption seal and the test ranker `context` orders tests with all read one answer to which
+  entries own which files. The seal used to count a `describes:` claim that covers a test-shaped
+  file, such as `parser_test.go` beside `parser.go` under `describes: pkg/parser/*.go`, as owning
+  it, so a change that edited such a recorded test got no `diff-integrity/adoption-debt-touched`,
+  and one that removed the claim got `adoption-exception-revived` for a test nothing owned; it
+  now reports the first and not the second. The
+  ranker no longer says a test is "owned by" a doc whose `owns_tests:` entry is not a test or
+  names no file. The suggestions of `adoption-debt-touched` and
+  `adoption-record/debt-not-at-source-revision` name `owns_tests:` for a test and `describes:`
+  for source, and that of `test-ownership/ungoverned-test-file` no longer says to claim the file
+  with `describes:`. `co-change` still counts a `describes:` claim on a test.
 - A base that begins with a dash is not handed to git, which read it as one of its own
   options. `check --diff`, the ref of a `--source-diff`, `--delta-base` and `list review
   --base-ref` exit 2 with a sentence that says why: git would read it as an option, and a ref with such
