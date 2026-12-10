@@ -2023,6 +2023,19 @@ def test_moving_a_layer_folder_is_an_error(tmp_path: Path) -> None:
     assert "diff-integrity/layer-rule-disabled" in _config_codes(tmp_path, base)
 
 
+def test_respelling_a_layer_folder_is_no_change(tmp_path: Path) -> None:
+    base = _config_repo(tmp_path)
+    write(
+        tmp_path,
+        "irminsul.toml",
+        _CONFIG
+        + '[checks]\nenabled = ["frontmatter", "links"]\n[layers.decisions]\npath = "./decisions/"\n',
+    )
+    commit_all(tmp_path, "respell the decisions folder")
+
+    assert _config_codes(tmp_path, base) == []
+
+
 _GOVERNING = (
     "---\nid: widget\ntitle: Widget\nstatus: stable\nsummary: A test doc.\n"
     "claims:\n  - id: widget-stateless\n    state: implemented\n    kind: invariant\n"

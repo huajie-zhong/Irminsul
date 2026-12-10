@@ -69,6 +69,9 @@ Irminsul gives meaning to six layers, `foundation`, `architecture`, `components`
 path = "modules"
 ```
 
+A layer's `path` is read as the folder it names: `.` segments and doubled slashes are dropped, so `./components/` is `components` and `components/./api` is `components/api`, and `sys/parts` nests. A path left with no folder (`.` or `./`) and one with a `..` segment (`../out`, `guides/..`) are refused at load with exit 2, since no doc could be in the layer they name.
+<!-- anchor: tests/test_config.py#test_a_layer_path_that_leaves_the_docs_root_is_refused @sha256:d5777fe10e08 -->
+
 Two layers cannot share a folder. Other folders under `docs_root` are allowed and carry no layer rules.
 
 ## Declared sources

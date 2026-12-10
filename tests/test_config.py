@@ -215,6 +215,48 @@ def test_unknown_layer_is_rejected(tmp_path: Path) -> None:
         _layers_config(tmp_path, '[layers.workflows]\npath = "workflows"\n')
 
 
+@pytest.mark.parametrize(
+    ("written", "folder"),
+    [
+        ("./components", "components"),
+        ("components/./api", "components/api"),
+        ("components//api", "components/api"),
+        (".\\components", "components"),
+        ("sys/parts", "sys/parts"),
+        ("parts/", "parts"),
+        ("/parts/", "parts"),
+    ],
+)
+def test_a_layer_path_is_read_as_the_folder_it_names(
+    tmp_path: Path, written: str, folder: str
+) -> None:
+    cfg = _layers_config(tmp_path, f"[layers.components]\npath = '{written}'\n")
+    assert layer_prefix(cfg, "components") == f"docs/{folder}"
+    assert layer_of(cfg, f"docs/{folder}/x.md") == "components"
+    assert doc_folder(cfg, f"docs/{folder}/x.md") == folder
+
+
+@pytest.mark.parametrize("written", [".", "./", "", "/", ".//."])
+def test_a_layer_path_that_names_no_folder_is_refused(tmp_path: Path, written: str) -> None:
+    with pytest.raises(ConfigError, match=r"layers\.guides\.path must name a folder under"):
+        _layers_config(tmp_path, f"[layers.guides]\npath = '{written}'\n")
+
+
+@pytest.mark.parametrize("written", ["../out", "guides/..", "a/../b", "..\\out", "./.."])
+def test_a_layer_path_that_leaves_the_docs_root_is_refused(tmp_path: Path, written: str) -> None:
+    with pytest.raises(
+        ConfigError, match=r"layers\.guides\.path must stay inside docs_root"
+    ) as caught:
+        _layers_config(tmp_path, f"[layers.guides]\npath = '{written}'\n")
+    assert written in str(caught.value)
+    assert caught.value.code == 2
+
+
+def test_a_dot_spelling_of_a_taken_folder_is_still_a_shared_path(tmp_path: Path) -> None:
+    with pytest.raises(ConfigError, match="share the path 'components'"):
+        _layers_config(tmp_path, '[layers.guides]\npath = "./components"\n')
+
+
 def test_layer_lookup_prefers_the_deepest_folder() -> None:
     cfg = IrminsulConfig.model_validate(
         {"layers": {"guides": {"path": "evolution"}, "rfcs": {"path": "evolution/rfcs"}}}

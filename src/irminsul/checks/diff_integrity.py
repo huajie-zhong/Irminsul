@@ -83,6 +83,7 @@ from irminsul.config import (
     LayerName,
     in_layer,
     layer_prefix,
+    normalize_layer_path,
 )
 from irminsul.declared_tests import governed_as_test, is_test_path
 from irminsul.docgraph import DocGraph
@@ -1438,7 +1439,9 @@ _SEALS: Final[dict[str, _Seal]] = {
     "languages.enabled": _Seal("narrowed", CODE_SOURCE_EXCLUDED),
     "frameworks.enabled": _Seal("set-or-narrowed", CODE_RULES_NARROWED),
     **{
-        f"layers.{layer}.path": _Seal("any-change", CODE_LAYER_RULE_DISABLED)
+        f"layers.{layer}.path": _Seal(
+            "any-change", CODE_LAYER_RULE_DISABLED, normalize=normalize_layer_path
+        )
         for layer in LAYER_NAMES
     },
     **{
