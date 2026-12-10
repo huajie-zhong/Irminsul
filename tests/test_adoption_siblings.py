@@ -32,6 +32,7 @@ from .conftest import (
     git_init,
     invoke,
     load_graph,
+    remove_git_dir,
     write,
     write_config,
 )
@@ -251,12 +252,8 @@ def test_a_source_repository_with_no_git_fails_closed(workspace: tuple[Path, Pat
     above it, nothing checked its entries and they went on excepting."""
     docs, code = workspace
     invoke(docs, "adoption", "init")
-    for child in sorted((code / ".git").rglob("*"), reverse=True):
-        child.chmod(0o700)
-    subprocess.run(["rm", "-rf", str(code / ".git")], check=False)
+    remove_git_dir(code)
 
-    if (code / ".git").exists():  # pragma: no cover - platform dependent
-        pytest.skip("could not remove the source repository's .git")
     assert "adoption-record/source-unverifiable .irminsul-adoption.json" in _codes(docs)
 
 
