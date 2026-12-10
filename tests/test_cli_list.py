@@ -227,6 +227,22 @@ def test_list_review_takes_the_base_ref_flag_the_other_commands_take(tmp_path: P
     ]
 
 
+@pytest.mark.parametrize("list_flag", ["--changed", "--written"])
+def test_a_base_ref_that_names_no_commit_is_refused_with_the_repair(
+    tmp_path: Path, list_flag: str
+) -> None:
+    root, _ = _repo_with_one_edited_sentence(tmp_path)
+
+    result = runner.invoke(
+        app, ["list", "review", list_flag, "--base-ref", "no-such-ref", "--path", str(root)]
+    )
+
+    assert result.exit_code == 2
+    assert "--base-ref: could not compute `git diff no-such-ref...HEAD`" in result.output
+    assert "Pass a ref that exists here" in result.output
+    assert "fatal" not in result.output
+
+
 def test_base_ref_alone_prints_the_list_changed_prints(tmp_path: Path) -> None:
     """`--base-ref` with neither list's flag keeps meaning `--changed`: the summary the edit
     left behind, and not the sentence it wrote."""

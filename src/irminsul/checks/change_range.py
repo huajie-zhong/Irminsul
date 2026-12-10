@@ -134,6 +134,12 @@ def _diff_failure_reason(git: GitReader, repo_root: Path, base: str) -> str:
             f"no git repository with commit history found at {repo_root}; "
             "co-change needs one to diff against"
         )
+    return unresolved_base_reason(base)
+
+
+def unresolved_base_reason(base: str) -> str:
+    """What a command says of a base it was given and git cannot resolve, in place of git's
+    own `fatal: bad revision`, which names no repair."""
     return (
         f"could not compute `git diff {base}...HEAD`; "
         f"at least one ref could not be resolved in this repository. Pass a ref that exists "
