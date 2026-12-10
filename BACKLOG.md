@@ -945,16 +945,19 @@ claim holds: `_base_config_and_baseline` in that module runs before the seal on 
 `JudgedChange`, whose `sides.renames` is a `dict` and whose `config` is a model that can be
 assigned to, so a line there that changed either would change what the seal reads.
 
-Since 2026-12-09 `baseline-only-shrinks` is a case that was chosen. It cites six parts of
+Since 2026-12-09 `baseline-only-shrinks` is such a case, left open by choice. It cites six parts of
 `src/irminsul/checks/diff_integrity.py` and not the tables `_CLASSES` and `_ANSWERS`, which
 hold one row each for `diff-integrity/baseline-grew` among the rows of the pass's other
 codes. A table can be cited whole and a row cannot. Run that day in a scratch worktree:
 with the code made a hint in `_CLASSES`, and again with its row of `_ANSWERS` changed from
 a trailer to a fix, `irminsul check` reported nothing and `irminsul list review --changed`
 listed no item, though the claim's sentence says a baseline that grew fails unless a
-trailer names the baseline file. The price of citing the tables, over the 9 of the last 80
-commits of `main` that changed the file: the whole file asked the claim 9 times, the six
-parts 2 times, and the six parts with the two tables 6 times.
+trailer names the baseline file. The review of that change ran both edits under `--diff`,
+which reported `co-change/unreflected-change` on `docs/components/checks.md`, the doc that
+owns the file: a question about that doc, not about the claim. The price of citing the
+tables, over the 9 of the last 80 non-merge commits of `main` that changed the file: the
+whole file asked the claim 9 times, the six parts 2 times, and the six parts with the two
+tables 6 times.
 
 ### `context-after-edit-reads-one-change-through-two-sides`
 
@@ -1109,7 +1112,7 @@ and `record-validity-is-asked-on-every-path` parts of `context.py`. The other tw
 `baseline-only-shrinks` and `transition-applies-human-decisions`. The tree went from 38
 whole-file entries and 12 on a part to 28 and 78.
 
-Ten whole-file entries on a file of 300 lines or more are left, on purpose. Four claims say
+Ten whole-file entries on a file of 300 lines or more are left, nine of them on purpose. Four claims say
 what no code in a module does or that a list is complete, so a new function is what would
 break them and a list of today's functions would not ask about one:
 
@@ -1133,7 +1136,8 @@ every path that reaches a verdict, an MCP tool can be one, and a tool is registe
 nested function of `create_server`. None of the last 80 commits of `main` had changed that
 file, so a list of parts spared no re-read. Its entries for
 `pipeline.py` and `context.py` cite parts, so a new function in either that reached a
-verdict would not ask it. Of the two tests its paragraph is anchored to, one drives four
+verdict need not ask it: it does when a cited part or `mcp_server.py` calls it, and not
+when only uncited code does, such as `check` in `cli.py`. Of the two tests its paragraph is anchored to, one drives four
 entry points through the passes, and the other names a module that reads the check registry
 or calls a check's `run` itself.
 
@@ -1145,7 +1149,9 @@ out, and each time the claim went unasked:
   calls inside one file had printed them as reached through `_with_answer`, which adds a
   clause to a suggestion, and they were set aside with it. What ties them to the sentence
   is their use in `checks/ignore_comments.py` and `checks/acknowledgement.py`, and the
-  script does not follow a call into another file.
+  script does not follow a call into another file. `_with_answer` itself stays uncited,
+  though `finish` returns what it returns: the review made it lower every finding with no
+  answer clause to an info, and no claim was asked.
 - `checks-are-deterministic` had left out `finding_sources`, `_classes` and `class_of`,
   which read a code's class. They are cited.
 - `record-validity-is-asked-on-every-path` had cited four functions of `mcp_server.py` and
