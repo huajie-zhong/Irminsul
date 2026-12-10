@@ -916,7 +916,7 @@ check is enabled when a record empties, which rests on how `DocGraph` in
 `src/irminsul/docgraph.py` loads a record, and that file is not its evidence either.
 `hints-advise` says a run fails on a hint only when the invocation opts in, and
 `context_report_should_fail` in `src/irminsul/context.py`, which decides the exit of
-`irminsul context`, is not its evidence. `adoption-record-only-shrinks` in
+`irminsul context`, was not its evidence until 2026-12-09. `adoption-record-only-shrinks` in
 `docs/components/adoption-record.md` says a record never gains an entry, which rests also
 on `pass_findings` in `src/irminsul/checks/pipeline.py`, which runs the pass whatever
 `checks.enabled` lists, and on the trailer step in
@@ -1008,12 +1008,26 @@ adoption-record claims that cited `src/irminsul/checks/diff_integrity.py` cite, 
 RFC's task T13 on 2026-12-08, the seal's own modules, `adoption_seal.py` and
 `judged_change.py` in that folder, and `diff_integrity.py#DiffIntegrityPass`.
 `baseline-only-shrinks` in `docs/components/baseline.md`, which the migration does not name,
-cites that whole file still, and its pin on it was rewritten by three of the four commits of
+cited that whole file until 2026-12-09, and its pin on it was rewritten by three of the four commits of
 pull request #33, on 2026-11-28 and 2026-11-29, for edits to the seals on claims. The
 second reset hit it again on 2026-10-29: retargeting one link in `checks.md` re-asked that
 claim, and a help-string edit in the `refs` fix re-asked three claims citing `cli.py`. The
 dogfood fix lanes the same night re-pinned the three `cli.py` claims once per lane and again at
 each rebase, about eight re-reads of three unchanged claims.
+
+On 2026-12-09 seven claims were narrowed: the five that cited all of
+`src/irminsul/checks/pipeline.py`, with their entries for `cli.py`, `docgraph.py`,
+`context.py` and `mcp_server.py` under `src/irminsul/`, then `baseline-only-shrinks` and
+`transition-applies-human-decisions`. The tree went from 38 whole-file entries and 12 on a
+part to 27 and 76. Ten whole-file entries on a file of 300 lines or more are left, on
+purpose. Four claims say what no code in a module does or that a list is complete, so a
+new function is what would break them and a list of today's functions would not ask about
+one: `context-is-stateless` on `context.py`, and `adoption-is-not-a-mode`,
+`adoption-record-only-shrinks` and `adopting-obligations-are-complete` on `adoption.py`,
+`checks/adoption_seal.py`, `checks/uniqueness.py` and `checks/owned_tests.py`. Two more,
+`cross-repo-debt-is-pinned` and `adoption-exception-does-not-return`, were measured and
+left: the parts they rest on are 603 of the 1,419 lines of `adoption.py` and 467 of the
+756 of `adoption_seal.py`, files the four keep asked whole.
 
 ### `confirm-applies-every-held-fix`
 
