@@ -11,15 +11,23 @@ claims:
     relation: governs-evidence
     claim: A check receives the DocGraph built once for the invocation and returns a list of Findings; that signature is the whole interface between the pipeline and a check.
     evidence:
-      - src/irminsul/docgraph.py
+      - src/irminsul/docgraph.py#DocGraph
+      - src/irminsul/docgraph.py#build_graph
       - src/irminsul/checks/base.py#Check
       - src/irminsul/checks/base.py#FindingSource
-      - src/irminsul/checks/pipeline.py
+      - src/irminsul/checks/pipeline.py#run_check
+      - src/irminsul/checks/pipeline.py#pass_findings
+      - src/irminsul/checks/pipeline.py#run_delta
+      - src/irminsul/checks/pipeline.py#run_checks
     pinned:
-      src/irminsul/docgraph.py: sha256:0b14cdab3876
+      src/irminsul/docgraph.py#DocGraph: sha256:15a67c2575d5
+      src/irminsul/docgraph.py#build_graph: sha256:de64a2904264
       src/irminsul/checks/base.py#Check: sha256:92ac33b98d45
       src/irminsul/checks/base.py#FindingSource: sha256:5627116aaf85
-      src/irminsul/checks/pipeline.py: sha256:609f8054eaae
+      src/irminsul/checks/pipeline.py#run_check: sha256:e20a9f7ba209
+      src/irminsul/checks/pipeline.py#pass_findings: sha256:7aaa65956453
+      src/irminsul/checks/pipeline.py#run_delta: sha256:5288f00e3afe
+      src/irminsul/checks/pipeline.py#run_checks: sha256:a1e49a4586a9
   - id: action-adds-no-logic
     state: implemented
     kind: invariant
