@@ -952,9 +952,10 @@ assigned to, so a line there that changed either would change what the seal read
 `read_change` in `src/irminsul/checks/judged_change.py`, which `diff-integrity` calls, builds
 another with the same two ends. `Sides.renames` is cached on each one, so the two do not
 share it. A review on 2026-12-09 counted the calls of `renamed_paths` for a change that
-rewrote a doc's claims: two under `context --after-edit`, which were two runs of git for
-uncommitted work and one with `--committed-only`, where `GitReader` caches the answer, and
-one under `check --diff`. One `Sides` held with the change range would serve both.
+touched a doc holding a `governs-evidence` claim: two under `context --after-edit`, which
+were two runs of git for uncommitted work and one with `--committed-only`, where
+`GitReader` caches the answer, and one under `check --diff`. One `Sides` held with the
+change range would serve both.
 
 ### `new-dependency-reads-a-moved-import-as-new`
 
