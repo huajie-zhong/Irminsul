@@ -998,6 +998,25 @@ back for every file but one missing at the base and present now. Whether the dif
 `unowned_managed_files` is meant has not been checked. One function that takes the entries
 and returns the owned files would serve the four.
 
+A research agent ran the four over a fixture of test-shaped files on 2026-12-09, and its
+output was read. Two differences showed:
+
+- **A test file beside the code that a doc claims with `describes:`.** No doc named it in
+  `owns_tests:` and the adoption record held it. A change that edited it got no
+  `diff-integrity/adoption-debt-touched`, where the same edit to a recorded test under the
+  test root got one, and the record still counted it among the files with no owning doc.
+  With an `owns_tests:` entry in place of the `describes:` claim, the run said one entry
+  names a file that is now owned.
+- **An entry written `./tests/test_x.py`, or with a backslash.** The test stayed unowned and
+  no finding named the entry; a pattern in its place is reported as
+  `test-ownership/inexact-ownership`.
+
+Two more places take the same entries for other questions: `Ranker._maintainer` in
+`src/irminsul/ranked_tests.py` names one doc for a test and validates nothing, and
+`_declared_test_routes` in `src/irminsul/context.py` routes a changed test to the docs to
+read, by pattern too. Which doc is answerable for a test file is the question the four
+share.
+
 ### `a-docs-frontmatter-is-read-from-text-by-three-functions`
 
 Found the same day. `read_frontmatter` in `src/irminsul/frontmatter.py` reads a doc's
@@ -1011,6 +1030,42 @@ base of a change is read by another loader than the one that reads it at the hea
 one loader, and `no`, `yes`, `0123`, `0o17`, `1:30`, `1e3`, a date, `~` and a duplicate key
 load alike through both; with it installed, not checked. A form of `read_frontmatter` that
 returns nothing where it would raise would serve both.
+
+What the silence costs was run on 2026-12-09 by a research agent, and its output was read.
+At the head of a change a block that does not parse is `frontmatter/parse-error`, so the two
+loaders' silence shows at the base. An accepted decision record whose block did not parse
+at the base, repaired in the commit that also rewrote its `## Decision`, got no
+`diff-integrity/decision-rewritten`. Four shapes were run: bad YAML, a byte order mark, a
+blank first line and a block that never closes. The control, a block that parses, got the
+finding. The base of each such change fails `frontmatter/parse-error`, so the case needs a
+base that was merged failing or a baseline that holds that finding.
+
+### `re-pin-says-no-doc-for-a-doc-that-does-not-parse`
+
+On 2026-12-09 `irminsul anchors --re-pin --doc docs/components/change.md --claim <id>`
+answered `--doc: no doc with id or path docs/components/change.md` for a file that
+exists: a claim in its frontmatter had a `pinned:` key with no value, so the doc did not
+parse. `irminsul check` named the parse error. The message could
+say that the file exists and does not parse, and name `frontmatter/parse-error`.
+
+### `list-undocumented-json-writes-warning-for-each-file`
+
+`irminsul list undocumented --format json` writes `"check": "uniqueness"` and
+`"severity": "warning"` on each file, a literal in `src/irminsul/listing/command.py`. The
+code that reports such a file, `uniqueness/undocumented-file`, is certain, which `check`
+reports as an error unless the adoption record holds the file. Reading the level from the
+code, or dropping the key, changes a command's JSON, so it waits for the owner.
+
+### `why-no-check-forbids-a-dependency-is-written-in-code-only`
+
+The module docstring of `src/irminsul/checks/new_dependency.py` says why no check declares a
+forbidden dependency, and a comment in `src/irminsul/checks/dependency_check.py` says why
+`depends_on:` is not held to mirror the imports. A topic query and a search of `docs/` on
+2026-12-09 found neither reason in a doc or a decision record. A research agent counted,
+the same day, 21 component docs with 105 declared `depends_on` edges, eleven of the
+components in one cycle; the counts were not checked again. Whether a cycle among declared
+dependencies is worth reporting is the owner's call, and the reason belongs in a record
+either way.
 
 ### `doc-evidence-pins-the-whole-file`
 
