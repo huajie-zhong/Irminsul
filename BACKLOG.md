@@ -1100,15 +1100,17 @@ code afterwards:
   `IRMINSUL_BASE_REF`, then `GITHUB_BASE_REF`. `list review` reads neither and compares
   with `HEAD`, so in CI `context --after-edit` and `list review --changed` run without a
   flag judge different changes. `AGENTS.md` tells an agent to give both `--base-ref`.
-- **A base that shares no history with `HEAD`**, as in a shallow clone whose fetched base
-  holds none of the branch's commits. `resolve_base` answers `unknown`, `check --diff`
-  exits with an error, and `list review` falls back to the ref itself and lists the
-  difference between the two trees with exit 0. `docs/components/new-list-regen.md` says
-  the list compares with the merge base and does not name the fallback.
+- **A base that has no merge base with `HEAD`**: one that shares no history with it, as
+  in a shallow clone whose fetched base holds none of the branch's commits, or one that
+  names a tree. `resolve_base` answers `unknown`, `check --diff` exits with an error,
+  and `list review` falls back to the ref itself and lists the difference from it with
+  exit 0, under a header that still says "the merge base of".
+  `docs/components/new-list-regen.md` says the list compares with the merge base and
+  does not name the fallback.
 - **A repository with no commit.** `resolve_base` lists the working tree's files; `list
   review --changed` lists nothing.
 
-A base that names no commit was the fourth: `list review` printed git's `fatal: bad
+A base git does not resolve was the fourth: `list review` printed git's `fatal: bad
 revision`, and now gives the reason `check --diff` gives. One function for the three would
 change what `list review` reports or its exit code in the cases above, so it waits for the
 owner.
@@ -1777,7 +1779,7 @@ for the compared case.
 ### `a-failed-diff-always-blames-a-ref`
 
 `resolve_change_range` (`src/irminsul/checks/change_range.py`) raises `ChangeRangeError`
-whenever `changed_since` returns None, and `_diff_failure_reason` then says "at least one ref could
+whenever `changed_since` returns None, and `unresolved_base_reason` then says "at least one ref could
 not be resolved in this repository" for every repository that has a commit, whatever made git
 fail (read on 2026-11-27). A reviewer's full test run on a loaded machine failed once that day
 with this message, in
