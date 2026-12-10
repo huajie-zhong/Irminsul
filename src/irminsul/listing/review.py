@@ -33,6 +33,7 @@ from irminsul.docgraph import (
     DocNode,
     build_graph,
     resolve_doc_target,
+    unloaded_doc,
 )
 from irminsul.docgraph_index import extract_section
 from irminsul.errors import UserError
@@ -991,7 +992,12 @@ def review_json(
     if doc is not None:
         wanted = resolve_doc_target(graph, doc)
         if wanted is None:
-            raise UnknownDocError(f"--doc: no doc with id or path {doc}")
+            unloaded = unloaded_doc(graph, doc)
+            raise UnknownDocError(
+                f"--doc: {doc} is {unloaded}"
+                if unloaded
+                else f"--doc: no doc with id or path {doc}"
+            )
         items = [item for item in items if item.path == wanted]
     return review_to_json(
         items,

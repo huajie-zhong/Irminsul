@@ -43,6 +43,25 @@ def test_change_status_unknown_id(repo: Path) -> None:
     assert "no RFC found" in result.output
 
 
+@pytest.mark.parametrize(
+    "command",
+    [("status",), ("verify",), ("transition", "rejected"), ("finalize",)],
+    ids=lambda command: command[0],
+)
+def test_a_change_command_says_an_rfc_that_does_not_parse_is_not_loaded(
+    repo: Path, command: tuple[str, ...]
+) -> None:
+    rfc = "docs/rfcs/0001-accepted-good.md"
+    (repo / rfc).write_text("---\nid: [bad\n---\n\n# Bad\n", encoding="utf-8")
+    name, *rest = command
+
+    result = runner.invoke(app, ["change", name, rfc, *rest, "--path", str(repo)])
+
+    assert result.exit_code == 2
+    assert f"{rfc} is not loaded: its frontmatter does not parse" in result.output
+    assert "no RFC found" not in result.output
+
+
 def test_change_verify_json(repo: Path) -> None:
     result = runner.invoke(
         app,

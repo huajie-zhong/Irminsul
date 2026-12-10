@@ -18,7 +18,7 @@ from irminsul import clock
 from irminsul.checks.base import Answer, CheckFlag, Finding, FindingClass, Fix, Severity
 from irminsul.checks.code_spans import is_live_doc
 from irminsul.config import IrminsulConfig, layer_prefix
-from irminsul.docgraph import DocGraph, DocNode, rfc_nodes
+from irminsul.docgraph import DocGraph, DocNode, rfc_nodes, unloaded_doc
 from irminsul.docgraph_index import Heading, linked_node, section_lines
 from irminsul.frontmatter import (
     RFC_COMMITTED_STATES,
@@ -91,9 +91,11 @@ class RfcFollowThroughCheck:
             "docs that must be created, updated, or reviewed."
         ),
         CODE_MISSING_REQUIRED_UPDATE_PATH: (
-            "A `required_updates` path listed on the RFC does not exist in the graph. "
-            "Create the doc or correct the path. An entry of `kind: create` is expected to "
-            "be missing until the RFC is implemented."
+            "A `required_updates` path listed on the RFC names no doc in the graph. "
+            "Create the doc or correct the path. Where the graph read the file the path "
+            "names and could not load it, because its frontmatter does not parse or it has "
+            "none, the message says so and the repair is to that file. An entry of "
+            "`kind: create` is expected to be missing until the RFC is implemented."
         ),
         CODE_UPDATE_MISSING_IMPLEMENTS: (
             "A required-update doc of an implemented RFC does not name it in "
@@ -270,13 +272,7 @@ class RfcFollowThroughCheck:
             ]
         created_later = state != RfcStateEnum.implemented and not as_implemented
         out = [
-            _finding(
-                node,
-                CODE_MISSING_REQUIRED_UPDATE_PATH,
-                f"required update path '{entry.path}' listed on {state.value} RFC does not "
-                "exist in the graph",
-                "create the doc or correct the path in `required_updates`",
-            )
+            _missing_update_path(graph, node, entry.path, state)
             for entry in required_updates
             if graph.by_path.get(Path(PurePosixPath(entry.path))) is None
             and not (created_later and entry.kind == RequiredUpdateKindEnum.create)
@@ -425,6 +421,23 @@ class RfcFollowThroughCheck:
                     )
                 )
         return out
+
+
+def _missing_update_path(graph: DocGraph, node: DocNode, path: str, state: RfcStateEnum) -> Finding:
+    named = f"required update path '{path}' listed on {state.value} RFC"
+    if unloaded := unloaded_doc(graph, path):
+        return _finding(
+            node,
+            CODE_MISSING_REQUIRED_UPDATE_PATH,
+            f"{named} is {unloaded}",
+            "repair that doc so that the graph loads it",
+        )
+    return _finding(
+        node,
+        CODE_MISSING_REQUIRED_UPDATE_PATH,
+        f"{named} does not exist in the graph",
+        "create the doc or correct the path in `required_updates`",
+    )
 
 
 def _finding(

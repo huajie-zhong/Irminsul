@@ -331,6 +331,15 @@ making a feature, a refactor and an RFC-driven change in it.
   an ignore comment with a reason on the link's line answers it while the RFC is a draft and
   is `ignore-comment/unused` once the RFC is decided. `list lifecycle --queue` still lists
   such a doc once for each RFC it links.
+- `irminsul anchors --doc`, `irminsul list review --doc` and the four `irminsul change`
+  commands, given the path of a doc whose frontmatter does not parse or that has none, say
+  that the file is not loaded and why. They said `no doc with id or path`, or `no RFC
+  found`, which reads as a mistyped path for a file that exists. `irminsul context` gives
+  the same reason for such a path where it said `no owning doc found`. So do
+  `rfc-lifecycle/dangling-resolved-by` and `rfc-follow-through/missing-required-update-path`
+  for a `resolved_by` or a required update that names such a file, where they said the doc
+  was not in the graph and advised checking the path or creating the doc; `irminsul
+  explain` says of the two codes that the message gives the reason for such a file.
 
 **Queries.**
 - `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six

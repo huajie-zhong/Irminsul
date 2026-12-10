@@ -39,7 +39,7 @@ from irminsul.checks.rfc_follow_through import (
     has_heading,
 )
 from irminsul.checks.rfc_lifecycle import CODE_DANGLING_RESOLVED_BY
-from irminsul.docgraph import DocGraph, DocNode, rfc_nodes
+from irminsul.docgraph import DocGraph, DocNode, rfc_nodes, unloaded_doc
 from irminsul.docgraph_index import slugify
 from irminsul.frontmatter import RFC_COMMITTED_STATES, RfcStateEnum
 
@@ -111,6 +111,13 @@ def dangling_resolved_by(
         return None
     if graph.doc_at(resolved_by) is not None:
         return None
+    if unloaded := unloaded_doc(graph, resolved_by):
+        return Issue(
+            CODE_DANGLING_RESOLVED_BY,
+            f"resolved_by points to '{resolved_by}', which is {unloaded}",
+            "repair that doc so that the graph loads it",
+            rfc.path.as_posix(),
+        )
     return Issue(
         CODE_DANGLING_RESOLVED_BY,
         f"resolved_by points to '{resolved_by}' but no such doc was found in the graph",

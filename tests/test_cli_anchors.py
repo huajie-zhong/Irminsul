@@ -133,6 +133,30 @@ def test_a_doc_that_matches_nothing_is_refused(tmp_path: Path, mode: str) -> Non
     assert _pins(repo) == before
 
 
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("---\nid: [c\n---\n\n# C\n", "its frontmatter does not parse"),
+        ("# C\n\nNo block.\n", "it has no frontmatter"),
+    ],
+)
+def test_a_doc_the_graph_refused_is_said_to_be_not_loaded(
+    tmp_path: Path, text: str, said: str
+) -> None:
+    """A file that exists is not answered as a mistyped name."""
+    repo = _two_doc_repo(tmp_path)
+    write(repo, "docs/components/c.md", text)
+
+    result = runner.invoke(
+        app, ["anchors", "--re-pin", "--doc", "docs/components/c.md", "--path", str(repo)]
+    )
+
+    assert result.exit_code == 2
+    output = cli_output(result)
+    assert f"docs/components/c.md is not loaded: {said}" in output
+    assert "no doc with id or path" not in output
+
+
 def test_re_pin_all_writes_every_doc(tmp_path: Path) -> None:
     repo = _two_doc_repo(tmp_path)
     before = _pins(repo)
