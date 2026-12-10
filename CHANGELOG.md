@@ -87,7 +87,8 @@ making a feature, a refactor and an RFC-driven change in it.
   takes up to three spaces of indent and needs a space, a tab or the end of the line
   after the hashes, so a line that opens `#12` is prose. The patterns are not a
   Markdown parse: a form they do not recognise is still read as prose, reported and
-  linked.
+  linked. An implemented RFC is neither reported nor linked: its record is sealed, a
+  link there is `diff-integrity/implemented-rfc-changed`, and no trailer answers that.
 - `external-links/cached-results` is retired. It was an info finding on every run that
   read a link result from the cache, and nothing answered it but deleting a valid
   cache. The count and the time of the oldest observation are now a line before the

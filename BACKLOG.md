@@ -300,18 +300,14 @@ it changes no word: the change that linked the terms queued 25 summaries.
 
 Task T11 of `every-warning-hint-has-an-answer` says to link the remaining glossary terms
 with `irminsul fix --confirm`. On 2026-12-09 that was done in 25 docs, and six findings
-of `glossary-discipline/unlinked-term` were left, each at info. One is in
-`docs/rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md`, an implemented RFC: the link
-would be `diff-integrity/implemented-rfc-changed`, certain, which no trailer answers, so
-the fix cannot be applied there. Three are in `docs/foundation/anti-patterns.md` and
-`docs/foundation/principles.md`, whose prose an agent changes only with the owner's word.
-Two are uses of "specificity", in `docs/rfcs/a-source-file-has-one-claim.md` and in the
-Decision of `docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md`: that
-accepted RFC deletes the glossary entry, so a link written now breaks when it lands.
-For the sealed RFC the choices are that the detector and the fixer both pass over an
-implemented RFC, as `_needs_summary` in `src/irminsul/checks/frontmatter.py` already does
-for a missing summary, or that the seal reads a link as its text, as the seal on a
-decision does. The owner's call; until then the fix stays held for these six.
+of `glossary-discipline/unlinked-term` were left, each at info. The one in an implemented
+RFC is closed: the detector and the fixer both pass over one. Three are in
+`docs/foundation/anti-patterns.md` and `docs/foundation/principles.md`, whose prose an
+agent changes only with the owner's word. Two are uses of "specificity", in
+`docs/rfcs/a-source-file-has-one-claim.md` and in the Decision of
+`docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md`: that accepted RFC
+deletes the glossary entry, so a link written now breaks when it lands. Until then the fix
+stays held for those five.
 
 ### `the-glossary-mask-misses-some-markdown`
 

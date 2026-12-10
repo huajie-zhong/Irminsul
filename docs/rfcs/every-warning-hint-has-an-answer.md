@@ -667,7 +667,7 @@ Coverage: fix 138, acknowledge (trailer) 23, line 11, pin 3, retired 10.
 | `rfc-follow-through/all-tasks-done` | certain | fix | **new**: finalize the RFC; finalization is not blocked by it |
 | `glossary-discipline/malformed-metadata` | certain | fix |  |
 | `glossary-discipline/forbidden-synonym` | certain | fix |  |
-| `glossary-discipline/unlinked-term` | hint (info) | fix | **changed**: the detector reads what the fixer links |
+| `glossary-discipline/unlinked-term` | hint (info) | fix | **changed**: the detector reads what the fixer links, and neither reaches an implemented RFC |
 | `glossary-discipline/unused-term` | hint | line | above the term's heading in the glossary |
 | `external-links/unreachable` | time | line |  |
 | `external-links/cached-results` | - | retired | its count moves to the run summary |
@@ -1078,7 +1078,8 @@ Provenance: code
 
 `glossary-discipline/unlinked-term` SHALL be reported for a doc only when a use of the term
 lies outside code, comments, headings and links, the text that `irminsul fix` links, and SHALL
-be reported at info.
+be reported at info; an implemented RFC SHALL be passed over by the detector and by the fixer,
+since a link written into it is a change to a sealed record.
 
 #### Scenario: A term only in a link's text
 - **WHEN** a doc uses "RFC" only as the text of links to RFC docs, and no link of its reaches the glossary entry
@@ -1089,8 +1090,12 @@ be reported at info.
 - **THEN** `glossary-discipline/unlinked-term` is not reported for it
 
 #### Scenario: A term in prose
-- **WHEN** a doc uses "RFC" in a sentence, and no link of its reaches the glossary entry
+- **WHEN** a doc that is not an implemented RFC uses "RFC" in a sentence, and no link of its reaches the glossary entry
 - **THEN** `glossary-discipline/unlinked-term` is reported at info, and `irminsul fix --only glossary-discipline --confirm` links that use
+
+#### Scenario: A term in an implemented RFC
+- **WHEN** an implemented RFC uses "RFC" in a sentence, and no link of its reaches the glossary entry
+- **THEN** `glossary-discipline/unlinked-term` is not reported for it, and `irminsul fix --only glossary-discipline` plans no edit to it
 
 ### Requirement: The pull-request gate fails on hints
 ID: gate-fails-on-hints
