@@ -95,8 +95,10 @@ its change connects to.
   run. `--changed`, which `--base-ref` alone also means, queues what the change left as it was
   and may have made stale: each sentence whose code span names a function or class the
   change touched, each claim other than a report whose evidence it touched, each sentence an
-  old owner keeps about a file moved to another doc, and each `summary:` left behind a
-  rewritten body. `--written` lists what the change wrote, for whoever reviews it: each
+  old owner keeps about a file moved to another doc, each `summary:` left behind a
+  rewritten body, and each place, in those files or in a source file, that still holds a run
+  of words of a sentence the change rewrote or deleted. It also reminds of the open tasks of
+  an accepted RFC the change may be the work of. `--written` lists what the change wrote, for whoever reviews it: each
   sentence it added, reworded or deleted, and nothing else. Both name a change alike, the
   uncommitted work alone or the range from the merge base with `--base-ref`, and the two
   together exit 2. Without a change it queues sentences that name code. An item's markers name
@@ -186,3 +188,8 @@ its change connects to.
   [Each language reads its code through one interface](../rfcs/each-language-reads-its-code-through-one-interface.md)
   decides when it lifts the Python-only rule of 2026-11-26. A span that names an export names
   its definition, with its lines.
+- 2026-12-09: `list review --changed` also lists a place, in a file the queue reads or in a
+  source file, that still holds a run of words of a sentence the change rewrote or deleted.
+  The owner asked for it that day, after a corrected sentence left one copy in a Python string
+  and one in a workflow template. The `list review` bullet names it, and names the reminder of
+  an accepted RFC's open tasks, which `--changed` lists and the bullet had left out.
