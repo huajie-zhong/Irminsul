@@ -935,7 +935,7 @@ check is enabled when a record empties, which rests on how `DocGraph` in
 `src/irminsul/docgraph.py` loads a record, and that file is not its evidence either.
 `hints-advise` says a run fails on a hint only when the invocation opts in, and
 `context_report_should_fail` in `src/irminsul/context.py`, which decides the exit of
-`irminsul context`, is not its evidence. `adoption-record-only-shrinks` in
+`irminsul context`, was not its evidence until 2026-12-09. `adoption-record-only-shrinks` in
 `docs/components/adoption-record.md` says a record never gains an entry, which rests also
 on `pass_findings` in `src/irminsul/checks/pipeline.py`, which runs the pass whatever
 `checks.enabled` lists, and on the trailer step in
@@ -953,6 +953,17 @@ only `baseline-only-shrinks` was asked.
 claim holds: `_base_config_and_baseline` in that module runs before the seal on the same
 `JudgedChange`, whose `sides.renames` is a `dict` and whose `config` is a model that can be
 assigned to, so a line there that changed either would change what the seal reads.
+
+Since 2026-12-09 `baseline-only-shrinks` is a case that was chosen. It cites six parts of
+`src/irminsul/checks/diff_integrity.py` and not the tables `_CLASSES` and `_ANSWERS`, which
+hold one row each for `diff-integrity/baseline-grew` among the rows of the pass's other
+codes. A table can be cited whole and a row cannot. Run that day in a scratch worktree:
+with the code made a hint in `_CLASSES`, and again with its row of `_ANSWERS` changed from
+a trailer to a fix, `irminsul check` reported nothing and `irminsul list review --changed`
+listed no item, though the claim's sentence says a baseline that grew fails unless a
+trailer names the baseline file. The price of citing the tables, over the 9 of the last 80
+commits of `main` that changed the file: the whole file asked the claim 9 times, the six
+parts 2 times, and the six parts with the two tables 6 times.
 
 ### `context-after-edit-reads-one-change-through-two-sides`
 
@@ -1039,12 +1050,63 @@ adoption-record claims that cited `src/irminsul/checks/diff_integrity.py` cite, 
 RFC's task T13 on 2026-12-08, the seal's own modules, `adoption_seal.py` and
 `judged_change.py` in that folder, and `diff_integrity.py#DiffIntegrityPass`.
 `baseline-only-shrinks` in `docs/components/baseline.md`, which the migration does not name,
-cites that whole file still, and its pin on it was rewritten by three of the four commits of
+cited that whole file until 2026-12-09, and its pin on it was rewritten by three of the four commits of
 pull request #33, on 2026-11-28 and 2026-11-29, for edits to the seals on claims. The
 second reset hit it again on 2026-10-29: retargeting one link in `checks.md` re-asked that
 claim, and a help-string edit in the `refs` fix re-asked three claims citing `cli.py`. The
 dogfood fix lanes the same night re-pinned the three `cli.py` claims once per lane and again at
 each rebase, about eight re-reads of three unchanged claims.
+
+On 2026-12-09 seven claims were narrowed. Five cited all of
+`src/irminsul/checks/pipeline.py` and cite named parts of it. Of those, `hints-advise` also
+cites parts of `cli.py` and `context.py`, `checks-consume-the-graph` parts of `docgraph.py`,
+and `record-validity-is-asked-on-every-path` parts of `context.py`. The other two are
+`baseline-only-shrinks` and `transition-applies-human-decisions`. The tree went from 38
+whole-file entries and 12 on a part to 28 and 78.
+
+Ten whole-file entries on a file of 300 lines or more are left, on purpose. Four claims say
+what no code in a module does or that a list is complete, so a new function is what would
+break them and a list of today's functions would not ask about one:
+
+- `context-is-stateless` on `context.py`;
+- `adoption-is-not-a-mode` on `adoption.py`, `checks/uniqueness.py` and
+  `checks/owned_tests.py`;
+- `adoption-record-only-shrinks` on `adoption.py` and `checks/adoption_seal.py`;
+- `adopting-obligations-are-complete` on `checks/adoption_seal.py`.
+
+Two more claims were left whole after a cheaper model proposed parts for them:
+`cross-repo-debt-is-pinned`, for which it proposed 600 of the 1,419 lines of `adoption.py`
+and 74 of the 332 of `checks/uniqueness.py`, and `adoption-exception-does-not-return`, 467
+of the 756 of `checks/adoption_seal.py`. The lists for `adoption.py` and
+`checks/adoption_seal.py` are 42% and 62% of the file, which was judged too much to be
+worth a list that has to be kept complete. The entry on `checks/uniqueness.py` was left
+whole with the claim's other entry, for no reason of its own, and narrowing it is open. The
+proposed lists were not checked against the code.
+
+`record-validity-is-asked-on-every-path` keeps `mcp_server.py` whole. Its sentence is about
+every path that reaches a verdict, an MCP tool can be one, and a tool is registered as a
+nested function of `create_server`. None of the last 80 commits of `main` had changed that
+file, so a list of parts spared no re-read. Its entries for
+`pipeline.py` and `context.py` cite parts, so a new function in either that reached a
+verdict would not ask it. Of the two tests its paragraph is anchored to, one drives four
+entry points through the passes, and the other names a module that reads the check registry
+or calls a check's `run` itself.
+
+A review of the narrowing on 2026-12-09 edited code that the lists of four claims had left
+out, and each time the claim went unasked:
+
+- `certain-findings-block` had left out `_answers`, `_FIX` and `answer_of`, which decide
+  what an ignore comment or a trailer may answer. They are cited. A script that follows
+  calls inside one file had printed them as reached through `_with_answer`, which adds a
+  clause to a suggestion, and they were set aside with it. What ties them to the sentence
+  is their use in `checks/ignore_comments.py` and `checks/acknowledgement.py`, and the
+  script does not follow a call into another file.
+- `checks-are-deterministic` had left out `finding_sources`, `_classes` and `class_of`,
+  which read a code's class. They are cited.
+- `record-validity-is-asked-on-every-path` had cited four functions of `mcp_server.py` and
+  left out the `check` tool its paragraph names. That file is whole again.
+- `baseline-only-shrinks` leaves out two tables of `checks/diff_integrity.py`, and still
+  does: `a-narrowed-claim-can-leave-out-code-and-nothing-says-so` gives the cost.
 
 ### `confirm-applies-every-held-fix`
 
