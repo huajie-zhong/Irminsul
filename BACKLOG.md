@@ -1037,19 +1037,38 @@ claim, and a help-string edit in the `refs` fix re-asked three claims citing `cl
 dogfood fix lanes the same night re-pinned the three `cli.py` claims once per lane and again at
 each rebase, about eight re-reads of three unchanged claims.
 
-On 2026-12-09 seven claims were narrowed: the five that cited all of
-`src/irminsul/checks/pipeline.py`, with their entries for `cli.py`, `docgraph.py`,
-`context.py` and `mcp_server.py` under `src/irminsul/`, then `baseline-only-shrinks` and
-`transition-applies-human-decisions`. The tree went from 38 whole-file entries and 12 on a
-part to 27 and 76. Ten whole-file entries on a file of 300 lines or more are left, on
-purpose. Four claims say what no code in a module does or that a list is complete, so a
-new function is what would break them and a list of today's functions would not ask about
-one: `context-is-stateless` on `context.py`, and `adoption-is-not-a-mode`,
-`adoption-record-only-shrinks` and `adopting-obligations-are-complete` on `adoption.py`,
-`checks/adoption_seal.py`, `checks/uniqueness.py` and `checks/owned_tests.py`. Two more,
-`cross-repo-debt-is-pinned` and `adoption-exception-does-not-return`, were measured and
-left: the parts they rest on are 603 of the 1,419 lines of `adoption.py` and 467 of the
-756 of `adoption_seal.py`, files the four keep asked whole.
+On 2026-12-09 seven claims were narrowed. Five cited all of
+`src/irminsul/checks/pipeline.py` and cite named parts of it. Of those, `hints-advise` also
+cites parts of `cli.py` and `context.py`, `checks-consume-the-graph` parts of `docgraph.py`,
+and `record-validity-is-asked-on-every-path` parts of `context.py`. The other two are
+`baseline-only-shrinks` and `transition-applies-human-decisions`. The tree went from 38
+whole-file entries and 12 on a part to 28 and 78.
+
+Ten whole-file entries on a file of 300 lines or more are left, on purpose. Four claims say
+what no code in a module does or that a list is complete, so a new function is what would
+break them and a list of today's functions would not ask about one:
+
+- `context-is-stateless` on `context.py`;
+- `adoption-is-not-a-mode` on `adoption.py`, `checks/uniqueness.py` and
+  `checks/owned_tests.py`;
+- `adoption-record-only-shrinks` on `adoption.py` and `checks/adoption_seal.py`;
+- `adopting-obligations-are-complete` on `checks/adoption_seal.py`.
+
+Two more were left after a cheaper model proposed their parts and the proposal covered much
+of the file: `cross-repo-debt-is-pinned`, 603 of the 1,419 lines of `adoption.py`, and
+`adoption-exception-does-not-return`, 467 of the 756 of `checks/adoption_seal.py`. The
+proposal's lists were not checked against the code, and the entry of the first on
+`checks/uniqueness.py` was not measured. `record-validity-is-asked-on-every-path` keeps
+`mcp_server.py` whole for the reason the four have: its sentence is about every path, and a
+tool is a path.
+
+A review of the narrowing on 2026-12-09 edited the code under two of the new lists and
+found the claim unasked each time. `certain-findings-block` had left out `_answers`, `_FIX`
+and `answer_of`, which decide what an ignore comment or a trailer may answer, and they were
+added. The helpers had been listed by a script that follows calls inside one file, and
+these are reached through `checks/ignore_comments.py` and `checks/acknowledgement.py`.
+`record-validity-is-asked-on-every-path` had cited four functions of `mcp_server.py` and
+left out the `check` tool its paragraph names, so that file is whole again.
 
 ### `confirm-applies-every-held-fix`
 
