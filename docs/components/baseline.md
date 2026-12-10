@@ -24,11 +24,21 @@ claims:
     claim: "A baseline records only certain findings, and no command adds an entry to one that exists: creation refuses to overwrite it, and an update may only remove entries. Under `--diff`, a change that gives it more entries fails unless a trailer names the baseline file or the change is the one that adopts Irminsul."
     evidence:
       - src/irminsul/baseline.py
-      - src/irminsul/checks/diff_integrity.py
+      - src/irminsul/checks/diff_integrity.py#CODE_BASELINE_GREW
+      - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
+      - src/irminsul/checks/diff_integrity.py#_base_config_and_baseline
+      - src/irminsul/checks/diff_integrity.py#_baseline_ratchet
+      - src/irminsul/checks/diff_integrity.py#_adopting
+      - src/irminsul/checks/diff_integrity.py#_entries
       - src/irminsul/checks/judged_change.py
     pinned:
       src/irminsul/baseline.py: sha256:250bd0a339a1
-      src/irminsul/checks/diff_integrity.py: sha256:53d9e3bc304b
+      src/irminsul/checks/diff_integrity.py#CODE_BASELINE_GREW: sha256:957bacd1598e
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
+      src/irminsul/checks/diff_integrity.py#_base_config_and_baseline: sha256:728e67f0e91b
+      src/irminsul/checks/diff_integrity.py#_baseline_ratchet: sha256:8f2bffb60926
+      src/irminsul/checks/diff_integrity.py#_adopting: sha256:666fe5decf75
+      src/irminsul/checks/diff_integrity.py#_entries: sha256:2b5db0715de2
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
 ---
 
