@@ -14,6 +14,7 @@ acceptance freezes the contract to implement.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from typing import ClassVar
 
 from irminsul.checks.base import Finding, FindingClass, Severity
@@ -26,16 +27,7 @@ PROVENANCE_CLASSES = ("code", "adr", "citation")
 _REQ_ID_RE = re.compile(r"^[a-z][a-z0-9-]*$")
 
 
-def requirement_grammar_findings(
-    node: DocNode, section: RequirementsSection, *, check_name: str
-) -> list[Finding]:
-    """Grammar findings for one doc's parsed requirements section.
-
-    Shared by the check and the transition planner, which reads them as blockers, so both
-    always agree on what "well-formed" means.
-    """
-    out: list[Finding] = []
-
+def _finding_factory(check_name: str, node: DocNode) -> Callable[[str, str, int, str], Finding]:
     def finding(kind: str, message: str, line: int, suggestion: str) -> Finding:
         return Finding(
             check=check_name,
@@ -47,6 +39,20 @@ def requirement_grammar_findings(
             line=node.file_line(line),
             suggestion=suggestion,
         )
+
+    return finding
+
+
+def requirement_grammar_findings(
+    node: DocNode, section: RequirementsSection, *, check_name: str
+) -> list[Finding]:
+    """Grammar findings for one doc's parsed requirements section.
+
+    Shared by the check and the transition planner, which reads them as blockers, so both
+    always agree on what "well-formed" means.
+    """
+    out: list[Finding] = []
+    finding = _finding_factory(check_name, node)
 
     if section.disposition is not None and section.requirements:
         out.append(
@@ -200,18 +206,7 @@ def task_grammar_findings(
     than dropped — an empty plan must not look like a plan.
     """
     out: list[Finding] = []
-
-    def finding(kind: str, message: str, line: int, suggestion: str) -> Finding:
-        return Finding(
-            check=check_name,
-            code=f"{check_name}/{kind}",
-            severity=Severity.error,
-            message=message,
-            path=node.path,
-            doc_id=node.id,
-            line=node.file_line(line),
-            suggestion=suggestion,
-        )
+    finding = _finding_factory(check_name, node)
 
     for bad in tasks_section.malformed:
         summary, suggestion = _MALFORMED_TASK_MESSAGES[bad.reason]
