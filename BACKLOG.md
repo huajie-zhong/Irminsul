@@ -1086,6 +1086,33 @@ honest one. A search of `docs/` outside the RFCs for "forbid" and "prohibit" tha
 that reason in no doc. A rule against a cycle would be such a prohibition. Whether a cycle
 among declared dependencies is worth showing anywhere is the owner's call.
 
+### `the-base-of-a-change-is-resolved-by-three-rules`
+
+Three functions decide where a change starts, and they answer the same input differently.
+`resolve_base` in `src/irminsul/change/report.py` serves `irminsul change status`, `change
+verify` and `context --after-edit`; `resolve_change_range` in
+`src/irminsul/checks/change_range.py` serves `check --diff`; the body of `list_review` in
+`src/irminsul/cli.py` serves `list review`. A research agent ran fifteen inputs through the
+three on a throwaway repository on 2026-12-10; the differences it found, each read in the
+code afterwards:
+
+- **A base named by the environment.** With no `--base-ref`, `resolve_base` reads
+  `IRMINSUL_BASE_REF`, then `GITHUB_BASE_REF`. `list review` reads neither and compares
+  with `HEAD`, so in CI `context --after-edit` and `list review --changed` run without a
+  flag judge different changes. `AGENTS.md` tells an agent to give both `--base-ref`.
+- **A base that shares no history with `HEAD`**, as in a shallow clone whose fetched base
+  holds none of the branch's commits. `resolve_base` answers `unknown`, `check --diff`
+  exits with an error, and `list review` falls back to the ref itself and lists the
+  difference between the two trees with exit 0. `docs/components/new-list-regen.md` says
+  the list compares with the merge base and does not name the fallback.
+- **A repository with no commit.** `resolve_base` lists the working tree's files; `list
+  review --changed` lists nothing.
+
+A base that names no commit was the fourth: `list review` printed git's `fatal: bad
+revision`, and now gives the reason `check --diff` gives. One function for the three would
+change what `list review` reports or its exit code in the cases above, so it waits for the
+owner.
+
 ### `a-doc-that-does-not-load-is-still-treated-as-absent-elsewhere`
 
 A file named by path that the graph could not load is said to be not loaded, with the
