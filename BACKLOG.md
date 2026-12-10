@@ -1007,15 +1007,16 @@ output was read. Two differences showed:
   test root got one, and the record still counted it among the files with no owning doc.
   With an `owns_tests:` entry in place of the `describes:` claim, the run said one entry
   names a file that is now owned.
-- **An entry written `./tests/test_x.py`, or with a backslash.** The test stayed unowned and
-  no finding named the entry; a pattern in its place is reported as
-  `test-ownership/inexact-ownership`.
+- **An entry written `./tests/test_x.py`, or with a backslash.** The test was reported as
+  `test-ownership/unowned-test` and no finding named the entry, where a pattern or a
+  directory in its place is reported as `test-ownership/inexact-ownership`.
 
-Two more places take the same entries for other questions: `Ranker._maintainer` in
-`src/irminsul/ranked_tests.py` names one doc for a test and validates nothing, and
-`_declared_test_routes` in `src/irminsul/context.py` routes a changed test to the docs to
-read, by pattern too. Which doc is answerable for a test file is the question the four
-share.
+Two more places read the same entries. `Ranker._maintainer` in
+`src/irminsul/ranked_tests.py` names, for a test, the first doc by path whose entry is that
+string, and asks neither whether the file is governed as a test nor whether it exists.
+`_declared_test_routes` in `src/irminsul/context.py` answers another question, which docs
+to read when a test changes, and matches a pattern or a directory on purpose. Which doc is
+answerable for a test file is the question the four share, and `_maintainer` asks it too.
 
 ### `a-docs-frontmatter-is-read-from-text-by-three-functions`
 
@@ -1032,40 +1033,38 @@ load alike through both; with it installed, not checked. A form of `read_frontma
 returns nothing where it would raise would serve both.
 
 What the silence costs was run on 2026-12-09 by a research agent, and its output was read.
-At the head of a change a block that does not parse is `frontmatter/parse-error`, so the two
-loaders' silence shows at the base. An accepted decision record whose block did not parse
-at the base, repaired in the commit that also rewrote its `## Decision`, got no
-`diff-integrity/decision-rewritten`. Four shapes were run: bad YAML, a byte order mark, a
-blank first line and a block that never closes. The control, a block that parses, got the
-finding. The base of each such change fails `frontmatter/parse-error`, so the case needs a
-base that was merged failing or a baseline that holds that finding.
-
-### `re-pin-says-no-doc-for-a-doc-that-does-not-parse`
-
-On 2026-12-09 `irminsul anchors --re-pin --doc docs/components/change.md --claim <id>`
-answered `--doc: no doc with id or path docs/components/change.md` for a file that
-exists: a claim in its frontmatter had a `pinned:` key with no value, so the doc did not
-parse. `irminsul check` named the parse error. The message could
-say that the file exists and does not parse, and name `frontmatter/parse-error`.
+A doc at the head of a change whose block did not parse was reported as
+`frontmatter/parse-error` in each shape run, so the silence showed at the base. An accepted
+decision record whose block did not parse at the base, repaired in the commit that also
+rewrote its `## Decision`, got no `diff-integrity/decision-rewritten`. Four shapes were
+run: bad YAML, a byte order mark, a blank first line and a block that never closes. The
+control, a block that parses, got the finding. The base of each of the four failed
+`frontmatter/parse-error` in a plain run, so the case arises where that finding was merged
+anyway, for example under a baseline that holds it or a gate that does not run the check.
 
 ### `list-undocumented-json-writes-warning-for-each-file`
 
 `irminsul list undocumented --format json` writes `"check": "uniqueness"` and
 `"severity": "warning"` on each file, a literal in `src/irminsul/listing/command.py`. The
-code that reports such a file, `uniqueness/undocumented-file`, is certain, which `check`
-reports as an error unless the adoption record holds the file. Reading the level from the
-code, or dropping the key, changes a command's JSON, so it waits for the owner.
+code `check` reports such a file under, `uniqueness/undocumented-file`, is certain, so
+`check` shows it as an error. Reading the level from the code, or dropping the key, changes
+a command's JSON, so it waits for the owner.
 
-### `why-no-check-forbids-a-dependency-is-written-in-code-only`
+### `declared-dependencies-form-a-cycle-and-nothing-says-whether-that-matters`
 
-The module docstring of `src/irminsul/checks/new_dependency.py` says why no check declares a
-forbidden dependency, and a comment in `src/irminsul/checks/dependency_check.py` says why
-`depends_on:` is not held to mirror the imports. A topic query and a search of `docs/` on
-2026-12-09 found neither reason in a doc or a decision record. A research agent counted,
-the same day, 21 component docs with 105 declared `depends_on` edges, eleven of the
-components in one cycle; the counts were not checked again. Whether a cycle among declared
-dependencies is worth reporting is the owner's call, and the reason belongs in a record
-either way.
+A research agent counted on 2026-12-09, at commit `7542927`, 21 component docs with 105
+declared `depends_on` edges, eleven of the components in one cycle, and no cycle among
+module-level imports of the source files; the counts were not checked again. A search of
+`src/irminsul` that day found the field, and the inbound index built from it, read by
+`import-deps`, `new-dependency`, `doc-refs`, `orphans`, `uniqueness`, the `context` packet
+and `refs`, each one edge at a time. The decision record
+`finding-classes-decide-what-blocks` says what the two readers of imports report: a
+`depends_on` entry no import backs, and an import edge a change adds. The module docstring
+of `src/irminsul/checks/new_dependency.py` says why no check declares a forbidden edge: a
+prohibition written before its first exception invites a hidden dependency in place of an
+honest one. A search of `docs/` outside the RFCs for "forbid" and "prohibit" that day found
+that reason in no doc. A rule against a cycle would be such a prohibition. Whether a cycle
+among declared dependencies is worth showing anywhere is the owner's call.
 
 ### `doc-evidence-pins-the-whole-file`
 
