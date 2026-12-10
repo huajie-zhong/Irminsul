@@ -1129,12 +1129,12 @@ for `src/test_widget.py`. `TestOwnershipCheck.run` builds its
 owners from `owns_tests:` alone (`src/irminsul/checks/owned_tests.py:124`), so the file is
 unowned: the warning `test-ownership/ungoverned-test-file` (`owned_tests.py:242`), or, with no
 adoption record holding it, `unowned-test` where a sibling test is already owned. `unowned_managed_files` holds a test
-by `owns_tests:` alone (`src/irminsul/adoption.py:1138`), so `adoption update` keeps it in
+by `owns_tests:` alone (`src/irminsul/adoption.py:1133`), so `adoption update` keeps it in
 the record. `Ranker._maintainer` reads `owns_tests:` alone
 (`src/irminsul/ranked_tests.py:247`). The adoption seal starts from every claim,
-`owned = set(graph.claims)` in `_owned_now` (`src/irminsul/checks/adoption_seal.py:670`),
+`owned = set(graph.claims)` in `_owned_now` (`src/irminsul/checks/adoption_seal.py:668`),
 and `_owned_at_ref` adds `owners(describes, displays)` to the exact entries
-(`adoption_seal.py:756`), so for the seal the file is owned: `check --diff` on a change that
+(`adoption_seal.py:754`), so for the seal the file is owned: `check --diff` on a change that
 edits both recorded files is `diff-integrity/adoption-debt-touched` for `tests/test_root.py`
 and not for `src/test_widget.py`. `co-change` counts the `describes:` claim too: an edit
 to `src/test_widget.py` raises `co-change/unreflected-change` on the doc that claims
@@ -1147,11 +1147,11 @@ governed as tests"; `docs/components/frontmatter.md` (line 39) calls `owns_tests
 "maintenance ownership of a test implementation file ... enforced by `test-ownership`"; the
 suggestion of `adoption-debt-touched` says `describes:` "(or `owns_tests:` for a test)"
 (`adoption_seal.py:106`). In the code, the docstring of `unowned_managed_files` says "a
-test answers to `owns_tests:` and ordinary source to `describes:`" (`adoption.py:1109`),
+test answers to `owns_tests:` and ordinary source to `describes:`" (`adoption.py:1104`),
 and the `ungoverned-test-file` message the run printed says the file "is exempt from
 describes ownership because its name reads as a test" (`owned_tests.py:266`). Those
 point to `owns_tests:` alone, and the suggestion at
-`adoption_seal.py:655` to add the file to a doc's `describes:` would then send a test's
+`adoption_seal.py:653` to add the file to a doc's `describes:` would then send a test's
 author wrong. `docs/components/adoption-record.md` (line 122), "every managed file with no
 owning document today", reads either way. Neither this repository nor any fixture under
 `tests/fixtures/repos` holds such a file (swept 2026-12-10: 38 loaded repositories, none
