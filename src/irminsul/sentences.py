@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import re
 
-from irminsul.checks.code_spans import LIST_MARKER_RE, CommentTracker
+from irminsul.checks.code_spans import CommentTracker
 from irminsul.fences import FenceTracker
 from irminsul.frontmatter_edit import is_frontmatter_delimiter
 
 _SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z`\[*(])")
+_LIST_MARKER_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 _TABLE_SEPARATOR_RE = re.compile(r"^\s*\|?[\s:|-]+\|?\s*$")
 
 
@@ -31,7 +32,7 @@ def prose_sentences(text_body: str) -> list[tuple[int, int, str]]:
             return
         start = block[0][0]
         text = "\n".join(line for _, line in block)
-        marker = LIST_MARKER_RE.match(text)
+        marker = _LIST_MARKER_RE.match(text)
         begin = 0
         ends = [
             (boundary.start(), boundary.end())
@@ -66,7 +67,7 @@ def prose_sentences(text_body: str) -> list[tuple[int, int, str]]:
         if not line.strip() or line.lstrip().startswith(("#", "<!--")):
             flush()
             continue
-        if LIST_MARKER_RE.match(line):
+        if _LIST_MARKER_RE.match(line):
             flush()
         block.append((lineno, line))
     flush()

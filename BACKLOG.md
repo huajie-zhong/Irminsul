@@ -690,21 +690,6 @@ both texts whole through `_with_markers`, so it follows the re-pin in each case,
 the re-pin cannot write, as a pin moved by hand on a marker it passes, is a change to an
 implemented RFC.
 
-### `a-marker-in-a-code-span-that-wraps-is-read-as-a-marker`
-
-`mask_code_spans` in `src/irminsul/fences.py` blanks the code spans of one line, and every
-reader of markers hands it a line: `parse_anchors`, the part pins in
-`src/irminsul/parts.py`, the claim references of `claim-provenance` and the re-pin. A code
-span that wraps over a line break is read whole by `code_spans` since 2026-12-10, but not
-here, so an anchor marker that stands on the second line of a wrapped span is read as an
-anchor: a body whose first line ends in an open backtick and whose second line holds
-`<!-- anchor: src/a.py#run -->` and then the closing backtick makes `parse_anchors` return
-`src/a.py#run`, run on 2026-12-10. No doc of this repository holds one: the 16 spans in its
-docs that name a marker each stand on one line. Closing it takes a walk over the paragraph
-that every reader of markers shares, and the re-pin writes by position in a line, so it
-belongs with `the-re-pin-and-the-checks-read-different-markers`, whose one walk over the
-body would carry it.
-
 ### `an-indented-code-block-is-read-as-prose-by-the-marker-readers`
 
 A search of `src/irminsul` for "indented" finds no reader that knows an indented code block

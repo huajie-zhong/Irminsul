@@ -10,11 +10,8 @@ from irminsul.docgraph import DocNode
 from irminsul.fences import FenceTracker
 from irminsul.frontmatter import StatusEnum
 
-_INLINE_SPAN_RE = re.compile(r"(`+)(.+?)\1", re.DOTALL)
-_SPAN_OR_COMMENT_RE = re.compile(r"(`+)(.+?)\1|<!--|-->", re.DOTALL)
-_LINE_BREAK_RE = re.compile(r"\s*\n\s*")
-_QUOTE_PREFIX_RE = re.compile(r"^\s*(?:>\s?)*")
-LIST_MARKER_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+_INLINE_SPAN_RE = re.compile(r"(`+)(.+?)\1")
+_SPAN_OR_COMMENT_RE = re.compile(r"(`+)(.+?)\1|<!--|-->")
 # A dot is a boundary so `protected_paths` is named by `checks.schema_leak.protected_paths`;
 # a hyphen is not, so `--format` is not named by `--format-json`.
 _TOKEN_EDGE = r"A-Za-z0-9_-"
@@ -46,82 +43,36 @@ class CommentTracker:
         """Feed one line: whether it began inside a comment, and the text of each code span
         on it that lies outside every comment."""
         began_inside = self.inside
-        return began_inside, [text for _, text in self.read_spans(line)]
-
-    def read_spans(self, text: str) -> list[tuple[int, str]]:
-        """Feed a line or a paragraph: the offset and text of each code span in it that lies
-        outside every comment."""
-        spans: list[tuple[int, str]] = []
-        for match in _SPAN_OR_COMMENT_RE.finditer(text):
+        spans: list[str] = []
+        for match in _SPAN_OR_COMMENT_RE.finditer(line):
             token = match.group(0)
             if self.inside:
                 self.inside = token != "-->"
             elif token == "<!--":
                 self.inside = True
             elif match.group(1):
-                spans.append((match.start(), match.group(2)))
-        return spans
+                spans.append(match.group(2))
+        return began_inside, spans
 
 
 def code_spans(body: str, *, skip_comments: bool = False) -> list[CodeSpan]:
-    """Each code span of `body`, a line of a fenced block counted as one. A span may wrap
-    over a line break within its paragraph, and stands on the line it opens on. With
+    """Each code span of `body`, a line of a fenced block counted as one. With
     `skip_comments`, a span inside an HTML comment is left out: what a scaffold's guiding
     comment shows is not something the doc names."""
     spans: list[CodeSpan] = []
     fence = FenceTracker()
     comments = CommentTracker()
-    paragraph: list[str] = []
-    first_line = 0
-
-    def flush() -> None:
-        if not paragraph:
-            return
-        text = "\n".join(paragraph)
-        if skip_comments:
-            found = comments.read_spans(text)
-        else:
-            found = [(m.start(), m.group(2)) for m in _INLINE_SPAN_RE.finditer(text)]
-        for start, span_text in found:
-            spans.append(
-                CodeSpan(
-                    first_line + text.count("\n", 0, start), _LINE_BREAK_RE.sub(" ", span_text)
-                )
-            )
-        paragraph.clear()
-
     for lineno, line in enumerate(body.splitlines(), start=1):
-        if paragraph and line.lstrip().startswith(("```", "~~~")):
-            flush()
         if not comments.inside:
             kind = fence.classify(line)
             if kind != "outside":
-                flush()
                 if kind == "content":
                     spans.append(CodeSpan(lineno, line, fenced=True))
                 continue
-        stripped = line.lstrip()
-        if not stripped:
-            flush()
+        if skip_comments:
+            spans.extend(CodeSpan(lineno, text) for text in comments.read(line)[1])
             continue
-        is_marker = LIST_MARKER_RE.match(line) is not None
-        is_quote = stripped.startswith(">")
-        quoted = bool(paragraph) and paragraph[0].lstrip().startswith(">")
-        if paragraph and (
-            is_marker or stripped.startswith(("#", "|", "<!--")) or (is_quote and not quoted)
-        ):
-            flush()
-        if not paragraph:
-            first_line = lineno
-            paragraph.append(line)
-        else:
-            paragraph.append(_QUOTE_PREFIX_RE.sub("", line))
-        alone = stripped.startswith(("#", "|")) or (
-            stripped.startswith("<!--") and "-->" in stripped
-        )
-        if alone or (len(line) - len(stripped) >= 4 and not is_marker and len(paragraph) == 1):
-            flush()
-    flush()
+        spans.extend(CodeSpan(lineno, m.group(2)) for m in _INLINE_SPAN_RE.finditer(line))
     return spans
 
 
