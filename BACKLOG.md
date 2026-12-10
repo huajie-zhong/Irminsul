@@ -1129,19 +1129,6 @@ for the merge base first and stops when git gives none. Refusing a base that beg
 dash turns an exit 0 into an exit 2, so it waits for the owner; it comes for free with one
 rule for the base of a change, the entry above.
 
-### `the-imports-on-a-cycle-stay-inside-functions`
-
-`src/irminsul` holds 124 imports of its own modules inside a function body, and 70 of them
-are on a cycle of the graph that has every one of the 124 at the top of its module (counted
-from the syntax tree at `245924b` once the 50 that defer nothing moved; `tests/test_import_structure.py`
-computes the same split). 45 is the smallest set found that must stay in a function for the
-graph to keep no cycle, the best of 40,000 random orders and no proven minimum. Three moves
-meant to shorten it were measured and not built. Taking the adoption record's reader out of
-`src/irminsul/adoption.py` frees 1. Taking the path helpers out of
-`src/irminsul/checks/globs.py` frees 5 and moves 18 names. Letting `src/irminsul/config.py`
-read check names without importing the checks frees 4, and only when the names are kept as
-data a second time. Whether one is worth its churn is the owner's call.
-
 ### `the-abort-of-change-finalize-is-held-by-no-test`
 
 `change_finalize` in `src/irminsul/cli.py` applies the fixes to an RFC's component docs
