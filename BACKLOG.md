@@ -121,9 +121,10 @@ These list nothing:
   word `nis`, which ends the run (`test_an_escape_inside_a_string_literal_breaks_a_run`).
 - A hyphenated word written apart in the copy: `gate-keeper` is one word and `gate keeper`
   two (`test_a_hyphenated_word_written_apart_in_the_copy_breaks_a_run`).
-- A copy in an RFC, in `CHANGELOG.md`, in `BACKLOG.md` or in a test file outside the source
-  roots: none is a file the queue reads or one the source roots return
-  (`test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are`).
+- A copy in an RFC, in `CHANGELOG.md`, in `BACKLOG.md` or in a test file, unless a setting
+  adds the file, such as a source root that covers it or `paths.extra_docs` naming
+  `CHANGELOG.md` (`test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are`
+  holds the case with no such setting).
 - A copy in another doc's frontmatter `summary:`: the queue blanks frontmatter
   (`test_words_the_queue_does_not_read_in_a_doc_are_not_searched`).
 - A copy in a single-line `<!-- -->` comment in a source file: the comment is dropped
