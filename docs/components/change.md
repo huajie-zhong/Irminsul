@@ -29,10 +29,10 @@ claims:
     claim: change transition writes only the two states a human decides, accepted and rejected; implemented is written exclusively by change finalize.
     evidence:
       - src/irminsul/change/transition.py
-      - src/irminsul/change/finalize.py
+      - src/irminsul/change/finalize.py#plan_finalize
     pinned:
       src/irminsul/change/transition.py: sha256:b01a0a810dae
-      src/irminsul/change/finalize.py: sha256:f25f746c2024
+      src/irminsul/change/finalize.py#plan_finalize: sha256:6ff66c706447
 inventory:
   - kind: cli
     source: src/irminsul/cli.py
