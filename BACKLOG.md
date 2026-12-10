@@ -28,9 +28,10 @@ still leave a draft doc out by another road: each reads `is_live_doc`
 not reported. An inventory entry explained in any doc is searched in live docs
 (`_explained_findings` in `src/irminsul/checks/inventory_drift.py`), so a draft that
 writes a flag our program does not have gets no `inventory-drift/unknown-mention`,
-which is certain, and a draft's explanation of an identity does not count. The draft
-is not let off the wrong flag: the same span is `code-references/unknown-option`
-there, certain and not excused. It loses the second code.
+which is certain, and a draft's explanation of an identity does not count. The same
+span is `code-references/unknown-option` there, which a draft is excused since
+2026-12-10: a warning that fails no run. So the draft loses the second code, and the
+first no longer fails.
 
 Each is the check's scope, current guidance, which leaves out a deprecated doc and a
 record as well. Reading drafts there and applying `drafts_exempt` would also report a

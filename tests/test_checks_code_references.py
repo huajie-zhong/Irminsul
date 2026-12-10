@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from irminsul.checks import pipeline
 from irminsul.checks.code_references import CodeReferencesCheck
 from irminsul.config import load
@@ -15,8 +17,10 @@ from .conftest import (
     check_findings,
     commit_all,
     git_init,
+    invoke,
     load_graph,
     run_check,
+    severities_of,
     write,
     write_config,
 )
@@ -86,9 +90,10 @@ def test_dead_commands_and_options_are_errors_and_calls_are_hints(tmp_path: Path
     ]
 
 
-def test_a_draft_is_asked_the_certain_codes_and_not_the_hints(tmp_path: Path) -> None:
-    """A command or option that does not exist is wrong in any doc; a name no source defines
-    may be one the draft is about to introduce."""
+def test_a_draft_is_asked_the_commands_and_options_and_not_the_hints(tmp_path: Path) -> None:
+    """A command or option a draft describes before it is built is unfinished, as a name no
+    source defines is, so the draft is excused the first as a warning and not asked the
+    second."""
     body = "Run `tool publish`, `tool check --dry-run`, and `load_graph()`."
     root = _repo(tmp_path, body)
     doc = root / "docs" / "components" / "usage.md"
@@ -98,9 +103,37 @@ def test_a_draft_is_asked_the_certain_codes_and_not_the_hints(tmp_path: Path) ->
     )
 
     assert sorted(_found(root)) == [
-        ("unknown-command", "publish", "error"),
-        ("unknown-option", "--dry-run", "error"),
+        ("unknown-command", "publish", "warning"),
+        ("unknown-option", "--dry-run", "warning"),
     ]
+
+
+_NOT_BUILT = {
+    "unknown-command": "Run `tool publish`.",
+    "unknown-option": "Run `tool check --dry-run`.",
+    "option-not-on-command": "Run `tool check --all`.",
+}
+
+
+@pytest.mark.parametrize("code", sorted(_NOT_BUILT))
+def test_a_draft_is_excused_a_command_or_option_it_has_not_built(tmp_path: Path, code: str) -> None:
+    root = _repo(tmp_path, _NOT_BUILT[code])
+    doc = root / "docs" / "components" / "usage.md"
+    stable = doc.read_text(encoding="utf-8")
+    only = ("--only", "code-references")
+
+    assert severities_of(root, f"code-references/{code}", *only) == ["error"]
+    assert invoke(root, "check", *only)[0] == 1
+
+    doc.write_text(stable.replace("status: stable", "status: draft"), encoding="utf-8")
+
+    assert severities_of(root, f"code-references/{code}", *only) == ["warning"]
+    assert invoke(root, "check", *only)[0] == 0
+    assert invoke(root, "check", *only, "--fail-on", "hint")[0] == 0
+
+    doc.write_text(stable, encoding="utf-8")
+
+    assert invoke(root, "check", *only, "--fail-on", "hint")[0] == 1
 
 
 def test_the_check_asks_a_draft_every_code_and_the_pipeline_drops_its_hints(

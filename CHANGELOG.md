@@ -173,6 +173,10 @@ making a feature, a refactor and an RFC-driven change in it.
   It was a warning that `--fail-on hint` failed on, so a draft RFC in flight on the main
   branch failed a gate that fails on hints. Its JSON carries `effective_class: null`
   where it carried `hint`, and `irminsul explain` says so for a certain code.
+- A draft doc is excused `code-references/unknown-command`, `unknown-option` and
+  `option-not-on-command`, since a command or an option it describes may not be built yet.
+  On a draft each is a warning that fails no run, where it was an error, and it is an error
+  again once the doc is stable.
 - `schema-leak/pattern-match` is a hint, where it was certain: a line that matches a
   definition pattern is a leaked type or an example of what a user writes, and only a
   reader can tell which. An example keeps an ignore comment on its line, or directly
