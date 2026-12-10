@@ -193,4 +193,8 @@ A running MCP server imported its code once, so after irminsul's files change it
 every tool call, naming them. Reconnect it (`/mcp`, then reconnect `irminsul`), and until
 then run the query through the CLI, such as `irminsul orient --format json`. For a closed
 connection, [Wiring it into an agent](docs/components/mcp-server.md#wiring-it-into-an-agent)
-tells its two causes apart and gives the repair.
+tells its two causes apart and gives the repair. This checkout has a third: an editable
+install runs today's code with the packages of the day it was made, so after a dependency is
+added `irminsul` stops at an import with `ModuleNotFoundError`, naming the package and not
+`irminsul`. Run the install command above again for the interpreter whose `irminsul` the
+harness finds first on PATH; `irminsul mcp --probe` exits 0 once it can serve.
