@@ -41,6 +41,22 @@ def test_missing_required_update_path_warns(repo: Path) -> None:
     assert "does not exist in the graph" in findings[0].message
 
 
+def test_a_required_update_that_does_not_parse_is_said_to_be_not_loaded(repo: Path) -> None:
+    target = "docs/decisions/0001-good-adr.md"
+    (repo / target).write_text("---\nid: [bad\n---\n\n# Bad\n", encoding="utf-8")
+
+    [finding] = [
+        f
+        for f in by_doc(_findings(repo), "0001-good")
+        if f.code == "rfc-follow-through/missing-required-update-path"
+    ]
+
+    assert f"required update path '{target}' listed on" in finding.message
+    assert "RFC is not loaded: its frontmatter does not parse" in finding.message
+    assert "does not exist" not in finding.message
+    assert finding.suggestion is not None and "create the doc" not in finding.suggestion
+
+
 def test_decision_doc_without_a_link_back_to_the_rfc_warns(repo: Path) -> None:
     findings = by_doc(_findings(repo), "0004-no-backlink-adr")
     assert len(findings) == 1

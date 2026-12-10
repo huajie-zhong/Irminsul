@@ -185,7 +185,8 @@ def find_rfc_node(graph: DocGraph, config: IrminsulConfig, change: str) -> DocNo
     path = resolve_doc_target(graph, change)
     node = graph.by_path.get(Path(path)) if path is not None else None
     if node is None:
-        raise ChangeError(unloaded_doc(graph, change) or f"no RFC found for '{change}'")
+        unloaded = unloaded_doc(graph, change)
+        raise ChangeError(f"{change} is {unloaded}" if unloaded else f"no RFC found for '{change}'")
     if not is_rfc(node, config):
         raise ChangeError(f"'{change}' resolves to {node.path.as_posix()}, not an RFC")
     if node.frontmatter.rfc_state is None:

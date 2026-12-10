@@ -114,8 +114,8 @@ def dangling_resolved_by(
     if unloaded := unloaded_doc(graph, resolved_by):
         return Issue(
             CODE_DANGLING_RESOLVED_BY,
-            f"resolved_by points to a doc the graph could not load: {unloaded}",
-            "repair that doc's frontmatter; `irminsul check` reports it on the doc's own path",
+            f"resolved_by points to '{resolved_by}', which is {unloaded}",
+            "repair that doc so that the graph loads it",
             rfc.path.as_posix(),
         )
     return Issue(

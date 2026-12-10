@@ -971,7 +971,7 @@ def test_a_doc_that_does_not_parse_is_said_to_be_not_loaded(tmp_path: Path) -> N
 
     [unmatched] = json.loads(result.output)["unmatched"]
     assert unmatched["path"] == doc
-    assert unmatched["reason"].startswith(f"{doc} is not loaded: its frontmatter does not parse")
+    assert unmatched["reason"].startswith("not loaded: its frontmatter does not parse")
 
 
 def test_a_file_that_does_not_exist_yet_is_answered_with_the_doc_that_would_own_it(

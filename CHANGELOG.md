@@ -335,9 +335,10 @@ making a feature, a refactor and an RFC-driven change in it.
   commands, given the path of a doc whose frontmatter does not parse or that has none, say
   that the file is not loaded and why. They said `no doc with id or path`, or `no RFC
   found`, which reads as a mistyped path for a file that exists. `irminsul context` gives
-  the same reason for such a path where it said `no owning doc found`, and
-  `rfc-lifecycle/dangling-resolved-by` for a `resolved_by` that names such a file, where it
-  said no such doc was found and advised checking the path.
+  the same reason for such a path where it said `no owning doc found`. So do
+  `rfc-lifecycle/dangling-resolved-by` and `rfc-follow-through/missing-required-update-path`
+  for a `resolved_by` or a required update that names such a file, where they said the doc
+  was not in the graph and advised checking the path or creating the doc.
 
 **Queries.**
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has

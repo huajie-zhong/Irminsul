@@ -1605,8 +1605,12 @@ def anchors_command(
         if wanted is None or Path(wanted) not in graph.by_path:
             # Filtering by a doc that matches nothing suggests or re-pins nothing and exits
             # 0, which reads as success: an empty answer to a typo.
-            reason = unloaded_doc(graph, doc) or f"no doc with id or path {doc}"
-            raise UserError(f"--doc: {reason}")
+            unloaded = unloaded_doc(graph, doc)
+            raise UserError(
+                f"--doc: {doc} is {unloaded}"
+                if unloaded
+                else f"--doc: no doc with id or path {doc}"
+            )
 
     if suggest:
         _suggest_anchors(repo_root, config, graph, doc=wanted, fmt=fmt)

@@ -813,8 +813,12 @@ def review_json(
     if doc is not None:
         wanted = resolve_doc_target(graph, doc)
         if wanted is None:
-            reason = unloaded_doc(graph, doc) or f"no doc with id or path {doc}"
-            raise UnknownDocError(f"--doc: {reason}")
+            unloaded = unloaded_doc(graph, doc)
+            raise UnknownDocError(
+                f"--doc: {doc} is {unloaded}"
+                if unloaded
+                else f"--doc: no doc with id or path {doc}"
+            )
         items = [item for item in items if item.path == wanted]
     return review_to_json(
         items,
