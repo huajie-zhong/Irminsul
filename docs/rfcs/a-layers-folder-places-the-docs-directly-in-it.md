@@ -21,8 +21,9 @@ layer folders. In the components and [RFC](../GLOSSARY.md#rfc) layers it writes 
 doc under it is the warning `phantom-layer/hollow-layer`, so a scaffolded and seeded project
 starts with two warnings. The owner asked on 2026-12-09 for them to go.
 
-The proposal: a doc whose file sits directly in a layer's folder is placed by that folder,
-with or without an index beside it. The scaffold then writes no index into a layer it leaves
+A doc is *placed* when something says where it belongs; today that is an index in its
+folder or a link from another doc. The proposal: a doc whose file sits directly in a
+layer's folder is placed by that folder, with or without an index beside it. The scaffold then writes no index into a layer it leaves
 empty, and no command writes one later, at one doc or at twenty.
 
 The owner asked on 2026-12-10 whether an index should be created "when there are more
@@ -34,9 +35,9 @@ still writes, and what the `orphans` check keeps.
 
 ## Problem
 
-A doc is *placed* when something says where it belongs: an `INDEX.md` in its folder, or
-another doc that links to it or names it in its frontmatter. The `orphans` check reports a
-doc that nothing places as `orphans/orphan-doc`, an error. A decision record is never
+Today a doc is placed by an `INDEX.md` in its folder, or by another doc that links to it or
+names it in `depends_on`, `implements` or `resolved_by`. The `orphans` check reports a doc
+that nothing places as `orphans/orphan-doc`, an error. A decision record is never
 reported.
 
 So `init` writes an index into every layer, and two of them stand alone. On a throwaway
@@ -46,7 +47,7 @@ hint,time`:
 | State | Exit | Errors and warnings |
 | --- | --- | --- |
 | As scaffolded and seeded | 0 | two `hollow-layer` warnings, on the components and RFC layers |
-| The two index files deleted, and the README's two links to them | 0 | none |
+| The two index files deleted, the README's two links to them unlinked, the map regenerated | 0 | none |
 | Then a first doc written by `irminsul new component` | 1 | `orphan-doc` on it, an error, and three warnings of a draft |
 | The same doc with the scaffolded index back beside it | 0 | the three warnings of a draft |
 
@@ -76,10 +77,10 @@ written, each listed every layer that held a doc.
 
 - A doc dropped directly into a layer's folder and linked from nowhere is no longer
   reported. Today it is reported only in a layer that has no index, and each layer of this
-  repository has one: `orphans` reports nothing here, before or after. On the 39 fixture
-  repositories of the tests it reports 68 docs in 29 of them, each directly in a layer's
-  folder, so after the change it reports none there (the reviewer's run, with the rule
-  patched in).
+  repository has one: `orphans` reports nothing here, before or after. Of the 39 fixture
+  repositories of the tests, 13 that enable the check report 15 docs, each directly in a
+  layer's folder, so after the change they report none (the reviewer's run, with the rule
+  patched in and each fixture's own configuration).
 - What `orphans` still reports: a doc in a sub-folder with nothing placing it, a doc in a
   folder no layer names, such as `docs/api/`, and a doc at the top of the docs tree that
   only `docs/README.md` links to, since the README's links do not count.
@@ -87,6 +88,8 @@ written, each listed every layer that held a doc.
   `docs/README.md` names all six layers.
 - A project scaffolded earlier keeps its two index files and their warnings until it writes
   a doc into the layer, or deletes the index and the README's link to it.
+- Under 3 A, an adopter's decision record in a sub-folder that nothing places fails the run
+  after the upgrade.
 - A bullet of the decision record `docs-are-atoms-in-six-layers-and-code-has-one-owner`
   changes, which is why this RFC is large.
 
@@ -141,16 +144,17 @@ written, each listed every layer that held a doc.
   or `resolved_by`; no doc of the graph links to it; its own `resolved_by` names no doc; no
   index that loaded into the graph sits in its folder. An index and a decision record are
   not reported. A link counts only from a doc of the graph, so links from the top-level
-  `docs/README.md`, the generated `docs/AGENTS.md` and the files `paths.extra_docs` names
-  do not count.
+  `docs/README.md`, `GLOSSARY.md` and `CONTRIBUTING.md`, the generated `docs/AGENTS.md`
+  and the files `paths.extra_docs` names do not count.
 - `PhantomLayerCheck.run` in `src/irminsul/checks/phantom_layer.py` reports
   `phantom-layer/hollow-layer` for an index with no doc beside it or beneath it: a warning
   that fails no run while the index is a draft, an error otherwise. An index directly in
   the docs root is not reported. The module's docstring says a draft index is the state
   every freshly scaffolded layer starts in.
-- Two more checks read an index: `parent-child/wildcard-with-children`, for an index's
-  wildcard claim beside docs in its folder, and `frontmatter`, which asks an index's id to
-  be its folder's name. An index follows none of its layer's rules (`layer_rules` in
+- Other checks read an index: `parent-child`, for an index's wildcard claim beside docs in
+  its folder and for an index that is too long; `frontmatter`, which asks an index's id to
+  be its folder's name; and `diff-integrity`, which leaves an index out of the sealed
+  records. An index follows none of its layer's rules (`layer_rules` in
   `src/irminsul/docgraph.py`), and it is neither a decision record nor an RFC. None of these
   needs a layer to have an index.
 - `irminsul init` renders the templates under `src/irminsul/init/scaffolds`: six layer
@@ -187,11 +191,11 @@ five layers that hold a doc.
 - `hollow-layer` reports what it reports today. Its suggestion adds deleting an index the
   layer does not need, and its docstring's sentence on the scaffold goes. Its allowance for
   a draft is the general rule for drafts and stays.
-- The decision record gains a bullet on acceptance, as each accepted RFC has added one:
+- The decision record gains a bullet on acceptance, as earlier accepted RFCs did:
   "**A layer's folder places the docs directly in it** (accepted, not yet implemented). A
   doc directly in a layer's configured folder is never an orphan, with an index or without
   one; elsewhere an index places the docs beside it, as above. `orphans` exempts no decision
-  record and reads no doc's own `resolved_by`. This narrows 'A folder's index doc owns every
+  record and reads no doc's own `resolved_by`. This adds to 'A folder's index doc owns every
   doc beside it' above." The Changes section gains the item of that day. The change that
   implements it drops the mark and rewords the first sentence of "Folders own their docs"
   to say the same; the bullet's sentences on the generated map and on
@@ -218,7 +222,9 @@ place.
 - In `tests/test_checks_orphans.py`, the RFC tests write their docs directly into
   `docs/rfcs`, and `test_layer_doc_with_back_link_not_orphan`, `test_adr_exempt` and
   `test_doc_with_inbound_link_not_orphan` would pass whatever the code does once their docs
-  sit in a layer's folder. They move to a sub-folder; `test_adr_exempt` goes under 3 A.
+  sit in a layer's folder. They move to a sub-folder. Under 3 A, `test_adr_exempt` goes and
+  the RFC test turns around: an RFC in a sub-folder placed only by its own `resolved_by` is
+  reported.
 - `tests/test_cli_context.py` expects `core-note.md`, which `_make_context_repo` builds, to
   be an orphan; its helpers `_link_core` and `_add_active_rfc` and their comments then do
   nothing.
@@ -247,6 +253,8 @@ place.
 
 ## Requirements
 
+The requirements follow the recommended answers: 1 A, 2 A and 3 A.
+
 ### Requirement: A doc directly in a layer's folder is placed
 ID: a-doc-directly-in-a-layers-folder-is-placed
 Provenance: code
@@ -271,8 +279,9 @@ ID: elsewhere-an-index-or-a-link-places-a-doc
 Provenance: code
 
 `orphans` SHALL report a doc that does not sit directly in a layer's folder when no
-`INDEX.md` sits in its folder and no doc links to it or names it, including a decision
-record and a doc whose own `resolved_by` names a doc.
+`INDEX.md` sits in its folder and no doc links to it or names it in `depends_on`,
+`implements` or `resolved_by`, including a decision record and a doc whose own
+`resolved_by` names a doc.
 
 #### Scenario: A doc in a sub-folder of a layer
 - **WHEN** `docs/components/payments/refunds.md` sits in a folder with no `INDEX.md`, and no doc links to it or names it
@@ -280,6 +289,10 @@ record and a doc whose own `resolved_by` names a doc.
 
 #### Scenario: A decision record in a sub-folder
 - **WHEN** `docs/decisions/old/a-record.md` sits in a folder with no `INDEX.md`, and no doc links to it or names it
+- **THEN** `orphans` reports it as `orphans/orphan-doc`
+
+#### Scenario: An RFC in a sub-folder placed only by its own resolved_by
+- **WHEN** `docs/rfcs/old/an-rfc.md` names a decision record in its `resolved_by`, its folder holds no `INDEX.md`, and no doc links to it or names it
 - **THEN** `orphans` reports it as `orphans/orphan-doc`
 
 #### Scenario: A sub-folder with an index
@@ -305,6 +318,6 @@ Provenance: code
 
 - [ ] `T1` Place a doc directly in a layer's folder in `orphans`, and move the fixture and the tests that hold today's rule into sub-folders. (req: a-doc-directly-in-a-layers-folder-is-placed)
 - [ ] `T2` Drop the skip of a decision record and the clause on a doc's own `resolved_by` from `orphans`, with a test for each. (req: elsewhere-an-index-or-a-link-places-a-doc)
-- [ ] `T3` Write the decisions index alone in `init`, name the other folders in the scaffolded README without a link, and hold a seeded scaffold at no warning. (req: the-scaffold-writes-one-index)
+- [ ] `T3` After T1, write the decisions index alone in `init`, name the other folders in the scaffolded README without a link, and hold a seeded scaffold at no warning. (req: the-scaffold-writes-one-index)
 - [ ] `T4` Reword the decision record's bullet, `docs/architecture/layers.md`, `docs/components/init.md`, the explanations, suggestions and docstrings of `orphans` and `phantom-layer`, the two backlog entries, and add the changelog line. (component: checks)
 - [ ] `T5` Delete this repository's foundation, architecture and guides index files and reword the docs that link them.
