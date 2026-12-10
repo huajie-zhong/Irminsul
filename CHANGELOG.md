@@ -6,6 +6,12 @@ Gaps that fresh agents hit while adopting Irminsul in a small brownfield project
 making a feature, a refactor and an RFC-driven change in it.
 
 **Adopting and scaffolding.**
+- `irminsul init` writes `docs/decisions/INDEX.md` and no other `INDEX.md`, since a doc directly
+  in a layer's folder needs none to be placed. The scaffolded `docs/README.md` names the
+  foundation, architecture, components, RFC and guides folders in code spans instead of
+  linking an index. A seeded scaffold reports no `phantom-layer/hollow-layer` warning, where it
+  reported two, on the components and RFC layers. A project scaffolded earlier keeps its index
+  files.
 - A step `irminsul init --topology siblings` prints and the comment of the scaffolded
   `code-pr.yml` said that without that workflow a code change "is judged by nothing"
   until a docs pull request, and the comment of the scaffolded `docs-nightly.yml` that
