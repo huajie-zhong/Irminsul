@@ -167,7 +167,6 @@ the marked sentences of every claim whose evidence the change touched would have
 shown them. It changes what the review queue reports,
 so it takes the owner's word.
 
-
 ### `files-dropped-reads-the-working-tree-under-committed-only`
 
 `diff-integrity/files-dropped` finds the files a removed source root or test root
