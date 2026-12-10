@@ -690,6 +690,39 @@ both texts whole through `_with_markers`, so it follows the re-pin in each case,
 the re-pin cannot write, as a pin moved by hand on a marker it passes, is a change to an
 implemented RFC.
 
+### `a-code-span-that-wraps-over-a-line-is-read-by-no-hand-reader`
+
+`code_spans` in `src/irminsul/checks/code_spans.py` reads a body line by line, so a span
+whose backticks sit on two lines of one paragraph is read by none of its callers:
+`code-references`, `inventory-drift`, `rfc-structure`, `anchors --suggest` and the
+evidence a draft needs to be queued as shipped, `shipped_draft_evidence` in
+`src/irminsul/listing/review.py`, which `list lifecycle --queue` asks. A body whose first
+line ends in an open backtick after a command and whose second line holds a flag and the
+closing backtick gives `code_spans` no span, so the flag is judged by none of them. `list
+review` is the exception: it reads spans with its own `_SPAN_RE` over the sentences
+`prose_sentences` has already joined, so it reads that span whole, run on 2026-12-10.
+
+`mask_code_spans` in `src/irminsul/fences.py` reads a line too, so a marker inside a span
+that wraps is read as a marker. A body whose first line ends in an open backtick after a
+word and whose second line holds a word, then `<!-- anchor: src/a.py#run -->` and the
+closing backtick, is one code span to markdown-it, and `parse_anchors` still returns
+`src/a.py#run`, run on 2026-12-10. A marker at the start of the second line is an HTML
+block in CommonMark, so it is a real comment and the reading is right. `_claim_decisions`
+in `src/irminsul/context.py` reads `claim:` markers per paragraph through `_CLAIM_REF_RE`
+with no masking at all, so it reads one in a code span of one line and one in a fence as
+well, run on 2026-12-10.
+
+A reader of the paragraph as a whole was written on 2026-12-10 and withdrawn: pairing
+backticks across a paragraph lets a backtick CommonMark reads as plain text hide every
+span after it, where the line reader spoiled only the rest of its line. An escaped
+backtick, an unclosed double backtick, the two paragraphs of a block quote, a setext
+underline, a `***` break, an HTML block and a comment holding one stray backtick each
+showed it, and with `skip_comments=True` the comment case dropped every later span of the
+doc. More hand-written block rules would be the repair of each, which is what the draft
+RFC `a-doc-is-read-through-its-one-parse` is to replace with the parser, so the repair is
+to read code spans from that one parse. It changes what the checks report, so it is the
+owner's call through that RFC.
+
 ### `an-indented-code-block-is-read-as-prose-by-the-marker-readers`
 
 A search of `src/irminsul` for "indented" finds no reader that knows an indented code block
@@ -698,9 +731,8 @@ fences alone. A claim marker written in
 an indented block, as `    <!-- claim:some-id -->`, is therefore `claim-provenance/unknown-claim-ref`,
 certain, and an anchor marker in one is a live anchor; a code span in one is read by
 `code_spans` as it is in prose. An indented line is also the continuation of a list item,
-which a reader of lines cannot tell from a block without the paragraph's own start: a line
-that opens a paragraph and is indented four spaces is what `code_spans` reads alone, and
-the markers readers have no such rule. One shared reading of what an indented block is,
+which a reader of lines cannot tell from a block without the paragraph's own start, and no
+reader here has that start. One shared reading of what an indented block is,
 added to `FenceTracker` or beside it, would give all of them the fence's answer; each
 reader is then asked whether an indented example should be exempt. Found on 2026-12-10 while
 masking code spans in `claim-provenance`.
