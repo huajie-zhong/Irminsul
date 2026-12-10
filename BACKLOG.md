@@ -1103,8 +1103,9 @@ repositories, each difference read in the code afterwards:
   or base_ref`, so it hands git the value as written and lists the difference from it with
   exit 0, under a header that still says "the merge base of". That is so for a commit that
   shares no history with `HEAD`, as in a shallow clone whose fetched base holds none of the
-  branch's commits, for a tree, and for a range such as `HEAD~1..HEAD`. `resolve_base`
-  answers `unknown` for the first and `check --diff` exits with an error.
+  branch's commits, for a tree, and for a range such as `HEAD~1..HEAD`, which git refuses
+  only under `--committed-only`. For each of the three `resolve_base` answers `unknown`
+  and `check --diff` exits with an error.
   `docs/components/new-list-regen.md` says the list compares with the merge base and does
   not name the fallback.
 - **An empty value.** `check --diff ""` exits 2 with "--diff was given an empty value";
@@ -1112,8 +1113,8 @@ repositories, each difference read in the code afterwards:
 - **A repository with no commit.** `resolve_base` lists the working tree's files; `list
   review --changed` lists nothing.
 
-A base git does not resolve was a fifth: `list review` printed git's `fatal: bad revision`,
-and now gives the sentence `check --diff` gives. One function for the three would change
+A base the repository holds no object for was a fifth: `list review` printed git's `fatal:`
+line alone, and now adds the repair `check --diff` names. One function for the three would change
 what `list review` reports or its exit code in the cases above, so it waits for the owner.
 
 ### `a-base-ref-that-begins-with-a-dash-reaches-git-as-an-option`
