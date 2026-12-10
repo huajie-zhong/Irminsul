@@ -227,6 +227,52 @@ def test_list_review_takes_the_base_ref_flag_the_other_commands_take(tmp_path: P
     ]
 
 
+@pytest.mark.parametrize("list_flag", ["--changed", "--written"])
+def test_a_base_ref_git_does_not_resolve_is_named_with_the_repair(
+    tmp_path: Path, list_flag: str
+) -> None:
+    root, _ = _repo_with_one_edited_sentence(tmp_path)
+
+    result = runner.invoke(
+        app, ["list", "review", list_flag, "--base-ref", "no-such-ref", "--path", str(root)]
+    )
+
+    assert result.exit_code == 2
+    assert "could not compute `git diff no-such-ref...HEAD`" in result.output
+    assert "Pass a ref that exists here" in result.output
+    assert "fatal" not in result.output
+
+
+@pytest.mark.parametrize("base", ["HEAD:docs/components/note.md", "--no-such-option"])
+def test_a_base_ref_git_cannot_diff_for_another_reason_keeps_gits_own_words(
+    tmp_path: Path, base: str
+) -> None:
+    """A blob resolves and is nothing to compare a tree with; a value with a leading dash
+    is read by git as an option."""
+    root, _ = _repo_with_one_edited_sentence(tmp_path)
+
+    result = runner.invoke(
+        app, ["list", "review", "--changed", f"--base-ref={base}", "--path", str(root)]
+    )
+
+    assert result.exit_code == 2
+    assert "could not be resolved" not in result.output
+
+
+def test_a_base_ref_where_head_names_no_commit_keeps_gits_own_words(tmp_path: Path) -> None:
+    root = tmp_path / "r"
+    write_config(root)
+    write(root, "docs/components/note.md", "---\nid: note\ntitle: Note\n---\n\n# Note\n")
+    git_init(root)
+
+    result = runner.invoke(
+        app, ["list", "review", "--changed", "--base-ref", "no-such-ref", "--path", str(root)]
+    )
+
+    assert result.exit_code == 2
+    assert "could not be resolved" not in result.output
+
+
 def test_base_ref_alone_prints_the_list_changed_prints(tmp_path: Path) -> None:
     """`--base-ref` with neither list's flag keeps meaning `--changed`: the summary the edit
     left behind, and not the sentence it wrote."""

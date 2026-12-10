@@ -136,10 +136,7 @@ def changed_line_numbers(
     not read.
     """
     prefix = _git_worktree_prefix(git, repo_root)
-    if (
-        base_ref is None
-        and _run_git(git, repo_root, "rev-parse", "--verify", "-q", "HEAD").returncode
-    ):
+    if base_ref is None and not _resolves(git, repo_root, "HEAD"):
         base_ref = _EMPTY_TREE
     result = _run_git(
         git,
@@ -167,6 +164,13 @@ def changed_line_numbers(
         live=not committed_only,
     )
     if result.returncode != 0:
+        if (
+            base_ref
+            and not base_ref.startswith("-")
+            and _resolves(git, repo_root, "HEAD")
+            and not _resolves(git, repo_root, base_ref)
+        ):
+            raise GitChangesError(unresolved_ref_reason(base_ref))
         raise GitChangesError(_git_error_detail(result, "git diff failed"))
 
     changed: dict[str, set[int] | None] = {}
@@ -199,6 +203,21 @@ def changed_line_numbers(
         if record:
             changed[record.replace(chr(92), "/")] = None
     return changed
+
+
+def unresolved_ref_reason(base: str) -> str:
+    """What a command says of a base git does not resolve, with the repair, in place of
+    git's own `fatal: bad revision`."""
+    return (
+        f"could not compute `git diff {base}...HEAD`; "
+        f"at least one ref could not be resolved in this repository. Pass a ref that exists "
+        f"here, such as the base commit or `HEAD~1`, or fetch `{base}` first "
+        "(`fetch-depth: 0` in CI)"
+    )
+
+
+def _resolves(git: GitReader, repo_root: Path, rev: str) -> bool:
+    return _run_git(git, repo_root, "rev-parse", "--verify", "--quiet", rev).returncode == 0
 
 
 def merge_base(git: GitReader, repo_root: Path, first: str, second: str) -> str | None:
