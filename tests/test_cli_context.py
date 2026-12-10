@@ -974,6 +974,26 @@ def test_a_doc_that_does_not_parse_is_said_to_be_not_loaded(tmp_path: Path) -> N
     assert unmatched["reason"].startswith("not loaded: its frontmatter does not parse")
 
 
+def test_a_doc_that_does_not_parse_and_two_docs_claim_keeps_the_tie_as_its_reason(
+    tmp_path: Path,
+) -> None:
+    repo = _make_context_repo(tmp_path)
+    doc = "docs/components/broken.md"
+    (repo / doc).write_text("---\nid: [broken\n---\n\n# Broken\n", encoding="utf-8")
+    for owner in ("core", "helper"):
+        path = repo / "docs" / "components" / f"{owner}.md"
+        path.write_text(
+            path.read_text(encoding="utf-8").replace("describes:\n", f"describes:\n  - {doc}\n"),
+            encoding="utf-8",
+        )
+
+    result = runner.invoke(app, ["context", doc, "--format", "json", "--path", str(repo)])
+
+    [unmatched] = json.loads(result.output)["unmatched"]
+    assert unmatched["reason"].startswith("ambiguous ownership")
+    assert sorted(candidate["id"] for candidate in unmatched["candidates"]) == ["core", "helper"]
+
+
 def test_a_file_that_does_not_exist_yet_is_answered_with_the_doc_that_would_own_it(
     tmp_path: Path,
 ) -> None:

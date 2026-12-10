@@ -762,9 +762,10 @@ def _unmatched(
     *,
     missing: bool = False,
 ) -> UnmatchedPath:
+    unloaded = None if ownership.candidates else unloaded_doc(graph, display)
     return UnmatchedPath(
         path=display,
-        reason=unloaded_doc(graph, display) or ownership.reason or "no owning doc found",
+        reason=unloaded or ownership.reason or "no owning doc found",
         candidates=[_doc_ref(node) for node in ownership.candidates],
         governed_by=governed_by,
         recorded_debt=None if ownership.candidates else _recorded_debt_note(graph, display),
