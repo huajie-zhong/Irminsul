@@ -638,7 +638,7 @@ def _rewritten_copies(
     sentence, by doc and line, that reaches it.
     """
     size = REWRITTEN_COPY_WORDS
-    sources: dict[tuple[str, ...], list[RewrittenFrom]] = {}
+    sources: dict[tuple[str, ...], RewrittenFrom] = {}
     today: dict[str, frozenset[tuple[str, ...]]] = {}
 
     def runs_today(path: str) -> frozenset[tuple[str, ...]]:
@@ -647,48 +647,49 @@ def _rewritten_copies(
             today[path] = frozenset(_runs([word for word, _ in _word_lines(text)], size))
         return today[path]
 
+    def first_of(held: RewrittenFrom, other: RewrittenFrom) -> RewrittenFrom:
+        return min(held, other, key=lambda origin: (origin.path, origin.line))
+
     for path, revision in revisions.items():
-        gone = revision.gone(sentences[path])
-        for line, sentence, line_now, sentence_now in gone:
-            words = _words(sentence)
-            source = RewrittenFrom(
+        for line, sentence, line_now, sentence_now in revision.gone(sentences[path]):
+            origin = RewrittenFrom(
                 path, line if line_now is None else line_now, sentence, sentence_now
             )
-            for run in set(_runs(words, size)) - runs_today(path):
-                sources.setdefault(run, []).append(source)
+            for run in set(_runs(_words(sentence), size)) - runs_today(path):
+                sources[run] = first_of(sources[run], origin) if run in sources else origin
     if not sources:
         return []
     firsts = {run[0] for run in sources}
-    found: dict[str, tuple[list[str], list[tuple[int, int, RewrittenFrom]]]] = {}
+    out: list[ReviewItem] = []
     for display, text in _searched_texts(config, tree, sentences, read, guidance):
         stream = _word_lines(text)
         words = [word for word, _ in stream]
+        places: list[tuple[int, int, RewrittenFrom]] = []
         for start in range(len(words) - size + 1):
             if words[start] not in firsts:
                 continue
-            for source in sources.get(tuple(words[start : start + size]), ()):
-                hits = found.setdefault(display, (text.splitlines(), []))[1]
-                hits.append((stream[start][1], stream[start + size - 1][1], source))
-    out: list[ReviewItem] = []
-    for display, (lines, hits) in sorted(found.items()):
-        places: list[tuple[int, int, list[RewrittenFrom]]] = []
-        for first, last, source in sorted(hits, key=lambda hit: hit[:2]):
+            hit = sources.get(tuple(words[start : start + size]))
+            if hit is None:
+                continue
+            first, last = stream[start][1], stream[start + size - 1][1]
             if places and first - places[-1][1] <= _PLACE_GAP:
-                begin, end, sources_here = places[-1]
-                places[-1] = (begin, max(end, last), [*sources_here, source])
+                begin, end, held = places[-1]
+                places[-1] = (begin, max(end, last), first_of(held, hit))
             else:
-                places.append((first, last, [source]))
-        for first, last, sources_here in places:
+                places.append((first, last, hit))
+        lines = text.splitlines() if places else []
+        for first, last, origin in places:
             if _touches(changed, display, first, last):
                 continue
-            text = " ".join(line.strip() for line in lines[first - 1 : last] if line.strip())
             out.append(
                 ReviewItem(
                     path=display,
                     line=first,
-                    sentence=text,
+                    sentence=" ".join(
+                        line.strip() for line in lines[first - 1 : last] if line.strip()
+                    ),
                     markers=["rewritten-copy"],
-                    rewritten_from=min(sources_here, key=lambda s: (s.path, s.line)),
+                    rewritten_from=origin,
                 )
             )
     return out
