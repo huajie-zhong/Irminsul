@@ -339,7 +339,7 @@ making a feature, a refactor and an RFC-driven change in it.
   `rfc-lifecycle/dangling-resolved-by` and `rfc-follow-through/missing-required-update-path`
   for a `resolved_by` or a required update that names such a file, where they said the doc
   was not in the graph and advised checking the path or creating the doc; `irminsul
-  explain` names both causes for the two codes.
+  explain` says of the two codes that the message gives the reason for such a file.
 
 **Queries.**
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has
