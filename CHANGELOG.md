@@ -364,6 +364,10 @@ making a feature, a refactor and an RFC-driven change in it.
   for a `resolved_by` or a required update that names such a file, where they said the doc
   was not in the graph and advised checking the path or creating the doc; `irminsul
   explain` says of the two codes that the message gives the reason for such a file.
+- `irminsul explain` says, for each task code of `requirement-grammar`, that only
+  `(req: <id>)` or `(component: <id>)` at the end of a task ties it, and that any other
+  parenthesis, such as `(checks)` or `(requirement: x)`, is the task's own text. A task
+  written that way is still accepted and reported by nothing.
 
 **Queries.**
 - `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six

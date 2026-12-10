@@ -345,11 +345,24 @@ _KIND_EXPLANATIONS: dict[str, str] = {
 }
 
 
+_TASK_TIE = (
+    "Only `(req: <id>)` or `(component: <id>)` at the end of a task ties it; any other "
+    "parenthesis, such as `(checks)` or `(requirement: x)`, is the task's own text and ties "
+    "it to nothing."
+)
+
+
+def _explained(kind: str, text: str) -> str:
+    is_task_code = kind.startswith("task-") or kind == "empty-tasks"
+    return f"{text} {_TASK_TIE}" if is_task_code else text
+
+
 class RequirementGrammarCheck:
     name: ClassVar[str] = "requirement-grammar"
     default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
-        f"requirement-grammar/{kind}": text for kind, text in _KIND_EXPLANATIONS.items()
+        f"requirement-grammar/{kind}": _explained(kind, text)
+        for kind, text in _KIND_EXPLANATIONS.items()
     }
     classes: ClassVar[dict[str, FindingClass]] = {
         "requirement-grammar/mixed-disposition": FindingClass.certain,

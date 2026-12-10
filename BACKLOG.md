@@ -104,28 +104,6 @@ in it. Probed on 2026-12-09:
 The first two are older than checkboxes, and since them they decide a certain
 finding. Each repair changes what a check reports, so it takes the owner's word.
 
-### `a-task-reference-of-another-kind-is-read-as-text`
-
-`_TASK_REF_RE` in `src/irminsul/docgraph_index.py` reads `(req: <id>)` and
-`(component: <id>)` at the end of a task, and every other parenthesis is the task's text.
-Probed on 2026-12-10 on a repository made with `irminsul init --fresh`, with an RFC from
-`irminsul new rfc "Example" --small` that declares the requirement `widget-is-round`, lists
-`widget` in `affects` and has nine tasks. `change status example --format json` lists a
-task ending `(checks)`, `(requirement: widget-is-round)`, `(req widget-is-round)` or
-`(Req: widget-is-round)` with `"req": null, "component": null` and the parenthesis inside
-its `text`, and neither `irminsul check` nor `change status` says anything about them. So
-an author who writes `(requirement: widget-is-round)` believes the task is tied to the
-requirement, and nothing tells them it is not. A task with no parenthesis at all is accepted
-too, though the scaffold's comment asks each task to name one requirement or component.
-Of the nine, two are reported: `(req: no-such-id)` is
-`requirement-grammar/task-unresolved-req` and `(component: no-such-doc)` is
-`requirement-grammar/task-unresolved-component`, warnings on this draft RFC, on `check`
-and as blockers of `change status`. The check also reports a reference with text after
-it, two references in one task and an empty one (`task-misplaced-reference`,
-`task-multiple-references`, `task-empty-reference`). Reading another kind or a missing colon as a reference, or reporting a
-task that carries none, changes what `requirement-grammar` accepts, so it is the owner's
-call.
-
 ### `the-rewritten-copy-item-lists-copies-of-docs-sentences-in-some-files-only`
 
 `list review --changed` lists a place that holds six consecutive words of a sentence the
