@@ -262,9 +262,8 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "A setting that decides how much a check asks was weakened: the check was "
         "switched off through its own `enabled` key, a threshold it fires above was "
         "widened, the glossary it reads was repointed, a declared source was removed "
-        "or given another path or ref, the docs `schema-leak` scans were set or lost an "
-        "entry, or the link cache was moved, kept longer or given a longer request "
-        "timeout. None of these touch `checks.enabled`, so the check stays listed while "
+        "or given another path or ref, or the link cache was moved, kept longer or given "
+        "a longer request timeout. None of these touch `checks.enabled`, so the check stays listed while "
         "asking less. Restore the setting."
     ),
     CODE_RULES_NARROWED: (
