@@ -29,7 +29,6 @@ from irminsul.git.changes import (
     commits_that_changed,
     file_at_ref,
     files_at_ref,
-    renamed_paths,
 )
 
 CHECK_NAME: Final = "diff-integrity"
@@ -49,8 +48,6 @@ class JudgedChange:
     base_config: IrminsulConfig | None
     """That file loaded or, where it does not load, the newest earlier version of it that
     does. None where the base holds none, or no version loads."""
-    renames: dict[str, str]
-    """The paths git reports the change renamed, old to new."""
 
     @property
     def sealing(self) -> IrminsulConfig:
@@ -67,11 +64,6 @@ class JudgedChange:
         own config names could be one that never existed.
         """
         return self.sealing if self.base_text is not None else IrminsulConfig()
-
-    @cached_property
-    def renamed_from(self) -> dict[str, str]:
-        """The same renames, new path to old."""
-        return {new_path: old_path for old_path, new_path in self.renames.items()}
 
     @property
     def base_baseline(self) -> str:
@@ -104,7 +96,6 @@ def read_change(graph: DocGraph, change: ChangeRange) -> JudgedChange | None:
         sides=sides,
         base_text=base_text,
         base_config=_base_config(sides, base_text),
-        renames=renamed_paths(git, repo_root, base, change.head),
     )
 
 

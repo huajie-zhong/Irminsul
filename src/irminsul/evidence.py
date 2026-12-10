@@ -99,7 +99,7 @@ class Sides:
 
     def was(self, path: str) -> str:
         """The path a file had before the change: its own, unless the change renamed it."""
-        return self._renamed_from.get(path, path)
+        return self.renamed_from.get(path, path)
 
     def holds(self, path: str) -> bool:
         """Whether the change leaves a file or a directory at `path`."""
@@ -111,9 +111,14 @@ class Sides:
             return False
 
     @cached_property
-    def _renamed_from(self) -> dict[str, str]:
-        renames = renamed_paths(self.git, self.repo_root, self.base, self.head)
-        return {new: old for old, new in renames.items()}
+    def renames(self) -> dict[str, str]:
+        """The paths git reports the change renamed, old to new."""
+        return renamed_paths(self.git, self.repo_root, self.base, self.head)
+
+    @cached_property
+    def renamed_from(self) -> dict[str, str]:
+        """The same renames, new path to old."""
+        return {new: old for old, new in self.renames.items()}
 
 
 @dataclass(frozen=True)

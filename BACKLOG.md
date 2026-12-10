@@ -932,7 +932,7 @@ only `baseline-only-shrinks` was asked.
 `test_the_pass_reaches_the_seal_through_the_modules_own_names` in
 `tests/test_adoption_validation_contract.py` fails on it since. What neither a test nor a
 claim holds: `_base_config_and_baseline` in that module runs before the seal on the same
-`JudgedChange`, whose `renames` is a `dict` and whose `config` is a model that can be
+`JudgedChange`, whose `sides.renames` is a `dict` and whose `config` is a model that can be
 assigned to, so a line there that changed either would change what the seal reads.
 
 ### `new-dependency-reads-a-moved-import-as-new`
@@ -949,15 +949,6 @@ as names from `irminsul.source_map`; a moved import with one spelling would have
 true answer, since `checks` does not depend on `cli` and nothing was added. Comparing per
 doc would close it: an edge one of the doc's changed files held at the merge base is not
 new. Whether a renamed file is read as new the same way has not been checked.
-
-### `the-renames-of-a-change-are-read-twice`
-
-Found the same day. `read_change` in `src/irminsul/checks/judged_change.py` calls
-`renamed_paths` for `JudgedChange.renames`, and `Sides._renamed_from` in
-`src/irminsul/evidence.py` calls it again for the same two ends, where `JudgedChange` holds
-that very `Sides`; `JudgedChange.renamed_from` and `Sides._renamed_from` then build the same
-map of new path to old. Before the seal's move the first of the two was a local of
-`run_diff_integrity`. `Sides` giving its renames in both directions would serve both.
 
 ### `a-pass-may-declare-a-code-of-another-source`
 

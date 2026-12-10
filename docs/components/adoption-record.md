@@ -43,8 +43,8 @@ claims:
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
       src/irminsul/adoption.py: sha256:819326350fe2
-      src/irminsul/checks/adoption_seal.py: sha256:6daf298fd91a
-      src/irminsul/checks/judged_change.py: sha256:49f13903e4ea
+      src/irminsul/checks/adoption_seal.py: sha256:677c771db90c
+      src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: adoption-exception-does-not-return
     state: implemented
@@ -56,8 +56,8 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:6daf298fd91a
-      src/irminsul/checks/judged_change.py: sha256:49f13903e4ea
+      src/irminsul/checks/adoption_seal.py: sha256:677c771db90c
+      src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: cross-repo-debt-is-pinned
     state: implemented
@@ -82,8 +82,8 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:6daf298fd91a
-      src/irminsul/checks/judged_change.py: sha256:49f13903e4ea
+      src/irminsul/checks/adoption_seal.py: sha256:677c771db90c
+      src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: record-validity-is-asked-on-every-path
     state: implemented

@@ -495,10 +495,10 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
     base_baseline = judged.base_baseline
     listed_before = judged.listed_before
 
-    renames = judged.renames
+    renames = sides.renames
     # `changed_since` passes `--find-renames`, so a renamed doc appears under its new
     # path only, so the base side is read at the old one.
-    renamed_from = judged.renamed_from
+    renamed_from = sides.renamed_from
     renamed_docs = {
         old_path: new_path
         for old_path, new_path in renames.items()
