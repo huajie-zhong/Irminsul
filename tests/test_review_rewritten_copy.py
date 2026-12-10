@@ -22,6 +22,7 @@ from .conftest import (
     commit_all,
     invoke,
     invoke_json,
+    line_of,
     seed_repo,
     write,
     write_config,
@@ -73,8 +74,14 @@ def _guide(*sentences: str) -> str:
     return "\n\n".join(sentences) + "\n"
 
 
-def _write_repo(root: Path, guide: str | None = None, files: dict[str, str] | None = None) -> None:
-    write_config(root, source_roots=["src"], extra='extra_docs = ["README.md"]\n')
+def _write_repo(
+    root: Path,
+    guide: str | None = None,
+    files: dict[str, str] | None = None,
+    *,
+    paths_extra: str = "",
+) -> None:
+    write_config(root, source_roots=["src"], extra=f'extra_docs = ["README.md"]\n{paths_extra}')
     write_doc(root, GUIDE, doc_id="private-docs", body=guide or _guide(OLD, KEPT))
     write_doc(root, OTHER_DOC, doc_id="other-guide", body="Nothing here.\n")
     write(root, "README.md", "# App\n\nNothing here.\n")
@@ -83,9 +90,15 @@ def _write_repo(root: Path, guide: str | None = None, files: dict[str, str] | No
         write(root, rel, text)
 
 
-def _repo(root: Path, guide: str | None = None, files: dict[str, str] | None = None) -> str:
+def _repo(
+    root: Path,
+    guide: str | None = None,
+    files: dict[str, str] | None = None,
+    *,
+    paths_extra: str = "",
+) -> str:
     """A repository with the guide, one other live doc and the files named, committed whole."""
-    _write_repo(root, guide, files)
+    _write_repo(root, guide, files, paths_extra=paths_extra)
     return seed_repo(root, "seed", when=SEEDED)
 
 
@@ -107,19 +120,12 @@ def _copies(root: Path, base: str) -> list[dict[str, Any]]:
     return [item for item in items if MARKER in item["markers"]]
 
 
-def _line_of(root: Path, rel: str, needle: str) -> int:
-    for number, line in enumerate((root / rel).read_text(encoding="utf-8").splitlines(), 1):
-        if needle in line:
-            return number
-    raise AssertionError(f"{needle!r} not in {rel}")
-
-
 def test_a_rewritten_sentence_lists_its_copies_in_a_string_and_in_a_wrapped_comment(
     tmp_path: Path,
 ) -> None:
     base = _repo(tmp_path, files={PY_FILE: PY_COPY, J2_FILE: J2_COPY})
     _rewrite(tmp_path, "## A new heading\n\n" + _guide(NEW, KEPT))
-    line = _line_of(tmp_path, GUIDE, "The two repositories")
+    line = line_of(tmp_path, GUIDE, "The two repositories")
 
     found = {item["path"]: item for item in _copies(tmp_path, base)}
 
@@ -159,7 +165,7 @@ def test_a_run_of_words_is_read_past_what_is_not_a_word(tmp_path: Path, spelling
 
 def test_a_deleted_sentence_lists_its_copy_with_no_new_sentence(tmp_path: Path) -> None:
     base = _repo(tmp_path, files={PY_FILE: PY_COPY})
-    line = _line_of(tmp_path, GUIDE, "The two repositories")
+    line = line_of(tmp_path, GUIDE, "The two repositories")
     _rewrite(tmp_path, _guide(KEPT))
 
     (item,) = _copies(tmp_path, base)
@@ -314,6 +320,74 @@ def test_under_committed_only_other_files_are_read_at_head(tmp_path: Path) -> No
     assert [i["path"] for i in working if MARKER in i["markers"]] == []
 
 
+IGNORED = "src/app/ignored.py"
+
+
+@pytest.mark.parametrize("dirty", [False, True], ids=["clean-tree", "dirty-tree"])
+def test_a_file_head_does_not_track_is_not_searched_under_committed_only(
+    tmp_path: Path, dirty: bool
+) -> None:
+    base = _repo(
+        tmp_path,
+        files={PY_FILE: PY_COPY, ".gitignore": "src/app/ignored.py\n"},
+        paths_extra="honor_gitignore = false\n",
+    )
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+    write(tmp_path, IGNORED, PY_COPY)
+    if dirty:
+        write(tmp_path, "src/app/__init__.py", "X = 1\n")
+
+    assert [item["path"] for item in _copies(tmp_path, base)] == [PY_FILE]
+
+
+def test_a_tracked_source_file_deleted_from_disk_is_searched_as_head_holds_it(
+    tmp_path: Path,
+) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY})
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+    (tmp_path / PY_FILE).unlink()
+
+    assert [item["path"] for item in _copies(tmp_path, base)] == [PY_FILE]
+
+
+LATIN_1 = "# caf\u00e9\n".encode("latin-1") + PY_COPY.encode()
+BINARY = b"\xff\xfe\x00\x01" + PY_COPY.encode()
+
+
+ODD_FILES = pytest.mark.parametrize("content", [LATIN_1, BINARY], ids=["latin-1", "binary"])
+
+
+def _tree_with_an_odd_file(root: Path, content: bytes) -> tuple[str, Path]:
+    _write_repo(root, files={PY_FILE: PY_COPY})
+    odd = root / "src/app/odd.py"
+    odd.write_bytes(content)
+    base = seed_repo(root, "seed", when=SEEDED)
+    _rewrite(root, _guide(NEW, KEPT))
+    return base, odd
+
+
+@ODD_FILES
+def test_a_source_file_that_is_not_utf_8_is_not_searched(tmp_path: Path, content: bytes) -> None:
+    base, _ = _tree_with_an_odd_file(tmp_path, content)
+
+    assert [item["path"] for item in _copies(tmp_path, base)] == [PY_FILE]
+
+
+@ODD_FILES
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="BACKLOG.md the-rewritten-copy-item-lists-copies-of-docs-sentences-in-some-files-only",
+)
+def test_a_source_file_that_is_not_utf_8_is_not_searched_with_an_uncommitted_change(
+    tmp_path: Path, content: bytes
+) -> None:
+    base, odd = _tree_with_an_odd_file(tmp_path, content)
+    odd.write_bytes(content + b"\n")
+
+    assert [item["path"] for item in _copies(tmp_path, base)] == [PY_FILE]
+
+
 @pytest.fixture
 def searches(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[str]]:
     """The calls made to the function that reads the files a copy is looked for in."""
@@ -345,7 +419,7 @@ def test_a_change_that_rewrote_no_long_sentence_reads_no_other_file(
 
 def test_plain_output_names_where_the_words_came_from(tmp_path: Path) -> None:
     base = _repo(tmp_path, files={PY_FILE: PY_COPY})
-    line = _line_of(tmp_path, GUIDE, "The two repositories")
+    line = line_of(tmp_path, GUIDE, "The two repositories")
     _rewrite(tmp_path, _guide(NEW, KEPT))
 
     code, output = invoke(
@@ -364,7 +438,7 @@ def test_plain_output_names_where_the_words_came_from(tmp_path: Path) -> None:
 
 def test_plain_output_says_a_sentence_was_deleted(tmp_path: Path) -> None:
     base = _repo(tmp_path, files={PY_FILE: PY_COPY})
-    line = _line_of(tmp_path, GUIDE, "The two repositories")
+    line = line_of(tmp_path, GUIDE, "The two repositories")
     _rewrite(tmp_path, _guide(KEPT))
 
     _, output = invoke(

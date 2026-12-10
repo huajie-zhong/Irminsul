@@ -131,6 +131,9 @@ class ChangePairing:
     named at the base was removed or renamed when its file, which a rename git reports
     carries with it, no longer defines it, unless that file no longer parses: then what it
     defines cannot be read, and the definition is reported as changed with no line.
+
+    `after_tree` is the configured source where the change ends: the working tree's, or
+    under `committed_only` as `HEAD` holds it.
     """
 
     def __init__(
@@ -153,15 +156,15 @@ class ChangePairing:
         self._at_head: frozenset[str] | None = None
         self._dirty: frozenset[str] = frozenset()
         self.after = resolver
-        after_tree = self._live
+        self.after_tree: SourceTree = self._live
         if committed_only:
             self._dirty = self._uncommitted()
             self._at_head = self._tracked("HEAD")
-            if self._dirty and self._at_head is not None:
-                after_tree = SourceAtCommit(
+            if self._at_head is not None:
+                self.after_tree = SourceAtCommit(
                     self._live, self._git, "HEAD", self._at_head, self._dirty
                 )
-                self.after = CodeResolver(after_tree)
+                self.after = CodeResolver(self.after_tree)
         self._memo: dict[str, list[ChangedCode]] = {}
 
     def _uncommitted(self) -> frozenset[str]:

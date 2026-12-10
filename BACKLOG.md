@@ -108,8 +108,8 @@ finding. Each repair changes what a check reports, so it takes the owner's word.
 `list review --changed` lists a place that holds six consecutive words of a sentence the
 change rewrote or deleted (`REWRITTEN_COPY_WORDS` in `src/irminsul/listing/review.py`).
 The gone sentences are read from the files the queue reads, and the places are looked for
-in those files and in the files of the source roots. Each case below was run, and each
-lists nothing; a test in `tests/test_review_rewritten_copy.py` holds it.
+in those files and in the files of the source roots. Each case below was run. The first
+group lists nothing, and a test in `tests/test_review_rewritten_copy.py` holds it.
 - A string or a comment corrected in source, whose copy stands in a doc: a changed source
   file has no gone sentence, so the doc is not asked about
   (`test_a_string_corrected_in_source_lists_no_doc_that_still_has_its_words`).
@@ -122,6 +122,18 @@ lists nothing; a test in `tests/test_review_rewritten_copy.py` holds it.
 - A copy in an RFC, in `CHANGELOG.md`, in `BACKLOG.md` or in a test file outside the source
   roots: none is a file the queue reads or one the source roots return
   (`test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are`).
+
+The second group reads text that `HEAD` does not hold, under `--committed-only`.
+- A file with an uncommitted change that does not decode as UTF-8, or one of that kind
+  deleted from disk: it is read at `HEAD` through `SourceAtCommit`, which decodes with the
+  bytes it cannot decode replaced, so it is searched, where the same file in the working
+  tree is skipped
+  (`test_a_source_file_that_is_not_utf_8_is_not_searched_with_an_uncommitted_change`, a
+  strict expected failure). A fix is to read a file at `HEAD` as UTF-8 strictly where the
+  queue asks, which changes how `SourceAtCommit` reads every file it reads at a commit.
+- A file `git update-index --assume-unchanged` hides: `git status` does not list it, so it
+  is read from the working tree. A copy that only the working tree holds is listed, and a
+  copy that only `HEAD` holds is not.
 
 Each would widen what the queue lists, so a fix takes the owner's word.
 

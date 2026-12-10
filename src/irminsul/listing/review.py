@@ -38,18 +38,14 @@ from irminsul.docgraph_index import extract_section
 from irminsul.errors import UserError
 from irminsul.evidence import EvidenceReader, Sides
 from irminsul.git.blame import LineTimes
-from irminsul.git.changes import (
-    GitChangesError,
-    changed_since,
-    unmerged_branch_commits,
-    working_tree_changed_paths,
-)
+from irminsul.git.changes import changed_since, unmerged_branch_commits
 from irminsul.git.mtime import git_root_for
 from irminsul.sentences import body_of, prose_sentences
 
 if TYPE_CHECKING:
     from irminsul.git.reader import GitReader
     from irminsul.listing.changed_code import ChangedCode, ChangePairing
+    from irminsul.source_tree import SourceTree
 
 REVIEW_VERSION = 2
 
@@ -367,7 +363,7 @@ def build_review(
                 *_moved_file_sentences(graph, changed, base_ref, read),
                 *_open_rfc_tasks(graph, repo_root, changed, base_ref, committed_only),
                 *_rewritten_copies(
-                    graph, config, changed, sentences, revisions, read, guidance, committed_only
+                    config, pairing.after_tree, changed, sentences, revisions, read, guidance
                 ),
             ]
     return sorted(
@@ -599,49 +595,37 @@ def _runs(words: list[str], size: int) -> Iterator[tuple[str, ...]]:
 
 
 def _searched_texts(
-    graph: DocGraph,
     config: IrminsulConfig,
+    tree: SourceTree,
     sentences: dict[str, list[tuple[int, int, str]]],
     read: Callable[[str], str | None],
     guidance: set[str],
-    committed_only: bool,
 ) -> Iterator[tuple[str, str]]:
     """(path, text) of each file a copy is looked for in: the files the queue reads, as it
-    reads them, then every source file of the configured roots.
+    reads them, then each file of `tree`, which is the source as the change leaves it.
 
-    Under `committed_only` a source file with no uncommitted change is read from the working
-    tree, which holds what `HEAD` does and costs no git call; only the others are read at
-    `HEAD`.
+    A source file that `tree` cannot read as text is skipped.
     """
-    pending: frozenset[str] | None = frozenset()
-    if committed_only:
-        assert graph.repo_root is not None
-        try:
-            pending = frozenset(working_tree_changed_paths(graph.git, graph.repo_root))
-        except GitChangesError:
-            pending = None
     for path in sentences:
         text = read(path)
         if text is not None:
             yield path, _reviewed_text(text, path, guidance, config)
-    for abs_path, display in graph.source.files:
+    for abs_path, display in tree.files:
         if display in sentences:
             continue
-        at_head = committed_only and (pending is None or display in pending)
-        text = read(display) if at_head else graph.source.text(abs_path)
+        text = tree.text(abs_path)
         if text is not None:
             yield display, text
 
 
 def _rewritten_copies(
-    graph: DocGraph,
     config: IrminsulConfig,
+    tree: SourceTree,
     changed: ChangedLines,
     sentences: dict[str, list[tuple[int, int, str]]],
     revisions: dict[str, _Revision],
     read: Callable[[str], str | None],
     guidance: set[str],
-    committed_only: bool,
 ) -> list[ReviewItem]:
     """The places elsewhere in the tree that still hold a run of words of a sentence the
     change rewrote or deleted.
@@ -674,7 +658,7 @@ def _rewritten_copies(
         return []
     firsts = {run[0] for run in sources}
     found: dict[str, tuple[list[str], list[tuple[int, int, RewrittenFrom]]]] = {}
-    for display, text in _searched_texts(graph, config, sentences, read, guidance, committed_only):
+    for display, text in _searched_texts(config, tree, sentences, read, guidance):
         stream = _word_lines(text)
         words = [word for word, _ in stream]
         for start in range(len(words) - size + 1):
