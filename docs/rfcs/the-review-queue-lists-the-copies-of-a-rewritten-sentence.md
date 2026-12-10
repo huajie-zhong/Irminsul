@@ -6,6 +6,8 @@ describes: []
 rfc_state: accepted
 affects:
   - new-list-regen
+  - cli
+  - init
 resolved_by: docs/decisions/derive-facts-and-leave-meaning-to-the-reader.md
 summary: The review queue of a change lists each place it finds, in a doc or in a source file, that still holds the words of a sentence the change rewrote or deleted.
 required_updates: []
@@ -156,7 +158,7 @@ its new text or that it was deleted, in the plain output and in the JSON output.
 
 - [x] `T1` Build the item in `build_review`, with its tests, each shown to fail on a planted break. (req: a-place-holding-the-words-that-left-is-listed)
 - [x] `T2` Print where the sentence came from in the plain output and carry it in the JSON output. (req: the-item-names-the-sentence-it-came-from)
-- [x] `T3` Say what the item is and how to read it in the component doc, the agent loop and its scaffold, and record the limits in the backlog. (new-list-regen)
+- [x] `T3` Say what the item is and how to read it in the component doc, the help of `--changed`, the agent loop and its scaffold, and record the limits in the backlog. (new-list-regen)
 
 ## Resolution
 
