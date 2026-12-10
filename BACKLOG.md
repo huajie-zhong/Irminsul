@@ -354,7 +354,7 @@ the change accepts them, or the finding is one of a draft doc's own unfinished-d
 `_CLASS_BLURB` in `src/irminsul/cli.py`, which `irminsul explain` prints, names two more:
 "an error unless a baseline or --delta filters it out". This repository keeps no baseline,
 so the sentence holds for its own CI and not for an adopter's that has one. Found on
-2026-12-10, when the same two were left out of a sentence in `README.md`. The sentence is
+2026-12-09, when the same two were left out of a sentence in `README.md`. The sentence is
 foundation prose, so adding the clause is the owner's.
 
 ### `the-foundation-says-schema-leak-prevents-schema-sprawl`
@@ -949,10 +949,12 @@ assigned to, so a line there that changed either would change what the seal read
 
 `context --after-edit` builds a `Sides` of its own for the claim reviews (`_sides` in
 `src/irminsul/context.py`), with the merge base and head of the change the graph judges.
-`read_change` in `src/irminsul/checks/judged_change.py` builds another with the same two ends
-when `diff-integrity` runs in that call. Each asks git for the change's renames itself: a
-review on 2026-12-10 counted two runs of `renamed_paths` under `context --after-edit` and one
-under `check --diff`. One `Sides` held with the change range would serve both.
+`read_change` in `src/irminsul/checks/judged_change.py`, which `diff-integrity` calls, builds
+another with the same two ends. `Sides.renames` is cached on each one, so the two do not
+share it. A review on 2026-12-09 counted the calls of `renamed_paths` for a change that
+rewrote a doc's claims: two under `context --after-edit`, which were two runs of git for
+uncommitted work and one with `--committed-only`, where `GitReader` caches the answer, and
+one under `check --diff`. One `Sides` held with the change range would serve both.
 
 ### `new-dependency-reads-a-moved-import-as-new`
 
@@ -1852,6 +1854,16 @@ root; `ledger/store.py#open_store`, the spelling `describes` takes, is
 `claim-anchor/missing-file`, and `change finalize` refuses it as an unresolvable binding.
 `recommended_tests: [test_store.py]` is `coverage/tests-path-missing` while `owns_tests` accepts
 the same path. One spelling for a file in a declared source, in every field that names one.
+
+### `adoption-says-no-commit-of-a-repository-git-refuses-to-read`
+
+`head_revision` in `src/irminsul/git/changes.py` returns None whenever `git rev-parse HEAD`
+fails, and its caller in `src/irminsul/adoption.py` then says the source root's repository
+"has no commit to adopt at" and to "commit the source repository first". A review on
+2026-12-09 reproduced a failure where that is untrue: with
+`GIT_TEST_ASSUME_DIFFERENT_OWNER=1` git exits 128 with "detected dubious ownership" in a
+repository that has a commit, as it does for a checkout another user owns. The message
+should carry what git said.
 
 ## Release pipeline
 
