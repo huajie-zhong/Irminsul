@@ -94,6 +94,7 @@ A change also queues each sentence, in any file the queue reads, whose code span
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_run_the_rewritten_sentences_file_still_holds_is_not_counted @sha256:4ee81430b324 -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_the_runs_a_rewritten_sentences_file_holds_are_those_the_queue_reads @sha256:db145ad9bc26 -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_renumbered_list_item_lists_nothing @sha256:de616ead03fb -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_sentence_moved_within_its_doc_lists_nothing @sha256:fd3531f30f98 -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_sentence_deleted_from_a_file_that_is_not_markdown_lists_nothing @sha256:f301fc71837f -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_words_the_queue_does_not_read_in_a_doc_are_not_searched @sha256:5afa873293cf -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_under_committed_only_other_files_are_read_at_head @sha256:08ea2f81049b -->

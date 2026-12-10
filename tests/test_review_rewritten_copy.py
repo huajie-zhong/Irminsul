@@ -685,6 +685,13 @@ def test_a_run_the_rewritten_sentences_file_still_holds_is_not_counted(tmp_path:
     assert _copies(tmp_path, base) == []
 
 
+def test_a_sentence_moved_within_its_doc_lists_nothing(tmp_path: Path) -> None:
+    base = _repo(tmp_path, guide=_guide(OLD, KEPT), files={PY_FILE: PY_COPY})
+    _rewrite(tmp_path, _guide(KEPT, OLD))
+
+    assert _copies(tmp_path, base) == []
+
+
 def test_a_clause_appended_to_a_sentence_lists_nothing(tmp_path: Path) -> None:
     base = _repo(tmp_path, files={PY_FILE: PY_COPY})
     _rewrite(tmp_path, _guide(OLD[:-1] + ", and that is all there is to it.", KEPT))
