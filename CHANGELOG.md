@@ -335,9 +335,11 @@ making a feature, a refactor and an RFC-driven change in it.
 **Queries.**
 - `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
   consecutive words of a sentence the change rewrote or deleted, so the copy of a corrected
-  sentence in a Python string, a comment or a scaffolded template is asked about as a copy
-  in another doc is. The place is in a file the queue reads or in a file of the source
-  roots. The item gives the doc and line the words came from, the old sentence and the new
+  sentence in a Python string, a `#` comment or a scaffolded template is asked about as a
+  copy in another doc is. The place is in a file the queue reads or in a file of the source
+  roots, and a single-line HTML comment in a source file is dropped before the words are
+  read. The item gives the doc and the line of the sentence that replaced the old one, or
+  the line the old one had when the change deleted it, then the old sentence and the new
   one, and is a reminder and no finding. A run its own file still holds is not counted, and
   a place the change touched is not listed. An RFC, `CHANGELOG.md`, `BACKLOG.md` and a test
   file outside the source roots are not searched. `--written` and a queue without a change

@@ -263,9 +263,10 @@ def build_review(
     sentences the change left as they were and may have made stale: each sentence, in any
     file the queue reads, whose code span names a function or class the change touched,
     each claim whose evidence it touched, the sentences an old owner still has about a file
-    it moved, a summary its body edit left behind, and each place elsewhere in the tree that
-    still holds a run of words of a sentence the change rewrote or deleted, as
-    `rewritten-copy`, with the sentence it came from. `"written"` holds what the change
+    it moved, a summary its body edit left behind, and the places in those files and in the
+    source that still hold a run of words of a sentence the change rewrote or deleted, as
+    `rewritten-copy`, with the sentence it came from. A run its own file still holds, and a
+    doc the change renamed or deleted, give none. `"written"` holds what the change
     wrote, for whoever reviews it: every sentence on a changed line that its doc did not
     already say at `base_ref`, kept as `edited`, and every sentence the change deleted. A
     sentence that replaced one in place is one edit, which carries the sentence it replaced
@@ -647,7 +648,7 @@ def _rewritten_copies(
         return today[path]
 
     for path, revision in revisions.items():
-        gone = revision.gone(sentences[path], deletions=path.endswith(".md"))
+        gone = revision.gone(sentences[path])
         for line, sentence, line_now, sentence_now in gone:
             words = _words(sentence)
             source = RewrittenFrom(
@@ -702,7 +703,8 @@ class _Revision:
     the base}. `now` holds every sentence now, one to a line, so a deleted sentence whose
     words the file still has inside a merged sentence is not deleted. `renumbered` pairs the
     ordered list items that only took a new number, the same way round as `replaced`: they
-    are neither new nor deleted.
+    are neither new nor deleted. `markdown` says the file is Markdown, the one kind in which
+    a deletion is read and a renumbered item is set aside.
     """
 
     before: list[tuple[int, int, str]]
@@ -710,6 +712,7 @@ class _Revision:
     replaced: dict[int, int]
     now: str
     renumbered: dict[int, int]
+    markdown: bool
 
     def replaced_text(self, position: int) -> str | None:
         old = self.replaced.get(position)
@@ -728,16 +731,16 @@ class _Revision:
         ]
 
     def gone(
-        self, rows: list[tuple[int, int, str]], *, deletions: bool
+        self, rows: list[tuple[int, int, str]]
     ) -> list[tuple[int, str, int | None, str | None]]:
         """(line, sentence, line now, sentence now) of each base sentence the file no longer
-        has: one a sentence replaced, which names the replacement, and with `deletions`, one
+        has: one a sentence replaced, which names the replacement, and in a Markdown file, one
         nothing replaced, which has no line or sentence now. A renumbered item is not gone."""
         out: list[tuple[int, str, int | None, str | None]] = []
         for position, old in self.replaced.items():
             line, _, sentence = self.before[old]
             out.append((line, sentence, rows[position][0], rows[position][2]))
-        if deletions:
+        if self.markdown:
             paired = {(line, sentence) for line, sentence, _, _ in out}
             out.extend(
                 (line, sentence, None, None)
@@ -786,13 +789,14 @@ def _revision(
             gone = [index for index in range(i1, i2) if old[index] not in current]
             fresh = [position for position in range(j1, j2) if new[position] not in known]
             runs.append((gone, fresh))
-    renumbered = _renumbered(old, new, runs) if path.endswith(".md") else {}
+    markdown = path.endswith(".md")
+    renumbered = _renumbered(old, new, runs) if markdown else {}
     replaced: dict[int, int] = {}
     for gone, fresh in runs:
         gone = [index for index in gone if index not in renumbered.values()]
         fresh = [position for position in fresh if position not in renumbered]
         replaced.update(zip(fresh, gone, strict=False))
-    return _Revision(before, known, replaced, "\n".join(new), renumbered)
+    return _Revision(before, known, replaced, "\n".join(new), renumbered, markdown)
 
 
 def _renumbered(
@@ -838,7 +842,7 @@ def _removed_sentences(
     """
     out: list[ReviewItem] = []
     for path, revision in sorted(revisions.items()):
-        if not path.endswith(".md"):
+        if not revision.markdown:
             continue
         out.extend(
             ReviewItem(path=path, line=line, sentence=sentence, markers=["removed-sentence"])
