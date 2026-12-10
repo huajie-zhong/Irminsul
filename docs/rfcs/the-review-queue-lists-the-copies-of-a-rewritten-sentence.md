@@ -27,8 +27,8 @@ the init command and in a workflow template; both were found by a reviewer, late
 The queue of a change lists a place that still holds a run of six words of a sentence
 the change rewrote or deleted, with the old sentence and the new one beside it. It is a
 reading list, as the rest of the queue is: nothing fails on it and nothing needs a recorded
-answer. Over the 60 commits before it was built it would have listed nine places in seven
-commits, seven of them real copies. Five decisions, answered.
+answer. Over the 60 commits before it was built, merges not counted, it would have listed
+nine places in seven commits, seven of them real copies. Five decisions, answered.
 
 ## Decisions
 
@@ -44,9 +44,9 @@ The owner accepted the proposal on 2026-12-10, with each decision as it was reco
    two stock phrases. An item costs a reader a few seconds, and a missed copy stays wrong.
 3. **Copies are looked for in the docs the queue already reads and in the source files**,
    which covers messages in code, comments and scaffolded templates. That uses the one
-   rule that already says which files are source. A directory whose name starts with a
-   dot is not read, so a workflow file is not: reading it needs a second rule, for one
-   kind of file.
+   rule that already says which files are source. A directory below a source root whose
+   name starts with a dot is not read, so a workflow file is read only where a source root
+   names its directory: reading it everywhere needs a second rule, for one kind of file.
 4. **A deleted sentence counts.** A place that holds the words of a deleted doc sentence
    is listed too. A deletion that takes a statement back leaves the same stale copies a
    rewrite does. When the deletion removed a repeat, the place listed is the copy that
@@ -93,7 +93,8 @@ The owner accepted the proposal on 2026-12-10, with each decision as it was reco
 
 ### Measured
 
-Over the last 60 commits of `main` on 2026-12-09, with the function as built:
+Over the last 60 commits of `main` that are not merges, on 2026-12-09, with the function
+as built:
 
 | Rule | Words | Places | Commits |
 | --- | --- | --- | --- |
@@ -102,7 +103,7 @@ Over the last 60 commits of `main` on 2026-12-09, with the function as built:
 
 The rows for every run (165 places in 21 commits at six words, 65 in 14 at eight) came
 from a variant of the function that was not kept. An independent reviewer read the nine
-places: seven real, two stock phrases. The search costs about half a second of a run of
+places: seven real, two stock phrases. The search costs under half a second of a run of
 seven to fifteen seconds on this repository.
 
 ### Limits, recorded in `BACKLOG.md`
