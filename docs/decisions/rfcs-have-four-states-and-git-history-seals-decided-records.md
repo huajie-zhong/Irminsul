@@ -253,5 +253,5 @@ have recorded something false.
   `implemented-rfc-changed` passes over those with the pin, through a comparison of its own,
   where the RFC said pins alone through the one reading with pins left out.
 - 2026-12-09: The owner's answer while task T26 was built: an RFC with no box on any task
-  is not tracked, so the reminder does not list it, where the RFC listed every accepted RFC
-  with an open task.
+  is not tracked, so the reminder does not list it, where the RFC made no exception for an
+  RFC with no box.
