@@ -299,6 +299,36 @@ def test_a_sentence_deleted_from_a_file_that_is_not_markdown_lists_nothing(tmp_p
     assert _copies(tmp_path, base) == []
 
 
+def test_a_doc_renamed_in_the_change_that_rewrites_it_lists_nothing(tmp_path: Path) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY})
+    git(tmp_path, "mv", GUIDE, "docs/guides/renamed-guide.md")
+    write_doc(
+        tmp_path, "docs/guides/renamed-guide.md", doc_id="private-docs", body=_guide(NEW, KEPT)
+    )
+    commit_all(tmp_path, "rename and rewrite", when=LATER)
+
+    assert _copies(tmp_path, base) == []
+
+
+def test_a_doc_deleted_outright_lists_nothing(tmp_path: Path) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY})
+    git(tmp_path, "rm", "-q", GUIDE)
+    commit_all(tmp_path, "delete", when=LATER)
+
+    assert _copies(tmp_path, base) == []
+
+
+def test_a_single_line_html_comment_in_a_source_file_is_not_searched(tmp_path: Path) -> None:
+    comment = "the second workflow is missing, so a code change is judged by nothing until somebody"
+    base = _repo(
+        tmp_path,
+        files={PY_FILE: PY_COPY, "src/app/note.md.j2": f"<!-- {comment} -->\n"},
+    )
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+
+    assert [item["path"] for item in _copies(tmp_path, base)] == [PY_FILE]
+
+
 def _spaced(gap: int) -> str:
     filler = ["pass"] * (gap - 1)
     return "\n".join([f'X = "{PROSE_COPY}"', *filler, f'Y = "{PROSE_COPY}"']) + "\n"
