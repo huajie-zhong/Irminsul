@@ -494,8 +494,7 @@ def is_rfc(node: DocNode, config: IrminsulConfig | None) -> bool:
 
 
 def is_implemented_rfc(node: DocNode, config: IrminsulConfig | None) -> bool:
-    """A finalized proposal record: sealed, so no check asks it for an edit and no fix
-    writes into it."""
+    """A finalized proposal record, which `diff-integrity/implemented-rfc-changed` seals."""
     return is_rfc(node, config) and node.frontmatter.rfc_state == RfcStateEnum.implemented
 
 

@@ -138,7 +138,7 @@ exit status cannot be listed.
 ## Changes
 
 - 2026-10-29: Accepted [Each finding code has one answer](../rfcs/every-warning-hint-has-an-answer.md):
-  a trailer replaces the record excuse, three settings gain a direction, and a base config
+  a trailer replaces the record excuse, four settings gain a direction, and a base config
   that does not load is compared through an earlier one.
 - 2026-10-29: Accepted [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
   dropping a history file is sealed as dropping a guidance file is.
@@ -146,3 +146,7 @@ exit status cannot be listed.
   a change to a foundation doc's body is a hint under `--diff`, answered by a trailer.
 - 2026-10-30: A decision record no longer excuses a weakened setting, a removed check or a
   changed gate file: the commit trailer naming its subject does, as the trailer step implements.
+- 2026-12-10: The owner's decision while finalizing [Each finding code has one answer](../rfcs/every-warning-hint-has-an-answer.md):
+  `checks.schema_leak.protected_paths` has no direction, since unset reads the components
+  layer alone and a list can read more as well as less, so three settings have one and a
+  change to it is `unreviewed-setting-change`.
