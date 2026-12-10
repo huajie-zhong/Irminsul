@@ -475,6 +475,22 @@ def resolve_doc_target(graph: DocGraph, target: str) -> str | None:
     return None
 
 
+def unloaded_doc(graph: DocGraph, target: str) -> str | None:
+    """Why the file `target` names by path is not in the graph, or None when it names no
+    file the graph refused. A caller that found no doc says this in place of "no such doc",
+    which sends the reader of a file that exists to look for a typo."""
+    wanted = Path(_spelled_from_root(graph.repo_root, target))
+    for failure in graph.parse_failures:
+        if failure.path == wanted:
+            return (
+                f"{wanted.as_posix()} is not loaded: its frontmatter does not parse "
+                f"({failure.error})"
+            )
+    if wanted in graph.missing_frontmatter:
+        return f"{wanted.as_posix()} is not loaded: it has no frontmatter"
+    return None
+
+
 def is_rfc(node: DocNode, config: IrminsulConfig | None) -> bool:
     """A proposal record: a doc in the rfcs layer other than the layer's INDEX."""
     return (

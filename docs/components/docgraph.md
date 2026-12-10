@@ -30,6 +30,11 @@ The [DocGraph](../GLOSSARY.md#docgraph) is the canonical in-memory representatio
 A doc that cannot become a node does not stop the build. `build_graph` records it in a sideband field on `DocGraph` — frontmatter that is not valid YAML or that the schema rejected, no frontmatter at all, or an id another doc already took — and the `frontmatter` check reports it. A doc whose id collided is in `by_path` and absent from `nodes`, so code that iterates `nodes` never sees it. A doc that sets a retired frontmatter key still becomes a node: `DocNode.retired_fields` names the keys it set.
 <!-- anchor: src/irminsul/docgraph.py#DocGraph.by_path @sha256:c06bfb81430b -->
 
+A command asked by path for a doc whose frontmatter does not parse, or that has none, says so. `unloaded_doc` words the reason, and `irminsul anchors --doc`, `irminsul list review --doc` and `irminsul change status` print it in place of a message that no doc has that id or path, which reads as a mistyped path for a file that exists.
+<!-- anchor: tests/test_cli_anchors.py#test_a_doc_the_graph_refused_is_said_to_be_not_loaded @sha256:fed3208d9c4f -->
+<!-- anchor: tests/test_list_review.py#test_doc_filter_says_a_doc_that_does_not_parse_is_not_loaded @sha256:1236d4575027 -->
+<!-- anchor: tests/test_cli_change.py#test_change_status_says_an_rfc_that_does_not_parse_is_not_loaded @sha256:6c03d73ce08e -->
+
 `DocNode.body` starts *after* the frontmatter block, but findings point at files. Any check that scans the body must translate through `DocNode.file_line(body_line)` rather than reporting the enumeration index, or its line numbers land inside the frontmatter. The offset is computed once at parse time (`ParsedDoc.body_offset`) because it is not a fixed function of the frontmatter's length — the parser also strips the blank run that follows the closing delimiter.
 
 A check that persists something across runs, such as the `external-links` HTTP cache, writes it under `state_root`; anything it reads from the tree under inspection comes from `repo_root`, or a delta run would judge the base revision by the working tree. The two differ only in [delta mode](baseline.md#delta-mode-check---delta), whose base pass walks a scratch `git worktree`.

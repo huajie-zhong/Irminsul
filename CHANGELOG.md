@@ -331,6 +331,10 @@ making a feature, a refactor and an RFC-driven change in it.
   an ignore comment with a reason on the link's line answers it while the RFC is a draft and
   is `ignore-comment/unused` once the RFC is decided. `list lifecycle --queue` still lists
   such a doc once for each RFC it links.
+- `irminsul anchors --doc`, `irminsul list review --doc` and `irminsul change status`, given
+  the path of a doc whose frontmatter does not parse or that has none, say that the file is
+  not loaded and why. They said `no doc with id or path`, or `no RFC found`, which reads as
+  a mistyped path for a file that exists.
 
 **Queries.**
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has

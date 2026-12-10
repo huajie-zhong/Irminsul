@@ -1599,13 +1599,14 @@ def anchors_command(
 
     wanted: str | None = None
     if doc is not None:
-        from irminsul.docgraph import resolve_doc_target
+        from irminsul.docgraph import resolve_doc_target, unloaded_doc
 
         wanted = resolve_doc_target(graph, doc)
         if wanted is None or Path(wanted) not in graph.by_path:
             # Filtering by a doc that matches nothing suggests or re-pins nothing and exits
             # 0, which reads as success: an empty answer to a typo.
-            raise UserError(f"--doc: no doc with id or path {doc}")
+            reason = unloaded_doc(graph, doc) or f"no doc with id or path {doc}"
+            raise UserError(f"--doc: {reason}")
 
     if suggest:
         _suggest_anchors(repo_root, config, graph, doc=wanted, fmt=fmt)
