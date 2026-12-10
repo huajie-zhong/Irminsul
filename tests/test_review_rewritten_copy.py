@@ -9,6 +9,7 @@ sentence of a doc in a second commit, and reads the queue of that commit under
 from __future__ import annotations
 
 import datetime as _dt
+import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from irminsul.listing.review import MARKER_MEANINGS, REWRITTEN_COPY_WORDS
 
 from .conftest import (
     commit_all,
+    git,
     invoke,
     invoke_json,
     line_of,
@@ -80,8 +82,13 @@ def _write_repo(
     files: dict[str, str] | None = None,
     *,
     paths_extra: str = "",
+    extra_docs: tuple[str, ...] = ("README.md",),
 ) -> None:
-    write_config(root, source_roots=["src"], extra=f'extra_docs = ["README.md"]\n{paths_extra}')
+    write_config(
+        root,
+        source_roots=["src"],
+        extra=f"extra_docs = {json.dumps(list(extra_docs))}\n{paths_extra}",
+    )
     write_doc(root, GUIDE, doc_id="private-docs", body=guide or _guide(OLD, KEPT))
     write_doc(root, OTHER_DOC, doc_id="other-guide", body="Nothing here.\n")
     write(root, "README.md", "# App\n\nNothing here.\n")
@@ -96,9 +103,10 @@ def _repo(
     files: dict[str, str] | None = None,
     *,
     paths_extra: str = "",
+    extra_docs: tuple[str, ...] = ("README.md",),
 ) -> str:
     """A repository with the guide, one other live doc and the files named, committed whole."""
-    _write_repo(root, guide, files, paths_extra=paths_extra)
+    _write_repo(root, guide, files, paths_extra=paths_extra, extra_docs=extra_docs)
     return seed_repo(root, "seed", when=SEEDED)
 
 
@@ -195,7 +203,9 @@ STEPS = (
     "2. Require the status check named docs before a pull request may be merged here.\n"
     "3. Save the rule and confirm that a pull request with a failing check is blocked.\n"
 )
-STEP_COPY = 'X = "confirm that a pull request with a failing check is blocked"\n'
+STEP_COPY = (
+    'X = "3. Save the rule and confirm that a pull request with a failing check is blocked"\n'
+)
 
 
 def test_a_renumbered_list_item_lists_nothing(tmp_path: Path) -> None:
@@ -257,6 +267,36 @@ def test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are(
     _rewrite(tmp_path, _guide(NEW, KEPT))
 
     assert sorted(item["path"] for item in _copies(tmp_path, base)) == ["README.md", OTHER_DOC]
+
+
+def test_words_the_queue_does_not_read_in_a_doc_are_not_searched(tmp_path: Path) -> None:
+    summary = f"summary: {PROSE_COPY}"
+    _repo(tmp_path, files={PY_FILE: PY_COPY})
+    write_doc(
+        tmp_path,
+        OTHER_DOC,
+        doc_id="other-guide",
+        body="Nothing here.\n",
+        frontmatter_extra=[summary],
+    )
+    commit_all(tmp_path, "a summary", when=SEEDED)
+    base = git(tmp_path, "rev-parse", "HEAD")
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+
+    assert [item["path"] for item in _copies(tmp_path, base)] == [PY_FILE]
+
+
+def test_a_sentence_deleted_from_a_file_that_is_not_markdown_lists_nothing(tmp_path: Path) -> None:
+    rules = ".cursorrules"
+    base = _repo(
+        tmp_path,
+        guide=_guide(KEPT),
+        files={rules: f"{OLD}\n\n{KEPT}\n", PY_FILE: PY_COPY},
+        extra_docs=("README.md", rules),
+    )
+    _rewrite(tmp_path, _guide(KEPT), {rules: f"{KEPT}\n"})
+
+    assert _copies(tmp_path, base) == []
 
 
 def _spaced(gap: int) -> str:
