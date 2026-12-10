@@ -27,7 +27,7 @@ from irminsul.git.changes import (
     changed_since,
     file_at_ref,
     files_at_ref,
-    unresolved_ref_reason,
+    missing_ref_repair,
 )
 from irminsul.git.mtime import has_history
 from irminsul.git.reader import GitReader
@@ -135,4 +135,7 @@ def _diff_failure_reason(git: GitReader, repo_root: Path, base: str) -> str:
             f"no git repository with commit history found at {repo_root}; "
             "co-change needs one to diff against"
         )
-    return unresolved_ref_reason(base)
+    return (
+        f"could not compute `git diff {base}...HEAD`; "
+        f"at least one ref could not be resolved in this repository. {missing_ref_repair(base)}"
+    )
