@@ -11,7 +11,7 @@ import typer
 
 from irminsul.adoption import recorded_debt
 from irminsul.checks.base import Finding, finding_records
-from irminsul.checks.pipeline import run_check
+from irminsul.checks.pipeline import run_check, run_checks
 from irminsul.checks.rfc_follow_through import (
     CODE_MISSING_REQUIRED_UPDATE_PATH,
     CODE_NO_REQUIRED_UPDATES_FIELD,
@@ -324,7 +324,6 @@ def list_baseline(repo_root: Path, config: IrminsulConfig, *, fmt: str) -> None:
     Raises `BaselineError` for a baseline that cannot be read.
     """
     from irminsul.baseline import finding_fingerprint, load_entries
-    from irminsul.checks.pipeline import run_checks
 
     path = repo_root / config.paths.baseline
     entries = load_entries(path) if path.is_file() else []

@@ -37,7 +37,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:07c59640b9a3
+      src/irminsul/context.py: sha256:8094e44e8c87
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
 implements:
@@ -154,7 +154,7 @@ commit of the change carries the trailer. Once the work is committed, a run give
 `--base-ref` reads the trailer, so a CI step can gate on the exit code: with no trailer, and
 no further uncommitted work in the file, the finding is a new error here too, because a
 commit could have carried it.
-<!-- anchor: src/irminsul/context.py#_awaiting_trailer @sha256:076a76025743 -->
+<!-- anchor: src/irminsul/context.py#_awaiting_trailer @sha256:70a8135de9ad -->
 <!-- anchor: src/irminsul/context.py#ChangeValidation.awaiting_trailer @sha256:f22d1c9532bf -->
 
 The findings an edit reports are the ones this change caused: the comparison above, over
@@ -219,7 +219,7 @@ Content extraction does not rank relationships, estimate tokens, perform semanti
   <!-- anchor: src/irminsul/context.py#_change_range @sha256:f00cafabdda8 -->
   <!-- anchor: tests/test_context_validation_states.py#test_an_uncommitted_edit_to_recorded_debt_fails_with_no_base @sha256:da6599ed4e48 -->
 - **an-edit-with-no-base-is-judged-against-head#a-finding-that-waits-for-the-commits-trailer-does-not-fail** — `context --after-edit` SHALL NOT count as a new error, and SHALL NOT fail on, a certain finding whose code declares the answer `trailer` and that is about a file with uncommitted changes. It SHALL report that finding apart from the errors the change introduced, with the trailer to write, and SHALL say how many such findings wait. `check --diff` SHALL still fail on the finding until a commit of the change carries the trailer. (provenance: code; [RFC](../rfcs/an-edit-with-no-base-is-judged-against-head.md))
-  <!-- anchor: src/irminsul/context.py#_awaiting_trailer @sha256:076a76025743 -->
+  <!-- anchor: src/irminsul/context.py#_awaiting_trailer @sha256:70a8135de9ad -->
   <!-- anchor: tests/test_context_validation_states.py#test_a_finding_the_commits_trailer_answers_does_not_fail_before_the_commit @sha256:c6ab05e586ee -->
 - **a-topic-search-reads-doc-bodies#topic-search-matches-body-prose** — `context --topic` SHALL return a doc whose body prose contains every word of the query, ranked below each doc that matches through its id, title, path, `describes`, tests, tags, `summary` or headings. (provenance: code; [RFC](../rfcs/a-topic-search-reads-doc-bodies.md))
   <!-- anchor: src/irminsul/context.py#_pending_for_topic @sha256:61ec7a8f51b7 -->

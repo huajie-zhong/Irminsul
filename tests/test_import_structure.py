@@ -122,6 +122,11 @@ def _reachable(edges: dict[str, set[str]], start: set[str]) -> set[str]:
     return seen
 
 
+def _loaded_with(module: str, at_top: dict[str, set[str]]) -> set[str]:
+    parts = module.split(".")
+    return _reachable(at_top, {".".join(parts[:i]) for i in range(1, len(parts) + 1)})
+
+
 def _imports_with_no_reason() -> list[OwnImport]:
     imports = _own_imports(_modules())
     at_top = _edges([item for item in imports if item.function is None])
@@ -131,7 +136,7 @@ def _imports_with_no_reason() -> list[OwnImport]:
         item
         for item in imports
         if item.function is not None
-        and item.loads <= start_up
+        and item.loads <= start_up | _loaded_with(item.module, at_top)
         and not any(item.module in _reachable(everywhere, {load}) for load in item.loads)
     ]
 
@@ -155,8 +160,9 @@ def test_an_import_of_a_package_module_inside_a_function_has_a_reason() -> None:
     assert not problems, (
         "An import of a package module stays inside a function for one of three reasons: a"
         " module it loads leads back to the module it sits in, through imports at the top or"
-        " inside functions; it loads a module that `import irminsul.cli` does not load; or a"
-        " test replaces the imported name on the module that defines it, and then"
+        " inside functions; it loads a module that neither `import irminsul.cli` nor importing"
+        " its own module loads; or a test replaces the imported name on the module that"
+        " defines it, and then"
         " HELD_BY_A_TEST lists it with that test. Move the import to the top of its module"
         " unless one holds:\n" + "\n".join(problems)
     )

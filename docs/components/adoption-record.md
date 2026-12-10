@@ -108,9 +108,9 @@ claims:
       src/irminsul/checks/pipeline.py#run_checks: sha256:a1e49a4586a9
       src/irminsul/context.py#build_context_report: sha256:0a9ef3fd0fab
       src/irminsul/context.py#context_report_should_fail: sha256:cd440dec457a
-      src/irminsul/context.py#_run_checks: sha256:a6fa3ec68b29
+      src/irminsul/context.py#_run_checks: sha256:1c07e6a5decb
       src/irminsul/context.py#_edit_validation: sha256:414c9eca7d9b
-      src/irminsul/context.py#_change_validation: sha256:85d0b2ba18eb
+      src/irminsul/context.py#_change_validation: sha256:57ffaa0d2867
       src/irminsul/mcp_server.py: sha256:a96dc80bc158
 ---
 
