@@ -111,6 +111,8 @@ Runs within three lines of one another in a file are one place, and one place is
 <!-- anchor: tests/test_review_rewritten_copy.py#test_the_origin_of_a_place_is_the_first_doc_by_path_and_not_by_line @sha256:01751559da8d -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_the_origin_of_a_place_in_one_doc_is_the_sentence_with_the_lower_line @sha256:46f9274eecf8 -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_hit_within_the_gap_of_a_places_last_line_joins_it @sha256:d7543e37cb24 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_place_of_one_run_ends_on_the_last_line_of_the_run @sha256:2cbb5197a5ed -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_change_beside_a_place_and_not_in_it_does_not_hide_it @sha256:866e83c111f0 -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are @sha256:aea03fc6729a -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_change_that_rewrote_no_long_sentence_reads_no_other_file @sha256:6b1105c9816a -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_neither_the_written_list_nor_the_whole_tree_list_carries_the_marker @sha256:e8b0918a794d -->

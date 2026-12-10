@@ -432,6 +432,43 @@ def test_a_hit_within_the_gap_of_a_places_last_line_joins_it(tmp_path: Path) -> 
     assert items[0]["sentence"] == f"{copy} pass {copy}"
 
 
+def test_a_place_of_one_run_ends_on_the_last_line_of_the_run(tmp_path: Path) -> None:
+    size = REWRITTEN_COPY_WORDS
+    base = _repo(
+        tmp_path,
+        guide=_guide(f"The lead sentence ends with the run {_run(size)}."),
+        files={PY_FILE: f"{_run(size)}\nthis line is no part of the copy\n"},
+    )
+    _rewrite(tmp_path, _guide("Changed."))
+
+    (item,) = _copies(tmp_path, base)
+
+    assert item["line"] == 1
+    assert item["sentence"] == _run(size)
+
+
+@pytest.mark.parametrize(
+    ("before", "after"),
+    [("before = 1\n", "after = 2\n"), ("before = 2\n", "after = 1\n")],
+    ids=["line-after-the-place", "line-before-the-place"],
+)
+def test_a_change_beside_a_place_and_not_in_it_does_not_hide_it(
+    tmp_path: Path, before: str, after: str
+) -> None:
+    size = REWRITTEN_COPY_WORDS
+    copy = f"{_run(size)}\n"
+    base = _repo(
+        tmp_path,
+        guide=_guide(f"The lead sentence ends with the run {_run(size)}."),
+        files={PY_FILE: f"before = 1\n{copy}after = 1\n"},
+    )
+    _rewrite(tmp_path, _guide("Changed."), {PY_FILE: f"{before}{copy}{after}"})
+
+    (item,) = _copies(tmp_path, base)
+
+    assert (item["path"], item["line"]) == (PY_FILE, 2)
+
+
 def test_the_runs_a_rewritten_sentences_file_holds_are_those_the_queue_reads(
     tmp_path: Path,
 ) -> None:
