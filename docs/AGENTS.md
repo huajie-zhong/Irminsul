@@ -11,7 +11,6 @@ file is curated and survives it.
 
 | ID | Doc | Summary |
 |----|-----|---------|
-| `architecture` | [Architecture](architecture/INDEX.md) | The shape of the system: which layers exist, how parts compose, what tools render or check it. |
 | `check-pipeline` | [Check Pipeline](architecture/check-pipeline.md) | How `irminsul check` flows from invocation to exit code. |
 | `component-hierarchy` | [Component Hierarchy and Doctrine](architecture/component-hierarchy.md) | How components nest. |
 | `layers` | [Layers](architecture/layers.md) | The six layers and the rules each sets. |
@@ -70,7 +69,6 @@ file is curated and survives it.
 |----|-----|---------|
 | `anti-patterns` | [Anti-Patterns](foundation/anti-patterns.md) | What the system explicitly refuses. |
 | `enforcement` | [Mechanical Enforcement](foundation/enforcement.md) | How documentation rules become deterministic checks, which findings block and which advise, and why CI rather than local tooling is where they hold. |
-| `foundation` | [Foundation](foundation/INDEX.md) | Why the system exists, what it commits to, and the rules that don't bend. |
 | `principles` | [Principles](foundation/principles.md) | The assumptions, principles, laws of maintenance, goals and non-goals Irminsul is built on. |
 
 ### guides
@@ -79,7 +77,6 @@ file is curated and survives it.
 |----|-----|---------|
 | `agent-protocol` | [Agent lifecycle protocol](guides/agent-protocol.md) | How an agent ties a sentence to a test, acts on a finding, reviews a change and changes the project's direction; the edit loop every change follows is in the root AGENTS.md. |
 | `bootstrap` | [Bootstrapping Checklist](guides/bootstrap.md) | Adopting Irminsul, and the order of the first steps on an existing codebase. |
-| `guides` | [Guides](guides/INDEX.md) | How-tos, operating procedures, and the docs about this doc system. |
 | `private-docs` | [Private docs for a public code repo](guides/private-docs.md) | Keeping the docs tree private beside an open-source code repo. |
 | `release` | [Release Process](guides/release.md) | How a tagged release is built and published. |
 | `style-guide` | [Style Guide](guides/style-guide.md) | Authoring conventions for what a sentence earns, when it is a claim, and how an RFC's owner's part reads; a check enforces only an RFC's shape. |
