@@ -141,7 +141,7 @@ def run_adoption_seal(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
     base_ref, base = change.base, change.merge_base
     before, after = sides.before, sides.after
     sealing, ratchet = judged.sealing, judged.ratchet
-    renamed_from = judged.renamed_from
+    renamed_from = sides.renamed_from
     listed_before = judged.listed_before
     out: list[Finding] = []
     base_adoption = repo_path(ratchet.paths.adoption)

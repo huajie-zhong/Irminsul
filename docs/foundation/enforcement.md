@@ -43,7 +43,7 @@ claims:
       - src/irminsul/cli.py
     pinned:
       src/irminsul/checks/pipeline.py: sha256:609f8054eaae
-      src/irminsul/cli.py: sha256:8c151496f7ce
+      src/irminsul/cli.py: sha256:5b3d1832758f
   - id: fix-remediation-available
     state: implemented
     kind: auto_fix
