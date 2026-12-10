@@ -1093,7 +1093,9 @@ A repair in the scaffold, not built: `init` writes no INDEX for a layer it leave
 `irminsul new` writes it with the layer's first doc. Its known cost, measured on a fresh
 scaffold on 2026-12-09: a first component written by hand that no doc links to is
 `orphans/orphan-doc`, an error, once `docs/components/INDEX.md` is gone, and is not with the
-scaffolded INDEX beside it. The owner asked on 2026-12-09 for this as the next work after the
+scaffolded INDEX beside it; and the two rows of the scaffolded `docs/README.md` that link
+those INDEX files (`src/irminsul/init/scaffolds/docs/README.md.j2`) are `links/broken-link`
+until the template stops linking them. The owner asked on 2026-12-09 for this as the next work after the
 change that retired the old code.
 
 ### `review-items-carry-no-excerpt`
