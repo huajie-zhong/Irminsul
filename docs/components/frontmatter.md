@@ -2,7 +2,6 @@
 id: frontmatter
 title: Frontmatter
 status: stable
-summary: Per-doc YAML frontmatter parser/validator.
 describes:
   - src/irminsul/frontmatter.py
   - src/irminsul/frontmatter_edit.py
@@ -14,6 +13,9 @@ owns_tests:
   - tests/test_test_ownership_readers.py
 
 
+summary: Per-doc YAML frontmatter parser/validator.
+implements:
+  - every-warning-hint-has-an-answer
 inventory:
   - kind: frontmatter-fields
     source: src/irminsul/frontmatter.py
@@ -58,3 +60,11 @@ The write side lives in `src/irminsul/frontmatter_edit.py`: round-trip helpers (
 ## Scope & Limitations
 
 Frontmatter parsing enforces structural field correctness only — it does not evaluate prose style or content quality. It does not validate `describes:` glob patterns (that is the `globs` check). Unknown top-level fields are accepted (`extra="allow"`) and not validated, apart from the misspelled-field and retired-field errors above; entries under `claims`, `inventory`, `retires`, and `required_updates` reject unknown keys other than a retired one.
+
+## Implemented requirements
+
+- **every-warning-hint-has-an-answer#foreign-list-retired** — An inventory entry's `foreign` field SHALL be reported as `frontmatter/retired-field`, whose suggestion names an ignore comment on the line, and no check or listing SHALL read it. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/frontmatter.py#RETIRED_INVENTORY_FIELDS @sha256:06eda8f904c0 -->
+  <!-- anchor: src/irminsul/checks/frontmatter.py#FrontmatterCheck.run @sha256:7b0cdf28421d -->
+  <!-- anchor: tests/test_checks_frontmatter.py#test_a_foreign_list_is_a_retired_key_that_names_the_ignore_comment @sha256:c3d412f176da -->
+  <!-- anchor: tests/test_checks_inventory_drift.py#test_a_retired_foreign_list_does_not_hide_an_unknown_flag_mention @sha256:80ecf112cdec -->

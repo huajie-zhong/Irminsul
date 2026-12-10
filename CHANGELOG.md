@@ -71,6 +71,10 @@ making a feature, a refactor and an RFC-driven change in it.
   `adoption-record/debt-not-at-source-revision` name `owns_tests:` for a test and `describes:`
   for source, and that of `test-ownership/ungoverned-test-file` no longer says to claim the file
   with `describes:`. `co-change` still counts a `describes:` claim on a test.
+- A `claim:<id>` marker written in a code span is an example, as one in a fenced block
+  already was. `claim-provenance/unknown-claim-ref`, certain, reported
+  `<!-- claim:some-id -->` shown in a doc's prose as a reference to a claim the doc does not
+  declare. A marker in an indented code block is still read as a reference.
 - A base that begins with a dash is not handed to git, which read it as one of its own
   options. `check --diff`, the ref of a `--source-diff`, `--delta-base` and `list review
   --base-ref` exit 2 with a sentence that says why: git would read it as an option, and a ref with such
@@ -99,7 +103,8 @@ making a feature, a refactor and an RFC-driven change in it.
   takes up to three spaces of indent and needs a space, a tab or the end of the line
   after the hashes, so a line that opens `#12` is prose. The patterns are not a
   Markdown parse: a form they do not recognise is still read as prose, reported and
-  linked.
+  linked. An implemented RFC is neither reported nor linked: its record is sealed, a
+  link there is `diff-integrity/implemented-rfc-changed`, and no trailer answers that.
 - `external-links/cached-results` is retired. It was an info finding on every run that
   read a link result from the cache, and nothing answered it but deleting a valid
   cache. The count and the time of the oldest observation are now a line before the
@@ -163,12 +168,14 @@ making a feature, a refactor and an RFC-driven change in it.
   removed in the same change, stays the hint, and so does a source root turned into a
   test root; a test root turned into a source root is `files-dropped`. A root or an
   extra doc that is only respelled, as `./lib/` for `lib`, is no longer reported at all.
-- Four settings have a direction, where each was the hint
+- Three settings have a direction, where each was the hint
   `diff-integrity/unreviewed-setting-change` whichever way it moved.
-  `checks.schema_leak.protected_paths` set or losing an entry,
   `checks.external_links.ttl_hours` or `timeout_seconds` raised, and
   `checks.external_links.cache_path` changed are `diff-integrity/setting-weakened`,
-  certain; the first three moved the other way report nothing.
+  certain; the first two moved the other way report nothing.
+  `checks.schema_leak.protected_paths` has none, since unset reads the components layer
+  alone and a list can read more than that: a change to it stays
+  `unreviewed-setting-change`, answered by a trailer.
 - An ignore comment that a draft doc carries for a hint of `code-references` is no
   longer `ignore-comment/unused`. The check asks a draft its hints too, and the run
   drops them after the ignore comments are read: which hints a draft is not asked is
