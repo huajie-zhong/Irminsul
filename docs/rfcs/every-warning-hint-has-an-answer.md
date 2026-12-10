@@ -476,7 +476,8 @@ an item with no id is still `requirement-grammar/task-missing-id`.
 - **Counting.** A task with no box is valid and counts as open, so implemented RFCs and drafts
   written before checkboxes parse as they do today. An RFC none of whose tasks has a box is not
   tracked: `change status` says so rather than "0 of 7 tasks done", which would read as
-  unstarted, and the finding below is never raised for it.
+  unstarted, the finding below is never raised for it, and the reminder below never
+  lists it.
 - **The finding.** `rfc-follow-through/all-tasks-done` is certain and declared `fix`. The
   `RfcFollowThroughCheck` reports it on an accepted RFC with at least one task, every task
   ticked and no task item that fails to parse, which has findings of its own. Its message is
@@ -490,8 +491,9 @@ an item with no id is still `requirement-grammar/task-missing-id`.
   done state, and `change status` is to print "4 of 7 tasks done" where it now prints the
   declared count. The count comes from the RFC alone, so it shows even when no diff baseline
   resolves.
-- **The reminder.** For each accepted RFC with an open task whose `affects` names a component
-  in the change's own footprint, from `touched_components` as `change verify` computes it,
+- **The reminder.** For each accepted RFC that has a box on at least one task and an open
+  task, and whose `affects` names a component in the change's own footprint, from
+  `touched_components` as `change verify` computes it,
   `list review --changed` and `context --after-edit` print the RFC and its open tasks, worded
   "if this is its work, tick the task". The first adds a marker to `MARKER_MEANINGS` in
   `src/irminsul/listing/review.py`; the second adds a block beside the claim reviews in
@@ -1452,8 +1454,8 @@ raise `rfc-follow-through/all-tasks-done`.
 - `T23` Read a leading `[ ]`, `[x]` or `[X]` on a task item into a field of `Task` that is empty without a box, and leave the id, text and reference reading as it is. (req: task-checkboxes-parse)
 - `T24` Report `rfc-follow-through/all-tasks-done` from `RfcFollowThroughCheck` as one predicate in `gate.py`, judged but not raised when finalizing, certain and with no trailer. (req: all-tasks-done-finalizes)
 - `T25` Carry the done state in `TaskItem` and `TaskSummary`, which holds only the total today, and print "N of M tasks done" in `change status` and its JSON. (req: status-shows-task-progress)
-- `T26` List an accepted RFC's open tasks in `list review --changed` and `context --after-edit` when the change's footprint holds a component it declares, without making it a finding. (req: review-queue-names-rfc-work)
-- `T27` Count a task with no box as open, report an RFC with no box as not tracked, and keep it out of the finding and the reminder. (req: old-style-tasks-stay-valid)
+- `T26` List an accepted RFC's open tasks in `list review --changed` and `context --after-edit` when it has a box on at least one task and the change's footprint holds a component it declares, without making it a finding. (req: review-queue-names-rfc-work)
+- `T27` Count a task with no box as open, report an RFC with no box as not tracked, and keep it out of the finding. (req: old-style-tasks-stay-valid)
 - `T28` Show the box in the `new rfc` scaffold, write the tick flow into step 4 of the agent protocol, and qualify the sentence in the change doc that says a task carries no status. (req: all-tasks-done-finalizes)
 
 ## Resolution
