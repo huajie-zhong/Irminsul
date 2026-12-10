@@ -13,33 +13,6 @@ before working it.
 
 ## Enforcement and correctness
 
-### `two-checks-leave-a-draft-out-by-reading-live-docs-only`
-
-The requirement `gate-fails-on-hints` of `every-warning-hint-has-an-answer` says the
-draft exemption is the only place a draft changes which findings are reported. Its
-design names four places where draft leniency was built. Since 2026-12-09 three are
-gone (`certain_severity`, the code `layer-under-construction`, and the draft skip of
-`code-references`), and so is a fifth the design did not name, the draft skip of
-`claim-provenance/evidence-drift`: each is now a code in `drafts_exempt`. Two checks
-still leave a draft doc out by another road: each reads `is_live_doc`
-(`src/irminsul/checks/code_spans.py`), which is stable guidance only.
-`duplicate-block/copied-block`, a hint, compares the blocks of live docs (`_copies` in
-`src/irminsul/checks/duplicate_block.py`), so a block copied into or out of a draft is
-not reported. An inventory entry explained in any doc is searched in live docs
-(`_explained_findings` in `src/irminsul/checks/inventory_drift.py`), so a draft that
-writes a flag our program does not have gets no `inventory-drift/unknown-mention`,
-which is certain, and a draft's explanation of an identity does not count. The draft
-is not let off the wrong flag: the same span is `code-references/unknown-option`
-there, certain and not excused. It loses the second code.
-
-Each is the check's scope, current guidance, which leaves out a deprecated doc and a
-record as well. Reading drafts there and applying `drafts_exempt` would also report a
-stable doc that copies a draft, which nothing reports today. Whether the requirement's
-sentence means these two is the owner's call before the RFC is finalized, and the
-bullet "Draft leniency lives in `drafts_exempt` alone" of
-`docs/decisions/finding-classes-decide-what-blocks.md` keeps its "(accepted, not yet
-implemented)" mark until then.
-
 ### `a-finding-a-draft-is-excused-hides-when-the-doc-turns-stable`
 
 A baseline records a certain finding whatever its severity, and `--delta` and

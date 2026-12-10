@@ -565,9 +565,12 @@ is a normal state. So failing on hints does not fail on a finding the draft exem
 It still fails the moment the doc becomes stable. The decision record that accepts this
 proposal qualifies that record accordingly.
 
-Draft leniency is built five times today, and moves to one place:
+A draft's own findings are excused in five places today, and move to one:
 
-- `drafts_exempt`, which each check declares and the pipeline applies, stays the one place.
+- `drafts_exempt`, which each check declares and the pipeline applies, stays the one place. A
+  check may still leave a draft out of the docs it reads as current guidance, as
+  `duplicate-block` and `inventory-drift` do, since that is the check's scope and excuses no
+  finding of the draft.
 - `certain_severity` is called in eight checks to pick a warning for a draft, and
   `apply_classes` always overwrites the severity it picks, so it is dead code. The audit's
   reproductions show it: a draft orphan doc, a duplicate section in a draft decision record and an unknown
@@ -1091,8 +1094,8 @@ Provenance: adr
 
 This repository's pull-request gate SHALL run `irminsul check --diff` with
 `--fail-on hint`, and failing on hints SHALL not include a finding the draft exemption
-demoted; the draft exemption SHALL be the only place a draft changes which findings are
-reported or at what severity.
+demoted; the draft exemption SHALL be the only place a draft's own findings are excused, and a
+check may leave a draft out of the docs it reads as current guidance.
 
 #### Scenario: An accepted draft RFC on main
 - **WHEN** a draft RFC with incomplete requirements is on the main branch
