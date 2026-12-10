@@ -30,7 +30,12 @@ from git import GitCommandError, InvalidGitRepositoryError, NoSuchPathError, Rep
 from irminsul.baseline import finding_fingerprint, may_be_debt
 from irminsul.checks.base import Finding
 from irminsul.errors import UserError
-from irminsul.git.changes import GitChangesError, working_tree_changed_paths
+from irminsul.git.changes import (
+    GitChangesError,
+    option_refusal,
+    reads_as_option,
+    working_tree_changed_paths,
+)
 from irminsul.git.mtime import git_root_for
 from irminsul.git.reader import GitReader
 
@@ -178,6 +183,8 @@ def base_is_the_working_tree(repo_root: Path, config: IrminsulConfig, base_rev: 
     resolves to, name exactly the state the default does, so keying the refusal to
     `--delta-base` being absent would leave the same vacuous run one spelling away.
     """
+    if reads_as_option(base_rev):
+        return False
     git = GitReader()
     base_tree = git.text(repo_root, "rev-parse", f"{base_rev}^{{tree}}")
     head_tree = git.text(repo_root, "rev-parse", "HEAD^{tree}")
@@ -249,8 +256,12 @@ def pristine_checkout(repo_root: Path, rev: str) -> Generator[Path, None, None]:
     """Check out `rev` into a scratch `git worktree` and yield its root.
 
     `repo_root` must itself be a git worktree root: there is no parent-directory search.
-    The scratch worktree is removed in a `finally` block even if the caller raises.
+    The scratch worktree is removed in a `finally` block even if the caller raises. A `rev`
+    that begins with a dash raises `DeltaError` before anything is created, because git
+    would read it as an option of `worktree add`.
     """
+    if reads_as_option(rev):
+        raise DeltaError(f"could not check out --delta-base {rev!r}: {option_refusal(rev)}")
     try:
         repo = Repo(repo_root, search_parent_directories=False)
     except (InvalidGitRepositoryError, NoSuchPathError) as e:

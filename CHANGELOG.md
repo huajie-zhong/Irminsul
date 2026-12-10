@@ -59,6 +59,22 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A base that begins with a dash is not handed to git, which read it as one of its own
+  options. `check --diff`, the ref of a `--source-diff`, `--delta-base` and `list review
+  --base-ref` exit 2 with a sentence that says why: git would read it as an option, and a ref with such
+  a name can be written in full, as `refs/heads/-name`. `context --after-edit`,
+  `change status`, `verify` and `finalize`, the environment variables `IRMINSUL_BASE_REF`
+  and `GITHUB_BASE_REF`, and the MCP tools `context_after_edit` and `change_verify` treat it
+  as they treat an unknown ref and do not print that sentence: the report says the base could
+  not be resolved, or the baseline is unknown. Before, `--base-ref=--output=<path>` made
+  `list review` have git write a file there and exit 0. `--independent`, `--octopus` and
+  `--fork-point` made `check --diff`, `--source-diff` and the `change` commands take
+  `HEAD` as the base, so the branch's commits were left out of the change without an
+  error; `context --after-edit` handed the value to `git worktree add` and reported its
+  change validation as not run, with git's words.
+  `check --delta-base` with `--force`, `--quiet` or `--` ran against `HEAD` and exited 0, and
+  `--lock` left a locked worktree record in `.git/worktrees`; it exits 2 before a worktree is
+  made.
 - `glossary-discipline/unlinked-term` reads the text its fixer writes into. A doc that
   names a term in a heading or in a link's text, and nowhere in its prose, was reported
   though `irminsul fix` had nothing to link there; it is not reported now, and neither is
