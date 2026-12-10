@@ -35,10 +35,10 @@ still writes, and what the `orphans` check keeps.
 
 ## Problem
 
-Today a doc is placed by an `INDEX.md` in its folder, or by another doc that links to it or
-names it in `depends_on`, `implements` or `resolved_by`. The `orphans` check reports a doc
-that nothing places as `orphans/orphan-doc`, an error. A decision record is never
-reported.
+Today a doc is placed by an index file in its folder, or by another doc that links to it or
+names it in one of three frontmatter fields: `depends_on`, `implements` or `resolved_by`.
+The orphans check reports a doc that nothing places, as an error. A decision record is
+never reported.
 
 So `init` writes an index into every layer, and two of them stand alone. On a throwaway
 project made by `irminsul init` and `irminsul seed`, read by `irminsul check --fail-on
