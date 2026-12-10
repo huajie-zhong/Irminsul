@@ -9,7 +9,7 @@ import glob
 import os
 import re
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Final
@@ -64,6 +64,7 @@ from irminsul.seed.command import (
 )
 
 if TYPE_CHECKING:
+    from irminsul.change.gate import Issue
     from irminsul.docgraph import DocNode
     from irminsul.new.command import NewSpec
 
@@ -1191,6 +1192,18 @@ def _fix_result_to_json(result: FixResult, *, dry_run: bool, notes: list[str] | 
     )
 
 
+def _exit_on_blockers(blockers: Sequence[Issue]) -> None:
+    if not blockers:
+        return
+    for blocker in blockers:
+        typer.echo(
+            typer.style(f"  blocker [{blocker.code}]: {blocker.message}", fg="red"), err=True
+        )
+        if blocker.suggestion:
+            typer.echo(typer.style(f"    -> {blocker.suggestion}", dim=True))
+    raise typer.Exit(code=1)
+
+
 def _echo_fix_result(result: FixResult, *, dry_run: bool) -> None:
     """List what a fix run did, in plain output.
 
@@ -1973,14 +1986,7 @@ def change_transition(
     plan = plan_transition(graph, config, change_id, target.value, resolved_by=resolved_by)
 
     typer.echo(f"{plan.change}: {plan.current_state} -> {plan.target_state}")
-    if plan.blockers:
-        for blocker in plan.blockers:
-            typer.echo(
-                typer.style(f"  blocker [{blocker.code}]: {blocker.message}", fg="red"), err=True
-            )
-            if blocker.suggestion:
-                typer.echo(typer.style(f"    -> {blocker.suggestion}", dim=True))
-        raise typer.Exit(code=1)
+    _exit_on_blockers(plan.blockers)
 
     for note in plan.notes:
         typer.echo(typer.style(f"  note: {note}", fg="yellow"))
@@ -2064,14 +2070,7 @@ def change_finalize(
     )
 
     typer.echo(f"{plan.change}: {plan.current_state} -> implemented")
-    if plan.blockers:
-        for blocker in plan.blockers:
-            typer.echo(
-                typer.style(f"  blocker [{blocker.code}]: {blocker.message}", fg="red"), err=True
-            )
-            if blocker.suggestion:
-                typer.echo(typer.style(f"    -> {blocker.suggestion}", dim=True))
-        raise typer.Exit(code=1)
+    _exit_on_blockers(plan.blockers)
 
     if plan.report.semantic_review:
         typer.echo("  semantic review (--confirm asserts you reviewed these):")
