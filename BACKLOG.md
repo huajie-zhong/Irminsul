@@ -103,18 +103,61 @@ in it. Probed on 2026-12-09:
 The first two are older than checkboxes, and since them they decide a certain
 finding. Each repair changes what a check reports, so it takes the owner's word.
 
-### `a-corrected-sentence-leaves-its-copies-in-strings-and-templates`
+### `the-rewritten-copy-item-lists-copies-of-docs-sentences-in-some-files-only`
 
-A sentence corrected in a doc can have copies the review queue does not read:
-`list review --changed` reads the docs and the guidance files, and a message in a
-Python string or a comment in a scaffolded workflow is in neither. On 2026-12-09 a
-change corrected "a code change is judged by nothing" in
-`docs/guides/private-docs.md` and left the same words in
-`src/irminsul/init/command.py` and in
-`src/irminsul/init/workflows/siblings/for-code-repo/code-pr.yml.j2`, which a reviewer
-found by searching for them. A queue item for a sentence the change removed that
-still stands elsewhere in the tree would have shown both. It is a new kind of item
-in the review queue, so it takes the owner's word.
+`list review --changed` lists a place that holds six consecutive words of a sentence the
+change rewrote or deleted (`REWRITTEN_COPY_WORDS` in `src/irminsul/listing/review.py`).
+The gone sentences are read from the files the queue reads, and the places are looked for
+in those files and in the files of the source roots. Each case below was run. A test in
+`tests/test_review_rewritten_copy.py` holds each, except where the case says otherwise.
+
+These list nothing:
+- A string or a comment corrected in source, whose copy stands in a doc: a changed source
+  file has no gone sentence, so the doc is not asked about
+  (`test_a_string_corrected_in_source_lists_no_doc_that_still_has_its_words`).
+- A clause appended to the end of a sentence: the old sentence's runs are all still in its
+  file, so none counts (`test_a_clause_appended_to_a_sentence_lists_nothing`).
+- An escape inside a Python string literal: `\n` in `"change\nis judged"` is read as the
+  word `nis`, which ends the run (`test_an_escape_inside_a_string_literal_breaks_a_run`).
+- A hyphenated word written apart in the copy: `gate-keeper` is one word and `gate keeper`
+  two (`test_a_hyphenated_word_written_apart_in_the_copy_breaks_a_run`).
+- A copy in an RFC, in `CHANGELOG.md`, in `BACKLOG.md` or in a test file, unless a setting
+  adds the file, such as a source root that covers it or `paths.extra_docs` naming
+  `CHANGELOG.md` (`test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are`
+  holds the case with no such setting).
+- A copy in another doc's frontmatter `summary:`: the queue blanks frontmatter
+  (`test_words_the_queue_does_not_read_in_a_doc_are_not_searched`).
+- A copy in a single-line `<!-- -->` comment in a source file: the comment is dropped
+  before the words are read, where a comment over several lines is not
+  (`test_a_single_line_html_comment_in_a_source_file_is_not_searched`).
+- A doc renamed or moved in the change that rewrites it: the base is read at the new
+  path, where it holds nothing (`test_a_doc_renamed_in_the_change_that_rewrites_it_lists_nothing`).
+- A doc deleted outright (`test_a_doc_deleted_outright_lists_nothing`).
+- A copy under a directory whose name starts with a dot, such as `.github/workflows`:
+  the walk skips it below a source root of `.`, so it is not listed; a source root that names
+  the directory lists it
+  (`test_the_walk_skips_a_dot_directory_below_a_source_root_and_not_one_a_root_names`).
+
+These read text that `HEAD` does not hold, under `--committed-only`:
+- A file with an uncommitted change that does not decode as UTF-8, or one of that kind
+  deleted from disk: it is read at `HEAD` through `SourceAtCommit`, which decodes with the
+  bytes it cannot decode replaced, so it is searched, where the same file in the working
+  tree is skipped
+  (`test_a_source_file_that_is_not_utf_8_is_not_searched_with_an_uncommitted_change`, a
+  strict expected failure). A fix is a strict read in `SourceAtCommit`, which changes how it
+  reads each file it reads at a commit, for `names-changed-code` too.
+- A file `git update-index --assume-unchanged` hides: `git status` does not list it, so it
+  is read from the working tree. A copy that only the working tree holds is listed, and a
+  copy that only `HEAD` holds is not. No test holds this.
+
+A doc under a source root is searched once, as the queue reads it, and not again as
+source: `_searched_texts` skips a path that is one of the queue's files. No test holds
+this.
+
+A place has no size cap. A 2,000-line doc rewritten whole, whose old text stands whole in
+another doc, gives one item of 176,009 characters. No test holds this.
+
+A fix changes what the queue lists, so it takes the owner's word.
 
 ### `a-change-outside-a-components-source-reminds-of-no-rfc`
 

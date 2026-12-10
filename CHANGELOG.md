@@ -360,6 +360,19 @@ making a feature, a refactor and an RFC-driven change in it.
   explain` says of the two codes that the message gives the reason for such a file.
 
 **Queries.**
+- `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
+  consecutive words of a sentence the change rewrote or deleted, so the copy of a corrected
+  sentence in a Python string, a `#` comment or a scaffolded template is asked about as a
+  copy in another doc is. The place is in a file the queue reads or in a file of the source
+  roots, and a single-line HTML comment in a source file is dropped before the words are
+  read. The item gives the doc and the line of the sentence that replaced the old one, or
+  the line the old one had when the change deleted it, then the old sentence and the new
+  one, and is a reminder and no finding. A run its own file still holds is not counted, and
+  a place the change touched is not listed. An RFC, `CHANGELOG.md`, `BACKLOG.md` and a test
+  file are not searched unless a setting adds the file, such as a source root that covers
+  it or `paths.extra_docs` naming `CHANGELOG.md`. `--written` and a queue without a change
+  do not carry the marker. Every item of the JSON gains `rewritten_from`, `null` for the
+  other kinds, and `version` stays 2.
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has
   the pinned hash, in every doc or the one `--doc` names, read as `--re-pin` reads it. Each row
   gives the doc and line, the pin and the current hash, `reported_by`, the code of the
