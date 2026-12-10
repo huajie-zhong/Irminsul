@@ -1072,7 +1072,9 @@ command's JSON, so it waits for the owner.
 
 A research agent counted on 2026-12-09, at commit `7542927`, 21 component docs with 105
 declared `depends_on` edges, eleven of the components in one cycle, and no cycle among
-module-level imports of the source files; the counts were not checked again. A search of
+module-level imports of the source files. A review counted the docs, the edges and the
+cycle again at that commit and got the same three numbers; the imports were not checked
+again. A search of
 `src/irminsul` that day found the field, and the inbound index built from it, read by
 `import-deps`, `new-dependency`, `doc-refs`, `orphans`, `uniqueness`, the `context` packet
 and `refs`, each one edge at a time. The decision record
