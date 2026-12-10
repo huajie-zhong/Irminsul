@@ -180,9 +180,9 @@ have recorded something false.
 - **Tasks carry checkboxes.** `- [x]` marks a task done and
   `change status` counts them. An accepted RFC whose every task is ticked is
   `rfc-follow-through/all-tasks-done`, certain, which `change finalize` answers and which never
-  blocks finalization. When a change touches a component an accepted RFC affects,
-  `list review --changed` and `context --after-edit` print its open tasks as a reminder, not a
-  finding. A tick is the agent's statement, which review and the owner check.
+  blocks finalization. When a change touches a component an accepted RFC affects, and the RFC
+  has a box on at least one task, `list review --changed` and `context --after-edit` print
+  its open tasks as a reminder, not a finding. A tick is the agent's statement, which review and the owner check.
 - **`rfc-follow-through/stable-doc-links-draft-rfc` carries the line of its link**, so an
   ignore comment answers it.
 
