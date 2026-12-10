@@ -172,10 +172,10 @@ def git_init(root: Path, *, branch: str | None = None) -> None:
 
 
 def remove_git_dir(root: Path) -> None:
-    """Delete `root/.git` without an external `rm`, which Windows has outside a Bash shell.
+    """Delete `root/.git` without an external `rm`, which Windows lacks outside a Bash shell.
 
-    Git marks its pack objects read-only, which `shutil.rmtree` cannot unlink without
-    clearing the bit.
+    Git marks its object files read-only, which `shutil.rmtree` on Windows cannot unlink
+    without clearing the bit.
     """
 
     def _clear_readonly(func, path, _exc):  # type: ignore[no-untyped-def]

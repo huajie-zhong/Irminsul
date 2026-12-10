@@ -116,10 +116,12 @@ its `text`, and neither `irminsul check` nor `change status` says anything about
 an author who writes `(requirement: widget-is-round)` believes the task is tied to the
 requirement, and nothing tells them it is not. A task with no parenthesis at all is accepted
 too, though the scaffold's comment asks each task to name one requirement or component.
-Two shapes are reported: `(req: no-such-id)` is
+Of the nine, two are reported: `(req: no-such-id)` is
 `requirement-grammar/task-unresolved-req` and `(component: no-such-doc)` is
-`requirement-grammar/task-unresolved-component`, both on `check` and as blockers of
-`change status`. Reading another kind or a missing colon as a reference, or reporting a
+`requirement-grammar/task-unresolved-component`, warnings on this draft RFC, on `check`
+and as blockers of `change status`. The check also reports a reference with text after
+it, two references in one task and an empty one (`task-misplaced-reference`,
+`task-multiple-references`, `task-empty-reference`). Reading another kind or a missing colon as a reference, or reporting a
 task that carries none, changes what `requirement-grammar` accepts, so it is the owner's
 call.
 
@@ -236,7 +238,7 @@ two layers share, and `normalize_layer_path` only turns backslashes into slashes
 outer slashes, so `[layers.guides] path = "."` and `path = "../out"` load. `layer_prefix`
 then makes the folders `docs/.` and `docs/../out`, and `in_layer` asks whether a path
 starts with `docs/./` or `docs/../out/`, which no repository-relative doc path does, so
-`layer_of` is `None` for every doc. Probed on 2026-12-10 on repositories made with
+no doc is in that layer. Probed on 2026-12-10 on repositories made with
 `irminsul init --fresh`: `irminsul check` and `irminsul orient` print what they print with
 the default path, and no finding names either value. With `path = "."` the docs under
 `docs/guides/` and those at the top of `docs/` are in no layer, and a doc there with no
@@ -245,10 +247,11 @@ frontmatter is told to move into a layer folder, the list of which ends in `docs
 since the walk covers `docs_root` alone, so no doc can be in that layer. A layer that has
 rules shows the cost: with `[layers.components] path = "."`, `irminsul new component
 widget` writes `docs/widget.md`, which has no layer, so the `boundary/unfilled-scope-section`
-warning it gets under `docs/components/` is gone, and `docs/components/` is a
-`phantom-layer/hollow-layer`; with `path = "../out"` it writes `out/widget.md` and says
-`created: docs/../out/widget.md`, and `check` never loads the file. `docs_root_prefix`
-falls back to its default for a value like these; the layer path has no such guard. Not
+warning it gets under `docs/components/` is gone, the new doc is an `orphans/orphan-doc`
+error, and `docs/components/` is a `phantom-layer/hollow-layer`; with `path = "../out"` it writes `out/widget.md` and says
+`created: docs/../out/widget.md`, and `check` never loads the file. When the
+configuration loads, `Paths._inside_the_repository` refuses a `paths.docs_root` that holds
+`..`; nothing of the kind reads a layer path. Not
 run: what `irminsul init` or the generated manifest do with such a path. Refusing a
 layer path that normalizes to `.` or holds `..` changes what the configuration accepts, so
 it is the owner's call.
@@ -1112,11 +1115,11 @@ researched again below the list; the other:
 **A test file beside the code that a doc claims with `describes:`.** Researched on
 2026-12-10 and re-run on a repository with `src/*.py` claimed by one doc, and
 `src/test_widget.py` and `tests/test_root.py` held by the adoption record with no
-`owns_tests:` entry. The four
-readers answer differently for `src/test_widget.py`. `TestOwnershipCheck.run` builds its
+`owns_tests:` entry. The check, the record, the ranker and the seal answer differently
+for `src/test_widget.py`. `TestOwnershipCheck.run` builds its
 owners from `owns_tests:` alone (`src/irminsul/checks/owned_tests.py:124`), so the file is
-unowned: the warning `test-ownership/ungoverned-test-file` (`owned_tests.py:242`), or
-`unowned-test` where a sibling test is already owned. `unowned_managed_files` holds a test
+unowned: the warning `test-ownership/ungoverned-test-file` (`owned_tests.py:242`), or, with no
+adoption record holding it, `unowned-test` where a sibling test is already owned. `unowned_managed_files` holds a test
 by `owns_tests:` alone (`src/irminsul/adoption.py:1138`), so `adoption update` keeps it in
 the record. `Ranker._maintainer` reads `owns_tests:` alone
 (`src/irminsul/ranked_tests.py:247`). The adoption seal starts from every claim,
@@ -1124,15 +1127,21 @@ the record. `Ranker._maintainer` reads `owns_tests:` alone
 and `_owned_at_ref` adds `owners(describes, displays)` to the exact entries
 (`adoption_seal.py:756`), so for the seal the file is owned: `check --diff` on a change that
 edits both recorded files is `diff-integrity/adoption-debt-touched` for `tests/test_root.py`
-and not for `src/test_widget.py`.
+and not for `src/test_widget.py`. `co-change` counts the `describes:` claim too: an edit
+to `src/test_widget.py` raises `co-change/unreflected-change` on the doc that claims
+`src/*.py`.
 
-No sentence decides it. The decision record
+No doc decides it. The decision record
 `docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md` (line 134), says
 every managed file it does not name is reportable "apart from the skip list and files
 governed as tests"; `docs/components/frontmatter.md` (line 39) calls `owns_tests:`
 "maintenance ownership of a test implementation file ... enforced by `test-ownership`"; the
 suggestion of `adoption-debt-touched` says `describes:` "(or `owns_tests:` for a test)"
-(`adoption_seal.py:106`). Those point to `owns_tests:` alone, and the suggestion at
+(`adoption_seal.py:106`). In the code, the docstring of `unowned_managed_files` says "a
+test answers to `owns_tests:` and ordinary source to `describes:`" (`adoption.py:1109`),
+and the `ungoverned-test-file` message the run printed says the file "is exempt from
+describes ownership because its name reads as a test" (`owned_tests.py:266`). Those
+point to `owns_tests:` alone, and the suggestion at
 `adoption_seal.py:655` to add the file to a doc's `describes:` would then send a test's
 author wrong. `docs/components/adoption-record.md` (line 122), "every managed file with no
 owning document today", reads either way. Neither this repository nor any fixture under
