@@ -945,6 +945,17 @@ claim holds: `_base_config_and_baseline` in that module runs before the seal on 
 `JudgedChange`, whose `sides.renames` is a `dict` and whose `config` is a model that can be
 assigned to, so a line there that changed either would change what the seal reads.
 
+Since 2026-12-09 `baseline-only-shrinks` is a case that was chosen. It cites six parts of
+`src/irminsul/checks/diff_integrity.py` and not the tables `_CLASSES` and `_ANSWERS`, which
+hold one row each for `diff-integrity/baseline-grew` among the rows of the pass's other
+codes. A table can be cited whole and a row cannot. Run that day in a scratch worktree:
+with the code made a hint in `_CLASSES`, and again with its row of `_ANSWERS` changed from
+a trailer to a fix, `irminsul check` reported nothing and `irminsul list review --changed`
+listed no item, though the claim's sentence says a baseline that grew fails unless a
+trailer names the baseline file. The price of citing the tables, over the 9 of the last 80
+commits of `main` that changed the file: the whole file asked the claim 9 times, the six
+parts 2 times, and the six parts with the two tables 6 times.
+
 ### `context-after-edit-reads-one-change-through-two-sides`
 
 `context --after-edit` builds a `Sides` of its own for the claim reviews (`_sides` in
@@ -1054,21 +1065,39 @@ break them and a list of today's functions would not ask about one:
 - `adoption-record-only-shrinks` on `adoption.py` and `checks/adoption_seal.py`;
 - `adopting-obligations-are-complete` on `checks/adoption_seal.py`.
 
-Two more were left after a cheaper model proposed their parts and the proposal covered much
-of the file: `cross-repo-debt-is-pinned`, 603 of the 1,419 lines of `adoption.py`, and
-`adoption-exception-does-not-return`, 467 of the 756 of `checks/adoption_seal.py`. The
-proposal's lists were not checked against the code, and the entry of the first on
-`checks/uniqueness.py` was not measured. `record-validity-is-asked-on-every-path` keeps
-`mcp_server.py` whole for the reason the four have: its sentence is about every path, and a
-tool is a path.
+Two more claims were left whole after a cheaper model proposed parts for them:
+`cross-repo-debt-is-pinned`, for which it proposed 600 of the 1,419 lines of `adoption.py`
+and 74 of the 332 of `checks/uniqueness.py`, and `adoption-exception-does-not-return`, 467
+of the 756 of `checks/adoption_seal.py`. The lists for `adoption.py` and
+`checks/adoption_seal.py` are 42% and 62% of the file, which was judged too much to be
+worth a list that has to be kept complete. The entry on `checks/uniqueness.py` was left
+whole with the claim's other entry, for no reason of its own, and narrowing it is open. The
+proposed lists were not checked against the code.
 
-A review of the narrowing on 2026-12-09 edited the code under two of the new lists and
-found the claim unasked each time. `certain-findings-block` had left out `_answers`, `_FIX`
-and `answer_of`, which decide what an ignore comment or a trailer may answer, and they were
-added. The helpers had been listed by a script that follows calls inside one file, and
-these are reached through `checks/ignore_comments.py` and `checks/acknowledgement.py`.
-`record-validity-is-asked-on-every-path` had cited four functions of `mcp_server.py` and
-left out the `check` tool its paragraph names, so that file is whole again.
+`record-validity-is-asked-on-every-path` keeps `mcp_server.py` whole. Its sentence is about
+every path that reaches a verdict, an MCP tool can be one, and a tool is registered as a
+nested function of `create_server`. None of the last 80 commits of `main` had changed that
+file, so a list of parts spared no re-read. Its entries for
+`pipeline.py` and `context.py` cite parts, so a new function in either that reached a
+verdict would not ask it. Of the two tests its paragraph is anchored to, one drives four
+entry points through the passes, and the other names a module that reads the check registry
+or calls a check's `run` itself.
+
+A review of the narrowing on 2026-12-09 edited code that the lists of four claims had left
+out, and each time the claim went unasked:
+
+- `certain-findings-block` had left out `_answers`, `_FIX` and `answer_of`, which decide
+  what an ignore comment or a trailer may answer. They are cited. A script that follows
+  calls inside one file had printed them as reached through `_with_answer`, which adds a
+  clause to a suggestion, and they were set aside with it. What ties them to the sentence
+  is their use in `checks/ignore_comments.py` and `checks/acknowledgement.py`, and the
+  script does not follow a call into another file.
+- `checks-are-deterministic` had left out `finding_sources`, `_classes` and `class_of`,
+  which read a code's class. They are cited.
+- `record-validity-is-asked-on-every-path` had cited four functions of `mcp_server.py` and
+  left out the `check` tool its paragraph names. That file is whole again.
+- `baseline-only-shrinks` leaves out two tables of `checks/diff_integrity.py`, and still
+  does: `a-narrowed-claim-can-leave-out-code-and-nothing-says-so` gives the cost.
 
 ### `confirm-applies-every-held-fix`
 
