@@ -1172,6 +1172,21 @@ for the merge base first and stops when git gives none. Refusing a base that beg
 dash turns an exit 0 into an exit 2, so it waits for the owner; it comes for free with one
 rule for the base of a change, the entry above.
 
+### `an-import-on-a-cycle-through-function-level-imports-may-stay-in-a-function`
+
+`tests/test_import_structure.py` lets an import stay inside a function when a module it
+loads leads back to its own module, through imports at the top or inside functions. 18 of
+the 70 imports it keeps for that reason (counted at `ed4f3b3`) are on a cycle only through
+other function-level imports and load nothing that start-up or their own module does not
+load already, so each could move to the top alone without closing a cycle, for example
+`checks/change_range.py:58` and `code_references.py:169`; two of them,
+`checks/adoption_record.py:84` and `checks/pipeline.py:401`, are kept in place by tests
+that replace a name. Which of the 70 can move together depends on the order: measured at
+`245924b`, 45 is the smallest set found that must stay inside functions, the best of
+40,000 random orders and no proven minimum. The three moves of code between modules
+measured with it, which would shorten that set, were not built, by the owner's choice on
+2026-12-10. Tightening the rule changes what the test holds, so it is the owner's call.
+
 ### `the-abort-of-change-finalize-is-held-by-no-test`
 
 `change_finalize` in `src/irminsul/cli.py` applies the fixes to an RFC's component docs
