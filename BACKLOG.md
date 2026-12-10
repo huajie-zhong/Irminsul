@@ -347,6 +347,16 @@ another program's name precedes it. An ignore comment answers it, and taking the
 word after a label for a program would leave the flag of
 `Error: No such option: --gone` unjudged.
 
+### `the-foundation-names-two-of-the-four-ways-a-certain-finding-fails-no-run`
+
+`docs/foundation/enforcement.md` says certain findings "fail CI unless a commit trailer of
+the change accepts them, or the finding is one of a draft doc's own unfinished-doc codes".
+`_CLASS_BLURB` in `src/irminsul/cli.py`, which `irminsul explain` prints, names two more:
+"an error unless a baseline or --delta filters it out". This repository keeps no baseline,
+so the sentence holds for its own CI and not for an adopter's that has one. Found on
+2026-12-10, when the same two were left out of a sentence in `README.md`. The sentence is
+foundation prose, so adding the clause is the owner's.
+
 ### `the-foundation-says-schema-leak-prevents-schema-sprawl`
 
 `docs/foundation/anti-patterns.md` says Schema Sprawl is "Prevented by" the
@@ -1095,8 +1105,8 @@ scaffold on 2026-12-09: a first component written by hand that no doc links to i
 `orphans/orphan-doc`, an error, once `docs/components/INDEX.md` is gone, and is not with the
 scaffolded INDEX beside it; and the two rows of the scaffolded `docs/README.md` that link
 those INDEX files (`src/irminsul/init/scaffolds/docs/README.md.j2`) are `links/broken-link`
-until the template stops linking them. The owner asked on 2026-12-09 for this as the next work after the
-change that retired the old code.
+until the template stops linking them. The owner asked on 2026-12-09 for this as the next
+work after the change that retired the old code.
 
 ### `review-items-carry-no-excerpt`
 
