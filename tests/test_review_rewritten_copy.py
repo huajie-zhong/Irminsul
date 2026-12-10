@@ -83,10 +83,11 @@ def _write_repo(
     *,
     paths_extra: str = "",
     extra_docs: tuple[str, ...] = ("README.md",),
+    source_roots: tuple[str, ...] = ("src",),
 ) -> None:
     write_config(
         root,
-        source_roots=["src"],
+        source_roots=list(source_roots),
         extra=f"extra_docs = {json.dumps(list(extra_docs))}\n{paths_extra}",
     )
     write_doc(root, GUIDE, doc_id="private-docs", body=guide or _guide(OLD, KEPT))
@@ -104,9 +105,17 @@ def _repo(
     *,
     paths_extra: str = "",
     extra_docs: tuple[str, ...] = ("README.md",),
+    source_roots: tuple[str, ...] = ("src",),
 ) -> str:
     """A repository with the guide, one other live doc and the files named, committed whole."""
-    _write_repo(root, guide, files, paths_extra=paths_extra, extra_docs=extra_docs)
+    _write_repo(
+        root,
+        guide,
+        files,
+        paths_extra=paths_extra,
+        extra_docs=extra_docs,
+        source_roots=source_roots,
+    )
     return seed_repo(root, "seed", when=SEEDED)
 
 
@@ -358,6 +367,103 @@ def test_a_place_two_sentences_reach_is_listed_once_for_the_first_doc(tmp_path: 
     (item,) = _copies(tmp_path, base)
 
     assert item["rewritten_from"]["path"] == OTHER_DOC
+
+
+def test_a_place_touched_on_its_first_line_is_not_listed(tmp_path: Path) -> None:
+    base = _repo(tmp_path, files={PY_FILE: PY_COPY})
+    _rewrite(tmp_path, _guide(NEW, KEPT), {PY_FILE: PY_COPY.replace("is missing", "is absent")})
+
+    assert _copies(tmp_path, base) == []
+
+
+def test_the_origin_of_a_place_is_the_first_doc_by_path_and_not_by_line(tmp_path: Path) -> None:
+    size = REWRITTEN_COPY_WORDS
+    sentence = f"The shared sentence ends with the run {_run(size)}."
+    _write_repo(tmp_path, _guide(sentence), {PY_FILE: f'X = "{_run(size)}"\n'})
+    fillers = ("Filler one.", "Filler two.")
+    write_doc(tmp_path, OTHER_DOC, doc_id="other-guide", body=_guide(*fillers, sentence))
+    base = seed_repo(tmp_path, "seed", when=SEEDED)
+    guide_line = line_of(tmp_path, GUIDE, "The shared sentence")
+    other_line = line_of(tmp_path, OTHER_DOC, "The shared sentence")
+    write_doc(tmp_path, OTHER_DOC, doc_id="other-guide", body=_guide(*fillers, "Changed."))
+    _rewrite(tmp_path, _guide("Also changed."))
+
+    (item,) = _copies(tmp_path, base)
+
+    assert OTHER_DOC < GUIDE
+    assert guide_line < other_line
+    assert item["rewritten_from"]["path"] == OTHER_DOC
+    assert item["rewritten_from"]["line"] == other_line
+
+
+def test_the_origin_of_a_place_in_one_doc_is_the_sentence_with_the_lower_line(
+    tmp_path: Path,
+) -> None:
+    size = REWRITTEN_COPY_WORDS
+    first = f"The first sentence ends with the run {_run(size)}."
+    second = f"The second sentence ends with the run {_run(size, 20)}."
+    base = _repo(
+        tmp_path,
+        guide=_guide(first, second),
+        files={PY_FILE: f'X = "{_run(size, 20)} and {_run(size)}"\n'},
+    )
+    first_line = line_of(tmp_path, GUIDE, "The first sentence")
+    _rewrite(tmp_path, _guide("Changed one.", "Changed two."))
+
+    (item,) = _copies(tmp_path, base)
+
+    assert item["rewritten_from"]["line"] == first_line
+
+
+def test_a_hit_within_the_gap_of_a_places_last_line_joins_it(tmp_path: Path) -> None:
+    size = REWRITTEN_COPY_WORDS
+    words = "\n".join(POOL[:size])
+    base = _repo(
+        tmp_path,
+        guide=_guide(f"The lead sentence ends with the run {_run(size)}."),
+        files={PY_FILE: f"{words}\npass\n{words}\n"},
+    )
+    _rewrite(tmp_path, _guide("Changed."))
+
+    items = _copies(tmp_path, base)
+
+    assert [(item["path"], item["line"]) for item in items] == [(PY_FILE, 1)]
+
+
+def test_the_runs_a_rewritten_sentences_file_holds_are_those_the_queue_reads(
+    tmp_path: Path,
+) -> None:
+    summary = [f"summary: {PROSE_COPY}"]
+    _write_repo(tmp_path, files={PY_FILE: PY_COPY})
+    write_doc(
+        tmp_path, GUIDE, doc_id="private-docs", body=_guide(OLD, KEPT), frontmatter_extra=summary
+    )
+    base = seed_repo(tmp_path, "seed", when=SEEDED)
+    write_doc(tmp_path, GUIDE, doc_id="private-docs", body=_guide(KEPT), frontmatter_extra=summary)
+    commit_all(tmp_path, "delete", when=LATER)
+
+    assert [item["path"] for item in _copies(tmp_path, base)] == [PY_FILE]
+
+
+DOT_FILE = ".github/workflows/ci.yml"
+
+
+@pytest.mark.parametrize(
+    ("roots", "listed"),
+    [((".",), [PY_FILE]), ((".github/workflows",), [DOT_FILE])],
+    ids=["root-is-the-repository", "root-names-the-dot-directory"],
+)
+def test_the_walk_skips_a_dot_directory_below_a_source_root_and_not_one_a_root_names(
+    tmp_path: Path, roots: tuple[str, ...], listed: list[str]
+) -> None:
+    base = _repo(
+        tmp_path,
+        files={PY_FILE: PY_COPY, DOT_FILE: f"# {PROSE_COPY}\n"},
+        source_roots=roots,
+    )
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+
+    assert sorted(item["path"] for item in _copies(tmp_path, base)) == listed
 
 
 def test_neither_the_written_list_nor_the_whole_tree_list_carries_the_marker(

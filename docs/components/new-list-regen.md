@@ -92,6 +92,7 @@ A change also queues each sentence, in any file the queue reads, whose code span
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_run_of_words_is_read_past_what_is_not_a_word @sha256:7608f667808c -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_run_of_the_size_is_listed_and_a_shorter_one_is_not @sha256:31327d910cfe -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_run_the_rewritten_sentences_file_still_holds_is_not_counted @sha256:4ee81430b324 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_the_runs_a_rewritten_sentences_file_holds_are_those_the_queue_reads @sha256:db145ad9bc26 -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_renumbered_list_item_lists_nothing @sha256:de616ead03fb -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_sentence_deleted_from_a_file_that_is_not_markdown_lists_nothing @sha256:f301fc71837f -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_words_the_queue_does_not_read_in_a_doc_are_not_searched @sha256:5afa873293cf -->
@@ -100,11 +101,16 @@ A change also queues each sentence, in any file the queue reads, whose code span
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_tracked_source_file_deleted_from_disk_is_searched_as_head_holds_it @sha256:5ae75e998585 -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_source_file_that_is_not_utf_8_is_not_searched @sha256:e2ac2dfb46a2 -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_source_file_that_is_not_utf_8_is_not_searched_with_an_uncommitted_change @sha256:79fb3ab0b16e -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_the_walk_skips_a_dot_directory_below_a_source_root_and_not_one_a_root_names @sha256:9148ae92111d -->
 
 Runs within three lines of one another in a file are one place, and one place is one item, kept for the first sentence by doc path and line that reaches it. A place the change touched on one of its lines is not listed, because its author has been there. An RFC, `CHANGELOG.md`, `BACKLOG.md` and a test file outside the source roots are not searched, because the queue does not read them and the source roots do not return them, unless a setting adds one. The item's `sentence` is the place's lines joined with single spaces, and its `rewritten_from` holds the doc, the line of the sentence that replaced the old one, or the line the old one had at the base when the change deleted it, the old sentence, and the new one, which is `null` for a deletion. A change that rewrote no gone sentence of the size reads no source file, and `--written` and a queue without a change do not carry the marker. Whether the place still says what the change corrected or took back is the reader's to judge: the item gives the place, the old sentence and the sentence that replaced it, and a place that only shares the words is left.
 <!-- anchor: tests/test_review_rewritten_copy.py#test_copies_three_lines_apart_are_one_place_and_four_lines_apart_are_two @sha256:d808fae614ec -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_place_two_sentences_reach_is_listed_once_for_the_first_doc @sha256:600d4a92e7ce -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_copy_the_change_also_edited_is_not_listed @sha256:d9c8ade7a8b0 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_place_touched_on_its_first_line_is_not_listed @sha256:a551f1a347a8 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_the_origin_of_a_place_is_the_first_doc_by_path_and_not_by_line @sha256:01751559da8d -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_the_origin_of_a_place_in_one_doc_is_the_sentence_with_the_lower_line @sha256:46f9274eecf8 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_hit_within_the_gap_of_a_places_last_line_joins_it @sha256:5a8206ea28cb -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are @sha256:aea03fc6729a -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_a_change_that_rewrote_no_long_sentence_reads_no_other_file @sha256:6b1105c9816a -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_neither_the_written_list_nor_the_whole_tree_list_carries_the_marker @sha256:e8b0918a794d -->

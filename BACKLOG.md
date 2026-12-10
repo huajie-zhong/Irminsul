@@ -132,6 +132,10 @@ These list nothing:
 - A doc renamed or moved in the change that rewrites it: the base is read at the new
   path, where it holds nothing (`test_a_doc_renamed_in_the_change_that_rewrites_it_lists_nothing`).
 - A doc deleted outright (`test_a_doc_deleted_outright_lists_nothing`).
+- A copy under a directory whose name starts with a dot, such as `.github/workflows`:
+  the walk skips it below a source root of `.`, so it is not listed; a source root that names
+  the directory lists it
+  (`test_the_walk_skips_a_dot_directory_below_a_source_root_and_not_one_a_root_names`).
 
 These read text that `HEAD` does not hold, under `--committed-only`:
 - A file with an uncommitted change that does not decode as UTF-8, or one of that kind
@@ -139,14 +143,15 @@ These read text that `HEAD` does not hold, under `--committed-only`:
   bytes it cannot decode replaced, so it is searched, where the same file in the working
   tree is skipped
   (`test_a_source_file_that_is_not_utf_8_is_not_searched_with_an_uncommitted_change`, a
-  strict expected failure). A fix is a strict read in `SourceAtCommit`, which changes how it reads
-  each file it reads at a commit, for `names-changed-code` too.
+  strict expected failure). A fix is a strict read in `SourceAtCommit`, which changes how it
+  reads each file it reads at a commit, for `names-changed-code` too.
 - A file `git update-index --assume-unchanged` hides: `git status` does not list it, so it
   is read from the working tree. A copy that only the working tree holds is listed, and a
   copy that only `HEAD` holds is not. No test holds this.
-- A copy under a directory whose name starts with a dot, such as `.github/workflows`:
-  the walk skips it below a source root of `.`, so it is not listed; a source root
-  that names the directory lists it (checked by a run of both). No test holds this.
+
+A doc under a source root is searched once, as the queue reads it, and not again as
+source: `_searched_texts` skips a path that is one of the queue's files. No test holds
+this.
 
 A place has no size cap. A 2,000-line doc rewritten whole, whose old text stands whole in
 another doc, gives one item of 176,009 characters. No test holds this.
