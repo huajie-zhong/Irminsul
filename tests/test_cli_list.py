@@ -233,8 +233,13 @@ REPAIR = "Pass a ref that exists here"
 
 @pytest.mark.parametrize(
     ("list_flag", "base"),
-    [("--changed", "no-such-ref"), ("--written", "no-such-ref"), ("--changed", "1" * 40)],
-    ids=["changed", "written", "an-id-the-repository-lacks"],
+    [
+        ("--changed", "no-such-ref"),
+        ("--written", "no-such-ref"),
+        ("--changed", "1" * 40),
+        ("--changed", "HEAD^{blob}"),
+    ],
+    ids=["changed", "written", "an-id-the-repository-lacks", "two-lines-from-git"],
 )
 def test_a_base_ref_the_repository_holds_no_object_for_gets_the_repair_after_gits_words(
     tmp_path: Path, list_flag: str, base: str
@@ -243,7 +248,8 @@ def test_a_base_ref_the_repository_holds_no_object_for_gets_the_repair_after_git
     gits_words = subprocess.run(
         ["git", "-C", str(root), "diff", base, "--", "."],
         capture_output=True,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         check=False,
     ).stderr.splitlines()
 
