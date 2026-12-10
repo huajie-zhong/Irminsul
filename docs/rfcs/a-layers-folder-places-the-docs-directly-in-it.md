@@ -37,10 +37,9 @@ writes, and what the `orphans` check keeps.
 
 ## Problem
 
-Today a doc is placed by an index file in its folder, or by another doc that links to it or
-names it in one of three frontmatter fields: `depends_on`, `implements` or `resolved_by`.
-The orphans check reports a doc that nothing places, as an error. A decision record is
-never reported.
+Today a doc is placed by an index file in its folder, by another doc that links to it or
+names it in one of three frontmatter fields, or by its own `resolved_by` field naming a doc.
+The orphans check reports a doc that nothing places, as an error. A decision record is never reported.
 
 So the scaffold writes an index into every layer, and two of them stand alone. On a throwaway
 project made by `irminsul init` and `irminsul seed`, with one source file and a first
@@ -84,7 +83,7 @@ written, each listed every layer that held a doc.
 - A doc dropped directly into a layer's folder and linked from nowhere is no longer
   reported. Today it is reported only in a layer that has no index, and each layer of this
   repository has one: `orphans` reports nothing here, before or after. Of the 39 fixture
-  repositories of the tests, 13 that enable the check report 15 docs, each directly in a
+  repositories of the tests, 13 of the 20 that enable the check report 15 docs, each directly in a
   layer's folder, so after the change they report none (the reviewer's run, with the rule
   patched in and each fixture's own configuration).
 - What `orphans` still reports: a doc in a sub-folder with nothing placing it, a doc in a
@@ -175,10 +174,9 @@ five layers that hold a doc.
 ### The rule
 
 - A doc is directly in a layer's folder when `layer_of` gives its layer and its parent
-  folder is that layer's configured folder, compared as POSIX strings the way the
-  configuration normalizes a layer's path, not through `Path` equality. The configuration
-  accepts `path = "."` for a layer; a `Path` comparison would then place every doc at the
-  top of the docs tree, which `layer_of` puts in no layer.
+  folder is that layer's configured folder. `layer_prefix` in `src/irminsul/config.py`
+  gives the folder as a string, and the doc's parent folder is compared with it as a POSIX
+  string, the form `in_layer` compares.
 - Under 3 A, the skip of a decision record and the clause on a doc's own `resolved_by` go.
 - The explanation and the suggestion of `orphan-doc` name the three ways a doc is placed.
 - `hollow-layer` reports what it reports today. Its suggestion adds deleting an index the
@@ -190,8 +188,8 @@ five layers that hold a doc.
   one; elsewhere an index places the docs beside it, as above. `orphans` exempts no decision
   record and reads no doc's own `resolved_by`. This adds to 'A folder's index doc owns every
   doc beside it' above." The Changes section gains the item of that day. The change that
-  implements it drops the mark and rewords the first sentence of "Folders own their docs"
-  to say the same; the bullet's sentences on the generated map and on
+  implements it folds that bullet into "Folders own their docs", which then says the same
+  and drops the mark; that bullet's sentences on the generated map and on
   `wildcard-with-children` stay.
 - `docs/architecture/layers.md` states the rule where it says what an INDEX is.
 
@@ -317,4 +315,4 @@ Provenance: code
 
 ## Resolution
 
-Accepted by the owner on 2026-12-10, with the answers recorded under Decisions, and resolved by [Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md), whose Changes item of that day records it and whose bullet "A layer's folder places the docs directly in it" states the rule until the implementation joins it to "Folders own their docs".
+Accepted by the owner on 2026-12-10, with the answers recorded under Decisions, and resolved by [Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md), whose Changes item of that day records it and whose bullet "A layer's folder places the docs directly in it" states the rule until the implementation folded it into "Folders own their docs".
