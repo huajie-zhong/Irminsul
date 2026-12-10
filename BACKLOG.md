@@ -77,7 +77,7 @@ new code, so it takes the owner's word.
 `list review --changed` and `context --after-edit` remind of an accepted RFC's open
 tasks when the change touched a source file of a component the RFC declares:
 `open_rfc_tasks` in `src/irminsul/change/footprint.py` reads the `touched` of
-`touched_components`, which holds the source files a component's `describes` claims.
+`touched_components`, which holds the source files a component owns.
 A change that only edits the component's doc, or only a test file outside the source
 roots, lists no RFC, though a task such as "refresh the auth component doc" or "add
 expired-assertion coverage" is done by exactly that change
