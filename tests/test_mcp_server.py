@@ -310,6 +310,39 @@ def test_the_change_tools_judge_the_same_change_as_the_cli(
     assert json.loads(verify) == json.loads(cli.output)
 
 
+@pytest.mark.parametrize("base", ["--independent", "--octopus", "-R"])
+def test_the_change_tools_read_a_base_that_begins_with_a_dash_as_an_unknown_ref(
+    fixture_repo: Callable[[str], Path], base: str
+) -> None:
+    repo = fixture_repo("soft-change-binding")
+    seed_repo(repo, "init")
+    login = repo / "app" / "auth" / "login.py"
+    login.write_text(login.read_text(encoding="utf-8") + "\n# edited\n", encoding="utf-8")
+    config = _load_config(repo)
+
+    def after_edit(ref: str) -> dict[str, object]:
+        data = json.loads(mcp_server.context_after_edit_json(repo, config, ref))
+        change: dict[str, object] = data["validation"]["change"]
+        return change
+
+    def verify(ref: str) -> dict[str, object]:
+        data = json.loads(mcp_server.change_verify_json(repo, config, "0001-accepted-good", ref))
+        baseline: dict[str, object] = data["baseline"]
+        return baseline
+
+    unknown, dashed = after_edit("no-such-ref"), after_edit(base)
+    assert dashed["state"] == "not_run"
+    assert dashed["reason"] == str(unknown["reason"]).replace("no-such-ref", base)
+    assert verify(base) == {**verify("no-such-ref"), "ref": base}
+    assert verify(base)["source"] == "unknown"
+
+    pytest.importorskip("mcp")
+    served = _call_tool(repo, "context_after_edit", {"base_ref": base})
+    assert json.loads(served.content[0].text)["validation"]["change"] == dashed  # type: ignore[attr-defined]
+    served = _call_tool(repo, "change_verify", {"change": "0001-accepted-good", "base_ref": base})
+    assert json.loads(served.content[0].text)["baseline"] == verify(base)  # type: ignore[attr-defined]
+
+
 # --- MCPServer wiring ---
 
 
