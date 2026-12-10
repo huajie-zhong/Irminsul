@@ -222,8 +222,8 @@ def _make_topic_repo(tmp_path: Path) -> Path:
 def _add_active_rfc(repo: Path) -> None:
     rfcs = repo / "docs" / "rfcs"
     rfcs.mkdir(parents=True)
-    # A draft RFC still needs an inbound link: being unfinished does not make being
-    # an orphan a lesser finding.
+    # Core links the RFC: `test_context_paths_group_and_surface_active_change` reads that
+    # sentence in core's boundary text.
     core = repo / "docs" / "components" / "core.md"
     core.write_text(
         core.read_text(encoding="utf-8") + "\nSee [retry semantics](../rfcs/0001-retry.md).\n",

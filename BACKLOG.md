@@ -47,14 +47,17 @@ A baseline records a certain finding whatever its severity, and `--delta` and
 (`src/irminsul/baseline.py`, `src/irminsul/delta.py`). A finding a draft is excused
 is a warning that fails no run, with the message the error will have. So it is
 recorded while it fails nothing, and hidden when the doc turns stable and it becomes
-an error. Reproduced on 2026-12-10: `irminsul init --fresh`, a commit, a draft
-`docs/components/INDEX.md` written by hand with nothing beside it, `irminsul baseline init`
-(3 findings recorded, one `phantom-layer/hollow-layer` and two
-`foundation-readiness/scaffold-placeholder`), then `status: stable` on that index with
-nothing added. `irminsul check` exits 0 with the error hidden, where `--no-baseline`
-shows it; without a baseline, `check --delta` reports "0 new finding(s)" and exits 0.
-The scaffold no longer writes such an index, so a hollow layer comes from one written by
-hand.
+an error. Reproduced on 2026-12-10, in this order: `irminsul init --fresh` in an empty git
+repository; a draft `docs/components/INDEX.md` written by hand, with nothing beside it;
+`irminsul fix`, which regenerates the manifest the new index changed; a commit;
+`irminsul baseline init` (3 findings recorded, one `phantom-layer/hollow-layer` and two
+`foundation-readiness/scaffold-placeholder`) and a second commit; then `status: stable` on
+that index with nothing added. `irminsul check` exits 0 with the error hidden, where
+`--no-baseline` shows it and exits 1; `check --delta` reports "0 new finding(s) vs HEAD (3
+pre-existing suppressed)" and exits 0. The index and the baseline are committed before the
+flip; without the `fix` the baseline holds a fourth finding,
+`agents-manifest/generated-section-drift`, and the case shows all the same. The scaffold no
+longer writes such an index, so a hollow layer comes from one written by hand.
 
 This held for every code in `drafts_exempt` before; a draft layer joined them on
 2026-12-09, when `phantom-layer/layer-under-construction`, a separate code at info,
@@ -254,16 +257,22 @@ and a doc there with no frontmatter is told to move into a layer folder, the lis
 ends in `docs/./`. With `path = "../out"` that list ends in `docs/../out/`, and a doc under
 `out/` is never loaded, since the walk covers `docs_root` alone.
 
-What it costs depends on the layer. On a fresh repository, either value for `components`,
-`decisions`, `rfcs` or `guides` leaves the output of `check` byte for byte the same; for
-`foundation` or `architecture` the `foundation-readiness/scaffold-placeholder` warning on
-the scaffolded `principles.md` or `overview.md` disappears, and nothing replaces it. A new
-doc shows more: with `[layers.components] path = "."`, `irminsul new component widget`
-writes `docs/widget.md`, which has no layer, so the `boundary/unfilled-scope-section`
-warning it gets under `docs/components/` is gone, the new doc is an `orphans/orphan-doc`
-error, and `docs/components/` is a `phantom-layer/hollow-layer`; with `path = "../out"` it
-writes `out/widget.md`, says `created: docs/../out/widget.md`, and `check` never loads the
-file. Not run: what `irminsul init` or the generated manifest do with such a path. Refusing
+What it costs depends on the layer. Re-run on 2026-12-10 on a fresh repository, with the
+scaffold writing no index into a layer that holds no doc and `orphans` placing a doc
+directly in a layer's folder: `path = "."` for `components`, `decisions` or `rfcs` leaves
+the output of `check` the same as the default path. For `guides` it makes
+`docs/guides/agent-protocol.md` an `orphans/orphan-doc` error, which is in no layer. For
+`foundation` or `architecture` it makes the scaffolded `principles.md` or `overview.md` an
+`orphans/orphan-doc` error and drops its `foundation-readiness/scaffold-placeholder`
+warning. A new doc shows more: with `[layers.components] path = "."`,
+`irminsul new component widget` writes `docs/widget.md`, which has no layer, so the
+`boundary/unfilled-scope-section` warning it gets under `docs/components/` is gone and the
+new doc is an `orphans/orphan-doc` error; no layer is `phantom-layer/hollow-layer`, since
+no index is written. `path = "./parts"` keeps the `./`, so `layer_prefix` gives
+`docs/./parts` and a doc directly in `docs/parts` is in no layer and an
+`orphans/orphan-doc` error. With `path = "../out"` `irminsul new` writes `out/widget.md`,
+says `created: docs/../out/widget.md`, and `check` never loads the file (not re-run).
+Not run: what `irminsul init` or the generated manifest do with such a path. Refusing
 a layer path that normalizes to `.` or holds `..` changes what the configuration accepts,
 so it is the owner's call.
 

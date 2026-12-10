@@ -4,7 +4,7 @@ A doc directly in a layer's configured folder is placed by the folder, with an I
 it or without one. Elsewhere, strong (`depends_on`, `implements`, `resolved_by` of another
 doc), weak (markdown body links), and structural (folder co-location with an INDEX.md)
 inbound references place it. A decision record and an RFC are judged like any other doc, and a
-doc's own `resolved_by` places nothing. INDEX.md docs are exempt because they're navigation.
+doc's own `resolved_by` places nothing. An INDEX.md is placed by its own folder, which it is the doc of.
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ class OrphansCheck:
     }
 
     def run(self, graph: DocGraph) -> list[Finding]:
-        # Folders that have an INDEX.md auto-own their direct siblings.
+        # A folder with an INDEX.md places the docs beside it, the INDEX.md itself included.
         indexed_folders: set[Path] = set()
         for node in graph.nodes.values():
             if node.path.name == "INDEX.md":
@@ -51,9 +51,6 @@ class OrphansCheck:
         config = graph.config or IrminsulConfig()
         out: list[Finding] = []
         for node in graph.nodes.values():
-            if node.path.name == "INDEX.md":
-                continue
-
             inbound: set[str] = set()
             inbound |= graph.inbound_strong.get(node.id, set())
             inbound |= graph.inbound_weak.get(node.id, set())

@@ -114,7 +114,7 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
 - **Folders own their docs.** A layer's configured folder places the docs directly in it, with
   an index beside them or without one, and elsewhere a folder's index doc owns every doc beside
   it, so there is no `children:` list, an INDEX need not list its folder, and `orphans` counts a
-  doc in a layer's folder or beside an INDEX as owned. `orphans` exempts no decision record and
+  doc directly in a layer's folder or beside an INDEX as owned. `orphans` exempts no decision record and
   reads no doc's own `resolved_by`. The generated agent manifest is the complete list. A parent
   INDEX keeping a wildcard `describes` beside child docs is `parent-child/wildcard-with-children`,
   a hint.
@@ -154,7 +154,6 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   a setting that two stable decision records' `governs:` cover is
   `uniqueness/duplicate-governance`, certain, through the same matcher and `!` exclusions as one
   claim per source file.
-
 - **Two findings gain an answer.** `owner-changed` is reported only while the old owner's
   prose still names the moved file, read by the review queue's sentence reader, and a
   trailer answers it; this narrows "a file moved to another owner is

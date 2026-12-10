@@ -20,12 +20,14 @@ def test_orphan_doc_flagged(fixture_repo: Callable[[str], Path]) -> None:
     assert "stranded" in flagged_ids
 
 
-def test_index_doc_exempt(fixture_repo: Callable[[str], Path]) -> None:
-    repo = fixture_repo("soft-orphans")
+def test_an_index_is_placed_by_its_own_folder(tmp_path: Path) -> None:
+    """Nothing links to either index: each is the index of its own folder, which places it."""
+    write_config(tmp_path)
+    write_doc(tmp_path, "docs/components/INDEX.md", doc_id="components", body="Index.")
+    write_doc(tmp_path, "docs/components/widget/INDEX.md", doc_id="widget", body="Index.")
+    write_doc(tmp_path, "docs/guides/INDEX.md", doc_id="guides", body="Index.")
 
-    findings = run_check(OrphansCheck, repo)
-    flagged_ids = {f.doc_id for f in findings}
-    assert "widget" not in flagged_ids
+    assert run_check(OrphansCheck, tmp_path) == []
 
 
 def test_a_doc_in_a_sub_folder_with_an_inbound_link_is_not_an_orphan(tmp_path: Path) -> None:
@@ -165,3 +167,28 @@ def test_a_sub_folder_with_an_index_places_its_docs(tmp_path: Path) -> None:
     )
 
     assert run_check(OrphansCheck, tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    ("source", "extra", "target"),
+    [
+        ("docs/components/user.md", "depends_on: [target]", "docs/components/inner/target.md"),
+        ("docs/rfcs/user.md", "implements: [target]", "docs/components/inner/target.md"),
+        (
+            "docs/rfcs/user.md",
+            "resolved_by: docs/decisions/inner/target.md",
+            "docs/decisions/inner/target.md",
+        ),
+    ],
+)
+def test_a_doc_in_a_sub_folder_is_placed_by_a_field_of_another_doc(
+    tmp_path: Path, source: str, extra: str, target: str
+) -> None:
+    write_config(tmp_path)
+    write_doc(tmp_path, target, doc_id="target", body="Named by one field.")
+    write_doc(tmp_path, source, doc_id="user", body="Names it.", frontmatter_extra=[extra])
+    write_doc(tmp_path, "docs/components/inner/lone.md", doc_id="lone", body="Nothing names it.")
+
+    flagged = {f.doc_id for f in run_check(OrphansCheck, tmp_path)}
+
+    assert flagged == {"lone"}
