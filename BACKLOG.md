@@ -1129,40 +1129,18 @@ for the merge base first and stops when git gives none. Refusing a base that beg
 dash turns an exit 0 into an exit 2, so it waits for the owner; it comes for free with one
 rule for the base of a change, the entry above.
 
-### `an-import-inside-a-function-does-not-say-why`
+### `the-imports-on-a-cycle-stay-inside-functions`
 
-`src/irminsul` holds 174 import statements of its own modules inside a function body, 50 of
-them in `src/irminsul/cli.py` (counted from the syntax tree at `2e40c48`). Two have a comment
-beside them, and no doc says when an import belongs in a function, so a reader cannot tell
-the ones that hold the import graph together from the ones that are there by habit. A
-research agent sorted them on 2026-12-10, from the import graph and by importing each
-module alone:
-
-- 70 are on a cycle of the graph that has every one of the 174 at the top of its module;
-  40 of them close a loop when moved alone. The smallest set found that must stay in a
-  function for the graph to keep no cycle has 45, the best of 40,000 random orders and no
-  proven minimum.
-- 52 are on no cycle and name only modules that `import irminsul.cli` loads already, so
-  they defer nothing. Moved to the top in a copy, 50 of them left the graph without a cycle,
-  every module importable alone, the check registry in the same order, `ruff` clean, the
-  start-up time inside its own spread (441 to 484 ms before, 459 to 481 after) and nine
-  test files green. The move touches 14 files and asks for eleven pins to be re-read.
-- Two of the 52 stay where they are for a test: `_trailers_in` in
-  `src/irminsul/checks/acknowledgement.py` and `action_ref` in
-  `src/irminsul/init/command.py` import a name that `tests/test_acknowledgement.py` and
-  `tests/test_init.py` replace on the module that defines it, which works only while the
-  import runs at call time.
-
-What does defer a cost is an import of a library: GitPython, reached through
-`irminsul.delta`, costs about 125 ms, and `httpx` about 90 ms.
-
-The same run measured three moves meant to shorten the list of 45. Taking the adoption
-record's reader out of `src/irminsul/adoption.py` frees 1. Taking the path helpers out of
+`src/irminsul` holds 124 imports of its own modules inside a function body, and 70 of them
+are on a cycle of the graph that has every one of the 124 at the top of its module (counted
+from the syntax tree at `245924b` once the 50 that defer nothing moved; `tests/test_import_structure.py`
+computes the same split). 45 is the smallest set found that must stay in a function for the
+graph to keep no cycle, the best of 40,000 random orders and no proven minimum. Three moves
+meant to shorten it were measured and not built. Taking the adoption record's reader out of
+`src/irminsul/adoption.py` frees 1. Taking the path helpers out of
 `src/irminsul/checks/globs.py` frees 5 and moves 18 names. Letting `src/irminsul/config.py`
-read check names without importing the checks frees 4, and only when the names are kept
-as data a second time. None was built.
-
-Moving the 50 and writing the rule down, with a test that holds it, is the owner's call.
+read check names without importing the checks frees 4, and only when the names are kept as
+data a second time. Whether one is worth its churn is the owner's call.
 
 ### `the-abort-of-change-finalize-is-held-by-no-test`
 

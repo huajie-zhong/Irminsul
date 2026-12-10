@@ -4,6 +4,8 @@ title: Architecture overview
 status: stable
 summary: High-level picture of CLI → DocGraph → Checks → CI.
 describes: []
+owns_tests:
+  - tests/test_import_structure.py
 claims:
   - id: checks-consume-the-graph
     state: implemented
@@ -64,6 +66,9 @@ The composite Action (`action.yml`) installs the CLI and calls it, holding no lo
 ## Structure
 
 [Layers](layers.md) defines where docs are placed and which rules each layer's docs follow; the generated [manifest](../AGENTS.md) lists every doc with its summary.
+
+A module of the package imports the package's other modules at its top. One sits inside a function for one of three reasons: at the top it would close an import cycle; it keeps a module out of what the command line loads at start-up, which is what `irminsul.cli` imports; or a test replaces the imported name on the module that defines it, so the import has to run when the function is called. `test_an_import_of_a_package_module_inside_a_function_has_a_reason` in `tests/test_import_structure.py` holds the rule: it fails on a function-level import that none of the first two reasons explains, unless the list of held imports at the top of that file names it with the test that replaces the name. It reads only imports of the package's own modules, not those of the standard library or of other libraries.
+<!-- anchor: tests/test_import_structure.py#test_an_import_of_a_package_module_inside_a_function_has_a_reason @sha256:ea20a109cb48 -->
 
 ## What's not here
 
