@@ -1367,7 +1367,7 @@ def _build_result(
     return ContextResult(
         input=list(pending.inputs),
         owner=_doc_ref(node),
-        source_claims=_unique(source_claims),
+        source_claims=list(dict.fromkeys(source_claims)),
         entrypoint=node.frontmatter.describes[0] if node.frontmatter.describes else None,
         tests=ranking.tests
         if ranking is not None
@@ -2318,14 +2318,3 @@ def _format_doc_refs(docs: Iterable[DocRef], missing: Iterable[str]) -> str:
     values = [f"{doc.id} ({doc.path})" for doc in docs]
     values.extend(f"{doc_id} (missing)" for doc_id in missing)
     return _format_list(values)
-
-
-def _unique(values: Iterable[str]) -> list[str]:
-    seen: set[str] = set()
-    out: list[str] = []
-    for value in values:
-        if value in seen:
-            continue
-        seen.add(value)
-        out.append(value)
-    return out
