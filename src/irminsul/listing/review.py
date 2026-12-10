@@ -674,8 +674,8 @@ def _rewritten_copies(
                 continue
             first, last = stream[start][1], stream[start + size - 1][1]
             if places and first - places[-1][1] <= _PLACE_GAP:
-                begin, end, held = places[-1]
-                places[-1] = (begin, max(end, last), first_of(held, hit))
+                begin, _, held = places[-1]
+                places[-1] = (begin, last, first_of(held, hit))
             else:
                 places.append((first, last, hit))
         lines = text.splitlines() if places else []
