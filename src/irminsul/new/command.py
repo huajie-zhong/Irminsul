@@ -7,7 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Literal
 
+from irminsul.checks.uniqueness import most_specific_claims
 from irminsul.config import IrminsulConfig, layer_dir
+from irminsul.docgraph import build_graph
 from irminsul.errors import UserError
 from irminsul.templating import environment
 
@@ -94,8 +96,6 @@ def current_owners(graph: DocGraph, patterns: list[str]) -> dict[str, list[str]]
     """Docs that own a file these patterns match today, by doc id, with the files."""
     from pathspec import GitIgnoreSpec
 
-    from irminsul.checks.uniqueness import most_specific_claims
-
     if not patterns:
         return {}
     displays = [display for _, display in graph.source.files]
@@ -147,7 +147,6 @@ def write_new(
         raise FileExistsError(dest)
 
     doc_id = resolve_id(dest)
-    from irminsul.docgraph import build_graph
 
     existing = build_graph(repo_root, config).nodes.get(doc_id)
     if existing is not None and (repo_root / existing.path).resolve() != dest.resolve():

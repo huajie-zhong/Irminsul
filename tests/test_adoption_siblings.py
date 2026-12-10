@@ -22,6 +22,7 @@ from typer.testing import CliRunner
 
 from irminsul.adoption import AdoptionError, load_record
 from irminsul.cli import app
+from irminsul.git.changes import option_refusal
 
 from .conftest import (
     DECISIONS_INDEX,
@@ -32,6 +33,7 @@ from .conftest import (
     git_init,
     invoke,
     load_graph,
+    remove_git_dir,
     write,
     write_config,
 )
@@ -251,12 +253,8 @@ def test_a_source_repository_with_no_git_fails_closed(workspace: tuple[Path, Pat
     above it, nothing checked its entries and they went on excepting."""
     docs, code = workspace
     invoke(docs, "adoption", "init")
-    for child in sorted((code / ".git").rglob("*"), reverse=True):
-        child.chmod(0o700)
-    subprocess.run(["rm", "-rf", str(code / ".git")], check=False)
+    remove_git_dir(code)
 
-    if (code / ".git").exists():  # pragma: no cover - platform dependent
-        pytest.skip("could not remove the source repository's .git")
     assert "adoption-record/source-unverifiable .irminsul-adoption.json" in _codes(docs)
 
 
@@ -542,6 +540,23 @@ def test_a_source_range_that_cannot_be_read_exits_rather_than_passing(
 
     assert exit_code == 2
     assert "could not read a source change set" in output
+
+
+@pytest.mark.parametrize("spelling", ["{ref}", "engine={ref}"], ids=["bare", "named"])
+@pytest.mark.parametrize("ref", ["--independent", "-R"])
+def test_a_source_ref_that_begins_with_a_dash_is_refused_and_not_read_as_an_option(
+    workspace: tuple[Path, Path], spelling: str, ref: str
+) -> None:
+    docs, _ = workspace
+    invoke(docs, "adoption", "init")
+
+    exit_code, output = invoke(
+        docs, "check", "--diff", "HEAD", f"--source-diff={spelling.format(ref=ref)}"
+    )
+
+    assert exit_code == 2
+    assert " ".join(option_refusal(ref).split()) in " ".join(output.split())
+    assert "could not read a source change set" not in output
 
 
 def test_an_uncommitted_same_repo_project_still_adopts(tmp_path: Path) -> None:

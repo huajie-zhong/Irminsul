@@ -103,18 +103,83 @@ in it. Probed on 2026-12-09:
 The first two are older than checkboxes, and since them they decide a certain
 finding. Each repair changes what a check reports, so it takes the owner's word.
 
-### `a-corrected-sentence-leaves-its-copies-in-strings-and-templates`
+### `a-task-reference-of-another-kind-is-read-as-text`
 
-A sentence corrected in a doc can have copies the review queue does not read:
-`list review --changed` reads the docs and the guidance files, and a message in a
-Python string or a comment in a scaffolded workflow is in neither. On 2026-12-09 a
-change corrected "a code change is judged by nothing" in
-`docs/guides/private-docs.md` and left the same words in
-`src/irminsul/init/command.py` and in
-`src/irminsul/init/workflows/siblings/for-code-repo/code-pr.yml.j2`, which a reviewer
-found by searching for them. A queue item for a sentence the change removed that
-still stands elsewhere in the tree would have shown both. It is a new kind of item
-in the review queue, so it takes the owner's word.
+`_TASK_REF_RE` in `src/irminsul/docgraph_index.py` reads `(req: <id>)` and
+`(component: <id>)` at the end of a task, and every other parenthesis is the task's text.
+Probed on 2026-12-10 on a repository made with `irminsul init --fresh`, with an RFC from
+`irminsul new rfc "Example" --small` that declares the requirement `widget-is-round`, lists
+`widget` in `affects` and has nine tasks. `change status example --format json` lists a
+task ending `(checks)`, `(requirement: widget-is-round)`, `(req widget-is-round)` or
+`(Req: widget-is-round)` with `"req": null, "component": null` and the parenthesis inside
+its `text`, and neither `irminsul check` nor `change status` says anything about them. So
+an author who writes `(requirement: widget-is-round)` believes the task is tied to the
+requirement, and nothing tells them it is not. A task with no parenthesis at all is accepted
+too, though the scaffold's comment asks each task to name one requirement or component.
+Of the nine, two are reported: `(req: no-such-id)` is
+`requirement-grammar/task-unresolved-req` and `(component: no-such-doc)` is
+`requirement-grammar/task-unresolved-component`, warnings on this draft RFC, on `check`
+and as blockers of `change status`. The check also reports a reference with text after
+it, two references in one task and an empty one (`task-misplaced-reference`,
+`task-multiple-references`, `task-empty-reference`). Reading another kind or a missing colon as a reference, or reporting a
+task that carries none, changes what `requirement-grammar` accepts, so it is the owner's
+call.
+
+### `the-rewritten-copy-item-lists-copies-of-docs-sentences-in-some-files-only`
+
+`list review --changed` lists a place that holds six consecutive words of a sentence the
+change rewrote or deleted (`REWRITTEN_COPY_WORDS` in `src/irminsul/listing/review.py`).
+The gone sentences are read from the files the queue reads, and the places are looked for
+in those files and in the files of the source roots. Each case below was run. A test in
+`tests/test_review_rewritten_copy.py` holds each, except where the case says otherwise.
+
+These list nothing:
+- A string or a comment corrected in source, whose copy stands in a doc: a changed source
+  file has no gone sentence, so the doc is not asked about
+  (`test_a_string_corrected_in_source_lists_no_doc_that_still_has_its_words`).
+- A clause appended to the end of a sentence: the old sentence's runs are all still in its
+  file, so none counts (`test_a_clause_appended_to_a_sentence_lists_nothing`).
+- An escape inside a Python string literal: `\n` in `"change\nis judged"` is read as the
+  word `nis`, which ends the run (`test_an_escape_inside_a_string_literal_breaks_a_run`).
+- A hyphenated word written apart in the copy: `gate-keeper` is one word and `gate keeper`
+  two (`test_a_hyphenated_word_written_apart_in_the_copy_breaks_a_run`).
+- A copy in an RFC, in `CHANGELOG.md`, in `BACKLOG.md` or in a test file, unless a setting
+  adds the file, such as a source root that covers it or `paths.extra_docs` naming
+  `CHANGELOG.md` (`test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are`
+  holds the case with no such setting).
+- A copy in another doc's frontmatter `summary:`: the queue blanks frontmatter
+  (`test_words_the_queue_does_not_read_in_a_doc_are_not_searched`).
+- A copy in a single-line `<!-- -->` comment in a source file: the comment is dropped
+  before the words are read, where a comment over several lines is not
+  (`test_a_single_line_html_comment_in_a_source_file_is_not_searched`).
+- A doc renamed or moved in the change that rewrites it: the base is read at the new
+  path, where it holds nothing (`test_a_doc_renamed_in_the_change_that_rewrites_it_lists_nothing`).
+- A doc deleted outright (`test_a_doc_deleted_outright_lists_nothing`).
+- A copy under a directory whose name starts with a dot, such as `.github/workflows`:
+  the walk skips it below a source root of `.`, so it is not listed; a source root that names
+  the directory lists it
+  (`test_the_walk_skips_a_dot_directory_below_a_source_root_and_not_one_a_root_names`).
+
+These read text that `HEAD` does not hold, under `--committed-only`:
+- A file with an uncommitted change that does not decode as UTF-8, or one of that kind
+  deleted from disk: it is read at `HEAD` through `SourceAtCommit`, which decodes with the
+  bytes it cannot decode replaced, so it is searched, where the same file in the working
+  tree is skipped
+  (`test_a_source_file_that_is_not_utf_8_is_not_searched_with_an_uncommitted_change`, a
+  strict expected failure). A fix is a strict read in `SourceAtCommit`, which changes how it
+  reads each file it reads at a commit, for `names-changed-code` too.
+- A file `git update-index --assume-unchanged` hides: `git status` does not list it, so it
+  is read from the working tree. A copy that only the working tree holds is listed, and a
+  copy that only `HEAD` holds is not. No test holds this.
+
+A doc under a source root is searched once, as the queue reads it, and not again as
+source: `_searched_texts` skips a path that is one of the queue's files. No test holds
+this.
+
+A place has no size cap. A 2,000-line doc rewritten whole, whose old text stands whole in
+another doc, gives one item of 176,009 characters. No test holds this.
+
+A fix changes what the queue lists, so it takes the owner's word.
 
 ### `a-change-outside-a-components-source-reminds-of-no-rfc`
 
@@ -165,6 +230,40 @@ the check back to the components layer, is reported by nothing, where every chan
 the setting used to be `unreviewed-setting-change`. Two repairs: `any-change`, which
 asks for a trailer either way, or comparing the globs each side stands for, with the
 default written out. Either changes what the requirement decides. The owner's call.
+
+### `a-layers-path-may-be-dot-or-leave-the-docs-root`
+
+`Layers._distinct_paths` in `src/irminsul/config.py` refuses an empty layer path and one
+two layers share, and `normalize_layer_path` only turns backslashes into slashes and strips
+outer slashes, so `[layers.guides] path = "."` and `path = "../out"` load. `layer_prefix`
+then makes the folders `docs/.` and `docs/../out`, and `in_layer` asks whether a path
+starts with `docs/./` or `docs/../out/`, which no repository-relative doc path does, so no
+doc is in that layer. When the configuration loads, `Paths._inside_the_repository` refuses
+a `paths.docs_root` that holds `..`; nothing of the kind reads a layer path.
+
+Probed on 2026-12-10 on repositories made with `irminsul init --fresh`. No finding of a
+plain `irminsul check` names either value, and for `[layers.guides]` neither `check` nor
+`irminsul orient` prints anything that differs from the default path. `check --diff` on a
+change that sets `[layers.foundation] path = "."` reports
+`diff-integrity/layer-rule-disabled`, which a trailer answers, so the gap is a
+configuration that holds such a path from the start, or one a trailer let through. With
+`path = "."` the docs under `docs/guides/` and those at the top of `docs/` are in no layer,
+and a doc there with no frontmatter is told to move into a layer folder, the list of which
+ends in `docs/./`. With `path = "../out"` that list ends in `docs/../out/`, and a doc under
+`out/` is never loaded, since the walk covers `docs_root` alone.
+
+What it costs depends on the layer. On a fresh repository, either value for `components`,
+`decisions`, `rfcs` or `guides` leaves the output of `check` byte for byte the same; for
+`foundation` or `architecture` the `foundation-readiness/scaffold-placeholder` warning on
+the scaffolded `principles.md` or `overview.md` disappears, and nothing replaces it. A new
+doc shows more: with `[layers.components] path = "."`, `irminsul new component widget`
+writes `docs/widget.md`, which has no layer, so the `boundary/unfilled-scope-section`
+warning it gets under `docs/components/` is gone, the new doc is an `orphans/orphan-doc`
+error, and `docs/components/` is a `phantom-layer/hollow-layer`; with `path = "../out"` it
+writes `out/widget.md`, says `created: docs/../out/widget.md`, and `check` never loads the
+file. Not run: what `irminsul init` or the generated manifest do with such a path. Refusing
+a layer path that normalizes to `.` or holds `..` changes what the configuration accepts,
+so it is the owner's call.
 
 ### `files-dropped-reads-the-working-tree-under-committed-only`
 
@@ -1013,19 +1112,56 @@ back for every file but one missing at the base and present now. Whether the dif
 and returns the owned files would serve the four.
 
 A research agent ran the four over a fixture of test-shaped files on 2026-12-09, and its
-output was read. Two differences showed:
+output was read. Two differences showed. The one about a test beside the code is
+researched again below the list; the other:
 
-- **A test file beside the code that a doc claims with `describes:`.** No doc named it in
-  `owns_tests:` and the adoption record held it. A change that edited it got no
-  `diff-integrity/adoption-debt-touched`, where the same edit to a recorded test under the
-  test root got one, and the record still counted it among the files with no owning doc.
-  With an `owns_tests:` entry in place of the `describes:` claim, the run said one entry
-  names a file that is now owned.
 - **An entry written `./tests/test_x.py`, or with a backslash.** Run on Windows, the test
   was reported as `test-ownership/unowned-test` and no finding named the entry, where a
   pattern or a directory in its place is reported as `test-ownership/inexact-ownership`. A
   review read in the code that a backslash entry is `test-ownership/not-a-test` on Linux
   and macOS, which names it; that was not run.
+
+**A test file beside the code that a doc claims with `describes:`.** Researched on
+2026-12-10 and re-run on a repository with `src/*.py` claimed by one doc, and
+`src/test_widget.py` and `tests/test_root.py` held by the adoption record with no
+`owns_tests:` entry. The check, the record, the ranker and the seal answer differently
+for `src/test_widget.py`. `TestOwnershipCheck.run` builds its
+owners from `owns_tests:` alone (`src/irminsul/checks/owned_tests.py:124`), so the file is
+unowned: the warning `test-ownership/ungoverned-test-file` (`owned_tests.py:242`), or, with no
+adoption record holding it, `unowned-test` where a sibling test is already owned. `unowned_managed_files` holds a test
+by `owns_tests:` alone (`src/irminsul/adoption.py:1133`), so `adoption update` keeps it in
+the record. `Ranker._maintainer` reads `owns_tests:` alone
+(`src/irminsul/ranked_tests.py:247`). The adoption seal starts from every claim,
+`owned = set(graph.claims)` in `_owned_now` (`src/irminsul/checks/adoption_seal.py:668`),
+and `_owned_at_ref` adds `owners(describes, displays)` to the exact entries
+(`adoption_seal.py:754`), so for the seal the file is owned: `check --diff` on a change that
+edits both recorded files is `diff-integrity/adoption-debt-touched` for `tests/test_root.py`
+and not for `src/test_widget.py`. `co-change` counts the `describes:` claim too: an edit
+to `src/test_widget.py` raises `co-change/unreflected-change` on the doc that claims
+`src/*.py`.
+
+No doc decides it. The decision record
+`docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md` (line 134), says
+every managed file it does not name is reportable "apart from the skip list and files
+governed as tests"; `docs/components/frontmatter.md` (line 39) calls `owns_tests:`
+"maintenance ownership of a test implementation file ... enforced by `test-ownership`"; the
+suggestion of `adoption-debt-touched` says `describes:` "(or `owns_tests:` for a test)"
+(`adoption_seal.py:106`). In the code, the docstring of `unowned_managed_files` says "a
+test answers to `owns_tests:` and ordinary source to `describes:`" (`adoption.py:1104`),
+and the `ungoverned-test-file` message the run printed says the file "is exempt from
+describes ownership because its name reads as a test" (`owned_tests.py:266`). Those
+point to `owns_tests:` alone, and the suggestion at
+`adoption_seal.py:653` to add the file to a doc's `describes:` would then send a test's
+author wrong. `docs/components/adoption-record.md` (line 122), "every managed file with no
+owning document today", reads either way. Neither this repository nor any fixture under
+`tests/fixtures/repos` holds such a file (swept 2026-12-10: 38 loaded repositories, none
+with a test-shaped file that `describes:` claims and no `owns_tests:` entry names), so
+either answer changes nothing here.
+
+Two answers. A `describes:` claim owns a test everywhere: the check, the record and the
+ranker change. Or only `owns_tests:` owns a test everywhere: the seal changes. Either
+decides what `test-ownership`, the adoption record and the seal report, so it is the
+owner's call.
 
 Two more places read the same entries. `Ranker._maintainer` in
 `src/irminsul/ranked_tests.py` names, for a test, the first doc by path whose entry is that
@@ -1105,7 +1241,8 @@ repositories, each difference read in the code afterwards:
   shares no history with `HEAD`, as in a shallow clone whose fetched base holds none of the
   branch's commits, for a tree, and for a range such as `HEAD~1..HEAD`, which git refuses
   only under `--committed-only`. For each of the three `resolve_base` answers `unknown`
-  and `check --diff` exits with an error.
+  and `check --diff` exits with an error. A value that begins with a dash
+  is not among these cases: `changed_line_numbers` refuses it before git runs.
   `docs/components/new-list-regen.md` says the list compares with the merge base and does
   not name the fallback.
 - **An empty value.** `check --diff ""` exits 2 with "--diff was given an empty value";
@@ -1117,52 +1254,20 @@ A base the repository holds no object for was a fifth: `list review` printed git
 line alone, and now adds the repair `check --diff` names. One function for the three would change
 what `list review` reports or its exit code in the cases above, so it waits for the owner.
 
-### `a-base-ref-that-begins-with-a-dash-reaches-git-as-an-option`
+### `an-import-on-a-cycle-through-function-level-imports-may-stay-in-a-function`
 
-`list_review` in `src/irminsul/cli.py` hands `--base-ref` to `git diff` as written when it
-has no merge base with `HEAD`, and `changed_line_numbers` in `src/irminsul/git/changes.py`
-places it before the `--` that ends git's options. So `irminsul list review --changed
---base-ref=--output=<path>` makes git write a file at `<path>` and exits 0 with an empty
-list, and `--base-ref=-R` is read as git's reverse flag (run on 2026-12-10, on `main` at
-`2e40c48`). `check --diff=--output=<path>` writes nothing and exits 2: `changed_since` asks
-for the merge base first and stops when git gives none. Refusing a base that begins with a
-dash turns an exit 0 into an exit 2, so it waits for the owner; it comes for free with one
-rule for the base of a change, the entry above.
-
-### `an-import-inside-a-function-does-not-say-why`
-
-`src/irminsul` holds 174 import statements of its own modules inside a function body, 50 of
-them in `src/irminsul/cli.py` (counted from the syntax tree at `2e40c48`). Two have a comment
-beside them, and no doc says when an import belongs in a function, so a reader cannot tell
-the ones that hold the import graph together from the ones that are there by habit. A
-research agent sorted them on 2026-12-10, from the import graph and by importing each
-module alone:
-
-- 70 are on a cycle of the graph that has every one of the 174 at the top of its module;
-  40 of them close a loop when moved alone. The smallest set found that must stay in a
-  function for the graph to keep no cycle has 45, the best of 40,000 random orders and no
-  proven minimum.
-- 52 are on no cycle and name only modules that `import irminsul.cli` loads already, so
-  they defer nothing. Moved to the top in a copy, 50 of them left the graph without a cycle,
-  every module importable alone, the check registry in the same order, `ruff` clean, the
-  start-up time inside its own spread (441 to 484 ms before, 459 to 481 after) and nine
-  test files green. The move touches 14 files and asks for eleven pins to be re-read.
-- Two of the 52 stay where they are for a test: `_trailers_in` in
-  `src/irminsul/checks/acknowledgement.py` and `action_ref` in
-  `src/irminsul/init/command.py` import a name that `tests/test_acknowledgement.py` and
-  `tests/test_init.py` replace on the module that defines it, which works only while the
-  import runs at call time.
-
-What does defer a cost is an import of a library: GitPython, reached through
-`irminsul.delta`, costs about 125 ms, and `httpx` about 90 ms.
-
-The same run measured three moves meant to shorten the list of 45. Taking the adoption
-record's reader out of `src/irminsul/adoption.py` frees 1. Taking the path helpers out of
-`src/irminsul/checks/globs.py` frees 5 and moves 18 names. Letting `src/irminsul/config.py`
-read check names without importing the checks frees 4, and only when the names are kept
-as data a second time. None was built.
-
-Moving the 50 and writing the rule down, with a test that holds it, is the owner's call.
+`tests/test_import_structure.py` lets an import stay inside a function when a module it
+loads leads back to its own module, through imports at the top or inside functions. 18 of
+the 70 imports it keeps for that reason (counted at `ed4f3b3`) are on a cycle only through
+other function-level imports and load nothing that start-up or their own module does not
+load already, so each could move to the top alone without closing a cycle, for example
+`checks/change_range.py:58` and `code_references.py:169`; two of them,
+`checks/adoption_record.py:84` and `checks/pipeline.py:401`, are kept in place by tests
+that replace a name. Which of the 70 can move together depends on the order: 45 is the
+smallest set found that must stay inside functions, the best of 40,000 random orders at
+`2e40c48` and of 2,000 at `b05e2af`, and no proven minimum. The three moves of code between modules
+measured with it, which would shorten that set, were not built, by the owner's choice on
+2026-12-10. Tightening the rule changes what the test holds, so it is the owner's call.
 
 ### `the-abort-of-change-finalize-is-held-by-no-test`
 

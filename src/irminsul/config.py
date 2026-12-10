@@ -23,6 +23,7 @@ from pydantic import (
 )
 
 from irminsul.errors import UserError
+from irminsul.languages import LANGUAGE_REGISTRY
 
 CONFIG_FILENAME = "irminsul.toml"
 
@@ -450,8 +451,6 @@ class Languages(BaseModel):
     @field_validator("enabled")
     @classmethod
     def _registered_languages(cls, v: list[str], info: ValidationInfo) -> list[str]:
-        from irminsul.languages import LANGUAGE_REGISTRY
-
         unknown = [name for name in v if name not in LANGUAGE_REGISTRY]
         if unknown and not _is_snapshot(info):
             raise ValueError(

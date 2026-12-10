@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import ClassVar, Protocol, runtime_checkable
 
 from irminsul.docgraph import DocGraph, DocNode
+from irminsul.frontmatter import StatusEnum
 
 
 def did_you_mean(name: str, choices: Iterable[str], *, limit: int = 1) -> str:
@@ -223,8 +224,6 @@ def carries_certain_findings(node: DocNode) -> bool:
     and one word of frontmatter would clear them. A deprecated or removed doc describes
     what is gone, so it is not read.
     """
-    from irminsul.frontmatter import StatusEnum
-
     return node.frontmatter.status in (StatusEnum.stable, StatusEnum.draft)
 
 

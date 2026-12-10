@@ -123,7 +123,7 @@ claims:
       src/irminsul/cli.py#context_command: sha256:a8e21f8d08bc
       src/irminsul/context.py#context_report_should_fail: sha256:cd440dec457a
       src/irminsul/context.py#_edit_validation: sha256:414c9eca7d9b
-      src/irminsul/context.py#_change_validation: sha256:85d0b2ba18eb
+      src/irminsul/context.py#_change_validation: sha256:57ffaa0d2867
   - id: fix-remediation-available
     state: implemented
     kind: auto_fix
@@ -134,7 +134,7 @@ claims:
       - src/irminsul/fix.py
       - src/irminsul/checks/base.py#Fix
     pinned:
-      src/irminsul/cli.py#fix: sha256:9c143a6c3818
+      src/irminsul/cli.py#fix: sha256:bd77b524114a
       src/irminsul/fix.py: sha256:26d9ecc85d69
       src/irminsul/checks/base.py#Fix: sha256:3764b0c9edcd
   - id: source-deletion-reckoning-available
@@ -147,7 +147,7 @@ claims:
       - src/irminsul/checks/co_change.py
     pinned:
       .github/workflows/ci.yml: sha256:18ef8c6bad1a
-      src/irminsul/checks/co_change.py: sha256:f7dcfc1dc6ef
+      src/irminsul/checks/co_change.py: sha256:f949b4018e56
 ---
 
 # Mechanical Enforcement

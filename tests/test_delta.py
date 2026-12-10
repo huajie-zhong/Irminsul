@@ -12,6 +12,7 @@ from irminsul.checks.frontmatter import CODE_MISSING_FRONTMATTER
 from irminsul.config import IrminsulConfig, Paths
 from irminsul.delta import (
     DeltaError,
+    base_is_the_working_tree,
     compute_delta,
     cross_repo_trees,
     pristine_checkout,
@@ -143,6 +144,36 @@ def test_pristine_checkout_unresolvable_rev_raises_and_leaves_no_worktree(
     with open_repo(tmp_path) as repo:
         porcelain = repo.git.worktree("list", "--porcelain")
     assert porcelain.count("worktree ") == 1
+
+
+@pytest.mark.parametrize("rev", ["--force", "--lock", "--"])
+def test_pristine_checkout_refuses_a_rev_git_would_read_as_an_option_before_it_creates_anything(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rev: str
+) -> None:
+    _init_repo(tmp_path)
+
+    def no_scratch(*args: object, **kwargs: object) -> str:
+        raise AssertionError("a scratch directory was made")
+
+    monkeypatch.setattr("irminsul.delta.tempfile.mkdtemp", no_scratch)
+
+    with pytest.raises(DeltaError, match="begins with a dash"):
+        with pristine_checkout(tmp_path, rev):
+            pass
+
+
+@pytest.mark.parametrize("rev", ["--short", "--git-dir", "--"])
+def test_a_rev_git_would_read_as_an_option_is_not_the_working_tree_and_is_not_asked_about(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rev: str
+) -> None:
+    _init_repo(tmp_path)
+
+    def no_git(*args: object, **kwargs: object) -> None:
+        raise AssertionError("git was run")
+
+    monkeypatch.setattr("irminsul.git.reader.GitReader.run_live", no_git)
+
+    assert base_is_the_working_tree(tmp_path, _config(), rev) is False
 
 
 def test_pristine_checkout_no_git_repo_raises(tmp_path: Path) -> None:

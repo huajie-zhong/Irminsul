@@ -30,6 +30,8 @@ from irminsul.frontmatter import (
     ParseFailure,
     parse_doc,
 )
+from irminsul.git.mtime import git_root_for, pending_time
+from irminsul.git.reader import GitReader
 
 if TYPE_CHECKING:
     from markdown_it.token import Token
@@ -37,7 +39,6 @@ if TYPE_CHECKING:
     from irminsul.adoption import AdoptionRecord
     from irminsul.checks.uniqueness import Claim
     from irminsul.docgraph_index import Heading, Link, RequirementsSection, TasksSection
-    from irminsul.git.reader import GitReader
     from irminsul.source_map import SourceMap
     from irminsul.source_tree import SourceTree
 
@@ -287,9 +288,6 @@ class DocGraph:
         the base side of `--delta`, asks for itself without discarding what this one read.
         """
         if self._git is None:
-            from irminsul.git.mtime import pending_time
-            from irminsul.git.reader import GitReader
-
             self._git = GitReader(pending=None if self.committed_only else pending_time(self.now))
         return self._git
 
@@ -425,7 +423,6 @@ def read_guidance(repo_root: Path, config: IrminsulConfig) -> list[GuidanceFile]
 def _own_root(repo_root: Path, display: str, absolute: Path) -> str | None:
     if not (display.startswith("../") or Path(display).is_absolute()):
         return ""
-    from irminsul.git.mtime import git_root_for
 
     git_root = git_root_for(absolute)
     if git_root is None:

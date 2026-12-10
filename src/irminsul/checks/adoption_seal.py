@@ -17,7 +17,7 @@ from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.judged_change import JudgedChange, finding, frontmatter_of, repo_path
 from irminsul.config import IrminsulConfig, docs_root_prefix
 from irminsul.docgraph import DocGraph
-from irminsul.git.changes import exists_at_ref, tracked_paths_at_ref
+from irminsul.git.changes import exists_at_ref, is_ancestor, resolve_ref, tracked_paths_at_ref
 from irminsul.source_map import (
     ABSENT,
     AMBIGUOUS,
@@ -344,8 +344,6 @@ def _unanchored_pins(
     and a pin off the history are both "this pin is not anchored", and treating either as
     "nothing to check" would make the quietest state the safest one.
     """
-    from irminsul.git.changes import is_ancestor, resolve_ref
-
     out: list[tuple[str, str, str]] = []
     for source, revision in sorted((pin.source, pin.revision) for pin in head.sources):
         ref = smap.refs.get(source)

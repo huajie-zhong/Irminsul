@@ -30,6 +30,7 @@ from irminsul.frontmatter import (
     StatusEnum,
 )
 from irminsul.frontmatter_edit import list_adder, setter
+from irminsul.git.mtime import last_commit_time_any_repo
 from irminsul.parts import split_part
 
 CODE_STATUS_NOT_STABLE = "rfc-follow-through/status-not-stable"
@@ -327,7 +328,6 @@ class RfcFollowThroughCheck:
         """An accepted RFC whose named docs have not changed since it did, for too long."""
         if graph.repo_root is None:
             return []
-        from irminsul.git.mtime import last_commit_time_any_repo
 
         repo_root = graph.repo_root
 

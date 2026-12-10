@@ -13,6 +13,7 @@ from typer.testing import CliRunner
 
 from irminsul.checks.base import Finding, Severity
 from irminsul.cli import app
+from irminsul.git.changes import option_refusal
 from irminsul.listing.command import _to_queue_item
 
 from .conftest import cli_output, commit_all, git, git_init, seed_repo, write, write_config
@@ -265,12 +266,11 @@ def test_a_base_ref_the_repository_holds_no_object_for_gets_the_repair_after_git
     assert f"fetch `{base}` first" in said[-1]
 
 
-@pytest.mark.parametrize("base", ["HEAD:docs/components/note.md", "--no-such-option"])
+@pytest.mark.parametrize("base", ["HEAD:docs/components/note.md", "HEAD~1:docs/components/note.md"])
 def test_a_base_ref_git_cannot_diff_for_another_reason_gets_gits_words_alone(
     tmp_path: Path, base: str
 ) -> None:
-    """A blob is an object the repository holds and nothing to compare a tree with; a value
-    with a leading dash is read by git as an option."""
+    """A blob is an object the repository holds and nothing to compare a tree with."""
     root, _ = _repo_with_one_edited_sentence(tmp_path)
 
     result = runner.invoke(
@@ -279,6 +279,29 @@ def test_a_base_ref_git_cannot_diff_for_another_reason_gets_gits_words_alone(
 
     assert result.exit_code == 2
     assert REPAIR not in result.output
+
+
+@pytest.mark.parametrize("list_flag", ["--changed", "--written"])
+@pytest.mark.parametrize(
+    "base", ["--output=<out>", "-R", "--independent", "--no-such-option", "--"]
+)
+def test_a_base_ref_that_begins_with_a_dash_never_reaches_git(
+    tmp_path: Path, list_flag: str, base: str
+) -> None:
+    """`--output=<path>` made `git diff` write a file and `list review` exit 0, and
+    `--independent` made `git merge-base` answer with the id of `HEAD`."""
+    root, _ = _repo_with_one_edited_sentence(tmp_path)
+    written = tmp_path / "written-by-git.txt"
+    base = base.replace("<out>", written.as_posix())
+
+    result = runner.invoke(
+        app, ["list", "review", list_flag, f"--base-ref={base}", "--path", str(root)]
+    )
+
+    assert result.exit_code == 2
+    assert option_refusal(base) in result.output
+    assert REPAIR not in result.output
+    assert not written.exists()
 
 
 def _one_doc(root: Path) -> None:
