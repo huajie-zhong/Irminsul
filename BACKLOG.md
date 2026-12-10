@@ -1113,6 +1113,48 @@ revision`, and now gives the reason `check --diff` gives. One function for the t
 change what `list review` reports or its exit code in the cases above, so it waits for the
 owner.
 
+### `an-import-inside-a-function-does-not-say-why`
+
+`src/irminsul` holds 174 import statements of its own modules inside a function body, 50 of
+them in `src/irminsul/cli.py` (counted from the syntax tree at `2e40c48`). Two have a comment
+beside them, and no doc says when an import belongs in a function, so a reader cannot tell
+the ones that hold the import graph together from the ones that are there by habit. A
+research agent sorted them on 2026-12-10, from the import graph and by importing each
+module alone:
+
+- 70 are on a cycle: moved to the top of their module they would close a loop. 45 is the
+  fewest that must stay in a function for the graph to keep no cycle.
+- 52 are on no cycle and name only modules that `import irminsul.cli` loads already, so
+  they defer nothing. Moved to the top in a copy, 50 of them left the graph without a cycle,
+  every module importable alone, the check registry in the same order, `ruff` clean, the
+  start-up time inside its own spread (441 to 484 ms before, 459 to 481 after) and nine
+  test files green. The move touches 14 files and asks for eleven pins to be re-read.
+- Two of the 52 stay where they are for a test: `_trailers_in` in
+  `src/irminsul/checks/acknowledgement.py` and `action_ref` in
+  `src/irminsul/init/command.py` import a name that `tests/test_acknowledgement.py` and
+  `tests/test_init.py` replace on the module that defines it, which works only while the
+  import runs at call time.
+
+What does defer a cost is an import of a library: GitPython, reached through
+`irminsul.delta`, costs about 125 ms, and `httpx` about 90 ms.
+
+The same run measured three moves meant to shorten the list of 45. Taking the adoption
+record's reader out of `src/irminsul/adoption.py` frees 1. Taking the path helpers out of
+`src/irminsul/checks/globs.py` frees 5 and moves 18 names. Letting `src/irminsul/config.py`
+read check names without importing the checks frees 4, and only when the names are kept
+as data a second time. None was built.
+
+Moving the 50 and writing the rule down, with a test that holds it, is the owner's call.
+
+### `the-abort-of-change-finalize-is-held-by-no-test`
+
+`change_finalize` in `src/irminsul/cli.py` applies the fixes to an RFC's component docs
+before the fixes to the RFC itself, and when one of the first fails it prints `aborted
+before the lifecycle transition; rfc_state unchanged` and exits 1, so that an RFC is not
+marked implemented over docs the run could not write. No test reaches that branch: the
+message is in no file under `tests/` on 2026-12-10. A test needs a component fix that
+fails to apply.
+
 ### `a-doc-that-does-not-load-is-still-treated-as-absent-elsewhere`
 
 A file named by path that the graph could not load is said to be not loaded, with the
