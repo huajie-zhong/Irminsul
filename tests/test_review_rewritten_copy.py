@@ -428,6 +428,8 @@ def test_a_hit_within_the_gap_of_a_places_last_line_joins_it(tmp_path: Path) -> 
     items = _copies(tmp_path, base)
 
     assert [(item["path"], item["line"]) for item in items] == [(PY_FILE, 1)]
+    copy = " ".join(POOL[:size])
+    assert items[0]["sentence"] == f"{copy} pass {copy}"
 
 
 def test_the_runs_a_rewritten_sentences_file_holds_are_those_the_queue_reads(
