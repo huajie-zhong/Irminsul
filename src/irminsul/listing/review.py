@@ -579,7 +579,7 @@ def _moved_file_sentences(
 
 
 def _words(text: str) -> list[str]:
-    """The lowercase words of one line, without HTML comments and link targets."""
+    """The lowercase words of one line, without link targets and the HTML comments it closes."""
     return _WORD_RE.findall(_LINK_RE.sub(r"\1", _uncommented(text)).lower())
 
 
