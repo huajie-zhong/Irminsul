@@ -74,6 +74,24 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- Only an `owns_tests:` entry owns a test file, and `test-ownership`, the adoption record, the
+  adoption seal, the test ranker `context` orders tests with and the note `context` prints
+  before an edit read one answer to which entries own which files. The seal used to count a
+  `describes:` claim that covers a test-shaped file, such as `parser_test.go` beside
+  `parser.go` under `describes: pkg/parser/*.go`, as owning it. Three outcomes change for such
+  a recorded test: a change that edits it now gets `diff-integrity/adoption-debt-touched`; a
+  change that removes the claim no longer gets `adoption-exception-revived` for a test nothing
+  owned; and the change `adoption init` writes no longer gets
+  `diff-integrity/adoption-debt-already-owned` for it. `context <test>` lists such a recorded
+  test as unmatched, with what editing it costs, beside the doc it names to read, and the
+  RFC change footprint counts a test an `owns_tests:` entry names as a change to the doc that
+  lists it, where it was `unowned-change` when no `describes:` claimed it. The ranker no
+  longer says a test is "owned by" a doc whose `owns_tests:` entry is not a test or names no
+  file. The suggestions of `adoption-debt-touched`, `adoption-record/debt-not-at-source-revision`
+  and the note of `context` name `owns_tests:` for a test and `describes:` for source, and
+  that of `test-ownership/ungoverned-test-file` no longer says to claim the file with
+  `describes:`. `co-change`, the import checks and the other readers that ask which doc to
+  read still count a `describes:` claim on a test.
 - The suggestion and the explanation of `phantom-layer/hollow-layer` say a layer that does not
   need its `INDEX.md` can delete it, where they said only to add docs or remove the directory
   from the nav.

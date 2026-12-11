@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import posixpath
 import re
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Literal
@@ -737,7 +737,7 @@ def _pending_for_path(
         return [
             _PendingResult(node=owner, inputs=(display,), source_claims=(), missing=missing)
             for owner in routed
-        ], []
+        ], _routed_test_without_owner(graph, display, routed, missing=not exists)
 
     ownership = _ownership_for_source_path(resolve_claims(graph, [display]).get(display, []))
     if ownership.node is not None:
@@ -748,7 +748,7 @@ def _pending_for_path(
                 source_claims=(ownership.pattern,) if ownership.pattern else (),
                 missing=missing,
             )
-        ], []
+        ], _routed_test_without_owner(graph, display, [ownership.node], missing=not exists)
 
     return [], [
         _unmatched(graph, display, ownership, _governing_claims(graph, display), missing=not exists)
@@ -784,12 +784,50 @@ def _recorded_debt_note(graph: DocGraph, display: str) -> str | None:
     debt = recorded_debt(graph)
     if debt is None or graph.config is None or display not in debt:
         return None
+    needs, remedy = (
+        ("an owner", "add it to a doc's `owns_tests:`")
+        if _is_test(graph, display)
+        else ("an owning doc", "add it to a doc's `describes:`, or run `irminsul new component`")
+    )
     return (
         f"recorded as pre-existing ownership debt in {graph.config.paths.adoption}; a change "
-        "that edits it must give it an owning doc in the same change (add it to a doc's "
-        "`describes:`, or `owns_tests:` for a test, or run `irminsul new component`), or "
+        f"that edits it must give it {needs} in the same change ({remedy}), or "
         "`check --diff` fails with `diff-integrity/adoption-debt-touched`"
     )
+
+
+def _is_test(graph: DocGraph, display: str) -> bool:
+    assert graph.config is not None
+    return governed_as_test(
+        display, graph.config, in_test_root=display in graph.source.test_displays
+    )
+
+
+def _routed_test_without_owner(
+    graph: DocGraph, display: str, readers: Sequence[DocNode], *, missing: bool
+) -> list[UnmatchedPath]:
+    """A recorded test that a doc is read for and no `owns_tests:` entry names.
+
+    A path packet routes a test to the docs that list it or whose `describes:` claims it,
+    because that answers which doc to read. It does not answer who owns the test, which
+    `DocGraph.test_owners` does, so a recorded test it does not name is listed as unowned,
+    with what editing it costs, beside the doc to read.
+    """
+    if graph.config is None or display in graph.test_owners.owners or not _is_test(graph, display):
+        return []
+    note = _recorded_debt_note(graph, display)
+    if note is None:
+        return []
+    return [
+        UnmatchedPath(
+            path=display,
+            reason="no `owns_tests:` entry names it, so no doc owns the test",
+            candidates=[_doc_ref(node) for node in readers],
+            governed_by=_governing_claims(graph, display),
+            recorded_debt=note,
+            missing=missing,
+        )
+    ]
 
 
 def _pending_for_topic(graph: DocGraph, topic: str) -> list[_PendingResult]:

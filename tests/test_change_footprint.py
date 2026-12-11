@@ -22,6 +22,7 @@ from .conftest import (
     seed_repo,
     set_rfc_tasks,
     write,
+    write_config,
 )
 
 
@@ -163,6 +164,25 @@ def test_a_test_file_among_a_components_source_files_is_a_change_to_it(
 
     assert [item["sentence"] for item in _queued(repo)] == ["open tasks T2"]
     assert [item["open"] for item in _after_edit(repo)] == [["T2"]]
+
+
+def test_a_test_an_owns_tests_entry_names_is_a_change_to_its_owner(tmp_path: Path) -> None:
+    """A Go-style test beside source: the doc claims `parser.go` and lists the test, and an
+    edit to the test is not source nobody claims."""
+    write_config(tmp_path, source_roots=["pkg"], extra='[languages]\nenabled = ["go"]\n')
+    write(tmp_path, "pkg/parser.go", "package pkg\n")
+    write(tmp_path, "pkg/parser_test.go", "package pkg\n")
+    write(
+        tmp_path,
+        "docs/components/parser.md",
+        '---\nid: parser\ntitle: "Parser"\nstatus: stable\ndescribes:\n  - "pkg/parser.go"\n'
+        'owns_tests:\n  - "pkg/parser_test.go"\n---\n\n# Parser\n\nIt parses.\n',
+    )
+
+    footprint = touched_components(load_graph(tmp_path), frozenset({"pkg/parser_test.go"}))
+
+    assert footprint.touched == {"parser": ("pkg/parser_test.go",)}
+    assert footprint.unowned_source == ()
 
 
 def test_the_reminder_reads_the_range_the_queue_was_given(

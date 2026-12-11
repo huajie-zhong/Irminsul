@@ -55,7 +55,6 @@ class Ranker:
 
     def __init__(self, graph: DocGraph) -> None:
         self._graph = graph
-        self._test_owner: dict[str, DocNode] | None = None
         self._test_files: dict[str, Path] | None = None
         self._imports: dict[str, frozenset[str]] = {}
 
@@ -245,12 +244,9 @@ class Ranker:
         )
 
     def _maintainer(self, test: str) -> DocNode | None:
-        if self._test_owner is None:
-            self._test_owner = {}
-            for node in sorted(self._graph.nodes.values(), key=lambda n: n.path.as_posix()):
-                for entry in node.frontmatter.owns_tests:
-                    self._test_owner.setdefault(entry, node)
-        return self._test_owner.get(test)
+        """The doc `DocGraph.test_owners` gives the test, the first by path where two do."""
+        owners = self._graph.test_owners.owners.get(test)
+        return min(owners, key=lambda node: node.path.as_posix()) if owners else None
 
 
 def _key(path: Path) -> str:
