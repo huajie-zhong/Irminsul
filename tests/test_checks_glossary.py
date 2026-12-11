@@ -183,6 +183,11 @@ def _unlinked(repo: Path) -> list[tuple[str | None, int | None]]:
         ),
         pytest.param("See [it][RFC].\n\n[RFC]: <my file.md>", False, id="definition-in-angles"),
         pytest.param("```\nAn RFC in a fence.\n```", False, id="fenced-code"),
+        pytest.param("Text.\n\n    An RFC in code.", False, id="indented-code"),
+        pytest.param(
+            "> ```\n> An RFC in a quoted fence.\n> ```", False, id="fenced-code-in-a-quote"
+        ),
+        pytest.param("Text.\n    ```\n\nAn RFC is one.", True, id="an-indented-fence-opens-none"),
         pytest.param("Run `RFC` now.", False, id="code-span"),
         pytest.param("<!-- RFC -->", False, id="comment"),
     ],

@@ -18,7 +18,6 @@ from typing import ClassVar
 from irminsul.checks.base import Answer, Finding, FindingClass, Fix, Severity
 from irminsul.docgraph import DocGraph, DocNode, is_implemented_rfc
 from irminsul.docgraph_index import Link, body_lines, is_external, resolve_href, slugify
-from irminsul.fences import FenceTracker
 from irminsul.frontmatter_edit import split_frontmatter
 from irminsul.markdown_layout import Layout, layout_of
 
@@ -243,12 +242,6 @@ def _metadata_bool(
     return default
 
 
-def _mask_fenced_lines(body: str) -> str:
-    """Blank every fenced line, keeping each line's length so offsets still map to lines."""
-    fence = FenceTracker()
-    return "\n".join(" " * len(line) if fence.consume(line) else line for line in body.split("\n"))
-
-
 def _blank_ranges(text: str, ranges: list[tuple[int, int]]) -> str:
     """`text` with each range blanked but for its line breaks, built in one pass."""
     pieces: list[str] = []
@@ -261,26 +254,33 @@ def _blank_ranges(text: str, ranges: list[tuple[int, int]]) -> str:
     return "".join(pieces)
 
 
+def _line_ranges(layout: Layout, wanted: Callable[[int], bool]) -> list[tuple[int, int]]:
+    """The offsets of each line, as the parse numbers the lines, for which `wanted` holds."""
+    return [
+        (layout.starts[number - 1], layout.starts[number - 1] + len(layout.lines[number - 1]))
+        for number in range(1, len(layout.lines) + 1)
+        if wanted(number)
+    ]
+
+
 def _masked_body(body: str, layout: Layout) -> str:
-    """The body with fenced lines, code spans and comments blanked. A comment is not rendered
+    """The body with code blocks, code spans and comments blanked. A comment is not rendered
     prose, and two kinds of it are load-bearing: an anchor marker seals a claim, and an
     `irminsul:ignore` comment records why a finding was judged wrong. Auto-linking a term
     inside either corrupts it, as an anchor whose path gained a link stops resolving."""
     return _blank_ranges(
-        _mask_fenced_lines(body),
-        [layout.offsets(item) for item in (*layout.code_spans, *layout.comments)],
+        body,
+        [
+            *(layout.offsets(item) for item in (*layout.code_spans, *layout.comments)),
+            *_line_ranges(layout, layout.is_code),
+        ],
     )
 
 
 def _blank_heading_lines(text: str, layout: Layout) -> str:
     """`text` with each line of a heading blanked, as the parse numbers the lines."""
     return _blank_ranges(
-        text,
-        [
-            (layout.starts[number - 1], layout.starts[number - 1] + len(layout.lines[number - 1]))
-            for number, kind in enumerate(layout.kinds, start=1)
-            if kind == "heading"
-        ],
+        text, _line_ranges(layout, lambda number: layout.kind_of(number) == "heading")
     )
 
 

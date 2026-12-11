@@ -274,6 +274,32 @@ def test_a_fence_knows_its_info_string_and_whether_it_closes() -> None:
     assert layout.kind_of(6) == "fenced-code"
 
 
+@pytest.mark.parametrize(
+    ("text", "kinds"),
+    [
+        pytest.param(
+            "prose\n````markdown\n```\ninner\n```\n````\nafter",
+            "prose fence-marker fenced-code fenced-code fenced-code fence-marker prose",
+            id="a-longer-fence-quotes-a-shorter-one",
+        ),
+        pytest.param(
+            "~~~\n```\nstill inside\n~~~\nafter",
+            "fence-marker fenced-code fenced-code fence-marker prose",
+            id="a-backtick-run-inside-a-tilde-block",
+        ),
+        pytest.param(
+            "```\nbody\n``` trailing\n```\nafter",
+            "fence-marker fenced-code fenced-code fence-marker prose",
+            id="a-closing-marker-carries-no-info-string",
+        ),
+    ],
+)
+def test_a_fence_closes_on_its_own_character_at_least_as_long_and_with_no_info(
+    text: str, kinds: str
+) -> None:
+    assert list(layout_of(text).kinds) == kinds.split()
+
+
 def test_a_line_outside_the_body_has_no_kind() -> None:
     layout = layout_of("one\ntwo\n")
 

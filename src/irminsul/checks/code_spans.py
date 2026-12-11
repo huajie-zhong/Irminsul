@@ -10,7 +10,6 @@ from irminsul.docgraph import DocNode
 from irminsul.frontmatter import StatusEnum
 from irminsul.markdown_layout import Layout
 
-_SPAN_OR_COMMENT_RE = re.compile(r"(`+).+?\1|<!--|-->")
 # A dot is a boundary so `protected_paths` is named by `checks.schema_leak.protected_paths`;
 # a hyphen is not, so `--format` is not named by `--format-json`.
 _TOKEN_EDGE = r"A-Za-z0-9_-"
@@ -26,28 +25,6 @@ class CodeSpan:
     text: str
     fenced: bool = False
     """Whether the text is a line of a fenced block rather than an inline span."""
-
-
-class CommentTracker:
-    """Whether a line of a body lies in an HTML comment, fed one line outside fences at a
-    time. A comment marker quoted in a code span is prose and opens or closes nothing, so
-    `<!-- anchor: path#symbol -->` written as an example does not hide the lines after it."""
-
-    __slots__ = ("inside",)
-
-    def __init__(self) -> None:
-        self.inside = False
-
-    def read(self, line: str) -> bool:
-        """Feed one line: whether it began inside a comment."""
-        began_inside = self.inside
-        for match in _SPAN_OR_COMMENT_RE.finditer(line):
-            token = match.group(0)
-            if self.inside:
-                self.inside = token != "-->"
-            elif token == "<!--":
-                self.inside = True
-        return began_inside
 
 
 def code_spans(layout: Layout, *, skip_comments: bool = False) -> list[CodeSpan]:

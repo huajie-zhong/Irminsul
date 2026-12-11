@@ -288,10 +288,10 @@ stays held for those two.
 ### `the-glossary-mask-misses-some-markdown`
 
 `_masked_for_link` in `src/irminsul/checks/glossary.py`, which the detector and the fixer
-of `glossary-discipline/unlinked-term` both read, blanks code spans and headings as the
-parse reads them and the rest through regular expressions, which are not a Markdown parse.
+of `glossary-discipline/unlinked-term` both read, blanks code blocks, code spans and
+headings as the parse reads them and the rest through regular expressions, which are not a Markdown parse.
 A term in any of these reads as prose to both, so it is reported and
-the fix writes its link there: an indented code block; a link whose text holds brackets or runs over a line
+the fix writes its link there: a link whose text holds brackets or runs over a line
 break; a shortcut reference `[RFC]` whose definition is elsewhere in the doc; a
 reference definition whose destination or title is on the next line, or that stands
 in a blockquote; a footnote's label, `[^RFC]`; an email autolink with no dot,
@@ -592,20 +592,6 @@ repair is not built: the row would have to be found from what the strip removed.
 `p07_nbsp_first_line_of_a_paragraph` pins today's reading, and
 `test_an_item_the_layout_locates_is_the_source_at_that_place` is expected to fail for it until
 then.
-
-### `an-indented-code-block-is-read-as-prose-by-the-marker-readers`
-
-The marker readers, `parse_anchors`, the claim references, the ignore-comment scan for what it
-reads of a comment, `find_region` and the part markers, ask the parse for a comment, so a marker
-in an indented code block is an example to them, and a code span in one is no span. What is
-left is the readers that skip code by line: `FenceTracker` in `src/irminsul/fences.py`
-recognises fences alone, so the ignore-comment scan, the glossary's mask, `schema-leak`, the
-readers of paragraphs and the others that call it read an indented block as prose. An indented
-line is also the continuation of a list item, which a reader of lines cannot tell from a block
-without the paragraph's own start; the layout has it, so what is left is to ask the layout
-which lines are code at each call site of `FenceTracker`, and to decide for each whether an
-indented example should be exempt. Found on 2026-12-10 while masking code spans in
-`claim-provenance`.
 
 ### `a-re-pin-respaces-a-marker-whose-pin-is-current`
 

@@ -3,9 +3,9 @@
 Scans every doc inside the configured protected globs
 (`config.checks.schema_leak.protected_paths`, defaulting to every doc in the
 components layer) line-by-line against the active language
-profiles' patterns. Tracks fenced-code-block state so a snippet labelled
-```toml or ```text doesn't trigger findings just because it contains the word
-"class".
+profiles' patterns. The layout says which lines a fenced block holds and what it is
+labelled, so a snippet labelled ```toml or ```text doesn't trigger findings just
+because it contains the word "class".
 """
 
 from __future__ import annotations
@@ -19,7 +19,6 @@ from pathspec import GitIgnoreSpec
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.config import layer_prefix
 from irminsul.docgraph import DocGraph
-from irminsul.fences import FenceTracker
 from irminsul.languages import LANGUAGE_REGISTRY, LanguageProfile
 
 # Languages whose code-blocks should be scanned for schema leaks. A markdown
@@ -61,7 +60,7 @@ class SchemaLeakCheck:
     answers: ClassVar[dict[str, Answer]] = {
         CODE_PATTERN_MATCH: Answer.line(
             "an example of what a user writes keeps a reasoned ignore comment on its line, or "
-            "directly above its fence"
+            "directly above its code block"
         ),
     }
 
@@ -84,14 +83,17 @@ class SchemaLeakCheck:
             if not protected_glob.match_file(node.path.as_posix()):
                 continue
 
-            fence = FenceTracker()
-            for lineno, line in enumerate(node.layout.lines, start=1):
-                kind = fence.classify(line)
-                if kind == "marker":
-                    continue
-                # A block labelled with a language this project scans is read like prose;
-                # anything else — a shell transcript, a diagram — is skipped.
-                if kind == "content" and fence.info.lower() not in _SCANNABLE_FENCE_LANGS:
+            layout = node.layout
+            # A block labelled with a language this project scans is read like prose;
+            # anything else — a shell transcript, a diagram — is skipped.
+            skipped = {
+                number
+                for block in layout.code_blocks
+                if block.fenced and block.info.lower() not in _SCANNABLE_FENCE_LANGS
+                for number in range(block.first, block.last + 1)
+            }
+            for lineno, line in enumerate(layout.lines, start=1):
+                if layout.kind_of(lineno) == "fence-marker" or lineno in skipped:
                     continue
 
                 for profile in profiles:

@@ -5,12 +5,12 @@ by the code or by its check, with an HTML comment:
 
 - `<!-- irminsul:ignore code-references reason="..." -->` covers its own line, or the next
   non-blank line after its last when the comment stands alone, that is when nothing but comments
-  is on its line, and every line of a fenced block when that
-  line opens one;
+  is on its line, and every line of a fenced or an indented code block when that line opens
+  one;
 - `<!-- irminsul:ignore-start code-references/unknown-symbol reason="..." -->` through the matching
-  `irminsul:ignore-end` covers every line between them, fenced lines included.
+  `irminsul:ignore-end` covers every line between them, the lines of a code block included.
 
-A comment written inside a fence is part of the example and is never read. A certain finding
+A comment written inside a code block is part of the example and is never read. A certain finding
 cannot be waived this way, and neither can a hint or time finding whose code declares a fix,
 a re-pin or a trailer: a comment there would hide the next real mismatch too. `irminsul
 check` reports comments that name only certain findings, a code that takes another answer
@@ -29,7 +29,6 @@ from typing import ClassVar, Final
 
 from irminsul.checks.base import AnswerKind, Finding, FindingClass, FindingSource, Severity
 from irminsul.docgraph import DocGraph
-from irminsul.fences import FenceTracker
 from irminsul.markdown_layout import InlineItem, Layout
 
 CHECK_NAME: Final = "ignore-comment"
@@ -333,32 +332,29 @@ def _scan(
     """Read the comments of one file into `comments`, and every line a comment could cover
     into `coverable`.
 
-    A fenced line is covered by the standalone comment whose next non-blank line opens the
-    fence, or by an open block, and never holds a comment of its own: a comment in an
-    example is part of the example.
+    A line of a code block, fenced or indented, is covered by the standalone comment whose
+    next non-blank line opens the block, or by an open block, and never holds a comment of
+    its own: a comment in an example is part of the example.
     """
     open_blocks: dict[tuple[str, ...], _Comment] = {}
     pending: _Comment | None = None
-    above_fence: _Comment | None = None
-    # A toggle on any three backticks would read a four-backtick example that quotes a fenced
-    # block as closing early, so an ignore comment in the example would become a live one.
-    fence = FenceTracker()
+    above_block: _Comment | None = None
     written: dict[int, list[InlineItem]] = {}
     for item in layout.comments:
         written.setdefault(item.line, []).append(item)
     pending_after = 0
     for number, line in enumerate(layout.lines, start=1):
         file_line = first_line + number - 1
-        reading = fence.classify(line)
-        if reading != "outside":
-            if reading == "marker" and fence.inside:
-                above_fence, pending = pending, None
-            for comment in (above_fence, *open_blocks.values()):
+        code_block = layout.code_block_at(number) if layout.is_code(number) else None
+        if code_block is not None:
+            if number == code_block.first:
+                above_block, pending = pending, None
+            for comment in (above_block, *open_blocks.values()):
                 if comment is not None:
                     comment.lines.add(file_line)
             coverable.add(file_line)
-            if not fence.inside:
-                above_fence = None
+            if number == code_block.last:
+                above_block = None
             continue
         coverable.add(file_line)
         if pending is not None and line.strip() and number > pending_after:

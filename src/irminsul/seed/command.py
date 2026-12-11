@@ -22,7 +22,6 @@ import typer
 from irminsul.atomic import write_atomic
 from irminsul.config import IrminsulConfig, layer_dir
 from irminsul.errors import UserError
-from irminsul.fences import FenceTracker
 from irminsul.frontmatter_edit import is_frontmatter_delimiter
 from irminsul.init.command import render_scaffold
 from irminsul.init.placeholders import placeholder_lines
@@ -214,16 +213,16 @@ def _split_frontmatter(text: str) -> tuple[str, str]:
 def _sections(body: str) -> tuple[list[Block], list[tuple[str, list[Block]]]]:
     """The paragraphs before the first `##` heading, then each `##` section's paragraphs.
 
-    A paragraph runs to the next blank line outside a fence, so a fenced block is one
-    paragraph with whatever directly precedes it.
+    A paragraph runs to the next blank line outside a code block, so a block CommonMark reads
+    as fenced or indented code is one paragraph with whatever directly precedes it.
     """
     preamble: list[Block] = []
     sections: list[tuple[str, list[Block]]] = []
     blocks = preamble
     current: Block = []
-    fence = FenceTracker()
-    for line in body.splitlines():
-        if fence.classify(line) != "outside":
+    layout = layout_of(body)
+    for number, line in enumerate(layout.lines, start=1):
+        if layout.is_code(number):
             current.append(line)
             continue
         if line.startswith("## "):

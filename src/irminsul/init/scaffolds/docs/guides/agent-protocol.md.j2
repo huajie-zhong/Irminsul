@@ -41,8 +41,8 @@ declares one of four answers, and `irminsul explain <code>` prints both:
 
 - **fix** — the doc or the config is wrong; change it.
 - **line** — `<!-- irminsul:ignore <code> reason="..." -->` on the finding's line, or
-  alone above it, which above a fenced block covers the block; the reason says why the
-  doc is right.
+  alone above it, which above a fenced or an indented code block covers the block; the
+  reason says why the doc is right.
 - **pin** — re-read, then run the `irminsul anchors --re-pin` command the finding prints.
 - **trailer** — do what the finding's answer asks (`irminsul explain <code>` names it), then
   add the commit trailer the suggestion prints, on the commit that carries the last change to

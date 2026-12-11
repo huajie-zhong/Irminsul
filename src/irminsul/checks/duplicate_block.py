@@ -8,7 +8,6 @@ from typing import ClassVar
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.code_spans import is_live_doc
 from irminsul.docgraph import DocGraph, DocNode
-from irminsul.fences import FenceTracker
 from irminsul.markdown_layout import Layout
 
 _LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
@@ -27,7 +26,8 @@ def _scenario_lines(graph: DocGraph, node: DocNode) -> frozenset[int]:
 
 def _blocks(layout: Layout, scenarios: frozenset[int] = frozenset()) -> list[tuple[int, str]]:
     """The paragraphs and list items of a body with their starting lines, numbered as the
-    parse does, so a line ends at a line feed or a carriage return and nowhere else;
+    parse does, so a line ends at a line feed or a carriage return and nowhere else, leaving
+    out the lines CommonMark reads as a fenced or an indented code block;
     everything under a scenario heading, whose line is in `scenarios`, up to the next heading
     is one block, because a scenario's WHEN and THEN items say one thing and scenarios of a
     requirement often share an outcome."""
@@ -42,9 +42,8 @@ def _blocks(layout: Layout, scenarios: frozenset[int] = frozenset()) -> list[tup
             blocks.append((start, " ".join(" ".join(lines).split())))
         start, lines = None, []
 
-    fence = FenceTracker()
     for lineno, line in enumerate(layout.lines, start=1):
-        if fence.consume(line):
+        if layout.is_code(lineno):
             flush()
             continue
         if line.lstrip().startswith("#"):

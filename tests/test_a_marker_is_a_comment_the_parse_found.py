@@ -427,6 +427,23 @@ def test_the_anchors_of_a_body_are_the_comments_the_layout_found() -> None:
     ]
 
 
+def test_an_anchor_quoted_in_a_longer_fence_is_not_read() -> None:
+    """Documenting the anchor syntax needs a four-backtick fence around a three-backtick
+    example, and the inner marker line closes nothing."""
+    body = (
+        "How an anchor looks:\n\n"
+        "````markdown\n"
+        "```\n"
+        "<!-- anchor: src/nowhere.py#run @sha256:deadbeefcafe -->\n"
+        "```\n"
+        "````\n\n"
+        "And a live one:\n\n"
+        "<!-- anchor: src/real.py#run -->\n"
+    )
+
+    assert [anchor.path for anchor in parse_anchors(layout_of(body))] == ["src/real.py"]
+
+
 def test_a_pin_is_left_out_of_a_marker_the_parse_found_and_of_no_other() -> None:
     text = (
         "<!-- anchor: a.py#one @sha256:0a1b2c -->\n\n`<!-- anchor: b.py#two @sha256:0a1b2c -->`\n"

@@ -63,7 +63,7 @@ correct doc turns it green, and `irminsul explain <code>` prints both:
 
 - **fix** — the doc or the config is wrong whenever the finding fires; change it.
 - **line** — `<!-- irminsul:ignore <code> reason="..." -->` on the finding's line, or
-  alone on the line above it; one above a fenced block covers the whole block. The reason
+  alone on the line above it; one above a fenced or an indented code block covers the whole block. The reason
   is required and says why the doc is right.
 - **pin** — re-read the prose or the claim against its code, then run the
   `irminsul anchors --re-pin` command the finding prints, which moves only that pin. A

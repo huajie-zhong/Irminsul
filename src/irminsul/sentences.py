@@ -8,9 +8,8 @@ from __future__ import annotations
 
 import re
 
-from irminsul.checks.code_spans import CommentTracker
-from irminsul.fences import FenceTracker
 from irminsul.frontmatter_edit import is_frontmatter_delimiter
+from irminsul.markdown_layout import layout_of
 
 _SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z`\[*(])")
 _LIST_MARKER_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
@@ -20,9 +19,10 @@ _TABLE_SEPARATOR_RE = re.compile(r"^\s*\|?[\s:|-]+\|?\s*$")
 def prose_sentences(text_body: str) -> list[tuple[int, int, str]]:
     """(first line, last line, sentence) for each sentence of prose in `text_body`.
 
-    A table row is one sentence, and a fenced block, a heading and a comment line hold none.
-    A comment line is one that opens with `<!--` or begins inside a comment an earlier line
-    opened, so a scaffold's guiding comment over several lines is not read as prose.
+    A table row is one sentence, and a code block, a heading and a comment line hold none. A
+    line is code when CommonMark reads it as a fenced or an indented code block. A comment
+    line is one that opens with `<!--` or begins inside a comment the parse found, so a
+    scaffold's guiding comment over several lines is not read as prose.
     """
     out: list[tuple[int, int, str]] = []
     block: list[tuple[int, str]] = []
@@ -47,13 +47,14 @@ def prose_sentences(text_body: str) -> list[tuple[int, int, str]]:
             begin = next_begin
         block.clear()
 
-    fence = FenceTracker()
-    comments = CommentTracker()
-    for lineno, line in enumerate(text_body.splitlines(), start=1):
-        if not comments.inside and fence.consume(line):
-            flush()
-            continue
-        if comments.read(line):
+    layout = layout_of(text_body)
+    inside_comment = {
+        number
+        for comment in layout.comments
+        for number in range(comment.line + 1, comment.end_line + 1)
+    }
+    for lineno, line in enumerate(layout.lines, start=1):
+        if layout.is_code(lineno) or lineno in inside_comment:
             flush()
             continue
         if line.lstrip().startswith("|"):

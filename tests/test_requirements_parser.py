@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from irminsul.docgraph_index import extract_section, parse_requirements
-from irminsul.fences import FenceTracker
 from irminsul.markdown_layout import layout_of
 
 _GOOD = """# RFC
@@ -136,28 +135,6 @@ def test_h1_closes_the_section() -> None:
     section = parse_requirements(layout_of(body))
     assert section is not None
     assert [r.req_id for r in section.requirements] == ["real"]
-
-
-def test_fence_tracker_matches_char_and_length() -> None:
-    tracker = FenceTracker()
-    assert tracker.consume("````markdown")
-    assert tracker.inside
-    assert tracker.consume("```")  # too short to close
-    assert tracker.inside
-    assert tracker.consume("~~~~")  # wrong character
-    assert tracker.inside
-    assert tracker.consume("`````")  # longer than the opener closes it
-    assert not tracker.inside
-    assert not tracker.consume("plain text")
-
-
-def test_fence_tracker_ignores_closing_info_strings() -> None:
-    tracker = FenceTracker()
-    assert tracker.consume("```python")
-    assert tracker.consume("```markdown")  # an info string cannot close a fence
-    assert tracker.inside
-    assert tracker.consume("```")
-    assert not tracker.inside
 
 
 def test_extract_section_drops_fenced_lines() -> None:

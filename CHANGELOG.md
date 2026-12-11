@@ -90,6 +90,21 @@ making a feature, a refactor and an RFC-driven change in it.
 - A placeholder marker is an HTML comment the parse finds, so one in an indented code block or in
   a code span that wraps now covers nothing, where `foundation-readiness` and `seed` took it for
   a marker; one at the end of a line, or alone on its line above a block, covers what it did.
+- A line is code when CommonMark reads it as a fenced or an indented code block, for the
+  glossary's mask, `schema-leak`, `duplicate-block`, `seed`, the review queue's sentences and the
+  ignore-comment scan, where a pattern for a fence read it. A line of three backticks indented
+  four spaces that opens no block, as after a paragraph, no longer hides what follows it from
+  them, nor ends a paragraph; the lines of an indented block are no sentence, no repeated block
+  and no use of a glossary term to link, and a fence inside a block quote is code to the
+  glossary's mask and to the sentences too. `schema-leak` reads an indented block as it reads
+  an unlabelled fence, so its lines are still scanned. A standalone
+  ignore comment directly above an indented code block covers every line of it, where it
+  covered the first line only; a comment written inside a fence in a quote is part of the
+  example, as one in any fence is. The agent protocol `irminsul init` scaffolds says so for a
+  new project.
+  The sentences of a file that holds U+2028 are numbered as the parse numbers lines, one fewer
+  after that character than before. The sentences, blocks and paragraphs read of this
+  repository's docs, `README.md`, `AGENTS.md` and `CHANGELOG.md` are the same as before.
 - A marker is an HTML comment the parse of a Markdown file finds, by every reader of one: an
   anchor, a claim marker, an ignore comment, a part marker and the start and end of a generated
   region. One shown in a code span, in a fenced or an indented code block, or in the

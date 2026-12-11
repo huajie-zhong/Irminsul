@@ -139,10 +139,10 @@ status that excused every error would make one word of frontmatter the cheapest 
   declared `line`; one naming any other hint or time code is
   `ignore-comment/wrong-answer`, certain. A standalone comment directly above a fenced block, or
   an `ignore-start` and `ignore-end` pair around it, covers the fenced lines.
-- **An indented code block is covered as a fenced one is** (accepted, not yet implemented).
-  Once [A doc's Markdown is read through one CommonMark parse](a-docs-markdown-is-read-through-one-commonmark-parse.md)
+- **An indented code block is covered as a fenced one is.**
+  Since [A doc's Markdown is read through one CommonMark parse](a-docs-markdown-is-read-through-one-commonmark-parse.md)
   reads an indented code block as code, a standalone ignore comment directly above it covers
-  every line of it, where today it covers the first line. This adds to "covers the fenced
+  every line of it, where it covered the first line. This adds to "covers the fenced
   lines" above.
 - **The draft exemption is the only place a draft's own findings are excused.** Failing on
   hints does not fail on a certain finding the draft exemption demoted, which fails again once
