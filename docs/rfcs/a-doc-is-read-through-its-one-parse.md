@@ -289,7 +289,8 @@ tree is `31fbe4b`, this branch with `main` at `1231110` merged and before this r
   `code_spans` gives the reason for that skip: "what a scaffold's guiding comment shows is not
   something the doc names". The guiding comment of `src/irminsul/new/templates/component.md.j2`
   names Irminsul's commands and an example `Class.method`; the second review found that
-  scaffolding a component raises no finding, so B keeps today's findings. Under B, a
+  scaffolding a component raises no finding about the names in that comment (it raises two
+  others, a missing summary and an unfilled scope section), so B keeps today's findings. Under B, a
   comment's inner text is parsed by the same function and its spans are located from the
   comment's start. Under A, `skip_comments` and `CommentTracker` go with nothing in their
   place.
@@ -304,7 +305,9 @@ tree is `31fbe4b`, this branch with `main` at `1231110` merged and before this r
 - **5.** Today `_scan` reads an indented code block's lines as prose, so a standalone ignore
   comment directly above one covers its first line. Once T4 reads those lines as code, the
   comment would cover none of them, because only a fence's opening line hands a waiting
-  comment on to the block. `every-warning-hint-has-an-answer#fenced-lines-ignorable`, an
+  comment on to the block; and since a waiting comment passes over code lines, it would land
+  on the first prose line after the block (`src/irminsul/checks/ignore_comments.py`, `_scan`),
+  which T4 must not ship under either option. `every-warning-hint-has-an-answer#fenced-lines-ignorable`, an
   implemented requirement, speaks of fenced blocks only, so A widens it and B keeps the first
   line by a rule of its own. No doc here holds an indented code block: `FenceTracker` and the
   parse agree on every line, so no comment here stands above one.
@@ -535,7 +538,7 @@ those of the readers of sentences, `_MARKDOWN_DECORATION_RE` in `checks/sections
 - **THEN** the test names the module
 
 #### Scenario: A pattern that matches anything
-- **WHEN** a module-level regular expression matches a fence line and also matches a sentence of plain prose
+- **WHEN** a module-level regular expression matches a fence line and also fully matches the plain words `plain words`, a sample with no punctuation
 - **THEN** the test passes over it
 
 ## Tasks
