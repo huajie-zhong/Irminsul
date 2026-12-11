@@ -68,6 +68,10 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A `claim:<id>` marker written in a code span is an example, as one in a fenced block
+  already was. `claim-provenance/unknown-claim-ref`, certain, reported
+  `<!-- claim:some-id -->` shown in a doc's prose as a reference to a claim the doc does not
+  declare. A marker in an indented code block is still read as a reference.
 - A base that begins with a dash is not handed to git, which read it as one of its own
   options. `check --diff`, the ref of a `--source-diff`, `--delta-base` and `list review
   --base-ref` exit 2 with a sentence that says why: git would read it as an option, and a ref with such
