@@ -110,12 +110,15 @@ making a feature, a refactor and an RFC-driven change in it.
   reader that asks whether a doc has a section or reads one; it is still a link anchor. What
   changes for a doc whose heading is quoted:
   - `boundary`: a doc whose only `Scope & Limitations` heading is quoted is
-    `boundary/missing-scope-limitations`, where it had none; `context`'s scope excerpt is the
-    same section.
+    `boundary/missing-scope-limitations`, where it had none; a doc whose empty
+    `Scope & Limitations` section is followed by a quoted, filled one is
+    `boundary/unfilled-scope-section`, where the quoted one was judged and nothing was
+    reported; `context`'s scope excerpt is the same section.
   - `adr-structure`: a record whose `## Decision` is only quoted is
     `adr-structure/missing-section`, where it was `adr-structure/empty-decision`; another
     required section that is only quoted is `adr-structure/missing-section`, where it was
-    not reported.
+    not reported; a quoted copy of a required heading beside the real one no longer raises
+    `adr-structure/duplicate-section`.
   - `rfc-structure`: an owner's section that is only quoted is `rfc-structure/missing-section`
     with the message "is missing a", where the message said "has an empty or placeholder-only";
     a quoted `## Design detail` or `## Requirements` no longer raises
