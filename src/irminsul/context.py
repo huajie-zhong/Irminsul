@@ -14,6 +14,7 @@ from irminsul.adoption import recorded_debt
 from irminsul.anchors import claim_markers
 from irminsul.checks import Finding, finding_records
 from irminsul.checks.acknowledgement import awaits_commit, trailer_block
+from irminsul.checks.boundary import scope_section
 from irminsul.checks.change_range import range_of
 from irminsul.checks.globs import (
     excluded_by_config,
@@ -63,12 +64,6 @@ DEFAULT_PACKET_CONTENT: tuple[ContentCategory, ...] = (
     "claims",
     "requirements",
 )
-#: The one section excerpted beyond the doc's opening block. A component doc states what
-#: it does in its first paragraph and what it deliberately does *not* do here, and the
-#: second is what an agent about to add behaviour needs — `docgraph.md` says it does not
-#: parse source or infer semantics only under this heading, so a packet without it would
-#: show nothing about the boundary being crossed.
-_BOUNDARY_HEADING = "scope & limitations"
 _PARAGRAPH_BREAK_RE = re.compile(r"\n\s*\n")
 _MAX_CONTENT_EXCERPTS = 8
 #: How many active RFCs a packet names before it starts counting instead.
@@ -1623,7 +1618,7 @@ def _boundary_excerpt(node: DocNode) -> ContentExcerpt | None:
     `boundary/unfilled-scope-section` reports it; this returns nothing for it.
     """
     layout = node.layout
-    section = layout.section_where(lambda heading: heading.text.lower() == _BOUNDARY_HEADING)
+    section = scope_section(layout)
     if section is None:
         return None
     body = "\n".join(

@@ -53,13 +53,18 @@ class CommentTracker:
 def code_spans(layout: Layout, *, skip_comments: bool = False) -> list[CodeSpan]:
     """Each code span of a laid-out text as CommonMark reads it, a line of a fenced block
     counted as one, in reading order. A span that wraps over a line break is one span, on the
-    line it opens on. With `skip_comments`, a span inside an HTML comment is left out: what a
-    scaffold's guiding comment shows is not something the doc names."""
+    line it opens on. The spans and fenced lines inside an HTML comment are those of the
+    comment's lines, each read from its first non-space character; with `skip_comments` they
+    are left out: what a scaffold's guiding comment shows is not something the doc names."""
     found = [(item.line, item.column, CodeSpan(item.line, item.text)) for item in layout.code_spans]
     if not skip_comments:
         found += [
             (item.line, item.column, CodeSpan(item.line, item.text))
             for item in layout.comment_spans
+        ]
+        found += [
+            (item.line, item.column, CodeSpan(item.line, layout.lines[item.line - 1], fenced=True))
+            for item in layout.comment_fenced
         ]
     found += [
         (number, 0, CodeSpan(number, layout.lines[number - 1], fenced=True))

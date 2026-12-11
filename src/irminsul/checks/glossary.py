@@ -17,12 +17,11 @@ from typing import ClassVar
 
 from irminsul.checks.base import Answer, Finding, FindingClass, Fix, Severity
 from irminsul.docgraph import DocGraph, DocNode, is_implemented_rfc
-from irminsul.docgraph_index import Link, is_external, resolve_href, slugify
+from irminsul.docgraph_index import Link, body_lines, is_external, resolve_href, slugify
 from irminsul.fences import FenceTracker
 from irminsul.frontmatter_edit import split_frontmatter
-from irminsul.markdown_layout import Layout, layout_of, span_offsets
+from irminsul.markdown_layout import Layout, layout_of
 
-_LINE_SPLIT_RE = re.compile(r"(\r\n?|\n)")
 _KNOWN_METADATA_KEYS = frozenset({"match", "forbidden_synonyms", "case_sensitive"})
 _LINK_RE = re.compile(r"!?\[[^\]\n]*\]\([^)\n]*\)")
 _REFERENCE_LINK_RE = re.compile(r"!?\[[^\]\n]*\]\[[^\]\n]*\]")
@@ -68,10 +67,20 @@ class _NodeGlossaryCache:
     glossary_anchors: frozenset[str]
 
 
+def _glossary_layout(text: str) -> tuple[Layout, int]:
+    """The layout of a glossary file's body, and how many lines of frontmatter come before it."""
+    try:
+        body = split_frontmatter(text)[1]
+    except ValueError:
+        return layout_of(text), 0
+    return layout_of(body), len(body_lines(text[: len(text) - len(body)]))
+
+
 def _parse_glossary_entries(
-    layout: Layout,
+    layout: Layout, line_offset: int = 0
 ) -> tuple[list[GlossaryEntry], set[str], list[GlossaryParseIssue]]:
-    """Parse heading-shaped glossary entries and anti-glossary bullets."""
+    """Parse heading-shaped glossary entries and anti-glossary bullets. `line_offset` is the
+    number of lines of the file the layout leaves out, which the lines it reports add."""
     lines = layout.lines
     entries: list[GlossaryEntry] = []
     anti: set[str] = set()
@@ -108,7 +117,9 @@ def _parse_glossary_entries(
         last = i + 1
         while layout.heading_at(last + 1) is heading:
             last += 1
-        entry, entry_issues = _parse_entry_metadata(text, i + 1, layout, last)
+        entry, entry_issues = _parse_entry_metadata(
+            text, i + 1 + line_offset, layout, last, line_offset
+        )
         entries.append(entry)
         issues.extend(entry_issues)
         i += 1
@@ -121,6 +132,7 @@ def _parse_entry_metadata(
     heading_line: int,
     layout: Layout,
     first_body_index: int,
+    line_offset: int = 0,
 ) -> tuple[GlossaryEntry, list[GlossaryParseIssue]]:
     lines = layout.lines
     issues: list[GlossaryParseIssue] = []
@@ -145,7 +157,7 @@ def _parse_entry_metadata(
         if not sep or key not in _KNOWN_METADATA_KEYS:
             break
         has_metadata = True
-        metadata[key] = _parse_metadata_value(key, value.strip(), i + 1, issues)
+        metadata[key] = _parse_metadata_value(key, value.strip(), i + 1 + line_offset, issues)
         i += 1
 
     match_terms = _metadata_string_list(metadata.get("match"), "match", heading_line, issues)
@@ -237,27 +249,39 @@ def _mask_fenced_lines(body: str) -> str:
     return "\n".join(" " * len(line) if fence.consume(line) else line for line in body.split("\n"))
 
 
+def _blank_ranges(text: str, ranges: list[tuple[int, int]]) -> str:
+    """`text` with each range blanked but for its line breaks, built in one pass."""
+    pieces: list[str] = []
+    at = 0
+    for first, last in sorted(ranges):
+        pieces.append(text[at:first])
+        pieces.append(_blank_preserve_newlines(text[first:last]))
+        at = max(at, last)
+    pieces.append(text[at:])
+    return "".join(pieces)
+
+
 def _masked_body(body: str, layout: Layout) -> str:
     """The body with fenced lines, code spans and comments blanked. A comment is not rendered
     prose, and two kinds of it are load-bearing: an anchor marker seals a claim, and an
     `irminsul:ignore` comment records why a finding was judged wrong. Auto-linking a term
     inside either corrupts it, as an anchor whose path gained a link stops resolving."""
-    masked = _mask_fenced_lines(body)
-    inline = sorted(
-        (span_offsets(body, item) for item in (*layout.code_spans, *layout.comments)), reverse=True
+    return _blank_ranges(
+        _mask_fenced_lines(body),
+        [layout.offsets(item) for item in (*layout.code_spans, *layout.comments)],
     )
-    for first, last in inline:
-        masked = masked[:first] + _blank_preserve_newlines(masked[first:last]) + masked[last:]
-    return masked
 
 
 def _blank_heading_lines(text: str, layout: Layout) -> str:
     """`text` with each line of a heading blanked, as the parse numbers the lines."""
-    parts = _LINE_SPLIT_RE.split(text)
-    for number in range(1, min(len(layout.kinds), len(parts) // 2 + 1) + 1):
-        if layout.kind_of(number) == "heading":
-            parts[2 * (number - 1)] = " " * len(parts[2 * (number - 1)])
-    return "".join(parts)
+    return _blank_ranges(
+        text,
+        [
+            (layout.starts[number - 1], layout.starts[number - 1] + len(layout.lines[number - 1]))
+            for number, kind in enumerate(layout.kinds, start=1)
+            if kind == "heading"
+        ],
+    )
 
 
 def _masked_for_link(body: str, layout: Layout) -> str:
@@ -420,7 +444,7 @@ class GlossaryDisciplineCheck:
         except OSError:
             return []
 
-        entries, _anti, parse_issues = _parse_glossary_entries(layout_of(glossary_text))
+        entries, _anti, parse_issues = _parse_glossary_entries(*_glossary_layout(glossary_text))
         if not entries and not parse_issues:
             return []
 
@@ -493,7 +517,7 @@ class GlossaryDisciplineCheck:
         except OSError:
             return []
 
-        entries, _anti, _issues = _parse_glossary_entries(layout_of(glossary_text))
+        entries, _anti, _issues = _parse_glossary_entries(*_glossary_layout(glossary_text))
         glossary_posix = glossary_rel.as_posix()
         flagged = [
             node

@@ -325,10 +325,13 @@ Two limits are deliberate, because each is a wide net on a finding that does not
 
 `code-references` judges a code span in a doc's `summary:` at that doc, by that doc's rules: a live doc's summary is read and a decision record's or RFC's is not, as their bodies are not. A summary is asked only the certain codes, because its line is frontmatter, where no ignore comment reaches, so a hint there would have no answer. It skips the generated table in `docs/AGENTS.md`, which repeats every summary and which `irminsul fix` rewrites, so a finding there could only name a sentence that lives, and can only be answered, in another doc.
 
-A code span is read as CommonMark reads it, from the doc's layout, by `code-references`, `inventory-drift`, `rfc-structure` and `irminsul anchors --suggest`, and a summary and the manifest with its generated table taken out are laid out as texts of their own. So a span that wraps over a line break is one span, judged on the line it opens on, and the text between two stray backticks is no span. A code name inside an HTML comment is still read, from the comment's own text parsed as Markdown, by `code-references` and `inventory-drift`, and `anchors --suggest` leaves it out, since what a scaffold's guiding comment shows is not something the doc names.
+A code span is read as CommonMark reads it, from the doc's layout, by `code-references`, `inventory-drift`, `rfc-structure` and `irminsul anchors --suggest`, and a summary and the manifest with its generated table taken out are laid out as texts of their own. So a span that wraps over a line break is one span, judged on the line it opens on, and the text between two stray backticks is no span. A code name inside an HTML comment is still read by `code-references` and `inventory-drift`: each line of the comment is read from its first non-space character, as CommonMark reads the lines of a document, so a span is found on an indented line and a fenced block gives its lines, and `anchors --suggest` leaves them out, since what a scaffold's guiding comment shows is not something the doc names.
 <!-- anchor: tests/test_checks_inventory_drift.py#test_a_command_across_two_lines_is_one_span_judged_on_the_line_it_opens_on @sha256:0bafed83e2a1 -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_code_name_inside_a_comment_is_still_checked @sha256:d240b8237211 -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_span_after_the_manifests_generated_region_keeps_its_line @sha256:5f63e1da826d -->
+<!-- anchor: tests/test_checks_code_references.py#test_names_in_the_indented_lines_of_a_comment_are_checked @sha256:aacc488d274e -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_fenced_block_inside_a_comment_is_read_line_by_line @sha256:0885468dc26e -->
+<!-- anchor: tests/test_checks_inventory_drift.py#test_a_span_inside_a_comment_is_judged_like_one_outside_it @sha256:593719485bd6 -->
 
 ## Implemented requirements
 
@@ -419,8 +422,8 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_diff_integrity.py#test_a_downgraded_claim_is_a_hint_that_names_the_claim @sha256:085c9a64e192 -->
   <!-- anchor: tests/test_diff_integrity.py#test_removing_a_claim_that_already_followed_its_evidence_is_not_reported @sha256:c943cbcd3d63 -->
 - **every-warning-hint-has-an-answer#glossary-detector-matches-fixer** — `glossary-discipline/unlinked-term` SHALL be reported for a doc only when a use of the term lies outside code, comments, headings and links, the text that `irminsul fix` links, and SHALL be reported at info; an implemented RFC SHALL be passed over by the detector and by the fixer, since a link written into it is a change to a sealed record. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
-  <!-- anchor: src/irminsul/checks/glossary.py#GlossaryDisciplineCheck.run @sha256:8e5b2ff79a13 -->
-  <!-- anchor: src/irminsul/checks/glossary.py#GlossaryDisciplineCheck.fixes @sha256:11e9e9a13c47 -->
+  <!-- anchor: src/irminsul/checks/glossary.py#GlossaryDisciplineCheck.run @sha256:67728298c039 -->
+  <!-- anchor: src/irminsul/checks/glossary.py#GlossaryDisciplineCheck.fixes @sha256:4f853bffa95d -->
   <!-- anchor: tests/test_checks_glossary.py#test_a_term_is_reported_only_where_the_fixer_can_link_it @sha256:0791dfaccaf2 -->
   <!-- anchor: tests/test_checks_glossary.py#test_an_implemented_rfc_is_neither_asked_to_link_a_term_nor_linked_by_the_fix @sha256:f59143ea9ee0 -->
 - **every-warning-hint-has-an-answer#gate-fails-on-hints** — This repository's pull-request gate SHALL run `irminsul check --diff` with `--fail-on hint`, and failing on hints SHALL not include a finding the draft exemption demoted; the draft exemption SHALL be the only place a draft's own findings are excused, and a check may leave a draft out of the docs it reads as current guidance. (provenance: adr; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
@@ -475,7 +478,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_narrowing_that_leaves_files_on_disk_is_files_dropped_under_the_settings_name @sha256:b598f3f88b7a -->
 - **every-warning-hint-has-an-answer#meaning-codes-are-hints** — A flag in a code span that no program name precedes SHALL be reported as `inventory-drift/unattributed-mention`, a hint declared `line`, while a flag in a span that invokes this project's program SHALL stay `inventory-drift/unknown-mention`, certain; and `schema-leak/pattern-match` SHALL be a hint declared `line`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
   <!-- anchor: src/irminsul/checks/inventory_drift.py#InventoryDriftCheck._explained_findings @sha256:1d568c3ecc13 -->
-  <!-- anchor: src/irminsul/checks/schema_leak.py#SchemaLeakCheck @sha256:ac81c33339e0 -->
+  <!-- anchor: src/irminsul/checks/schema_leak.py#SchemaLeakCheck @sha256:cf9c4d89ae61 -->
   <!-- anchor: tests/test_checks_inventory_drift.py#test_an_ignore_comment_above_a_bare_flag_of_another_tool_answers_it @sha256:7822fe297150 -->
   <!-- anchor: tests/test_checks_inventory_drift.py#test_a_wrong_flag_of_ours_is_not_hidden_behind_the_same_flag_written_alone @sha256:bd699f98cdaa -->
   <!-- anchor: tests/test_checks_schema_leak.py#test_an_ignore_comment_above_the_fence_answers_a_users_model @sha256:b7a6eee013a9 -->

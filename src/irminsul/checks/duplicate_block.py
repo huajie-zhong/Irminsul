@@ -9,6 +9,7 @@ from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.code_spans import is_live_doc
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.fences import FenceTracker
+from irminsul.markdown_layout import Layout
 
 _LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
 _MIN_CHARS = 80
@@ -24,8 +25,8 @@ def _scenario_lines(graph: DocGraph, node: DocNode) -> frozenset[int]:
     return frozenset(s.line for r in section.requirements for s in r.scenarios)
 
 
-def _blocks(body: str, scenarios: frozenset[int] = frozenset()) -> list[tuple[int, str]]:
-    """The paragraphs and list items of `body` with their starting lines; everything under a
+def _blocks(layout: Layout, scenarios: frozenset[int] = frozenset()) -> list[tuple[int, str]]:
+    """The paragraphs and list items of a body with their starting lines, numbered as the parse does; everything under a
     scenario heading, whose line is in `scenarios`, up to the next heading is one block,
     because a scenario's WHEN and THEN items say one thing and scenarios of a requirement
     often share an outcome."""
@@ -41,7 +42,7 @@ def _blocks(body: str, scenarios: frozenset[int] = frozenset()) -> list[tuple[in
         start, lines = None, []
 
     fence = FenceTracker()
-    for lineno, line in enumerate(body.splitlines(), start=1):
+    for lineno, line in enumerate(layout.lines, start=1):
         if fence.consume(line):
             flush()
             continue
@@ -103,7 +104,7 @@ class DuplicateBlockCheck:
         live = [n for n in graph.nodes.values() if is_live_doc(n, graph.config)]
         for node in sorted(live, key=lambda n: n.path.as_posix()):
             seen_here: set[str] = set()
-            for body_line, text in _blocks(node.body, _scenario_lines(graph, node)):
+            for body_line, text in _blocks(node.layout, _scenario_lines(graph, node)):
                 if len(text) < _MIN_CHARS or text in seen_here:
                     continue
                 seen_here.add(text)
@@ -131,7 +132,7 @@ class DuplicateBlockCheck:
     def _repeats(self, graph: DocGraph, node: DocNode) -> list[Finding]:
         first_seen: dict[str, int] = {}
         out: list[Finding] = []
-        for body_line, text in _blocks(node.body, _scenario_lines(graph, node)):
+        for body_line, text in _blocks(node.layout, _scenario_lines(graph, node)):
             if len(text) < _MIN_CHARS:
                 continue
             if text not in first_seen:

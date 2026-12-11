@@ -404,7 +404,7 @@ def extract_section(
     `skip_comments`, a line that holds nothing but HTML comments is dropped as well: what a
     scaffold's example comment shows is not declared by the doc.
     """
-    named = [s for s in layout.sections if s.heading.level == 2 and s.heading.slug == slug]
+    named = layout.sections_named(slug)
     if not named:
         return None
     lines: list[tuple[int, str]] = []

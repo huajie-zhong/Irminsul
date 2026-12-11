@@ -89,3 +89,15 @@ def test_a_model_in_a_fence_is_a_hint_that_fails_a_run_only_under_fail_on_hint(
 
 def test_an_ignore_comment_above_the_fence_answers_a_users_model(tmp_path: Path) -> None:
     assert check_findings(_model_repo(tmp_path, _WAIVER + _MODEL)) == []
+
+
+def test_an_ignore_comment_answers_a_model_after_a_line_separator_in_the_doc(
+    tmp_path: Path,
+) -> None:
+    """U+2028 is no line break to the parser or to git, so the comment's line is the finding's."""
+    assert (
+        check_findings(
+            _model_repo(tmp_path, "One\u2028two.\n\n" + _WAIVER + "class Settings(BaseModel):\n")
+        )
+        == []
+    )

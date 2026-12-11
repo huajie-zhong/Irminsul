@@ -19,7 +19,7 @@ from irminsul.frontmatter import (
     StatusEnum,
 )
 from irminsul.frontmatter_edit import is_frontmatter_delimiter
-from irminsul.markdown_layout import Layout, layout_of, span_offsets
+from irminsul.markdown_layout import Layout, layout_of
 from irminsul.marked_region import MalformedRegion, find_region
 from irminsul.regen.agents_md import GENERATED_END, GENERATED_START, manifest_rel_path
 
@@ -284,8 +284,8 @@ def link_retired_mentions(
             continue
         layout = layout_of(text)
         link_like = [m.span() for pattern in _LINK_LIKE_RES for m in pattern.finditer(text)]
-        link_like += [span_offsets(text, item) for item in layout.comments]
-        code_spans = [span_offsets(text, item) for item in layout.code_spans]
+        link_like += [layout.offsets(item) for item in layout.comments]
+        code_spans = [layout.offsets(item) for item in layout.code_spans]
         spans: list[tuple[int, int]] = []
         for match in rule.pattern.finditer(text):
             start, end = match.span()

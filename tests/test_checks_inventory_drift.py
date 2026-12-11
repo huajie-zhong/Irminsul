@@ -528,3 +528,14 @@ def test_a_command_across_two_lines_is_one_span_judged_on_the_line_it_opens_on(
         ("inventory-drift/unknown-mention", line_of(repo, "docs/components/cli.md", "Run `tool"))
     ]
     assert "'--gone'" in found[0].message
+
+
+def test_a_span_inside_a_comment_is_judged_like_one_outside_it(tmp_path: Path) -> None:
+    body = "Use `--profile`, `--strict`.\n\n<!--\n    Run `tool check --gone` here.\n-->\n"
+    repo = _options_repo(tmp_path, explained_in="self", body=body)
+
+    found = [f for f in _run(repo) if "mention" in f.code]
+
+    assert [(f.code, f.line) for f in found] == [
+        ("inventory-drift/unknown-mention", line_of(repo, "docs/components/cli.md", "Run `tool"))
+    ]

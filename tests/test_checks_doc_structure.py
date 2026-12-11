@@ -10,7 +10,7 @@ import pytest
 from irminsul.checks.base import Finding
 from irminsul.checks.duplicate_block import DuplicateBlockCheck
 
-from .conftest import run_check, write_config
+from .conftest import check_findings, run_check, write, write_config
 
 
 @pytest.fixture
@@ -136,3 +136,18 @@ def test_a_whole_scenario_copied_is_still_a_repeat(tmp_path: Path) -> None:
     assert [f.code for f in findings] == ["duplicate-block/repeated-block"]
     assert findings[0].line == 22
     assert "line 18" in findings[0].message
+
+
+def test_an_ignore_comment_answers_a_copy_after_a_line_separator(tmp_path: Path) -> None:
+    """U+2028 is no line break to the parser or to git, so the comment's line is the finding's."""
+    write_config(tmp_path, enabled=["duplicate-block"])
+    block = "Source discovery walks every configured root and skips paths the ignore list names.\n"
+    waiver = (
+        '<!-- irminsul:ignore duplicate-block/copied-block reason="said twice on purpose" -->\n'
+    )
+    front = "---\nid: {id}\ntitle: G\nstatus: stable\nsummary: A guide.\n---\n\n# G\n\n"
+    write(tmp_path, "docs/guides/a.md", front.format(id="a") + block)
+    body = f"{front.format(id='b')}One\u2028two.\n\n{waiver}\n{block}"
+    write(tmp_path, "docs/guides/b.md", body)
+
+    assert check_findings(tmp_path) == []

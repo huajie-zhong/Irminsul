@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from irminsul.markdown_layout import layout_of, span_offsets
+from irminsul.markdown_layout import layout_of
 
 
 @dataclass(frozen=True)
@@ -48,7 +48,7 @@ def find_region(text: str, start_marker: str, end_marker: str) -> Region | None:
         written = layout.source_of(item)
         for hits, marker in ((starts, start_marker), (ends, end_marker)):
             if written == marker:
-                hits.append((span_offsets(text, item)[0], item.line - 1))
+                hits.append((layout.offsets(item)[0], item.line - 1))
 
     if not starts and not ends:
         return None

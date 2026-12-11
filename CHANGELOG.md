@@ -76,13 +76,16 @@ making a feature, a refactor and an RFC-driven change in it.
 **Findings and messages.**
 - A code span is read as CommonMark reads it, by `code-references`, `inventory-drift`,
   `rfc-structure`, `irminsul anchors --suggest`, the evidence a draft needs to be queued as
-  shipped, the glossary's mask, the ignore-comment scan and `retired-references`, where a line
-  pattern read it before. A command in backticks written across a line break is one span, judged
+  shipped, the glossary's mask, the ignore-comment scan and the linking of a retired name by
+  `change finalize`, where a line pattern read it before. A command in backticks written across
+  a line break is one span, judged
   on the line it opens on, so a flag it names that does not exist is now a finding, and the text
   between two stray backticks is no span. A span fenced by two backticks around a single one is
   one span for the glossary, which no longer reports or links a term inside it. A comment in a
-  code span that wraps is no ignore comment. A code name inside an HTML comment is still read,
-  from the comment's own text.
+  code span that wraps is no ignore comment. A code name inside an HTML comment is still read
+  by `code-references` and `inventory-drift`: each line of the comment is read from its first
+  non-space character, as CommonMark reads the lines of a document, so a span on an indented
+  line is found and the lines of a fenced block in a comment are read one by one.
 - A placeholder marker is an HTML comment the parse finds, so one in an indented code block or in
   a code span that wraps now covers nothing, where `foundation-readiness` and `seed` took it for
   a marker; one at the end of a line, or alone on its line above a block, covers what it did.
@@ -114,9 +117,16 @@ making a feature, a refactor and an RFC-driven change in it.
   none. A heading line inside a fenced block no longer ends a `## Decision` for
   `diff-integrity/decision-rewritten`, and a `## Scope & Limitations` written inside a fence is
   no longer taken for the section.
-- A `## Scope & Limitations` section now ends at the next heading of level 1 or 2, where it ended
-  at the next level 2 heading only, so prose under a following `#` heading no longer counts as
-  its answer. `agents-manifest/missing-required-heading` names a heading by its rendered text,
+- `boundary`, the judgement of an unfilled section and the excerpt `context` serves read one
+  `Scope & Limitations` section: the last heading, of any level, whose text holds the phrase,
+  down to the next heading of its level or a higher one. A section ended at the next level 2
+  heading before, so prose under a following `#` heading no longer counts as its answer, and
+  `context` served the first heading whose text was exactly the phrase.
+- A heading inside a block quote or a list item begins no section and ends none, as before; it
+  is still a link anchor. A glossary file's frontmatter is no longer read as an entry. A
+  `schema-leak` or `duplicate-block` finding is on the line the parse numbers, so an ignore
+  comment answers it in a doc that holds U+2028.
+- `agents-manifest/missing-required-heading` names a heading by its rendered text,
   so a required heading's case no longer matters.
 - `glossary-discipline/unlinked-term` no longer reports or links a term that stands in an
   underlined heading, or in a heading inside a blockquote or a list item.

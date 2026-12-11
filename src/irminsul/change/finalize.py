@@ -39,7 +39,7 @@ from irminsul.checks.rfc_follow_through import (
 from irminsul.checks.uniqueness import most_specific_claims
 from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph, DocNode
-from irminsul.docgraph_index import Requirement, global_requirement_id, line_starts, slugify
+from irminsul.docgraph_index import Requirement, global_requirement_id, slugify
 from irminsul.frontmatter import RfcStateEnum
 from irminsul.frontmatter_edit import setter, split_frontmatter
 from irminsul.git.changes import GitChangesError, working_tree_changed_paths
@@ -491,20 +491,14 @@ def _promotion_fix(node: DocNode, promotion: Promotion) -> Fix:
         except ValueError:
             body = text
         layout = layout_of(body)
-        promoted = next(
-            (
-                section
-                for section in layout.sections
-                if section.heading.level == 2 and section.heading.slug == _PROMOTED_SLUG
-            ),
-            None,
-        )
-        if promoted is None:
+        named = layout.sections_named(_PROMOTED_SLUG)
+        if not named:
             sep = "" if text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
             return f"{text}{sep}## {PROMOTED_SECTION}\n\n{entry}\n"
+        promoted = named[0]
         if promoted.last >= len(layout.lines):
             return f"{text.rstrip()}\n{entry}\n"
-        next_heading = len(text) - len(body) + line_starts(body)[promoted.last]
+        next_heading = len(text) - len(body) + layout.starts[promoted.last]
         return f"{text[:next_heading].rstrip()}\n{entry}\n\n{text[next_heading:]}"
 
     return Fix(

@@ -85,7 +85,7 @@ class SchemaLeakCheck:
                 continue
 
             fence = FenceTracker()
-            for lineno, line in enumerate(node.body.splitlines(), start=1):
+            for lineno, line in enumerate(node.layout.lines, start=1):
                 kind = fence.classify(line)
                 if kind == "marker":
                     continue
