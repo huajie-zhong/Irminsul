@@ -89,7 +89,7 @@ class SchemaLeakCheck:
             skipped = {
                 number
                 for block in layout.code_blocks
-                if block.fenced and block.info.lower() not in _SCANNABLE_FENCE_LANGS
+                if block.info.lower() not in _SCANNABLE_FENCE_LANGS
                 for number in range(block.first, block.last + 1)
             }
             for lineno, line in enumerate(layout.lines, start=1):

@@ -385,11 +385,11 @@ _DISPOSITION_RE = re.compile(r"^no new behavioral requirements\b", re.IGNORECASE
 
 @dataclass(frozen=True)
 class SectionBody:
-    """The content lines of a `## <slug>` section, with fenced blocks removed."""
+    """The content lines of a `## <slug>` section, with code blocks removed."""
 
     line: int
     lines: tuple[tuple[int, str], ...]
-    """`(line number, text)` for every non-fenced line under the heading."""
+    """`(line number, text)` for every line under the heading that is no code."""
 
 
 def extract_section(
@@ -399,7 +399,7 @@ def extract_section(
     rendered text slugs to `slug`.
 
     A section begins at a heading CommonMark reads and ends at the next heading of level 1
-    or 2, and fenced code blocks are dropped, so quoted grammar never contributes headings,
+    or 2, and code blocks, fenced or indented, are dropped, so quoted grammar never contributes headings,
     ids, or keywords. A repeated heading of that name continues the section. With
     `skip_comments`, a line that holds nothing but HTML comments is dropped as well: what a
     scaffold's example comment shows is not declared by the doc.
@@ -411,7 +411,7 @@ def extract_section(
     for section in named:
         for lineno in range(section.first, section.last + 1):
             line = layout.lines[lineno - 1]
-            if layout.is_fenced(lineno):
+            if layout.is_code(lineno):
                 continue
             if (
                 skip_comments

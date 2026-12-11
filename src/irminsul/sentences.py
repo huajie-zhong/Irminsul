@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import re
 
-from irminsul.frontmatter_edit import is_frontmatter_delimiter
+from irminsul.docgraph_index import line_starts
+from irminsul.frontmatter_edit import split_frontmatter
 from irminsul.markdown_layout import layout_of
 
 _SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z`\[*(])")
@@ -76,11 +77,9 @@ def prose_sentences(text_body: str) -> list[tuple[int, int, str]]:
 
 
 def body_of(text: str) -> str:
-    """`text` with its frontmatter blanked, keeping line numbers."""
-    lines = text.splitlines()
-    if not lines or not is_frontmatter_delimiter(lines[0]):
+    """`text` with its frontmatter blanked, keeping line numbers as the parse numbers them."""
+    try:
+        _, body = split_frontmatter(text)
+    except ValueError:
         return text
-    for index, line in enumerate(lines[1:], start=1):
-        if is_frontmatter_delimiter(line):
-            return "\n".join([""] * (index + 1) + lines[index + 1 :])
-    return text
+    return "\n" * (len(line_starts(text[: len(text) - len(body)])) - 1) + body

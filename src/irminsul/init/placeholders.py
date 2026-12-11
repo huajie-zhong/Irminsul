@@ -5,7 +5,7 @@ than anything recognising its wording: `foundation-readiness` reports a doc that
 carries a marker, and `seed` replaces only the text a marker covers.
 
 A marker at the end of a line covers that line. A marker alone on its line covers that line
-and the block after it, up to the next blank line outside a fence, which is how a prompt
+and the block after it, up to the next blank line outside a code block, which is how a prompt
 that is a fenced diagram is marked without writing inside the fence. A marker is read only
 from an HTML comment the parse finds, so one inside a code span or a fenced or indented code
 block is an example of the syntax and covers nothing.
@@ -31,7 +31,7 @@ def placeholder_lines(layout: Layout) -> list[int]:
     covered: list[int] = []
     open_block = False
     for number, line in enumerate(layout.lines, start=1):
-        if layout.is_fenced(number):
+        if layout.is_code(number):
             if open_block:
                 covered.append(number)
             continue
