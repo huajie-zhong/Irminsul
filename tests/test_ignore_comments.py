@@ -7,6 +7,7 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from irminsul.checks.base import AnswerKind, Finding, FindingClass, Severity
+from irminsul.markdown_layout import layout_of
 
 from .conftest import check_codes, check_findings, load_graph, write_config
 
@@ -154,7 +155,7 @@ def test_backticks_inside_a_tilde_fence_do_not_close_it() -> None:
     ]
     comments: list = []
     problems: list = []
-    _scan(Path("docs/a.md"), "a", list(enumerate(lines, 1)), comments, problems, set())
+    _scan(Path("docs/a.md"), "a", layout_of("\n".join(lines)), 1, comments, problems, set())
 
     assert comments == []
     assert problems == []
@@ -372,3 +373,10 @@ def test_only_a_registered_check_declares_a_code_answered_on_its_line() -> None:
         for code in source.classes
         if answer_of(code).kind is AnswerKind.line
     ] == []
+
+
+def test_a_comment_inside_a_code_span_that_wraps_is_no_marker(tmp_path: Path) -> None:
+    root = _repo(
+        tmp_path, "Write `a\nword <!-- irminsul:ignore code-references -->` on the line.\n"
+    )
+    assert check_codes(root) == []

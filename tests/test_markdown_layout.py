@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from markdown_it import MarkdownIt
 
-from irminsul.markdown_layout import InlineItem, Layout, build_layout, layout_of
+from irminsul.markdown_layout import InlineItem, Layout, build_layout, layout_of, span_offsets
 
 PROBES = Path(__file__).resolve().parent / "fixtures" / "markdown"
 GOLDEN = PROBES / "layout.golden.txt"
@@ -46,6 +46,7 @@ def _render(layout: Layout) -> str:
         rows.append(f"code-block: {block.first}-{block.last} {what}")
     rows += [f"span: {_where(item)} {_quoted(item.text)}" for item in layout.code_spans]
     rows += [f"comment: {_where(item)} {_quoted(item.text)}" for item in layout.comments]
+    rows += [f"comment-span: {_where(item)} {_quoted(item.text)}" for item in layout.comment_spans]
     rows += [
         f"definition: {d.first}-{d.last} {_quoted(d.label)} href={_quoted(d.href)}"
         f" title={_quoted(d.title)}{' duplicate' if d.duplicate else ''}"
@@ -122,6 +123,10 @@ def test_an_item_the_layout_locates_is_the_source_at_that_place(name: str) -> No
         source = _source_of(layout, item)
         assert source.startswith("<!--"), (name, item)
         assert _words(source) == _words(item.text), (name, item)
+    for item in layout.comment_spans:
+        found = re.fullmatch(r"(`+)(.*)\1", _source_of(layout, item), re.DOTALL)
+        assert found is not None, (name, item)
+        assert _words(found.group(2)) == _words(item.text), (name, item)
 
 
 def test_the_probes_hold_every_shape_that_broke_a_reader_of_paragraphs() -> None:
@@ -146,6 +151,47 @@ def test_an_inline_comment_that_holds_two_dashes_is_a_comment() -> None:
         '<!-- irminsul:ignore x reason="the --diff flag" -->'
     ]
     assert _where(layout.comments[0]) == "1:5-1:56"
+
+
+def test_a_code_span_inside_a_comment_is_found_by_the_comments_own_parse() -> None:
+    layout = layout_of("Run <!-- the `irminsul check` and `--gone` --> then `real`.\n")
+
+    assert [item.text for item in layout.code_spans] == ["real"]
+    assert [(_where(item), item.text) for item in layout.comment_spans] == [
+        ("1:13-1:29", "irminsul check"),
+        ("1:34-1:42", "--gone"),
+    ]
+
+
+def test_a_code_span_that_wraps_inside_a_comment_block_is_placed_on_the_line_it_opens_on() -> None:
+    layout = layout_of("<!--\nRun `irminsul\ncheck --gone` here\n-->\n")
+
+    [span] = layout.comment_spans
+    assert (_where(span), span.text) == ("2:4-3:13", "irminsul check --gone")
+    assert layout.code_spans == ()
+
+
+def test_the_text_between_the_backticks_of_two_comments_is_no_span() -> None:
+    layout = layout_of("<!-- one ` -->\n\ntext `\n\n<!-- two ` -->\n")
+
+    assert layout.comment_spans == ()
+    assert layout.code_spans == ()
+
+
+def test_a_line_without_its_code_spans_leaves_the_rest_of_the_line() -> None:
+    layout = layout_of("keep `a\nb` and ``c ` d`` keep\n")
+
+    assert layout.without_code_spans(1) == "keep "
+    assert layout.without_code_spans(2) == " and  keep"
+
+
+def test_a_span_is_at_the_offsets_of_its_source_in_the_text() -> None:
+    text = "one\r\nrun `a\r\nb` end\n"
+    [span] = layout_of(text).code_spans
+
+    first, last = span_offsets(text, span)
+
+    assert text[first:last] == "`a\r\nb`"
 
 
 def test_a_code_span_across_a_line_break_is_one_span_with_its_text_read_as_one_line() -> None:

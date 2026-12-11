@@ -9,7 +9,7 @@ import pytest
 from irminsul.checks.base import Severity
 from irminsul.checks.inventory_drift import InventoryDriftCheck
 
-from .conftest import check_findings, run_check, write, write_config, write_doc
+from .conftest import check_findings, line_of, run_check, write, write_config, write_doc
 
 CLI_SRC = """\
 import typer
@@ -512,3 +512,19 @@ def test_a_surface_rule_puts_ruby_env_vars_back_on_the_surface(tmp_path: Path) -
         r"pattern = 'ENV\[.(\w+).\]'" + "\n"
     )
     assert _run(_ruby_env_repo(tmp_path, rule)) == []
+
+
+def test_a_command_across_two_lines_is_one_span_judged_on_the_line_it_opens_on(
+    tmp_path: Path,
+) -> None:
+    body = (
+        "Use `--profile`, `--strict`.\n\nRun `tool\ncheck --gone` and then `tool check --profile`."
+    )
+    repo = _options_repo(tmp_path, explained_in="self", body=body)
+
+    found = [f for f in _run(repo) if "mention" in f.code]
+
+    assert [(f.code, f.line) for f in found] == [
+        ("inventory-drift/unknown-mention", line_of(repo, "docs/components/cli.md", "Run `tool"))
+    ]
+    assert "'--gone'" in found[0].message

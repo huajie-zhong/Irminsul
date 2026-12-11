@@ -30,6 +30,7 @@ from irminsul.docgraph_index import (
     body_lines,
     headings_of,
     line_in_block,
+    line_starts,
     parse_with_environment,
     recorded_span,
     section_end,
@@ -50,6 +51,7 @@ LineKind = Literal[
 the opening or closing line of a fence; `html` a line of an HTML block, which a comment on a
 line of its own is."""
 
+_FENCED_KINDS: frozenset[LineKind] = frozenset({"fence-marker", "fenced-code"})
 _CODE_KINDS: frozenset[LineKind] = frozenset({"fence-marker", "fenced-code", "indented-code"})
 
 _COMMENT_IN_HTML_RE = re.compile(r"<!--.*?(?:-->|(?=\n?\Z))", re.DOTALL)
@@ -120,6 +122,9 @@ class Layout:
     """In reading order: one inside a paragraph or a heading, or any `<!--` inside an HTML block,
     whatever block that is, a `<script>` included; one that never closes runs to the end of its
     HTML block."""
+    comment_spans: tuple[InlineItem, ...]
+    """The code spans of the text inside each comment, which that text's own parse finds and
+    which are located in the source from the comment's start. None of them is in `code_spans`."""
     definitions: tuple[Definition, ...]
     headings: tuple[Heading, ...]
     sections: tuple[Section, ...]
@@ -135,6 +140,10 @@ class Layout:
         fence's marker lines included."""
         return self.kind_of(line) in _CODE_KINDS
 
+    def is_fenced(self, line: int) -> bool:
+        """Whether the line belongs to a fenced block, its marker lines included."""
+        return self.kind_of(line) in _FENCED_KINDS
+
     def code_block_at(self, line: int) -> CodeBlock | None:
         return next((b for b in self.code_blocks if b.first <= line <= b.last), None)
 
@@ -146,6 +155,25 @@ class Layout:
         does not end it. Fences and comments stay in the lines."""
         section = next((s for s in self.sections if accepts(s.heading)), None)
         return None if section is None else list(self.lines[section.first - 1 : section.last])
+
+    def without_code_spans(self, line: int) -> str:
+        """The source line with what a code span covers on it taken out, the whole of the line
+        for the middle of a span that wraps and its start or its end for the lines it opens and
+        closes on."""
+        text = self.lines[line - 1]
+        for first, last in reversed(self._span_cuts.get(line, [])):
+            text = text[:first] + text[last:]
+        return text
+
+    @cached_property
+    def _span_cuts(self) -> dict[int, list[tuple[int, int]]]:
+        cuts: dict[int, list[tuple[int, int]]] = {}
+        for item in self.code_spans:
+            for number in range(item.line, item.end_line + 1):
+                first = item.column if number == item.line else 0
+                last = item.end_column if number == item.end_line else len(self.lines[number - 1])
+                cuts.setdefault(number, []).append((first, last))
+        return cuts
 
     def heading_at(self, line: int) -> Heading | None:
         """The heading the line belongs to, or None. A heading underlined with `===` or `---`
@@ -175,6 +203,7 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
     code_blocks: list[CodeBlock] = []
     spans: list[InlineItem] = []
     comments: list[InlineItem] = []
+    comment_spans: list[InlineItem] = []
     heading_ends: list[int] = []
 
     def mark(first: int, last: int, kind: LineKind) -> None:
@@ -203,6 +232,7 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
             block = _Block(lines, token)
             for match in _COMMENT_IN_HTML_RE.finditer(token.content):
                 comments.append(block.item(match.start(), match.end(), match.group(0)))
+                comment_spans.extend(_spans_in_comment(block, match.start(), match.group(0)))
         elif token.type == "heading_open":
             mark(first, last, "heading")
             heading_ends.append(last)
@@ -217,6 +247,7 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
                 elif child.type == "html_inline" and child.content.startswith("<!--"):
                     start, end = recorded_span(child)
                     comments.append(block.item(base + start, base + end, child.content))
+                    comment_spans.extend(_spans_in_comment(block, base + start, child.content))
 
     definitions = tuple(_definitions(env, lines, kinds))
     headings = tuple(headings_of(tokens))
@@ -232,6 +263,7 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
         code_blocks=tuple(code_blocks),
         code_spans=tuple(sorted(spans, key=_reading_order)),
         comments=tuple(sorted(comments, key=_reading_order)),
+        comment_spans=tuple(sorted(comment_spans, key=_reading_order)),
         definitions=definitions,
         headings=headings,
         sections=sections,
@@ -240,6 +272,25 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
 
 def _reading_order(item: InlineItem) -> tuple[int, int]:
     return item.line, item.column
+
+
+def span_offsets(text: str, item: InlineItem) -> tuple[int, int]:
+    """The offsets in `text` at which an item of its layout starts and ends."""
+    starts = line_starts(text)
+    return starts[item.line - 1] + item.column, starts[item.end_line - 1] + item.end_column
+
+
+def _spans_in_comment(block: _Block, start: int, text: str) -> list[InlineItem]:
+    """The code spans of a comment's inner text, parsed on their own and placed through
+    `block`: `start` is where the comment opens in the block's content."""
+    inner = text[4:-3] if len(text) >= 7 and text.endswith("-->") else text[4:]
+    if "`" not in inner:
+        return []
+    found = []
+    for item in layout_of(inner).code_spans:
+        first, last = span_offsets(inner, item)
+        found.append(block.item(start + 4 + first, start + 4 + last, item.text))
+    return found
 
 
 def _definitions(

@@ -15,6 +15,7 @@ from .conftest import (
     check_findings,
     commit_all,
     git_init,
+    line_of,
     load_graph,
     run_check,
     write,
@@ -512,8 +513,9 @@ def _shipped_strings(path: Path) -> list[tuple[int, str]]:
 def _command_mentions(text: str) -> list[str]:
     """`irminsul …` code spans, and a string that is itself a one-line command."""
     from irminsul.checks.code_spans import code_spans
+    from irminsul.markdown_layout import layout_of
 
-    mentions = [span.text for span in code_spans(text)]
+    mentions = [span.text for span in code_spans(layout_of(text))]
     line = text.strip()
     if line.startswith("irminsul ") and "\n" not in line and not line.endswith("."):
         mentions.append(line)
@@ -562,3 +564,52 @@ def test_shipped_guidance_names_only_commands_and_options_that_exist() -> None:
         sources.append((path.relative_to(REPO_ROOT).as_posix(), path.read_text(encoding="utf-8")))
 
     assert _stale_mentions(sources) == []
+
+
+def test_a_code_name_inside_a_comment_is_still_checked(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "<!-- Run `tool check --gone` after the edit. -->")
+
+    assert _found(root) == [("unknown-option", "--gone", "error")]
+
+
+def test_a_code_name_inside_a_comment_block_that_wraps_is_one_span(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "Prose.\n\n<!--\nRun `tool\n   check --gone` here.\n-->\n")
+
+    [finding] = pipeline.run_check(CodeReferencesCheck, load_graph(root))
+
+    assert (finding.code, (finding.data or {})["name"]) == (
+        "code-references/unknown-option",
+        "--gone",
+    )
+    assert finding.line == line_of(root, "docs/components/usage.md", "Run `tool")
+
+
+def test_a_command_across_two_lines_is_one_span(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "Run `tool check\n--gone` and then `tool check --strict`.")
+
+    [finding] = pipeline.run_check(CodeReferencesCheck, load_graph(root))
+
+    assert (finding.code, (finding.data or {})["name"]) == (
+        "code-references/unknown-option",
+        "--gone",
+    )
+    assert finding.line == line_of(root, "docs/components/usage.md", "Run `tool check")
+
+
+def test_a_span_after_the_manifests_generated_region_keeps_its_line(tmp_path: Path) -> None:
+    from irminsul.regen.agents_md import GENERATED_END, GENERATED_START
+
+    root = _repo(tmp_path, "Nothing wrong.")
+    manifest = write(
+        root,
+        "docs/AGENTS.md",
+        f"# Manifest\n\n{GENERATED_START}\n| a | `tool check --inside` |\n{GENERATED_END}\n\n"
+        "Curated, and `tool check --after`.\n",
+    )
+
+    findings = pipeline.run_check(CodeReferencesCheck, load_graph(root))
+
+    assert [((f.data or {})["name"], f.line) for f in findings] == [
+        ("--after", line_of(root, "docs/AGENTS.md", "Curated"))
+    ]
+    assert manifest.exists()

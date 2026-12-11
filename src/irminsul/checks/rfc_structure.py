@@ -201,7 +201,7 @@ class RfcStructureCheck:
             ),
             default=None,
         )
-        spans = Counter(span.body_line for span in code_spans(node.body) if not span.fenced)
+        spans = Counter(span.body_line for span in code_spans(node.layout) if not span.fenced)
         out: list[Finding] = []
         for token in node.tokens:
             if token.type != "paragraph_open" or token.map is None:

@@ -7,11 +7,10 @@ from dataclasses import dataclass
 
 from irminsul.config import IrminsulConfig, in_layer
 from irminsul.docgraph import DocNode
-from irminsul.fences import FenceTracker
 from irminsul.frontmatter import StatusEnum
+from irminsul.markdown_layout import Layout
 
-_INLINE_SPAN_RE = re.compile(r"(`+)(.+?)\1")
-_SPAN_OR_COMMENT_RE = re.compile(r"(`+)(.+?)\1|<!--|-->")
+_SPAN_OR_COMMENT_RE = re.compile(r"(`+).+?\1|<!--|-->")
 # A dot is a boundary so `protected_paths` is named by `checks.schema_leak.protected_paths`;
 # a hyphen is not, so `--format` is not named by `--format-json`.
 _TOKEN_EDGE = r"A-Za-z0-9_-"
@@ -39,41 +38,35 @@ class CommentTracker:
     def __init__(self) -> None:
         self.inside = False
 
-    def read(self, line: str) -> tuple[bool, list[str]]:
-        """Feed one line: whether it began inside a comment, and the text of each code span
-        on it that lies outside every comment."""
+    def read(self, line: str) -> bool:
+        """Feed one line: whether it began inside a comment."""
         began_inside = self.inside
-        spans: list[str] = []
         for match in _SPAN_OR_COMMENT_RE.finditer(line):
             token = match.group(0)
             if self.inside:
                 self.inside = token != "-->"
             elif token == "<!--":
                 self.inside = True
-            elif match.group(1):
-                spans.append(match.group(2))
-        return began_inside, spans
+        return began_inside
 
 
-def code_spans(body: str, *, skip_comments: bool = False) -> list[CodeSpan]:
-    """Each code span of `body`, a line of a fenced block counted as one. With
-    `skip_comments`, a span inside an HTML comment is left out: what a scaffold's guiding
-    comment shows is not something the doc names."""
-    spans: list[CodeSpan] = []
-    fence = FenceTracker()
-    comments = CommentTracker()
-    for lineno, line in enumerate(body.splitlines(), start=1):
-        if not comments.inside:
-            kind = fence.classify(line)
-            if kind != "outside":
-                if kind == "content":
-                    spans.append(CodeSpan(lineno, line, fenced=True))
-                continue
-        if skip_comments:
-            spans.extend(CodeSpan(lineno, text) for text in comments.read(line)[1])
-            continue
-        spans.extend(CodeSpan(lineno, m.group(2)) for m in _INLINE_SPAN_RE.finditer(line))
-    return spans
+def code_spans(layout: Layout, *, skip_comments: bool = False) -> list[CodeSpan]:
+    """Each code span of a laid-out text as CommonMark reads it, a line of a fenced block
+    counted as one, in reading order. A span that wraps over a line break is one span, on the
+    line it opens on. With `skip_comments`, a span inside an HTML comment is left out: what a
+    scaffold's guiding comment shows is not something the doc names."""
+    found = [(item.line, item.column, CodeSpan(item.line, item.text)) for item in layout.code_spans]
+    if not skip_comments:
+        found += [
+            (item.line, item.column, CodeSpan(item.line, item.text))
+            for item in layout.comment_spans
+        ]
+    found += [
+        (number, 0, CodeSpan(number, layout.lines[number - 1], fenced=True))
+        for number, kind in enumerate(layout.kinds, start=1)
+        if kind == "fenced-code"
+    ]
+    return [span for _, _, span in sorted(found, key=lambda entry: entry[:2])]
 
 
 def token_pattern(identity: str) -> re.Pattern[str]:

@@ -373,7 +373,6 @@ class _RequirementDraft:
 
 _REQUIREMENT_PREFIX = "Requirement:"
 _SCENARIO_PREFIX = "Scenario:"
-_FENCED_KINDS = frozenset({"fence-marker", "fenced-code"})
 _ID_LINE_RE = re.compile(r"^ID:\s*(?P<id>\S+)\s*$")
 _PROVENANCE_LINE_RE = re.compile(r"^Provenance:\s*(?P<value>\S+)\s*$")
 # `\b` treats `_` as a word character, so `_SHALL_` (underscore emphasis)
@@ -416,7 +415,7 @@ def extract_section(
             if in_comment:
                 in_comment = "-->" not in line
                 continue
-            if layout.kind_of(lineno) in _FENCED_KINDS:
+            if layout.is_fenced(lineno):
                 continue
             if skip_comments and line.lstrip().startswith("<!--"):
                 in_comment = "-->" not in line

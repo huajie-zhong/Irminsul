@@ -523,3 +523,19 @@ def test_term_used_only_in_code_spans_is_not_unused(
     findings = _soft_glossary_findings(fixture_repo)
     unused = [f for f in findings if "declared but unused" in f.message]
     assert not [f for f in unused if "PlanNode" in f.message]
+
+
+def test_a_term_inside_a_wrapped_or_a_double_backtick_span_is_not_prose(tmp_path: Path) -> None:
+    repo = _write_repo(
+        tmp_path,
+        glossary=(
+            '# Glossary\n\n## DocGraph\n\nmatch: ["DocGraph"]\ncase_sensitive: true\n\n'
+            "Definition.\n"
+        ),
+        docs={
+            "docs/components/widget.md": (
+                "Run `the DocGraph\nbuilder` and ``a `DocGraph` b`` first.\n"
+            )
+        },
+    )
+    assert not any(finding.severity == Severity.info for finding in _run_glossary(repo))

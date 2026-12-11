@@ -53,7 +53,7 @@ def prose_sentences(text_body: str) -> list[tuple[int, int, str]]:
         if not comments.inside and fence.consume(line):
             flush()
             continue
-        if comments.read(line)[0]:
+        if comments.read(line):
             flush()
             continue
         if line.lstrip().startswith("|"):

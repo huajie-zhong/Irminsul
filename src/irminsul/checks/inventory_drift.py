@@ -346,7 +346,7 @@ class InventoryDriftCheck:
         key = node.path.as_posix()
         spans = self._spans.get(key)
         if spans is None:
-            spans = code_spans(node.body)
+            spans = code_spans(node.layout)
             self._spans[key] = spans
         return spans
 

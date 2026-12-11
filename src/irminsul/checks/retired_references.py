@@ -19,6 +19,7 @@ from irminsul.frontmatter import (
     StatusEnum,
 )
 from irminsul.frontmatter_edit import is_frontmatter_delimiter
+from irminsul.markdown_layout import layout_of, span_offsets
 from irminsul.marked_region import MalformedRegion, find_region
 from irminsul.regen.agents_md import GENERATED_END, GENERATED_START, manifest_rel_path
 
@@ -30,7 +31,6 @@ _REFERENCE_LINK_RE = re.compile(r"(?<!!)\[([^\]\n]+)\]\[([^\]\n]*)\]")
 _AUTOLINK_RE = re.compile(r"<(?:(?:https?|mailto):[^>\n]+)>")
 _BARE_URL_RE = re.compile(r"(?:https?|mailto):[^\s)>]+")
 _MARKUP_RE = re.compile(r"[`*_~]")
-_CODE_SPAN_RE = re.compile(r"(?<!`)(`+)(?!`).+?(?<!`)\1(?!`)")
 _HTML_COMMENT_RE = re.compile(r"<!--.*?(?:-->|$)")
 # What `_visible_markdown_line` and `_strip_html_comments` replace or drop before the phrases
 # are searched: a link keeps only its label, and URLs and comments vanish. Wrapping a phrase in
@@ -284,7 +284,7 @@ def link_retired_mentions(
         if rule.owner.path != record_path:
             continue
         link_like = [m.span() for pattern in _LINK_LIKE_RES for m in pattern.finditer(text)]
-        code_spans = [m.span() for m in _CODE_SPAN_RE.finditer(text)]
+        code_spans = [span_offsets(text, item) for item in layout_of(text).code_spans]
         spans: list[tuple[int, int]] = []
         for match in rule.pattern.finditer(text):
             start, end = match.span()

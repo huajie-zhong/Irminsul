@@ -20,11 +20,10 @@ from irminsul.docgraph import DocGraph, DocNode, is_implemented_rfc
 from irminsul.docgraph_index import Link, is_external, resolve_href, slugify
 from irminsul.fences import FenceTracker
 from irminsul.frontmatter_edit import split_frontmatter
-from irminsul.markdown_layout import Layout, layout_of
+from irminsul.markdown_layout import Layout, layout_of, span_offsets
 
 _LINE_SPLIT_RE = re.compile(r"(\r\n?|\n)")
 _KNOWN_METADATA_KEYS = frozenset({"match", "forbidden_synonyms", "case_sensitive"})
-_INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 _LINK_RE = re.compile(r"!?\[[^\]\n]*\]\([^)\n]*\)")
 _REFERENCE_LINK_RE = re.compile(r"!?\[[^\]\n]*\]\[[^\]\n]*\]")
 #: A label, a destination and at most a title: a footnote, or a paragraph that opens
@@ -243,11 +242,11 @@ def _mask_fenced_lines(body: str) -> str:
     return "\n".join(" " * len(line) if fence.consume(line) else line for line in body.split("\n"))
 
 
-def _masked_body(body: str) -> str:
+def _masked_body(body: str, layout: Layout) -> str:
     masked = _mask_fenced_lines(body)
-    for pattern in (_INLINE_CODE_RE, _HTML_COMMENT_RE):
-        masked = pattern.sub(lambda match: _blank_preserve_newlines(match.group(0)), masked)
-    return masked
+    for first, last in reversed([span_offsets(body, span) for span in layout.code_spans]):
+        masked = masked[:first] + _blank_preserve_newlines(masked[first:last]) + masked[last:]
+    return _HTML_COMMENT_RE.sub(lambda match: _blank_preserve_newlines(match.group(0)), masked)
 
 
 def _blank_heading_lines(text: str, layout: Layout) -> str:
@@ -265,7 +264,7 @@ def _masked_for_link(body: str, layout: Layout) -> str:
     prose occurrence rather than wrapping a section title in a link. The detector reads
     the same text, so a use it reports is one the fix links. `layout` is the body's.
     """
-    masked = _blank_heading_lines(_masked_body(body), layout)
+    masked = _blank_heading_lines(_masked_body(body, layout), layout)
     for pattern in (
         _LINK_RE,
         _REFERENCE_LINK_RE,
@@ -426,7 +425,7 @@ class GlossaryDisciplineCheck:
         node_caches = [
             _NodeGlossaryCache(
                 node=node,
-                masked_body=_masked_body(node.body),
+                masked_body=_masked_body(node.body, node.layout),
                 linkable_body=_masked_for_link(node.body, node.layout),
                 glossary_anchors=frozenset(_linked_glossary_anchors(node, glossary_rel)),
             )

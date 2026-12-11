@@ -29,6 +29,7 @@ from typing import ClassVar, Final
 from irminsul.checks.base import AnswerKind, Finding, FindingClass, FindingSource, Severity
 from irminsul.docgraph import DocGraph
 from irminsul.fences import FenceTracker
+from irminsul.markdown_layout import Layout
 
 CHECK_NAME: Final = "ignore-comment"
 CODE_CERTAIN_FINDING: Final = "ignore-comment/certain-finding"
@@ -39,7 +40,6 @@ CODE_UNMATCHED_END: Final = "ignore-comment/unmatched-end"
 CODE_NO_REASON: Final = "ignore-comment/no-reason"
 CODE_WRONG_ANSWER: Final = "ignore-comment/wrong-answer"
 
-_INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 _COMMENT_RE = re.compile(
     r"<!--\s*irminsul:ignore(?P<kind>-start|-end)?\s+(?P<names>[a-z0-9/,\s-]*?)"
     r'(?:\s+reason="(?P<reason>[^"]*)")?\s*-->'
@@ -306,25 +306,25 @@ def _scan_all(graph: DocGraph) -> _Scanned:
     problems: list[Finding] = []
     coverable: dict[Path, frozenset[int]] = {}
 
-    def scan(path: Path, doc_id: str | None, numbered: list[tuple[int, str]]) -> None:
+    def scan(path: Path, doc_id: str | None, layout: Layout, first_line: int) -> None:
         lines: set[int] = set()
-        _scan(path, doc_id, numbered, comments, problems, lines)
+        _scan(path, doc_id, layout, first_line, comments, problems, lines)
         coverable[path] = frozenset(lines)
 
     for node in graph.nodes.values():
-        numbered = [(node.file_line(n), line) for n, line in enumerate(node.body.splitlines(), 1)]
-        scan(node.path, node.id, numbered)
+        scan(node.path, node.id, node.layout, node.file_line(1))
     for guidance in graph.guidance_files:
         if Path(guidance.display) in graph.by_path or guidance.text is None:
             continue
-        scan(Path(guidance.display), None, list(enumerate(guidance.text.splitlines(), 1)))
+        scan(Path(guidance.display), None, guidance.layout, 1)
     return _Scanned(comments, problems, coverable)
 
 
 def _scan(
     path: Path,
     doc_id: str | None,
-    numbered: list[tuple[int, str]],
+    layout: Layout,
+    first_line: int,
     comments: list[_Comment],
     problems: list[Finding],
     coverable: set[int],
@@ -342,7 +342,8 @@ def _scan(
     # A toggle on any three backticks would read a four-backtick example that quotes a fenced
     # block as closing early, so an ignore comment in the example would become a live one.
     fence = FenceTracker()
-    for file_line, line in numbered:
+    for number, line in enumerate(layout.lines, start=1):
+        file_line = first_line + number - 1
         reading = fence.classify(line)
         if reading != "outside":
             if reading == "marker" and fence.inside:
@@ -360,7 +361,7 @@ def _scan(
             pending = None
         for block in open_blocks.values():
             block.lines.add(file_line)
-        prose = _INLINE_CODE_RE.sub("", line)
+        prose = layout.without_code_spans(number)
         for match in _COMMENT_RE.finditer(prose):
             names = tuple(n for n in re.split(r"[,\s]+", match.group("names")) if n)
             if not names:

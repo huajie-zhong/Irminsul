@@ -45,11 +45,11 @@ class FoundationReadinessCheck:
                 or in_layer(graph.config, path_posix, "architecture")
             ):
                 continue
-            covered = placeholder_lines(node.body)
+            covered = placeholder_lines(node.layout)
             if not covered:
                 continue
             first = covered[0]
-            prompt = without_marker(node.body.splitlines()[first - 1]) or "a marked block"
+            prompt = without_marker(node.layout.lines[first - 1]) or "a marked block"
             if len(prompt) > 80:
                 prompt = prompt[:77] + "..."
             out.append(

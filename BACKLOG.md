@@ -290,8 +290,7 @@ stays held for those two.
 `_masked_for_link` in `src/irminsul/checks/glossary.py`, which the detector and the fixer
 of `glossary-discipline/unlinked-term` both read, is a set of regular expressions and not
 a Markdown parse. A term in any of these reads as prose to both, so it is reported and
-the fix writes its link there: an indented code block; a code span that runs over a line
-break or is fenced by two backticks around a single one; a link whose text holds brackets or runs over a line
+the fix writes its link there: an indented code block; a link whose text holds brackets or runs over a line
 break; a shortcut reference `[RFC]` whose definition is elsewhere in the doc; a
 reference definition whose destination or title is on the next line, or that stands
 in a blockquote; a footnote's label, `[^RFC]`; an email autolink with no dot,
@@ -299,8 +298,9 @@ in a blockquote; a footnote's label, `[^RFC]`; an email autolink with no dot,
 definition, a footnote label or an autolink the link the fix writes breaks the
 construct. Seen in two reviews on 2026-12-09, each with a doc built for
 it; a scan of this repository's docs found no HTML attribute that holds a glossary term.
-A heading is blanked as the parse reads it, a setext heading and one in a blockquote or a
-list item included. Whether reading a term's uses from the parsed
+A heading and a code span are blanked as the parse reads them, a setext heading, one in a
+blockquote or a list item, a span that wraps over a line break and one fenced by two backticks
+around a single one included. Whether reading a term's uses from the parsed
 tokens the graph holds for links would close the list is not checked: the reviewer's
 reading is that those tokens carry no character offsets and that the parser's preset
 reads neither footnotes nor bare `www.` addresses.
@@ -614,53 +614,25 @@ implemented RFC.
 
 ### `a-code-span-that-wraps-over-a-line-is-read-by-no-hand-reader`
 
-`code_spans` in `src/irminsul/checks/code_spans.py` reads a body line by line, so a span
-whose backticks sit on two lines of one paragraph is read by none of its callers:
-`code-references`, `inventory-drift`, `rfc-structure`, `anchors --suggest` and the
-evidence a draft needs to be queued as shipped, `shipped_draft_evidence` in
-`src/irminsul/listing/review.py`, which `list lifecycle --queue` asks. A body whose first
-line ends in an open backtick after a command and whose second line holds a flag and the
-closing backtick gives `code_spans` no span, so the flag is judged by none of them. `list
-review` is the exception: it reads spans with its own `_SPAN_RE` over the sentences
-`prose_sentences` has already joined, so it reads that span whole, run on 2026-12-10.
-
-`mask_code_spans` in `src/irminsul/fences.py` reads a line too, so a marker inside a span
-that wraps is read as a marker. A body whose first line ends in an open backtick after a
-word and whose second line holds a word, then `<!-- anchor: src/a.py#run -->` and the
-closing backtick, is one code span to markdown-it, and `parse_anchors` still returns
-`src/a.py#run`, run on 2026-12-10. A marker at the start of the second line is an HTML
-block in CommonMark, so it is a real comment and the reading is right. `_claim_decisions`
-in `src/irminsul/context.py` reads `claim:` markers per paragraph through `_CLAIM_REF_RE`
-with no masking at all, so it reads one in a code span of one line and one in a fence as
-well, run on 2026-12-10.
+`code_spans` in `src/irminsul/checks/code_spans.py` and its callers read a code span from the
+parse, so a span whose backticks sit on two lines of one paragraph is one span for
+`code-references`, `inventory-drift`, `rfc-structure`, `anchors --suggest` and
+`shipped_draft_evidence`. The marker readers still go line by line. `mask_code_spans` in
+`src/irminsul/fences.py` reads a line, so a marker inside a span that wraps is read as a marker.
+A body whose first line ends in an open backtick after a word and whose second line holds a
+word, then `<!-- anchor: src/a.py#run -->` and the closing backtick, is one code span to
+markdown-it, and `parse_anchors` still returns `src/a.py#run`, run on 2026-12-10. A marker at
+the start of the second line is an HTML block in CommonMark, so it is a real comment and the
+reading is right. `_claim_decisions` in `src/irminsul/context.py` reads `claim:` markers per
+paragraph through `_CLAIM_REF_RE` with no masking at all, so it reads one in a code span of one
+line and one in a fence as well, run on 2026-12-10.
 
 A reader of the paragraph as a whole was written on 2026-12-10 and withdrawn: pairing
 backticks across a paragraph lets a backtick CommonMark reads as plain text hide every
-span after it, where the line reader spoiled only the rest of its line. An escaped
-backtick, an unclosed double backtick, the two paragraphs of a block quote, a setext
-underline, a `***` break, an HTML block and a comment holding one stray backtick each
-showed it, and with `skip_comments=True` the comment case dropped every later span of the
-doc. More hand-written block rules would be the repair of each, which is what the draft
-RFC `a-doc-is-read-through-its-one-parse` is to replace with the parser, so the repair is
-to read code spans from that one parse. It changes what the checks report, so it is the
-owner's call through that RFC.
-
-### `a-block-whose-first-line-holds-only-a-no-break-space`
-
-markdown-it-py strips a paragraph's or a setext heading's content with Python's `str.strip`,
-which removes a no-break space (U+00A0), a form feed or another Unicode space such as U+3000,
-while CommonMark makes a line blank only with spaces and tabs and so keeps such a line in the
-block. For a body of a line holding one no-break space and a second line
-``see `x` [l](a.md)``, the block starts on line 1 and its content starts at `see`, which is
-on line 2, so each item in the block reads one row early: the layout puts the code span on
-line 1 where it stands on line 2, and `links_of` puts the link on line 1. Each such line
-before the content moves the items one row more. `links_of` read the
-same line on `main` before the layout, run on 2026-12-11 on `main` and on the branch of the
-layout. A plain space is no case, since that line is blank and the block starts after it. The
-repair is not built: the row would have to be found from what the strip removed. The probe
-`p07_nbsp_first_line_of_a_paragraph` pins today's reading, and
-`test_an_item_the_layout_locates_is_the_source_at_that_place` is expected to fail for it until
-then.
+span after it. More hand-written block rules would be the repair of each, which is what the
+draft RFC `a-doc-is-read-through-its-one-parse` is to replace with the parser, so the repair of
+the marker readers is to read markers from that one parse. It changes what the checks report,
+so it is the owner's call through that RFC.
 
 ### `an-indented-code-block-is-read-as-prose-by-the-marker-readers`
 

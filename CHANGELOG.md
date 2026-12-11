@@ -74,6 +74,18 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A code span is read as CommonMark reads it, by `code-references`, `inventory-drift`,
+  `rfc-structure`, `irminsul anchors --suggest`, the evidence a draft needs to be queued as
+  shipped, the glossary's mask, the ignore-comment scan and `retired-references`, where a line
+  pattern read it before. A command in backticks written across a line break is one span, judged
+  on the line it opens on, so a flag it names that does not exist is now a finding, and the text
+  between two stray backticks is no span. A span fenced by two backticks around a single one is
+  one span for the glossary, which no longer reports or links a term inside it. A comment in a
+  code span that wraps is no ignore comment. A code name inside an HTML comment is still read,
+  from the comment's own text.
+- A placeholder marker is an HTML comment the parse finds, so one in an indented code block or in
+  a code span that wraps now covers nothing, where `foundation-readiness` and `seed` took it for
+  a marker; one at the end of a line, or alone on its line above a block, covers what it did.
 - A section is cut at the headings CommonMark reads, by the layout's sections, where hand-written
   line patterns read some headings otherwise. A heading underlined with `===` or `---`, or
   indented one to three spaces, now begins a section for the readers of `## Requirements` and

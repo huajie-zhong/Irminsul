@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from irminsul.init.placeholders import placeholder_lines
+from irminsul.markdown_layout import layout_of
 
 _SCAFFOLDS_DIR = Path("src/irminsul/init/scaffolds/docs")
 _SCAFFOLD_FILES = (
@@ -19,7 +20,7 @@ def test_every_scaffold_prompt_is_marked() -> None:
     for scaffold in _SCAFFOLD_FILES:
         text = scaffold.read_text(encoding="utf-8")
         lines = text.splitlines()
-        covered = set(placeholder_lines(text))
+        covered = set(placeholder_lines(layout_of(text)))
         prompts = {
             number
             for number, line in enumerate(lines, start=1)

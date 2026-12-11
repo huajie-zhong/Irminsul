@@ -68,10 +68,7 @@ def _has_substance(node: DocNode, slug: str) -> bool:
     section = extract_section(node.layout, slug)
     if section is None:
         return False
-    raw = "\n".join(line for _, line in section.lines)
-    covered = set(placeholder_lines(raw))
-    unmarked = "\n".join(
-        line for number, line in enumerate(raw.splitlines(), start=1) if number not in covered
-    )
+    covered = set(placeholder_lines(node.layout))
+    unmarked = "\n".join(line for number, line in section.lines if number not in covered)
     without_comments = _HTML_COMMENT_RE.sub("", unmarked)
     return bool(_MARKDOWN_DECORATION_RE.sub(" ", without_comments).strip())

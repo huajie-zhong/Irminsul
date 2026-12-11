@@ -26,6 +26,7 @@ from irminsul.fences import FenceTracker
 from irminsul.frontmatter_edit import is_frontmatter_delimiter
 from irminsul.init.command import render_scaffold
 from irminsul.init.placeholders import placeholder_lines
+from irminsul.markdown_layout import layout_of
 
 PIB_INTRO = (
     "A PIB statement is your project's root intent — the thing agents expand "
@@ -153,8 +154,10 @@ def foundation_state(repo_root: Path, config: IrminsulConfig) -> FoundationState
     real work.
     """
     for target in _seed_doc_targets(repo_root, config):
-        if target.exists() and not placeholder_lines(target.read_text(encoding="utf-8")):
-            return "edited"
+        if target.exists():
+            body = _split_frontmatter(target.read_text(encoding="utf-8"))[1]
+            if not placeholder_lines(layout_of(body)):
+                return "edited"
     return "pristine"
 
 
@@ -170,9 +173,10 @@ def fill_placeholders(existing: str, rendered: str) -> str:
     section the removal left empty is dropped. The frontmatter is `existing`'s.
     """
     head, body = _split_frontmatter(existing)
-    covered = set(placeholder_lines(body))
+    layout = layout_of(body)
+    covered = set(placeholder_lines(layout))
     kept = "\n".join(
-        line for number, line in enumerate(body.splitlines(), start=1) if number not in covered
+        line for number, line in enumerate(layout.lines, start=1) if number not in covered
     )
     preamble, sections = _sections(kept)
     new_preamble, new_sections = _sections(_split_frontmatter(rendered)[1])

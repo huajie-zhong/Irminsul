@@ -30,6 +30,7 @@ from irminsul.checks.code_spans import code_spans, is_guidance
 from irminsul.checks.file_paths import FileIndex, named_path, path_suffixes
 from irminsul.docgraph import DocGraph
 from irminsul.frontmatter import entry_line
+from irminsul.markdown_layout import layout_of
 from irminsul.regen.agents_md import manifest_rel_path, without_generated_region
 
 if TYPE_CHECKING:
@@ -129,7 +130,7 @@ class CodeReferencesCheck:
         for node in sorted(graph.nodes.values(), key=lambda n: n.path.as_posix()):
             if not (is_guidance(node, graph.config) and carries_certain_findings(node)):
                 continue
-            for span in code_spans(node.body):
+            for span in code_spans(node.layout):
                 sources.append(
                     _Source(
                         node.path.as_posix(),
@@ -147,16 +148,16 @@ class CodeReferencesCheck:
                 line = entry_line(graph.repo_root / node.path, "summary") or 1
                 sources.extend(
                     _Source(node.path.as_posix(), node.id, span.text, line, False, False)
-                    for span in code_spans(summary)
+                    for span in code_spans(layout_of(summary))
                 )
         manifest = (graph.repo_root / manifest_rel_path(graph.config)).resolve()
         for guidance in graph.guidance_files:
             if guidance.text is None:
                 continue
-            text = guidance.text
+            layout = guidance.layout
             if guidance.absolute.resolve() == manifest:
-                text = without_generated_region(text)
-            for span in code_spans(text):
+                layout = layout_of(without_generated_region(guidance.text))
+            for span in code_spans(layout):
                 sources.append(
                     _Source(guidance.display, None, span.text, span.body_line, True, span.fenced)
                 )

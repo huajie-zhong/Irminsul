@@ -171,7 +171,7 @@ class ReviewItem:
 def shipped_draft_evidence(resolver: CodeResolver, node: DocNode) -> list[str] | None:
     """Live identities a draft names, or None when it names something absent or too little."""
     present: set[str] = set()
-    for span in code_spans(node.body):
+    for span in code_spans(node.layout):
         text, invoked = resolver.strip_program(span.text)
         for kind, regexes in resolver.mentions.items():
             live = resolver.surfaces.get(kind, {})

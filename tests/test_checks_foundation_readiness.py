@@ -7,8 +7,9 @@ from pathlib import Path
 
 from irminsul.checks.foundation_readiness import FoundationReadinessCheck
 from irminsul.init.placeholders import placeholder_lines
+from irminsul.markdown_layout import layout_of
 
-from .conftest import run_check
+from .conftest import run_check, write_config, write_doc
 
 
 def _flagged_ids(repo: Path) -> set[str]:
@@ -92,7 +93,7 @@ def test_a_marker_alone_on_its_line_covers_the_block_after_it() -> None:
             "- _A prompt._ <!-- irminsul:placeholder -->",
         ]
     )
-    assert placeholder_lines(body) == [3, 4, 5, 6, 7, 8, 11]
+    assert placeholder_lines(layout_of(body)) == [3, 4, 5, 6, 7, 8, 11]
 
 
 def test_component_layer_not_scoped(fixture_repo: Callable[[str], Path]) -> None:
@@ -107,3 +108,28 @@ def test_findings_carry_a_suggestion(fixture_repo: Callable[[str], Path]) -> Non
     principles = next(f for f in findings if f.doc_id == "principles")
     assert principles.suggestion is not None
     assert "irminsul seed" in principles.suggestion
+
+
+def _flagged_by_body(tmp_path: Path, body: str) -> bool:
+    write_config(tmp_path)
+    write_doc(tmp_path, "docs/foundation/principles.md", doc_id="principles", body=body)
+    return "principles" in _flagged_ids(tmp_path)
+
+
+def test_a_marker_at_the_end_of_a_line_is_a_marker(tmp_path: Path) -> None:
+    assert _flagged_by_body(tmp_path, "Replace this. <!-- irminsul:placeholder -->\n")
+
+
+def test_a_marker_inside_a_code_span_that_wraps_is_an_example(tmp_path: Path) -> None:
+    body = "Write `a marker\nword <!-- irminsul:placeholder --> as an example` and stop.\n"
+    assert not _flagged_by_body(tmp_path, body)
+
+
+def test_a_marker_in_an_indented_code_block_is_an_example(tmp_path: Path) -> None:
+    body = "Write it like this:\n\n    <!-- irminsul:placeholder -->\n\nAnd stop.\n"
+    assert not _flagged_by_body(tmp_path, body)
+
+
+def test_a_marker_inside_a_fence_in_a_quote_is_an_example(tmp_path: Path) -> None:
+    body = "> ```\n> <!-- irminsul:placeholder -->\n> ```\n"
+    assert not _flagged_by_body(tmp_path, body)

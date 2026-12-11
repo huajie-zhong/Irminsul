@@ -20,6 +20,7 @@ span: 1:1-1:4 "x"
 == c08_in_html_comment
 kinds: html
 comment: 1:0-1:16 "<!-- see `x` -->"
+comment-span: 1:9-1:12 "x"
 == c09_table_escaped_pipe
 kinds: prose prose prose
 span: 3:2-3:8 "x\\|y"
@@ -246,6 +247,24 @@ comment: 1:5-1:56 "<!-- irminsul:ignore x reason=\"the --diff flag\" -->"
 == k12_comment_in_tab_indented_list_item
 kinds: prose blank html
 comment: 3:1-3:11 "<!-- c -->"
+== k13_span_inside_an_inline_comment
+kinds: prose
+span: 1:52-1:58 "real"
+comment: 1:4-1:46 "<!-- the `irminsul check` and `--gone` -->"
+comment-span: 1:13-1:29 "irminsul check"
+comment-span: 1:34-1:42 "--gone"
+== k14_wrapped_span_inside_a_block_comment
+kinds: html html html html html blank prose
+span: 7:5-7:11 "real"
+comment: 1:0-5:3 "<!--\nRun `irminsul\ncheck --gone` here,\nand `x`.\n-->"
+comment-span: 2:4-3:13 "irminsul check --gone"
+comment-span: 4:4-4:7 "x"
+== k15_span_inside_a_comment_in_a_quote
+kinds: prose prose prose prose
+span: 4:7-4:13 "real"
+comment: 1:9-3:11 "<!-- a `name` and\n`wrapped\nname` -->"
+comment-span: 1:16-1:22 "name"
+comment-span: 2:2-3:7 "wrapped name"
 == l01_nested_brackets
 kinds: prose
 == l02_title

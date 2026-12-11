@@ -14,34 +14,34 @@ from __future__ import annotations
 
 import re
 
-from irminsul.fences import FenceTracker
+from irminsul.markdown_layout import Layout
 
 PLACEHOLDER_MARKER = "<!-- irminsul:placeholder -->"
 
 _MARKER_RE = re.compile(r"<!--\s*irminsul:placeholder\s*-->")
-_CODE_SPAN_RE = re.compile(r"(`+).+?\1")
 
 
-def placeholder_lines(body: str) -> list[int]:
-    """The 1-based line numbers of `body` that marked placeholder text covers."""
+def placeholder_lines(layout: Layout) -> list[int]:
+    """The 1-based line numbers of a body that marked placeholder text covers.
+
+    A marker is an HTML comment the body's parse finds, so one in a code span or a code block
+    is an example."""
+    marked = {comment.line for comment in layout.comments if _MARKER_RE.fullmatch(comment.text)}
     covered: list[int] = []
-    fence = FenceTracker()
     open_block = False
-    for lineno, line in enumerate(body.splitlines(), start=1):
-        kind = fence.classify(line)
-        if kind != "outside":
+    for number, line in enumerate(layout.lines, start=1):
+        if layout.is_fenced(number):
             if open_block:
-                covered.append(lineno)
+                covered.append(number)
             continue
         if not line.strip():
             open_block = False
             continue
-        marker = _MARKER_RE.search(_CODE_SPAN_RE.sub("", line))
-        if marker is not None:
-            covered.append(lineno)
+        if number in marked:
+            covered.append(number)
             open_block = open_block or not _MARKER_RE.sub("", line).strip()
         elif open_block:
-            covered.append(lineno)
+            covered.append(number)
     return covered
 
 
