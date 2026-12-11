@@ -105,15 +105,19 @@ making a feature, a refactor and an RFC-driven change in it.
   included, as it covers a fenced block. The agent protocol `irminsul init` scaffolds
   says so for a new project. The sentences, blocks and paragraphs read of this repository's
   docs, `README.md`, `AGENTS.md` and `CHANGELOG.md` are the same as before.
-- A section's text leaves out an indented code block as it leaves out a fenced one, for every
-  reader of a section's text. So a required section that holds only one is empty: a decision
-  record's `## Decision` is `adr-structure/empty-decision`, and an RFC's owner's section is
-  `rfc-structure/missing-section`, worded "has an empty or placeholder-only", the two checks
-  that read whether a section is empty. The requirements and tasks read under `## Requirements` and
-  `## Tasks` leave an indented block out, and the review queue's Decision does too, so a line
-  of one is no sentence there.
+- The text of a section that `extract_section` cuts leaves out an indented code block as it
+  leaves out a fenced one. So a required section that holds only one is empty to the two codes
+  that judge a required section by that text: a decision record's `## Decision` is
+  `adr-structure/empty-decision`, and an RFC's owner's section is
+  `rfc-structure/missing-section`, worded "has an empty or placeholder-only". The requirements
+  and tasks read under `## Requirements` and `## Tasks` leave an indented block out, and the
+  review queue's Decision does too, so a line of one is no sentence there. Two readers of a
+  section's lines still count a code block as content, as before:
+  `rfc-follow-through/retained-questions` for an empty `## Unresolved questions`, and
+  `boundary`'s judgement of the Scope & Limitations section.
 - The review queue and `leftovers` number a sentence's lines as the parse does, in a doc, a
-  README or an agent guide, with frontmatter or without: a line ends at a line feed or a carriage return, and at no other
+  README or an agent guide, with frontmatter or without: a line ends at a line feed or a
+  carriage return, and at no other
   character. A line that holds U+2028, U+2029, a form feed, a vertical tab, `\x1c`, `\x1d`,
   `\x1e` or NEL (U+0085) used to count as two, so every sentence after it was numbered one
   higher for each such character; the same text is no longer split there into two lines of a
