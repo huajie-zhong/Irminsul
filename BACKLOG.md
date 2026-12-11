@@ -285,6 +285,21 @@ fix link the three terms in `docs/foundation/anti-patterns.md` and
 deletes the glossary entry, so a link written now breaks when it lands. Until then the fix
 stays held for those two.
 
+### `the-sentence-reader-splits-table-rows-by-hand`
+
+`prose_sentences` in `src/irminsul/sentences.py` reads a table row on its own: a line that
+starts with `|` is a row, `_TABLE_SEPARATOR_RE` drops the row of dashes, and the cells come
+from `split("|")`, though the layout holds each line's kind, `table`, and the parser's own
+split of a row (`escapedSplit`) places a cell's items. Run on 2026-12-11 against the tree
+with the table rule on: `| x \| y | z |` reads as the cells `x \`, `y` and `z`, since the
+escaped pipe splits; `a | b` over `--- | ---`, a table with no outer pipes, is one sentence
+of the three lines joined, since no line starts with `|`; and a paragraph line that starts
+with `|` and has no delimiter row under it is read as a row. This repository's docs read the
+same either way (no sentence changed with the table rule on), so it is a second reader of
+table rows that can differ from the parse, not a miss seen here. Sentences are outside the
+RFC that turned the table rule on, which leaves where a sentence ends as it was until
+measured.
+
 ### `the-glossary-mask-misses-some-markdown`
 
 `_masked_for_link` in `src/irminsul/checks/glossary.py`, which the detector and the fixer

@@ -221,15 +221,16 @@ written them, in the order it writes them. Each marker the other holds in the re
 form is written that way, because `repin_text` gives every marker it resolves that form
 whether or not its pin moved, and every character of the text outside the markers stays where it was. Each claim then takes the other's `pinned` map through the same YAML
 writer, which writes the whole frontmatter back where a map changed. The markers of both texts are read
-through `_with_markers`, the walk `repin_text` rewrites markers with, which finds a marker where the parse of the body finds it and replaces it there, leaving as written a marker whose place an earlier edit already covers, so two edits do not write at one place and two equal markers in the cells of one table row are two places. A marker the parse places on the wrong line, as in a block that opens with a line of only a no-break space, is not read, so the re-pin never writes at a place that holds something else. The re-pin hands the text through `read_lf` and writes it back through `write_atomic`, which gives the file the line ending most of its lines had: a file whose line feeds are mostly part of a CRLF comes back with CRLF at every line feed, one that holds only the odd CRLF comes back with LF at each, and a carriage return beside line feeds is a character of the text and stays. A test runs the re-pin itself, once where pins move and
+through `_with_markers`, the walk `repin_text` rewrites markers with, which finds a marker where the parse of the body finds it and replaces it there, leaving as written a marker whose place an earlier edit already covers, so two edits do not write at one place; `irminsul anchors --re-pin` counts only the markers it wrote and names each one it left. Two equal markers in the cells of one table row are two places, since the layout places a cell's items by the cell's number in its row ([DocGraph](docgraph.md)). A marker the parse places on the wrong line, as in a block that opens with a line of only a no-break space, is not read, so the re-pin never writes at a place that holds something else. The re-pin hands the text through `read_lf` and writes it back through `write_atomic`, which gives the file the line ending most of its lines had: a file whose line feeds are mostly part of a CRLF comes back with CRLF at every line feed, one that holds only the odd CRLF comes back with LF at each, and a carriage return beside line feeds is a character of the text and stays. A test runs the re-pin itself, once where pins move and
 once where it only gives a marker spaced by hand its form back, and holds the comparison to
 the text it wrote. The seal on an implemented [RFC](../GLOSSARY.md#rfc) compares with it ([checks](checks.md)).
 <!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:54a321bb749f -->
-<!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:739f8ea33e76 -->
+<!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:dd3d64039d85 -->
 <!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_re_pin_writes_each_of_two_identical_anchors_of_one_row_in_its_own_cell @sha256:e203d1489655 -->
-<!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_re_pin_leaves_a_marker_whose_place_another_edit_already_covers @sha256:dc42beb43aac -->
+<!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_re_pin_leaves_a_marker_whose_place_another_edit_already_covers @sha256:9e9982aafa46 -->
+<!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_re_pin_counts_and_names_only_what_it_wrote @sha256:a3e7503b8040 -->
 <!-- anchor: tests/test_cli_anchors.py#test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes @sha256:b3a38f633292 -->
-<!-- anchor: tests/test_checks_claim_anchor.py#test_pins_are_given_in_the_order_the_re_pin_writes_them @sha256:748dc467c488 -->
+<!-- anchor: tests/test_checks_claim_anchor.py#test_pins_are_given_in_the_order_the_re_pin_writes_them @sha256:8e185fdf8316 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_a_marker_takes_the_form_a_re_pin_writes_and_no_other @sha256:b5c82fd5a824 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_a_text_that_differs_by_more_than_a_pin_is_not_made_the_other @sha256:eaa2018b8aa3 -->
 <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_re_pin_with_one_line_ending_changes_only_the_pins_it_writes @sha256:ea4ca2045c35 -->
@@ -256,7 +257,7 @@ nothing exits 2 and writes nothing, because re-pinning nothing would read as suc
 entry whose part does not resolve, or whose file cannot be read, keeps the pin it had, and a
 pin on a spelling the claim no longer cites is dropped by any re-pin of the claim, since
 nothing reads it.
-<!-- anchor: src/irminsul/anchors.py#repin_doc @sha256:a335249a82a0 -->
+<!-- anchor: src/irminsul/anchors.py#repin_doc @sha256:70a21e5458e6 -->
 <!-- anchor: tests/test_cli_anchors.py#test_the_evidence_drift_suggestion_re_pins_only_the_evidence_it_names @sha256:4de675f9c06d -->
 <!-- anchor: tests/test_claim_parts.py#test_a_word_a_shell_would_misread_is_put_in_double_quotes @sha256:280f71cb4450 -->
 <!-- anchor: tests/test_claim_parts.py#test_a_word_double_quotes_would_change_is_put_in_single_quotes @sha256:a507686dbf11 -->

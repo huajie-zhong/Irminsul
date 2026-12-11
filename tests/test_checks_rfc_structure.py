@@ -186,6 +186,12 @@ def test_spans_are_counted_by_the_reader_code_references_uses(tmp_path: Path) ->
     ]
 
 
+def test_a_table_is_no_paragraph_and_its_spans_are_not_counted_together(tmp_path: Path) -> None:
+    table = "| Name | Role |\n| --- | --- |\n| `a` `b` | `c` `d` `e` |"
+
+    assert _summary_paragraph(tmp_path, table) == []
+
+
 def test_spans_in_a_comment_or_a_fence_are_not_a_paragraphs_spans(tmp_path: Path) -> None:
     body = "Says it.\n\n```\n`a` `b` `c` `d` `e`\n```\n\n<!-- `a` `b` `c` `d` `e` -->"
 

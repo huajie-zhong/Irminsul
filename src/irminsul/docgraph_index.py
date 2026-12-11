@@ -119,11 +119,24 @@ _ROW_KEY = "irminsul-row"
 _BlockRule = Callable[[StateBlock, int, int, bool], bool]
 
 
+def _is_setext_underline(state: StateBlock, line: int) -> bool:
+    """Whether the line is a setext underline of dashes: only `-` characters, then spaces or
+    tabs. A line indented four spaces never reaches here as a delimiter row, since the table
+    rule refuses one."""
+    text = state.src[state.bMarks[line] + state.tShift[line] : state.eMarks[line]]
+    text = text.rstrip(" \t")
+    return text != "" and text.strip("-") == ""
+
+
 def _recording_rows(rule: _BlockRule) -> _BlockRule:
-    """The table rule, noting on each row's `tr_open` token the column of the source line at
-    which the row's text starts, once a container's markers and the row's indent are past."""
+    """The table rule, refusing a table whose delimiter row is a setext underline, which
+    GitHub reads before a table so the header row above it is a heading, and noting on each
+    row's `tr_open` token the column of the source line at which the row's text starts, once
+    a container's markers and the row's indent are past."""
 
     def recorded(state: StateBlock, start: int, end: int, silent: bool) -> bool:
+        if start + 1 < end and _is_setext_underline(state, start + 1):
+            return False
         before = len(state.tokens)
         matched = rule(state, start, end, silent)
         if matched and not silent:
@@ -713,7 +726,8 @@ def _rendered_text(children: list[Token]) -> str:
 
 def prose_of(tokens: list[Token]) -> list[str]:
     """The prose of a parsed body as a reader sees it, one string for each paragraph, heading,
-    list item and quote: its text, its code spans and the descriptions of its images. A code
+    list item, quote and table cell, the row of dashes under a table's header giving none: its
+    text, its code spans and the descriptions of its images. A code
     block, a comment, the lines of a raw HTML block and a link's destination are not prose
     and are left out. A URL written out, bare or as an autolink, is text."""
     return [_rendered_text(token.children or []) for token in tokens if token.type == "inline"]

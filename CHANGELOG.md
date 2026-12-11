@@ -199,7 +199,7 @@ making a feature, a refactor and an RFC-driven change in it.
   the config doc's table holds across two cells, ranks that doc third, where it ranked it
   first; no top five changed in 35 other queries (20 headings, 12 words of cells and 3
   phrases of two cells), and the findings, the review queue, the sentences and the glossary's
-  mask of the docs are the same as before. A code span or a comment in a cell is
+  mask of this repository's docs are the same as before. A code span or a comment in a cell is
   located by the cell's number in its row, not by searching the row for its text, so two equal
   ones in one row are two places for the readers of code names, the glossary's mask, the
   readers of markers and the re-pin. A code span in a cell that holds `\|` reads it as `|`, as
@@ -207,7 +207,15 @@ making a feature, a refactor and an RFC-driven change in it.
   in it is read and the re-pin writes nothing there. A pipe inside backticks that is not
   escaped ends the cell, so it ends the span: write `\|`.
 - `irminsul anchors --re-pin` leaves as written a marker whose place an earlier edit of the
-  same run already covers, so two edits never write at one place.
+  same run already covers, so two edits never write at one place; it counts only the
+  markers it wrote, and names each one it left.
+- A line of only dashes under a row with pipes, such as `| Usage |` above `---`, is a
+  setext heading, as on GitHub, and not a one-column table: the heading and its section
+  are read, as before the table rule.
+- A table is no paragraph, so `rfc-structure/dense-paragraph` no longer counts the code
+  spans of a table in an RFC's owner part together: a table of four or more spans, which
+  warned, is silent. A code span in a table cell is still a code name to the checks that read
+  them.
 - Only an `owns_tests:` entry owns a test file, and `test-ownership`, the adoption record, the
   adoption seal, the test ranker `context` orders tests with and the note `context` prints
   before an edit read one answer to which entries own which files. The seal used to count a

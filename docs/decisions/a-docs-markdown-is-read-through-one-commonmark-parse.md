@@ -35,12 +35,12 @@ backtick hid every real span after it in seven shapes of text the parser already
 
 ## Decision
 
-- **A doc is read through its one parse.** Code spans, fenced
-  and indented code blocks, comments, markers, and headings with their sections are read from
-  a layout built once from the parse every doc already has, with each item's line and column,
-  under CommonMark with GitHub's tables. No module outside the layout keeps a pattern for a
-  fence, a code span or a heading line, apart from three: the readers of sentences, which ask
-  the layout only which lines are code and comments until where a sentence ends is measured;
+- **A doc is read through its one parse.** Code spans, fenced and indented code blocks,
+  comments, markers, and headings with their sections are read from a layout built once from
+  the parse every doc already has, with each item's line and column, under CommonMark with
+  GitHub's tables. No module outside the layout keeps a pattern for a fence, a code span or a
+  heading line, apart from three: the readers of sentences, which ask the layout only which
+  lines are code and comments until where a sentence ends is measured;
   `_MARKDOWN_DECORATION_RE` in `checks/sections.py`, which strips decoration characters from a
   section's text to see whether anything is left and reads no structure; and `_TASK_ID_RE` in
   `docgraph_index.py`, which reads a task's id written as a code span inside a task item, a

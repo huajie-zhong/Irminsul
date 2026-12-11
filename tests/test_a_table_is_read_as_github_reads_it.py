@@ -8,9 +8,9 @@ from pathlib import Path
 
 import pytest
 
-from irminsul.anchors import Anchor, parse_anchors, pin_of, resolve, without_anchor_pins
+from irminsul.anchors import Anchor, pin_of, resolve, without_anchor_pins
 from irminsul.docgraph_index import links_of, parse_markdown, prose_of
-from irminsul.markdown_layout import FileBody, Layout, layout_of
+from irminsul.markdown_layout import FileBody, InlineItem, Layout, layout_of
 
 from .conftest import invoke, load_graph, write, write_config
 
@@ -135,6 +135,60 @@ def test_a_table_in_a_list_item_and_in_a_quote_is_placed_after_the_container_mar
     assert [item.column for item in layout_of(quoted).code_spans] == [6, 12]
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "| Usage |\n---\n\nbody\n\n## Next\n",
+        "Usage |\n---\n\nbody\n\n## Next\n",
+        "| Usage |\n   ---\t\n\nbody\n\n## Next\n",
+    ],
+)
+def test_a_header_row_over_a_line_of_dashes_is_a_heading_whose_section_is_read(text: str) -> None:
+    layout = layout_of(text)
+
+    first, _ = layout.sections
+    assert (first.heading.level, first.heading.text.endswith("Usage |")) == (2, True)
+    assert layout.kinds[:2] == ("heading", "heading")
+    assert layout.section_lines(lambda heading: heading.slug == first.heading.slug) == [
+        "",
+        "body",
+        "",
+    ]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "| a |\n| --- |\n| b |\n",
+        "| a |\n:---\n| b |\n",
+        "a | b\n--- | ---\nc | d\n",
+        "| a |\n|---|\n| b |\n",
+    ],
+)
+def test_a_delimiter_row_that_is_no_setext_underline_still_makes_a_table(text: str) -> None:
+    assert set(layout_of(text).kinds) == {"table"}
+    assert layout_of(text).sections == ()
+
+
+def test_a_span_in_the_header_row_of_a_table_opening_a_list_item_is_placed_after_its_marker() -> (
+    None
+):
+    text = "- | `x` |\n  | - |\n  | `y` |\n"
+
+    assert [(item.line, item.column) for item in layout_of(text).code_spans] == [(1, 4), (3, 4)]
+    assert _at(text, layout_of(text)) == ["`x`", "`y`"]
+
+
+@pytest.mark.parametrize("edge", ["\x85", "\x1c", "\x1f"])
+def test_a_row_that_starts_with_a_character_the_parser_and_python_trim_differently_is_never_misplaced(
+    edge: str,
+) -> None:
+    text = f"| a | b |\n| - | - |\n{edge}| `x` | `x` |\n"
+    layout = layout_of(text)
+
+    assert [item.column for item in layout.code_spans] in ([], [3], [3, 9])
+
+
 def _doc_repo(tmp_path: Path, body: str) -> Path:
     repo = tmp_path / "table"
     write_config(repo, project_name="table", source_roots=["src"])
@@ -165,18 +219,37 @@ def test_a_re_pin_writes_each_of_two_identical_anchors_of_one_row_in_its_own_cel
     assert load_graph(repo).parse_failures == []
 
 
+def _every_marker_at_the_first_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    placed = FileBody.offsets
+
+    def always_the_first(self: FileBody, item: InlineItem) -> tuple[int, int]:
+        return placed(self, self.layout.comments[0])
+
+    monkeypatch.setattr(FileBody, "offsets", always_the_first)
+
+
 def test_a_re_pin_leaves_a_marker_whose_place_another_edit_already_covers(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     one = "<!-- anchor: src/mod.py#alpha @sha256:1 -->"
     two = "<!-- anchor: src/mod.py#alpha @sha256:2 -->"
     text = f"{one}\n\n{two}\n"
-    first = layout_of(text).comments[0]
-
-    def always_the_first(self: FileBody, item: object) -> tuple[int, int]:
-        return self.layout.offsets(first)
-
-    monkeypatch.setattr(FileBody, "offsets", always_the_first)
+    _every_marker_at_the_first_one(monkeypatch)
 
     assert without_anchor_pins(text) == (f"anchor src/mod.py#alpha\n\n{two}\n")
-    assert [a.pinned for a in parse_anchors(layout_of(text))] == ["1", "2"]
+
+
+def test_a_re_pin_counts_and_names_only_what_it_wrote(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    marker = "<!-- anchor: src/mod.py#alpha -->"
+    repo = _doc_repo(tmp_path, f"{marker}\n\nA second paragraph.\n{marker}\n")
+    path = repo / "docs" / "components" / "c.md"
+    _every_marker_at_the_first_one(monkeypatch)
+
+    code, output = invoke(repo, "anchors", "--re-pin", "--doc", "c")
+
+    assert code == 0, output
+    assert "re-pinned 1 anchor(s)" in output
+    assert "not written, another edit covers its place: anchor src/mod.py#alpha on line" in output
+    assert path.read_text(encoding="utf-8").count("@sha256:") == 1

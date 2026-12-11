@@ -123,9 +123,9 @@ class Layout:
     code_blocks: tuple[CodeBlock, ...]
     code_spans: tuple[InlineItem, ...]
     comments: tuple[InlineItem, ...]
-    """In reading order: one inside a paragraph or a heading, or any `<!--` inside an HTML block,
-    whatever block that is, a `<script>` included; one that never closes runs to the end of its
-    HTML block."""
+    """In reading order: one inside a paragraph, a heading or a table cell, or any `<!--`
+    inside an HTML block, whatever block that is, a `<script>` included; one that never closes
+    runs to the end of its HTML block. One in a cell that holds an escaped pipe is left out."""
     comment_spans: tuple[InlineItem, ...]
     """The code spans of the text inside each comment. Each line of that text is cut from its
     first non-space character, and the lines are then parsed together, so a span that wraps
@@ -291,14 +291,14 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
             kinds[number - 1] = kind
 
     row: Token | None = None
-    next_cell = 0
-    cell: int | None = None
+    earlier: list[str] = []
+    in_cell = False
 
     for token in tokens:
         if token.type == "tr_open":
-            row, next_cell = token, 0
+            row, earlier = token, []
         elif token.type in ("th_open", "td_open"):
-            cell, next_cell = next_cell, next_cell + 1
+            in_cell = True
         if token.map is None:
             continue
         first, last = token.map[0] + 1, token.map[1]
@@ -336,11 +336,12 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
         elif token.type == "table_open":
             mark(first, last, "table")
         elif token.type == "inline":
-            if cell is None or row is None:
-                owner: _Block | None = _Block(lines, token)
+            if in_cell and row is not None:
+                owner: _Block | None = _cell_block(lines, row, earlier, token)
+                earlier.append(token.content)
+                in_cell = False
             else:
-                owner = _cell_block(lines, row, cell, token)
-                cell = None
+                owner = _Block(lines, token)
             if owner is None:
                 continue
             for child, base in _inline_children(token.children or [], 0):
@@ -540,15 +541,18 @@ def _as_parsed(source: str) -> str:
     return source.replace("\0", "\ufffd")
 
 
-def _cell_block(lines: tuple[str, ...], row: Token, index: int, cell: Token) -> _Block | None:
-    """The block of the table cell `index` of `row`, whose inline token is `cell`, or None
-    when its place in the source cannot be told.
+def _cell_block(
+    lines: tuple[str, ...], row: Token, earlier: list[str], cell: Token
+) -> _Block | None:
+    """The block of the next cell of `row`, whose inline token is `cell` and whose earlier
+    cells hold the contents `earlier`, or None when its place in the source cannot be told.
 
     The row's text is split into cells by the parser's own function, `escapedSplit`, so the
     cell is found by its number and a text that stands in two cells is not mistaken for the
     first. That split reads `\\|` as `|` and the parser then trims each cell, so an offset in
     the cell's content is the column of its cell plus the pipes escaped before it. A row whose
-    split does not give the cell's content back is left unplaced."""
+    split does not give back the content of every cell up to this one is left unplaced: the
+    parser and this reader may trim a row's edge differently, which shifts the cell numbers."""
     assert cell.map is not None
     if cell.map[0] >= len(lines):
         return None
@@ -556,13 +560,17 @@ def _cell_block(lines: tuple[str, ...], row: Token, index: int, cell: Token) -> 
     at = recorded_row_column(row)
     text = source[at:]
     cells = escapedSplit(text.strip())
-    index += 1 if cells and cells[0] == "" else 0
+    shift = 1 if cells and cells[0] == "" else 0
+    index = len(earlier) + shift
     if index >= len(cells):
         return None
-    raw = cells[index]
-    lead = raw.find(cell.content) if cell.content else 0
-    if lead < 0 or raw[:lead].strip() or raw[lead + len(cell.content) :].strip():
+    for held, content in zip(cells[shift:index], earlier, strict=True):
+        if _lead_of(held, content) is None:
+            return None
+    lead = _lead_of(cells[index], cell.content)
+    if lead is None:
         return None
+    raw = cells[index]
     cell_start = at + len(text) - len(text.lstrip())
     cell_start += sum(len(held) + held.count("|") + 1 for held in cells[:index])
 
@@ -571,6 +579,15 @@ def _cell_block(lines: tuple[str, ...], row: Token, index: int, cell: Token) -> 
         return cell_start + inside + raw.count("|", 0, inside)
 
     return _Block(lines, cell, column_of)
+
+
+def _lead_of(raw: str, content: str) -> int | None:
+    """Where `content` begins in the cell `raw` the row's split gave, or None when `raw` is
+    more than `content` and white space around it."""
+    lead = raw.find(content) if content else 0
+    if lead < 0 or raw[:lead].strip() or raw[lead + len(content) :].strip():
+        return None
+    return lead
 
 
 def _tail_start(source: str, content_line: str) -> int:

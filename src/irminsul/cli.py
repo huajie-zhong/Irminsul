@@ -1682,12 +1682,14 @@ def _re_pin(
     def locate(spelling: str) -> Path | None:
         return resolve_display_path(repo_root, config.paths.source_roots, spelling)
 
-    moved: dict[Path, tuple[list[str], list[str]]] = {}
+    moved: dict[Path, tuple[list[str], list[str], list[str]]] = {}
 
     def re_pinner(node: DocNode) -> Callable[[str], str]:
         def apply(text: str) -> str:
-            text, anchors, pins = repin_doc(repo_root, text, node.frontmatter.claims, locate, scope)
-            moved[node.path] = (anchors, pins)
+            text, anchors, pins, skipped = repin_doc(
+                repo_root, text, node.frontmatter.claims, locate, scope
+            )
+            moved[node.path] = (anchors, pins, skipped)
             return text
 
         return apply
@@ -1708,10 +1710,14 @@ def _re_pin(
     anchors_written = 0
     pins_written = 0
     for rel in result.written:
-        anchors, pins = moved[rel]
+        anchors, pins, skipped = moved[rel]
         typer.echo(rel.as_posix())
         for label in [*anchors, *pins]:
             typer.echo(f"  {label}")
+        for label in skipped:
+            typer.echo(
+                typer.style(f"  not written, another edit covers its place: {label}", fg="yellow")
+            )
         anchors_written += len(anchors)
         pins_written += len(pins)
     typer.echo(

@@ -75,7 +75,7 @@ A flat list of an owner's tests buries the one that exercises the file in hand, 
 
 `--topic` splits the query into case-folded terms and returns each doc that holds every term as a substring. `_match_topic` looks for a term in the doc's id, title, path, `describes`, tests, tags and `summary`, then in its heading texts, then in its body prose, so a topic a doc names only in a sentence, such as a non-goal, is found. The prose is `prose_of` the body tokens the graph already parsed, so no file is read a second time: the text and the code spans of each paragraph, heading, list item and quote, and the description of an image. A code block, a comment, the lines of a raw HTML block and the destination of a link are not in it. A table cell is a text of its own and the row of dashes under the header is none, so a phrase written across two cells of a row is no exact phrase of that doc, though each of its terms is still found there.
 <!-- anchor: src/irminsul/context.py#_match_topic @sha256:c8f69df5714b -->
-<!-- anchor: src/irminsul/docgraph_index.py#prose_of @sha256:4a4b8f432b4d -->
+<!-- anchor: src/irminsul/docgraph_index.py#prose_of @sha256:3c3358a33807 -->
 <!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_each_cell_of_a_table_is_prose_of_its_own_and_the_row_of_dashes_is_none @sha256:c14b637ce5ef -->
 
 `_pending_for_topic` ranks a doc that needs a heading for a term below every doc whose metadata holds all the terms, and a doc that needs its body prose for a term below every doc that matches without it. `ContextResult.needs_body` marks a match that needed the body, whatever holds the query's other terms: `needs_body` in the JSON, and `matched: needs body prose` in plain output.

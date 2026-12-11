@@ -99,7 +99,7 @@ def test_unpinned_is_info(tmp_path: Path) -> None:
 def test_repin_updates_hash(tmp_path: Path) -> None:
     repo = _repo(tmp_path, "<!-- anchor: src/mod.py#alpha -->")
     doc = repo / "docs" / "components" / "c.md"
-    new_text, changed = repin_text(repo, doc.read_text(encoding="utf-8"))
+    new_text, changed, _ = repin_text(repo, doc.read_text(encoding="utf-8"))
     assert changed == ["anchor src/mod.py#alpha"]
     doc.write_text(new_text, encoding="utf-8")
     # after re-pinning, the check is clean and the anchor is now pinned
@@ -295,7 +295,7 @@ def test_repin_leaves_a_marker_shown_in_a_fence_as_written(tmp_path: Path) -> No
     doc = repo / "docs" / "components" / "c.md"
     text = doc.read_text(encoding="utf-8")
 
-    assert repin_text(repo, text) == (text, [])
+    assert repin_text(repo, text) == (text, [], [])
 
 
 def test_a_marker_takes_the_form_a_re_pin_writes_and_no_other() -> None:
@@ -342,7 +342,7 @@ def test_pins_are_given_in_the_order_the_re_pin_writes_them(tmp_path: Path) -> N
         "---\nid: foo\ntitle: Foo\nstatus: stable\nclaims:\n  - id: runs\n    claim: A runs.\n"
         "    evidence:\n      - src/mod.py\n---\n\n# Foo\n\n<!-- anchor: src/mod.py#alpha -->\n"
     ).replace("\n", "\r")
-    marked, labels = repin_text(repo, text)
+    marked, labels, _ = repin_text(repo, text)
     other = set_claim_pins(marked, {"runs": {"src/mod.py": "sha256:aaaa"}})
 
     assert labels == ["anchor src/mod.py#alpha"]

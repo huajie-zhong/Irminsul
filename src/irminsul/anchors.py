@@ -349,22 +349,34 @@ def _with_markers(text: str, marker: Callable[[Anchor], str | None]) -> str:
     """`text` with each anchor marker of its body replaced by what `marker` gives for it, and
     left as written where that is None. A marker is replaced where the parse found it and
     every character outside the markers stays where it was, a line ending and a U+2028
-    included; what the file's writer then does with the line endings is its own rule. A marker
-    whose place an earlier edit already covers is left as written, so no two edits write at
-    one place."""
+    included; what the file's writer then does with the line endings is its own rule."""
+    return _rewritten(text, marker)[0]
+
+
+def _rewritten(
+    text: str, marker: Callable[[Anchor], str | None]
+) -> tuple[str, list[Anchor], list[Anchor]]:
+    """`_with_markers`, with the markers it wrote and the markers it left as written because
+    an earlier edit already covers their place, so no two edits write at one place."""
     if ANCHOR_RE.search(text) is None:
-        return text
+        return text, [], []
     body = file_body(text)
     edits: list[tuple[int, int, str]] = []
+    written: list[Anchor] = []
+    skipped: list[Anchor] = []
     for item, anchor in _anchor_markers(body.layout):
         replacement = marker(anchor)
-        if replacement is not None and replacement != anchor.raw:
-            start, end = body.offsets(item)
-            if not edits or edits[-1][1] <= start:
-                edits.append((start, end, replacement))
+        if replacement is None or replacement == anchor.raw:
+            continue
+        start, end = body.offsets(item)
+        if edits and start < edits[-1][1]:
+            skipped.append(anchor)
+        else:
+            edits.append((start, end, replacement))
+            written.append(anchor)
     for start, end, replacement in reversed(edits):
         text = text[:start] + replacement + text[end:]
-    return text
+    return text, written, skipped
 
 
 def _markers(text: str) -> list[Anchor]:
@@ -447,33 +459,35 @@ def repin_doc(
     claims: list[Claim],
     locate: Callable[[str], Path | None],
     scope: RepinScope,
-) -> tuple[str, list[str], list[str]]:
+) -> tuple[str, list[str], list[str], list[str]]:
     """Re-pin the anchors and claim evidence of one doc that `scope` allows.
 
     Returns (new_text, the `anchor <path#symbol>` label of each anchor moved, the
-    `claim <id>: <evidence>` label of each claim pin moved), so a re-pin can say what it
-    acknowledged.
+    `claim <id>: <evidence>` label of each claim pin moved, the `anchor <path#symbol> on line
+    <n>` label of each anchor left as written because another edit covers its place), so a
+    re-pin can say what it acknowledged and what it did not write.
     """
     anchors: list[str] = []
     pins: list[str] = []
+    skipped: list[str] = []
     if scope.anchors or not scope.selective:
-        text, anchors = repin_text(repo_root, text, scope.anchors or None)
+        text, anchors, skipped = repin_text(repo_root, text, scope.anchors or None)
     if scope.claims or not scope.selective:
         text, pins = repin_claims(text, claims, locate, scope.claims or None, scope.evidence)
-    return text, anchors, pins
+    return text, anchors, pins, skipped
 
 
 def repin_text(
     repo_root: Path, text: str, only: Collection[str] | None = None
-) -> tuple[str, list[str]]:
+) -> tuple[str, list[str], list[str]]:
     """Rewrite every resolvable anchor in the body of `text` with its current hash, or only
     those whose target `only` names.
 
-    Returns (new_text, an `anchor <target>` label for each marker updated). Anchors whose
-    target is missing are left untouched so the check still reports them, and so is every
-    character of the text outside the markers it rewrites.
+    Returns (new_text, an `anchor <target>` label for each marker written, an `anchor
+    <target> on line <n>` label for each marker left as written because an earlier edit
+    covers its place). Anchors whose target is missing are left untouched so the check still
+    reports them, and so is every character of the text outside the markers it rewrites.
     """
-    updated: list[str] = []
 
     def fresh(anchor: Anchor) -> str | None:
         if only is not None and anchor.target not in only:
@@ -481,12 +495,14 @@ def repin_text(
         resolution = resolve(repo_root, anchor)
         if resolution.status != "ok" or resolution.current is None:
             return None
-        new_marker = _format_marker(anchor, resolution.current)
-        if new_marker != anchor.raw:
-            updated.append(f"anchor {anchor.target}")
-        return new_marker
+        return _format_marker(anchor, resolution.current)
 
-    return _with_markers(text, fresh), updated
+    text, written, skipped = _rewritten(text, fresh)
+    return (
+        text,
+        [f"anchor {anchor.target}" for anchor in written],
+        [f"anchor {anchor.target} on line {anchor.line}" for anchor in skipped],
+    )
 
 
 def repin_claims(

@@ -456,3 +456,27 @@ kinds: prose blank table table table blank prose
 span: 1:0-1:8 "before"
 span: 5:2-5:5 "x"
 span: 7:0-7:7 "after"
+== t19_pipe_heading_underlined_with_dashes
+kinds: heading heading blank prose
+span: 4:5-4:8 "x"
+heading: line 1 level 2 "| Usage |" slug="-usage-" anchor="-usage-" section 3-4
+== t20_pipe_heading_without_outer_pipe
+kinds: heading heading blank prose
+span: 4:5-4:8 "x"
+heading: line 1 level 2 "Usage |" slug="usage-" anchor="usage-" section 3-4
+== t21_one_column_table_with_a_bordered_delimiter
+kinds: table table table
+span: 1:2-1:5 "a"
+span: 3:2-3:5 "b"
+== t22_one_column_table_with_a_colon_delimiter
+kinds: table table table
+span: 1:2-1:5 "a"
+span: 3:2-3:5 "b"
+== t23_heading_underline_indented_three_with_a_trailing_tab
+kinds: heading heading blank prose
+span: 4:5-4:8 "x"
+heading: line 1 level 2 "| Usage |" slug="-usage-" anchor="-usage-" section 3-4
+== t24_span_in_the_header_row_of_a_table_opening_a_list_item
+kinds: table table table
+span: 1:4-1:7 "x"
+span: 3:4-3:7 "y"
