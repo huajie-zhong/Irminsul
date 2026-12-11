@@ -422,8 +422,8 @@ making a feature, a refactor and an RFC-driven change in it.
   `--base-ref <the merge base commit>` exited 0; and a finding the base then gained hid an
   identical one the branch had introduced. This holds for a base named by `--base-ref`, by
   `IRMINSUL_BASE_REF` or by `GITHUB_BASE_REF`, and for the MCP tool `context_after_edit`.
-  Which runs end as not run moves both ways: a base ahead of `HEAD` on a clean tree was failed
-  and is now not run, because the merge base holds the tree the change holds, and a base whose
+  Which runs end as not run moves both ways: a base ahead of `HEAD` on a clean tree was judged
+  against the base's tip, and failed on what that tip had fixed, and is now not run, because the merge base holds the tree the change holds, and a base whose
   tip holds `HEAD`'s tree while its merge base does not was not run and is now judged. The
   reason of a run that ends so names the merge base with the ref it was found from, as "the
   merge base of `main` and HEAD (`dc82b6f`)", or the ref alone when that is its tip. `check --delta-base` still compares with the revision

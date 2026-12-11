@@ -180,7 +180,8 @@ puts on the graph the range `check --diff HEAD` judges, so the passes that judge
 (`CHANGE_PASSES`) run before the first commit: an edit to a file the adoption record
 excepts fails here, as it does under `--base-ref HEAD`. The run names the base it used.
 `ChangeValidation.baseline` is `HEAD` then and the ref that resolved otherwise, which is
-`origin/trunk` where `GITHUB_BASE_REF=trunk` found only that, and never the merge-base commit;
+`origin/trunk` where `GITHUB_BASE_REF=trunk` found only that, and never replaced by the
+merge-base commit;
 the plain output prints it in the verdict and in the heading of the findings. `HEAD` holds
 whatever the branch already committed, so that work is judged only when `--base-ref` names
 the branch point. With a base given, the comparison `check --delta` makes is run at the merge
@@ -190,7 +191,7 @@ fixed since this branch was cut is inherited and not caused, and one the base br
 gained since does not hide an identical finding the change introduced. When the tree at that
 merge base is the one the change already holds, the verdict is `not_run`, and its reason names
 the merge base together with the ref it was found from, or the ref alone when the merge base
-is the ref's tip, never a bare commit id. A clean tree with no base has no change, and
+is the ref's tip, and never a commit id the user did not write. A clean tree with no base has no change, and
 neither has `--committed-only` with no base, which reads nothing uncommitted: the graph gets
 no range, those passes report nothing, and the verdict is `not_run` with its reason. A base
 that `resolve_change_base` refuses, as `check --diff` does, leaves the verdict `not_run` with
