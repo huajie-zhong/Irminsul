@@ -52,8 +52,9 @@ backtick hid every real span after it in seven shapes of text the parser already
   that parse, by every reader, the re-pin included, so one shown in a code span or a code
   block is an example. A bare `claim:<id>` in prose is no marker. Code names inside a comment
   are still checked, by parsing the comment's text with the same parser.
-- **`markdown-it-py` is required at 4.0 or later, with no upper bound** (accepted). Version 3.0 reads a mid-line comment that holds `--` as text, so a marker in it
-  would be read on one version and not another. A test over small probe files pins the
+- **`markdown-it-py` is required at 4.0 or later, with no upper bound.** Version 3.0 reads a
+  mid-line comment that holds `--` as text, so a marker in it would be read on one version and
+  not another. A test over small probe files pins the
   positions the layout records, so a version that reads one differently fails it.
 
 ## Alternatives Considered
