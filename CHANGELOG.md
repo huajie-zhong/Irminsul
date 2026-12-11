@@ -91,7 +91,7 @@ making a feature, a refactor and an RFC-driven change in it.
   and the note of `context` name `owns_tests:` for a test and `describes:` for source, and
   that of `test-ownership/ungoverned-test-file` no longer says to claim the file with
   `describes:`. `co-change`, the import checks and the other readers that ask which doc to
-  read still count a `describes:` claim on a test.- A `claim:<id>` marker written in a code span is an example, as one in a fenced block
+  read still count a `describes:` claim on a test.
 - The suggestion and the explanation of `phantom-layer/hollow-layer` say a layer that does not
   need its `INDEX.md` can delete it, where they said only to add docs or remove the directory
   from the nav.

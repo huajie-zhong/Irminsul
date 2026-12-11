@@ -1,10 +1,9 @@
 """Derived change footprint: changed paths resolved to owning components.
 
 The footprint is recomputed from a diff and the graph on every call — it is
-never stored on the RFC. Ownership resolution reuses `resolve_claims`, the same
-primitive behind `uniqueness` and `context --after-edit`, so "which component owns
-this changed file" has exactly one answer everywhere. A changed test that an `owns_tests:`
-entry names belongs to the doc that lists it, and one that only a `describes:` claim covers
+never stored on the RFC. A changed source file belongs to the doc `resolve_claims`
+names, the primitive behind `uniqueness` and `context --after-edit`. A changed test in
+the source walk that an `owns_tests:` entry names belongs to the doc that lists it, and one that only a `describes:` claim covers
 belongs to that doc: which component a change touched is a routing question, and a claim
 answers it.
 """
@@ -30,9 +29,11 @@ class Footprint:
 
     changed_paths: tuple[str, ...]
     touched: dict[str, tuple[str, ...]] = field(default_factory=dict)
-    """Component doc id -> changed source files it owns (most-specific claim)."""
+    """Component doc id -> changed files it owns: a test an `owns_tests:` entry names, else
+    the most-specific claim."""
     unowned_source: tuple[str, ...] = ()
-    """Changed source files no doc claims; finalization blocks on each as `unowned-change`."""
+    """Changed files no `owns_tests:` entry names and no doc claims; finalization blocks on
+    each as `unowned-change`."""
     changed_docs: tuple[str, ...] = ()
     changed_tests: dict[str, tuple[str, ...]] = field(default_factory=dict)
     """Component doc id -> changed files its recommended tests name.

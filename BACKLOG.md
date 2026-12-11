@@ -1105,6 +1105,22 @@ means, in `resolve_owns_tests`, so that every reader names it at once. Either ch
 answers another question, which docs to read when a test changes, and matches a pattern or a
 directory on purpose, so `resolve_owns_tests` does not serve it.
 
+### `context-gives-a-recorded-test-no-useful-next-step-in-two-cases`
+
+Found by the review of the test-ownership change on 2026-12-10. `irminsul context` now
+warns before an edit to a recorded test that no `owns_tests:` entry names, but not in two
+cases. A tie: two docs claim `src/*.py`, the adoption record holds `src/test_x.py`, and no
+entry names it; `context src/test_x.py` prints "ambiguous ownership" with no note, since
+the note is withheld whenever there are candidates (`src/irminsul/context.py`, the code
+that builds `UnmatchedPath.recorded_debt`), and its docstring's "owned as far as
+`diff-integrity` is concerned" is no longer true of a test, yet `check --diff` on an edit
+fails `diff-integrity/adoption-debt-touched` (the repository already fails
+`uniqueness/duplicate-claim` there, so it is rare). And the next action an unmatched test
+brings is `irminsul list undocumented --all`, which never lists a test and printed
+"(none)" in a Go repository (`_has_unowned_source` in `src/irminsul/context.py`); the same
+happened on `main` for a colocated test no doc claims. Each changes what `context` prints,
+so it is the owner's call.
+
 ### `a-recorded-test-still-gets-the-ungoverned-test-file-hint`
 
 Run on 2026-12-10 on a repository with `src/widget.py` and `src/test_widget.py`, no doc, and
