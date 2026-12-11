@@ -594,8 +594,9 @@ making a feature, a refactor and an RFC-driven change in it.
   boolean. The per-task `source_evidence`, `changed_tests` and `review_clue` fields and the
   summary's `with_source_evidence` and `with_changed_tests` counts are gone.
 - The rows of `irminsul list undocumented --all --format json` no longer hold `check` and
-  `severity`. A row is a managed source file no doc claims, and `check` reports few of them,
-  so `"uniqueness"` and `"warning"` named a finding the run did not make. A row keeps
+  `severity`. A row is a managed source file no doc claims, not a finding: `check` does not
+  report recorded debt, a file outside a covered directory, or any row when `uniqueness`
+  is off, and reports the others as errors, so `"warning"` was true of no row. A row keeps
   `message`, `path`, `dir`, `doc_id` and `recorded_debt`; `list undocumented --format json`,
   which prints findings, keeps its keys.
 
@@ -982,6 +983,9 @@ checkout instead of installing the CLI.
 
 ### Upgrading from 0.3.0
 
+- A script that reads `check` or `severity` from the rows of
+  `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`
+  says which rows are recorded debt.
 Move the CLI and the workflow pin in the same change: 0.4.0 refuses a config that names the
 removed checks, and 0.3.0 refuses one with `[[surface.rules]]`. Python 3.12 or newer, as
 before. Do not repair with `irminsul init --force`, which replaces every scaffold file.

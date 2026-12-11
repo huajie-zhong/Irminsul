@@ -172,6 +172,15 @@ the marked sentences of every claim whose evidence the change touched would have
 shown them. It changes what the review queue reports,
 so it takes the owner's word.
 
+### `a-drive-letter-without-a-slash-is-not-refused`
+
+`Paths._inside_the_repository` and the layer-path check in `src/irminsul/config.py` refuse a
+path whose second and third characters are `:/`, so `C:/x` is refused, but `C:x` loads for
+`paths.docs_root` and for a layer's `path` (found by a review on 2026-12-11). On Windows,
+`PureWindowsPath("C:/repo") / "D:x"` is `D:x`, so `docs_root = "D:x"` would walk a folder
+outside the repository. Refusing every drive letter changes what the configuration accepts,
+so it is the owner's call.
+
 ### `files-dropped-reads-the-working-tree-under-committed-only`
 
 `diff-integrity/files-dropped` finds the files a removed source root or test root
