@@ -126,7 +126,10 @@ making a feature, a refactor and an RFC-driven change in it.
     paragraph after it is `rfc-structure/dense-paragraph`.
   - `rfc-follow-through`: a resolved RFC whose `## Resolution` is only quoted is
     `rfc-follow-through/missing-section`, as is the same blocker of `irminsul change`; a quoted
-    `## Unresolved questions` is no section and raises no `rfc-follow-through/retained-questions`.
+    `## Unresolved questions` is no section and raises no `rfc-follow-through/retained-questions`,
+    and a quoted heading inside a real `## Unresolved questions` no longer ends it, so a section
+    that holds only a quoted heading and quoted text is not empty and raises no
+    `rfc-follow-through/retained-questions`, where it did.
   - `agents-manifest`: a required heading that is only quoted is still
     `agents-manifest/missing-required-heading`.
   The readers of an RFC's requirements and tasks already read a quoted heading as no heading.
