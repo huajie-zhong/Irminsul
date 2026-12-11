@@ -11,7 +11,6 @@ file is curated and survives it.
 
 | ID | Doc | Summary |
 |----|-----|---------|
-| `architecture` | [Architecture](architecture/INDEX.md) | The shape of the system: which layers exist, how parts compose, what tools render or check it. |
 | `check-pipeline` | [Check Pipeline](architecture/check-pipeline.md) | How `irminsul check` flows from invocation to exit code. |
 | `component-hierarchy` | [Component Hierarchy and Doctrine](architecture/component-hierarchy.md) | How components nest. |
 | `layers` | [Layers](architecture/layers.md) | The six layers and the rules each sets. |
@@ -70,7 +69,6 @@ file is curated and survives it.
 |----|-----|---------|
 | `anti-patterns` | [Anti-Patterns](foundation/anti-patterns.md) | What the system explicitly refuses. |
 | `enforcement` | [Mechanical Enforcement](foundation/enforcement.md) | How documentation rules become deterministic checks, which findings block and which advise, and why CI rather than local tooling is where they hold. |
-| `foundation` | [Foundation](foundation/INDEX.md) | Why the system exists, what it commits to, and the rules that don't bend. |
 | `principles` | [Principles](foundation/principles.md) | The assumptions, principles, laws of maintenance, goals and non-goals Irminsul is built on. |
 
 ### guides
@@ -79,7 +77,6 @@ file is curated and survives it.
 |----|-----|---------|
 | `agent-protocol` | [Agent lifecycle protocol](guides/agent-protocol.md) | How an agent ties a sentence to a test, acts on a finding, reviews a change and changes the project's direction; the edit loop every change follows is in the root AGENTS.md. |
 | `bootstrap` | [Bootstrapping Checklist](guides/bootstrap.md) | Adopting Irminsul, and the order of the first steps on an existing codebase. |
-| `guides` | [Guides](guides/INDEX.md) | How-tos, operating procedures, and the docs about this doc system. |
 | `private-docs` | [Private docs for a public code repo](guides/private-docs.md) | Keeping the docs tree private beside an open-source code repo. |
 | `release` | [Release Process](guides/release.md) | How a tagged release is built and published. |
 | `style-guide` | [Style Guide](guides/style-guide.md) | Authoring conventions for what a sentence earns, when it is a claim, and how an RFC's owner's part reads; a check enforces only an RFC's shape. |
@@ -92,6 +89,7 @@ file is curated and survives it.
 | `a-change-to-the-foundation-asks-for-the-owners-sign-off` | [A change to the foundation asks for the owner's sign-off](rfcs/a-change-to-the-foundation-asks-for-the-owners-sign-off.md) | A pull request that edits the body of a foundation doc gets a hint that a commit trailer answers, so a principle or non-goal is never changed in passing by a feature branch. |
 | `a-gate-file-is-sealed-not-scored` | [A gate file is sealed, not scored](rfcs/a-gate-file-is-sealed-not-scored.md) | A changed workflow or action file that mentions irminsul is a certain finding until a decision record names it, replacing gate-strength scoring and the emulation of GitHub path filters. |
 | `a-history-file-is-checked-for-its-links` | [A history file is checked for its links](rfcs/a-history-file-is-checked-for-its-links.md) | A file that records history, such as a changelog, is named under `paths.history_docs` and checked for its links alone, so folding a decision record or an RFC no longer breaks a changelog link unseen. |
+| `a-layers-folder-places-the-docs-directly-in-it` | [A layer's folder places the docs directly in it](rfcs/a-layers-folder-places-the-docs-directly-in-it.md) | A doc directly in a layer's folder would need no index file beside it, so the scaffold would write an index only where it says something of its own and a seeded project would start with no hollow-layer warning. |
 | `a-path-is-named-when-git-lists-it` | [A path is named when git lists it](rfcs/a-path-is-named-when-git-lists-it.md) | A path a doc names exists when git lists it or the source walk holds it, not when a file happens to be on one machine's disk, so the same tree gives the same findings everywhere. |
 | `a-pin-that-no-longer-matches-its-file-is-listed` | [A pin that no longer matches its file is listed](rfcs/a-pin-that-no-longer-matches-its-file-is-listed.md) | `irminsul anchors --stale` lists every anchor and claim evidence pin, in any doc, whose file no longer has the pinned hash, with the command that re-pins only that one or the anchors that share its target, and fails nothing. |
 | `a-sentence-about-behaviour-is-anchored-to-the-test-that-asserts` | [A sentence about behaviour is anchored to the test that asserts it](rfcs/a-sentence-about-behaviour-is-anchored-to-the-test-that-asserts.md) | The loop, the scaffolds and the agent protocol advise anchoring a sentence that says what code does to the test that asserts it, `anchors --suggest` offers those tests, and whoever adds such an anchor sees the test fail once. |

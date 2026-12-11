@@ -15,4 +15,4 @@ Each architectural piece of Irminsul has a dedicated doc here. Frontmatter `desc
 
 ## Scope & Limitations
 
-This is a navigation index for the components layer. Cross-component interaction and runtime data flows are in [`architecture`](../architecture/INDEX.md), not here.
+This is a navigation index for the components layer. Cross-component interaction and runtime data flows are in `architecture/`, not here.

@@ -6,6 +6,12 @@ Gaps that fresh agents hit while adopting Irminsul in a small brownfield project
 making a feature, a refactor and an RFC-driven change in it.
 
 **Adopting and scaffolding.**
+- `irminsul init` writes `docs/decisions/INDEX.md` and no other `INDEX.md`, since a doc directly
+  in a layer's folder needs none to be placed. The scaffolded `docs/README.md` names the
+  foundation, architecture, components, RFC and guides folders in code spans instead of
+  linking an index. A seeded scaffold reports no `phantom-layer/hollow-layer` warning, where it
+  reported two, on the components and RFC layers. A project scaffolded earlier keeps its index
+  files.
 - A step `irminsul init --topology siblings` prints and the comment of the scaffolded
   `code-pr.yml` said that without that workflow a code change "is judged by nothing"
   until a docs pull request, and the comment of the scaffolded `docs-nightly.yml` that
@@ -34,6 +40,15 @@ making a feature, a refactor and an RFC-driven change in it.
   and the three ways to tie a sentence to code, a code span (`Class.method` binds a method), an
   anchor marker that `irminsul anchors --suggest` prints, or a claim. `--from-surface` names every
   file with no surface in one note that says what a surface is.
+- `irminsul new adr`, `component` and `rfc` rewrite the generated section of `docs/AGENTS.md`
+  after writing the doc, with the fix `irminsul fix` applies to it, and print
+  `updated: docs/AGENTS.md`. They used to leave `agents-manifest/generated-section-drift`,
+  an error, until `fix` ran. The whole section is rewritten, as `fix` does, so a hand edit
+  inside the markers is replaced. They create no manifest, and leave one alone whose
+  markers do not parse, or while `agents-manifest` is not in `checks.enabled`. When the
+  write fails, a read-only `docs/AGENTS.md` for one, they exit 1 and say that the doc was
+  written, why the map was not, and that `irminsul fix` repairs it. Each says in its `--help`
+  that it rewrites the section.
 - `frontmatter/missing-frontmatter` carries a suggestion: add a block on line 1 with the `id` the
   filename implies, a `title`, a `status` and a `summary`, and, for a file outside every layer
   folder, move it into its layer after `irminsul refs` shows what links to it.
@@ -77,6 +92,17 @@ making a feature, a refactor and an RFC-driven change in it.
   that of `test-ownership/ungoverned-test-file` no longer says to claim the file with
   `describes:`. `co-change`, the import checks and the other readers that ask which doc to
   read still count a `describes:` claim on a test.- A `claim:<id>` marker written in a code span is an example, as one in a fenced block
+- The suggestion and the explanation of `phantom-layer/hollow-layer` say a layer that does not
+  need its `INDEX.md` can delete it, where they said only to add docs or remove the directory
+  from the nav.
+- `orphans` reports a decision record, or an RFC, in a sub-folder of its layer that nothing
+  places, as it reports any other doc, and no longer counts a doc's own `resolved_by` as
+  placing it; a record that another doc's `resolved_by` names is placed, as before.
+- `orphans` no longer reports a doc that sits directly in the folder a layer names, such as a
+  first `docs/components/widget.md` that nothing links to, whether or not an `INDEX.md` sits
+  beside it; a doc in a sub-folder of a layer is placed as before, by an `INDEX.md` in its
+  folder or a doc that links to it or names it.
+- A `claim:<id>` marker written in a code span is an example, as one in a fenced block
   already was. `claim-provenance/unknown-claim-ref`, certain, reported
   `<!-- claim:some-id -->` shown in a doc's prose as a reference to a claim the doc does not
   declare. A marker in an indented code block is still read as a reference.
@@ -188,9 +214,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - `phantom-layer/layer-under-construction` is retired. A layer with only an INDEX is
   `phantom-layer/hollow-layer` whatever the INDEX's status: an error under a stable
   INDEX as before, and under a draft one a warning that fails no run, where it was an
-  info. A fresh scaffold so prints two more warnings, on its components and RFC layers,
-  until each holds a doc. A baseline made while the INDEX is a draft records the
-  finding, and `--delta` counts it as already there, so neither shows the error when
+  info. A fresh scaffold writes no INDEX into a layer it leaves empty, so it reports none.
+  A baseline made while the INDEX is a draft records the finding, and `--delta` counts it as already there, so neither shows the error when
   the INDEX turns stable with its layer still empty; `--no-baseline` and a plain
   `check` without a baseline do.
 - A certain finding that a draft doc is excused fails no run until the doc is stable.
@@ -384,6 +409,10 @@ making a feature, a refactor and an RFC-driven change in it.
   for a `resolved_by` or a required update that names such a file, where they said the doc
   was not in the graph and advised checking the path or creating the doc; `irminsul
   explain` says of the two codes that the message gives the reason for such a file.
+- `irminsul explain` says, for each code of `requirement-grammar` about a task's reference,
+  that only `(req: <id>)` or `(component: <id>)` at the end of a task ties it, and that a
+  parenthesis of another kind, such as `(checks)` or `(requirement: x)`, is the task's own
+  text. A task written that way is still accepted and reported by nothing.
 
 **Queries.**
 - `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
@@ -785,6 +814,14 @@ making a feature, a refactor and an RFC-driven change in it.
 - An adopter's managed `AGENTS.md` block keeps its old text, so an adopter changes one sentence in
   it by hand: `without a decision record that names the baseline` becomes
   ``without an `Irminsul-Reviewed` trailer that names the baseline``.
+- A layer's `path` drops its `.` segments and doubled slashes, so `./components` is the folder
+  `components`, where it used to name a folder no doc is in and drop the layer's rules. A path
+  left with no folder (`.`, `./`), holding `..` (`../out`, `guides/..`) or opening with a drive
+  letter no longer loads: the config is refused with exit 2, as a `paths.docs_root` holding
+  `..` is, whose message now says `` must not hold a `..` segment `` where it said `must stay
+  inside the repository`, since `docs/../notes` stays inside. A repository that
+  holds such a path deletes it or names the folder; `diff-integrity` reads `./components` and
+  `components` as one folder, so a respelling reports nothing.
 
 ## v0.4.1
 

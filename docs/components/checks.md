@@ -74,6 +74,7 @@ implements:
   - an-rfc-has-an-owners-part-and-an-agents-part
   - claim-evidence-names-a-part
   - every-warning-hint-has-an-answer
+  - a-layers-folder-places-the-docs-directly-in-it
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -209,7 +210,7 @@ The trailer step is the one place an `Irminsul-Reviewed` commit trailer accepts 
 The range every diff pass reads is resolved once, by `resolve_change_range` in `checks/change_range.py`, and carried on the graph: git supplies the merge base and the changed paths, and `after_text` and `after_paths` there give `co-change`, `diff-integrity`, `new-dependency` and the review queue the same after side — the working-tree text and the files git tracks or would add, or `HEAD` under `--committed-only` — while under `--source-diff` `source_ranges` in `adoption.py` reads each sibling source repository's own range. So this component depends on `git` and `adoption-record`.
 
 **`diff-integrity` reads protection from the base, never from the change under review.** Which folders hold sealed records, where the baseline lives, and whether a claim governs its evidence all come from the merge base; otherwise a change could lower its own protection in one commit and edit freely in the next ([RFCs have four states, and git history seals decided records](../decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md)). `JudgedChange` in `checks/judged_change.py` is the change as every seal reads it, the configuration the merge base holds beside the change's own, so that rule is written once. The seal on the adoption record, in `checks/adoption_seal.py`, reads the change through it and imports nothing else of the pass, which is what lets the record's claims cite that seal without the others ([adoption record](adoption-record.md)). Every setting is sealed under its dotted name: `_SEALS` in `checks/diff_integrity.py` says which way each known setting weakens, and the schema is walked rather than listed, so a setting outside the map is still reported from the day it is added rather than sealed by somebody remembering to ([A change may not lower its own gates](../decisions/a-change-may-not-lower-its-own-gates.md)).
-<!-- anchor: src/irminsul/checks/diff_integrity.py#_SEALS @sha256:baca5b5d0b03 -->
+<!-- anchor: src/irminsul/checks/diff_integrity.py#_SEALS @sha256:eee5f8cef702 -->
 <!-- anchor: src/irminsul/checks/judged_change.py#JudgedChange @sha256:05cbc6a192d1 -->
 
 A narrowing of a setting that names files is judged against the disk. `_Disk` in `checks/diff_integrity.py` reads what the base's configuration read in the tree the change leaves: the files under a source root or a test root the change removed, the files `paths.test_patterns` named as tests before it was emptied, and a file removed from `paths.extra_docs`. Where one of those files is still there and nothing the change keeps does for it what the setting did, the finding is `diff-integrity/files-dropped`, certain, in place of the hint `source-excluded` or `extra-doc-removed`, and it names the files. What such a file loses differs by setting: a source root's and an extra doc's are no longer read, a test root's are no longer held to the rule that every test has an owner, and a pattern's are read as source. A test root turned into a source root is `files-dropped` for that reason: the source walk reads its tests and holds none of them to that rule. A root removed with its files, a source root replaced by any root that holds it, a test root replaced by a test root that holds it, a root left holding only what gitignore excludes, and patterns whose files the enabled languages still name as tests each stay the hint, and a root or an extra doc that is only respelled, as `./lib/` for `lib`, is no change.
@@ -388,7 +389,7 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   <!-- anchor: tests/test_acknowledgement.py#test_a_trailer_for_a_fix_code_is_invalid_and_accepts_nothing @sha256:066070d78a50 -->
   <!-- anchor: tests/test_acknowledgement.py#test_a_decision_record_alone_leaves_the_widening_an_error @sha256:9a93d1386455 -->
 - **every-warning-hint-has-an-answer#setting-directions** — The config seal SHALL report `diff-integrity/setting-weakened` when `checks.external_links.ttl_hours` or `checks.external_links.timeout_seconds` is raised, and when `checks.external_links.cache_path` changes, and nothing when one of the first two moves the other way; it SHALL report `diff-integrity/unreviewed-setting-change` only for a setting with no direction, such as `checks.schema_leak.protected_paths`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_SEALS @sha256:baca5b5d0b03 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_SEALS @sha256:eee5f8cef702 -->
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_config_weakening @sha256:65eacb462dd2 -->
   <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_seal_reports_its_setting_moved_the_weaker_way_only @sha256:006cd4ad84e4 -->
   <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_setting_no_seal_judges_is_reported_when_it_changes @sha256:9a596bd187f8 -->
@@ -470,3 +471,9 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   <!-- anchor: src/irminsul/checks/render.py#findings_json @sha256:0175029fbb47 -->
   <!-- anchor: tests/test_checks_external_links.py#test_the_summary_says_how_many_results_came_from_the_cache_and_the_oldest @sha256:cde22435a137 -->
   <!-- anchor: tests/test_checks_external_links.py#test_the_json_summary_carries_the_cached_count_and_no_finding_does @sha256:8ca26b89927b -->
+- **a-layers-folder-places-the-docs-directly-in-it#a-doc-directly-in-a-layers-folder-is-placed** — `orphans` SHALL NOT report a doc whose file sits directly in the folder a configured layer names, whether or not an `INDEX.md` sits beside it or a doc links to it. (provenance: code; [RFC](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md))
+  <!-- anchor: src/irminsul/checks/orphans.py#_directly_in_a_layers_folder @sha256:7e27a70fe9dc -->
+  <!-- anchor: tests/test_checks_orphans.py#test_a_first_doc_directly_in_a_layers_folder_is_placed_with_no_index @sha256:7989ad7dd631 -->
+- **a-layers-folder-places-the-docs-directly-in-it#elsewhere-an-index-or-a-link-places-a-doc** — `orphans` SHALL report a doc that does not sit directly in a layer's folder when no `INDEX.md` sits in its folder and no doc links to it or names it in `depends_on`, `implements` or `resolved_by`, including a decision record and a doc whose own `resolved_by` names a doc. (provenance: code; [RFC](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md))
+  <!-- anchor: src/irminsul/checks/orphans.py#OrphansCheck.run @sha256:6fac77caa967 -->
+  <!-- anchor: tests/test_checks_orphans.py#test_a_decision_record_in_a_sub_folder_with_nothing_placing_it_is_an_orphan @sha256:c7981a76bded -->

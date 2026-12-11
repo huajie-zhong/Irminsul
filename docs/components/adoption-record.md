@@ -256,7 +256,7 @@ silent only because every path that reaches a verdict — `irminsul check`, `con
 `run_checks`, which runs the `adoption-record` pass whatever `checks.enabled` names
 ([checks](checks.md)). <!-- claim:record-validity-is-asked-on-every-path -->
 <!-- anchor: tests/test_adoption_validation_contract.py#test_no_entry_point_can_skip_a_pass @sha256:05934f47e118 -->
-<!-- anchor: tests/test_adoption_validation_contract.py#test_only_known_runners_assemble_a_check_run @sha256:08197d30666b -->
+<!-- anchor: tests/test_adoption_validation_contract.py#test_only_known_runners_assemble_a_check_run @sha256:667b058ef902 -->
 
 ## Where an entry is verified, decided once
 
