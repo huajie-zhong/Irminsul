@@ -24,7 +24,7 @@ class ProseFileReferenceCheck:
         CODE_UNLINKED_REFERENCE: (
             "A local `.md` filename is named in plain text without a Markdown link. Convert "
             "it to a link, or put the name in a code span if it is meant as a literal "
-            "mention: a code span or a fenced block is not judged here."
+            "mention: a code span or a code block, fenced or indented, is not judged here."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
