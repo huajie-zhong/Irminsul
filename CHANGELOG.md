@@ -589,6 +589,11 @@ making a feature, a refactor and an RFC-driven change in it.
   `evidence`, and one `semantic_review` clue says what to check. `evidence_measured` is a top-level
   boolean. The per-task `source_evidence`, `changed_tests` and `review_clue` fields and the
   summary's `with_source_evidence` and `with_changed_tests` counts are gone.
+- The rows of `irminsul list undocumented --all --format json` no longer hold `check` and
+  `severity`. A row is a managed source file no doc claims, and `check` reports few of them,
+  so `"uniqueness"` and `"warning"` named a finding the run did not make. A row keeps
+  `message`, `path`, `dir`, `doc_id` and `recorded_debt`; `list undocumented --format json`,
+  which prints findings, keeps its keys.
 
 **Reading code.**
 - In Python a call of `importlib.import_module` on a string literal that names a module in

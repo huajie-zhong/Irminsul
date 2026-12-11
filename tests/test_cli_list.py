@@ -91,15 +91,12 @@ def test_list_undocumented_all_json_shape() -> None:
     data = json.loads(result.output)
     assert len(data) == 6
     assert all(
-        set(entry) == {"check", "severity", "message", "path", "dir", "doc_id", "recorded_debt"}
-        for entry in data
+        set(entry) == {"message", "path", "dir", "doc_id", "recorded_debt"} for entry in data
     )
     # This fixture never adopted, so nothing here is excepted. The key is present anyway:
     # a caller cannot tell recorded debt from new debt by a missing field.
     assert all(entry["recorded_debt"] is False for entry in data)
     first = data[0]
-    assert first["check"] == "uniqueness"
-    assert first["severity"] == "warning"
     assert first["dir"] == "app/planner"
     assert first["path"].startswith("app/planner/")
     assert {entry["path"] for entry in data} == {
