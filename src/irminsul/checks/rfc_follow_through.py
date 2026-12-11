@@ -57,7 +57,6 @@ TERMINAL_SECTIONS: dict[RfcStateEnum, tuple[str, ...]] = {
 
 class RfcFollowThroughCheck:
     name: ClassVar[str] = "rfc-follow-through"
-    default_severity: ClassVar[Severity] = Severity.warning
     flags: ClassVar[frozenset[CheckFlag]] = frozenset({CheckFlag.reads_history})
     explanations: ClassVar[dict[str, str]] = {
         CODE_STATUS_NOT_STABLE: (

@@ -58,7 +58,6 @@ _CODE_OF_FAULT: dict[OwnsTestsFault, str] = {
 
 class TestOwnershipCheck:
     name: ClassVar[str] = "test-ownership"
-    default_severity: ClassVar[Severity] = Severity.error
     flags: ClassVar[frozenset[CheckFlag]] = frozenset({CheckFlag.consults_adoption_record})
     explanations: ClassVar[dict[str, str]] = {
         CODE_UNOWNED_TEST: (

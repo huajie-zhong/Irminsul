@@ -15,7 +15,6 @@ CODE_TESTS_PATH_MISSING = "coverage/tests-path-missing"
 
 class CoverageCheck:
     name: ClassVar[str] = "coverage"
-    default_severity: ClassVar[Severity] = Severity.error
     explanations: ClassVar[dict[str, str]] = {
         CODE_MISSING_TESTS_ENTRY: (
             "A doc with a `describes` claim, in a layer that requires tests, recommends "

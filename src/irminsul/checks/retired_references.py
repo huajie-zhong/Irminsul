@@ -113,7 +113,6 @@ CODE_GUIDANCE_UNREADABLE = "retired-references/guidance-unreadable"
 
 class RetiredReferencesCheck:
     name: ClassVar[str] = "retired-references"
-    default_severity: ClassVar[Severity] = Severity.error
     explanations: ClassVar[dict[str, str]] = {
         CODE_INACTIVE_RETIREMENT: (
             "A `retires` declaration is inactive because its owner is not a stable ADR. "

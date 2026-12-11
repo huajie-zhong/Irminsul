@@ -23,7 +23,6 @@ CODE_UNKNOWN_COMPONENT = "change-binding/unknown-component"
 
 class ChangeBindingCheck:
     name: ClassVar[str] = "change-binding"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_MISSING_AFFECTS: (
             "An accepted or implemented RFC does not declare `affects`. Declare the "

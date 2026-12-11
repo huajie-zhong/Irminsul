@@ -100,7 +100,6 @@ class AcknowledgementStep:
     """
 
     name: ClassVar[str] = CHECK_NAME
-    default_severity: ClassVar[Severity] = Severity.info
     explanations: ClassVar[dict[str, str]] = {
         CODE_INVALID: (
             f"An `{TRAILER_KEY}` commit trailer that cannot acknowledge a finding: it does not "

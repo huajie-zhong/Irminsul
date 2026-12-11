@@ -34,7 +34,7 @@ claims:
     pinned:
       src/irminsul/baseline.py: sha256:250bd0a339a1
       src/irminsul/checks/diff_integrity.py#CODE_BASELINE_GREW: sha256:957bacd1598e
-      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:e2bff49abb89
       src/irminsul/checks/diff_integrity.py#_base_config_and_baseline: sha256:728e67f0e91b
       src/irminsul/checks/diff_integrity.py#_baseline_ratchet: sha256:8f2bffb60926
       src/irminsul/checks/diff_integrity.py#_adopting: sha256:666fe5decf75

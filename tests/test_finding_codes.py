@@ -32,11 +32,20 @@ from irminsul.checks.base import (
 )
 from irminsul.checks.co_change import run_co_change
 from irminsul.checks.external_links import _save_cache
+from irminsul.checks.globs import GlobsCheck
+from irminsul.checks.ignore_comments import IgnoreCommentFilter, apply_ignore_comments
 from irminsul.checks.pipeline import answer_of, class_of, finding_sources
 from irminsul.config import ConfigError, find_config, load
 from irminsul.docgraph import DocGraph, build_graph
 
-from .conftest import answer_violations, commit_all, git_init, load_graph, write_config
+from .conftest import (
+    answer_violations,
+    commit_all,
+    git_init,
+    load_graph,
+    write_config,
+    write_doc,
+)
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures" / "repos"
 
@@ -404,14 +413,10 @@ def test_every_code_declares_its_answer() -> None:
 
 
 def _planted(
-    classes: dict[str, FindingClass],
-    answers: dict[str, Answer] | None,
-    *,
-    severity: Severity = Severity.warning,
+    classes: dict[str, FindingClass], answers: dict[str, Answer] | None
 ) -> type[FindingSource]:
     attrs: dict[str, object] = {
         "name": "planted",
-        "default_severity": severity,
         "explanations": {code: "A planted code." for code in classes},
         "classes": classes,
     }
@@ -428,10 +433,6 @@ _LINE = Answer.line("a correct doc keeps a reasoned ignore comment on its line")
     [
         (
             _planted({"planted/a": FindingClass.hint}, None),
-            "planted/a: a hint code with no answer",
-        ),
-        (
-            _planted({"planted/a": FindingClass.hint}, {}, severity=Severity.info),
             "planted/a: a hint code with no answer",
         ),
         (
@@ -457,7 +458,6 @@ _LINE = Answer.line("a correct doc keeps a reasoned ignore comment on its line")
     ],
     ids=[
         "hint",
-        "info-hint",
         "time",
         "certain-line",
         "unexplained",
@@ -507,6 +507,47 @@ def test_checks_emit_the_severity_their_class_demands(all_findings: list[Finding
             assert finding.severity is Severity.error, f"{finding.code} emitted {finding.severity}"
         else:
             assert finding.severity is not Severity.error, f"{finding.code} emitted an error"
+
+
+_MISUSED_COMMENTS = "\n\n".join(
+    [
+        'Plain text. <!-- irminsul:ignore code-references reason="suppresses nothing" -->',
+        'Text. <!-- irminsul:ignore links reason="a certain code" -->',
+        'Text. <!-- irminsul:ignore nonsense reason="an unknown check" -->',
+        "<!-- irminsul:ignore code-references -->",
+        'Text. <!-- irminsul:ignore claim-anchor/pinned-drift reason="another answer" -->',
+        '<!-- irminsul:ignore-end code-references reason="never opened" -->',
+        '<!-- irminsul:ignore-start code-references reason="never closed" -->',
+    ]
+)
+
+
+def test_the_ignore_comment_source_emits_every_code_as_an_error(tmp_path: Path) -> None:
+    """`ignore-comment` is not in `REGISTRY`, so the corpus test above never sees it; its
+    findings are written by `apply_ignore_comments`, and each code is certain."""
+    write_config(tmp_path)
+    write_doc(tmp_path, "docs/components/store.md", doc_id="store", body=_MISUSED_COMMENTS)
+
+    found = apply_ignore_comments([], load_graph(tmp_path), ran=set(REGISTRY))
+
+    assert {f.code for f in found} == set(IgnoreCommentFilter.classes)
+    assert [f.code for f in found if f.severity is not Severity.error] == []
+
+
+def test_a_broken_symlink_is_emitted_as_an_error(tmp_path: Path) -> None:
+    """No fixture holds a symlink, so the corpus never reaches `globs/broken-symlink`."""
+    write_config(tmp_path, source_roots=["src"])
+    (tmp_path / "src").mkdir()
+    try:
+        (tmp_path / "src" / "broken.py").symlink_to("missing.py")
+    except OSError as exc:
+        pytest.skip(f"symlink creation unavailable: {exc}")
+
+    found = GlobsCheck().run(load_graph(tmp_path))
+
+    assert [(f.code, f.severity) for f in found if f.code == "globs/broken-symlink"] == [
+        ("globs/broken-symlink", Severity.error)
+    ]
 
 
 def test_certain_messages_tell_different_problems_apart(all_findings: list[Finding]) -> None:
