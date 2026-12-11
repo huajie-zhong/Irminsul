@@ -35,7 +35,7 @@ A new check registers once, in `REGISTRY` in `src/irminsul/checks/__init__.py`, 
 | Key | Meaning |
 |-----|---------|
 | `project_name` | Shown by `orient` and offered to `seed` |
-| `paths.docs_root` | Root of the doc tree the graph walks; it must stay inside the repository |
+| `paths.docs_root` | Root of the doc tree the graph walks, inside the repository; a `..` segment or a drive letter is refused |
 | `paths.source_roots` | Source inventory boundaries, which may sit outside the repository |
 | `paths.source_includes`, `paths.source_excludes`, `paths.honor_gitignore` | Which files under the roots count as source |
 | `paths.test_patterns` | Which files are tests, replacing the languages' conventions; it alone decides what `test-ownership` governs, since excluding tests from the walk would hide them from every other check too |
@@ -68,6 +68,12 @@ Irminsul gives meaning to six layers, `foundation`, `architecture`, `components`
 [layers.components]
 path = "modules"
 ```
+
+A layer's `path` is read as the folder it names: `.` segments and doubled slashes are dropped, so `./components/` is `components` and `components/./api` is `components/api`, and `sys/parts` nests. A path left with no folder (`.` or `./`), one with a `..` segment (`../out`, `guides/..`, `a/../b`) and one with a drive letter (`C:/x`) are refused at load with exit 2, by the rule that refuses a `paths.docs_root` of the same shape: a path is a folder under its root, and neither `..` nor a drive letter names one.
+<!-- anchor: tests/test_config.py#test_a_layer_path_is_read_as_the_folder_it_names @sha256:e79a35d4fc09 -->
+<!-- anchor: tests/test_config.py#test_a_layer_path_that_names_no_folder_is_refused @sha256:0f811f61bbb2 -->
+<!-- anchor: tests/test_config.py#test_a_layer_path_that_holds_a_dot_dot_segment_is_refused @sha256:0f2fb0eb17f6 -->
+<!-- anchor: tests/test_config.py#test_a_layer_path_with_a_drive_letter_is_refused @sha256:6f0a1cdab125 -->
 
 Two layers cannot share a folder. Other folders under `docs_root` are allowed and carry no layer rules.
 

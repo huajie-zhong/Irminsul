@@ -50,6 +50,24 @@ before. Nothing reports the flip, which
 doc that was stable at the merge base and is a draft now would be the seal; it is a
 new code, so it takes the owner's word.
 
+### `a-draft-that-names-a-missing-command-is-an-error`
+
+A draft doc is excused `code-references/unknown-symbol`, `unknown-env-var` and
+`unknown-path` (`drafts_exempt` in `src/irminsul/checks/code_references.py`) but not
+`unknown-command`, `unknown-option` or `option-not-on-command`, so a draft guide that
+names a flag the program does not have yet is an error. That is the rule of
+`src/irminsul/checks/base.py` (the docstring of `FindingSource`: "a half-written doc
+may be half-written, but it may not name a command that does not exist") and of the
+decision record `finding-classes-decide-what-blocks.md` ("A draft excuses an unfinished
+doc, not a wrong one"). Excusing the three codes was built on 2026-12-10 and withdrawn
+(`2d5fdf6`): it contradicts that rule, and together with
+`a-stable-doc-turned-draft-clears-its-excused-findings-from-the-gate` it lets a
+published guide whose only error is a renamed command pass `check --diff` once a commit
+turns it draft. Run on 2026-12-10: a stable guide with `` `tool publish` `` as its only
+error, one commit that flips it to `status: draft`, then `check --diff HEAD~1 --fail-on
+hint,time`. It exits 1 on this code and 0 with the three codes excused. Whether a draft
+may describe a command before it is built is the owner's call.
+
 ### `a-flag-found-inside-a-programs-name-is-judged-as-no-programs`
 
 `_explained_findings` in `src/irminsul/checks/inventory_drift.py` leaves a flag of
@@ -80,28 +98,6 @@ in it. Probed on 2026-12-09:
 
 The first two are older than checkboxes, and since them they decide a certain
 finding. Each repair changes what a check reports, so it takes the owner's word.
-
-### `a-task-reference-of-another-kind-is-read-as-text`
-
-`_TASK_REF_RE` in `src/irminsul/docgraph_index.py` reads `(req: <id>)` and
-`(component: <id>)` at the end of a task, and every other parenthesis is the task's text.
-Probed on 2026-12-10 on a repository made with `irminsul init --fresh`, with an RFC from
-`irminsul new rfc "Example" --small` that declares the requirement `widget-is-round`, lists
-`widget` in `affects` and has nine tasks. `change status example --format json` lists a
-task ending `(checks)`, `(requirement: widget-is-round)`, `(req widget-is-round)` or
-`(Req: widget-is-round)` with `"req": null, "component": null` and the parenthesis inside
-its `text`, and neither `irminsul check` nor `change status` says anything about them. So
-an author who writes `(requirement: widget-is-round)` believes the task is tied to the
-requirement, and nothing tells them it is not. A task with no parenthesis at all is accepted
-too, though the scaffold's comment asks each task to name one requirement or component.
-Of the nine, two are reported: `(req: no-such-id)` is
-`requirement-grammar/task-unresolved-req` and `(component: no-such-doc)` is
-`requirement-grammar/task-unresolved-component`, warnings on this draft RFC, on `check`
-and as blockers of `change status`. The check also reports a reference with text after
-it, two references in one task and an empty one (`task-misplaced-reference`,
-`task-multiple-references`, `task-empty-reference`). Reading another kind or a missing colon as a reference, or reporting a
-task that carries none, changes what `requirement-grammar` accepts, so it is the owner's
-call.
 
 ### `the-rewritten-copy-item-lists-copies-of-docs-sentences-in-some-files-only`
 
@@ -193,46 +189,6 @@ marked sentence of the body. A reviewer found all three by reading the doc. List
 the marked sentences of every claim whose evidence the change touched would have
 shown them. It changes what the review queue reports,
 so it takes the owner's word.
-
-### `a-layers-path-may-be-dot-or-leave-the-docs-root`
-
-`Layers._distinct_paths` in `src/irminsul/config.py` refuses an empty layer path and one
-two layers share, and `normalize_layer_path` only turns backslashes into slashes and strips
-outer slashes, so `[layers.guides] path = "."` and `path = "../out"` load. `layer_prefix`
-then makes the folders `docs/.` and `docs/../out`, and `in_layer` asks whether a path
-starts with `docs/./` or `docs/../out/`, which no repository-relative doc path does, so no
-doc is in that layer. When the configuration loads, `Paths._inside_the_repository` refuses
-a `paths.docs_root` that holds `..`; nothing of the kind reads a layer path.
-
-Probed on 2026-12-10 on repositories made with `irminsul init --fresh`. No finding of a
-plain `irminsul check` names either value, and for `[layers.guides]` neither `check` nor
-`irminsul orient` prints anything that differs from the default path. `check --diff` on a
-change that sets `[layers.foundation] path = "."` reports
-`diff-integrity/layer-rule-disabled`, which a trailer answers, so the gap is a
-configuration that holds such a path from the start, or one a trailer let through. With
-`path = "."` the docs under `docs/guides/` and those at the top of `docs/` are in no layer,
-and a doc there with no frontmatter is told to move into a layer folder, the list of which
-ends in `docs/./`. With `path = "../out"` that list ends in `docs/../out/`, and a doc under
-`out/` is never loaded, since the walk covers `docs_root` alone.
-
-What it costs depends on the layer. Re-run on 2026-12-10 on a fresh repository, with the
-scaffold writing no index into a layer that holds no doc and `orphans` placing a doc
-directly in a layer's folder: `path = "."` for `components`, `decisions` or `rfcs` leaves
-the output of `check` the same as the default path. For `guides` it makes
-`docs/guides/agent-protocol.md` an `orphans/orphan-doc` error, which is in no layer. For
-`foundation` or `architecture` it makes the scaffolded `principles.md` or `overview.md` an
-`orphans/orphan-doc` error and drops its `foundation-readiness/scaffold-placeholder`
-warning. A new doc shows more: with `[layers.components] path = "."`,
-`irminsul new component widget` writes `docs/widget.md`, which has no layer, so the
-`boundary/unfilled-scope-section` warning it gets under `docs/components/` is gone and the
-new doc is an `orphans/orphan-doc` error; no layer is `phantom-layer/hollow-layer`, since
-no index is written. `path = "./parts"` keeps the `./`, so `layer_prefix` gives
-`docs/./parts` and a doc directly in `docs/parts` is in no layer and an
-`orphans/orphan-doc` error. With `path = "../out"` `irminsul new` writes `out/widget.md`,
-says `created: docs/../out/widget.md`, and `check` never loads the file (not re-run).
-Not run: what `irminsul init` or the generated manifest do with such a path. Refusing
-a layer path that normalizes to `.` or holds `..` changes what the configuration accepts,
-so it is the owner's call.
 
 ### `files-dropped-reads-the-working-tree-under-committed-only`
 

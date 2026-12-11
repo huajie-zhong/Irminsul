@@ -7,10 +7,13 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Literal
 
+from irminsul.checks.agents_manifest import AgentsManifestCheck
+from irminsul.checks.pipeline import select_checks
 from irminsul.checks.uniqueness import most_specific_claims
 from irminsul.config import IrminsulConfig, layer_dir
 from irminsul.docgraph import build_graph
 from irminsul.errors import UserError
+from irminsul.fix import FixResult, apply_fixes, fixes_of
 from irminsul.templating import environment
 
 if TYPE_CHECKING:
@@ -161,3 +164,19 @@ def write_new(
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(content, encoding="utf-8", newline="\n")
     return dest
+
+
+def refresh_manifest(repo_root: Path, config: IrminsulConfig) -> FixResult:
+    """Rewrite the manifest's generated section as `irminsul fix` does, so a doc just
+    written is in the map the `agents-manifest` check compares.
+
+    The fix is the one `agents-manifest` gives for a drifted section. Where `fix` would
+    scaffold a missing manifest, or give no fix for one whose markers do not parse or
+    that cannot be read, this writes nothing. And like `fix`, it does nothing unless the
+    check is enabled.
+    """
+    if AgentsManifestCheck.name not in select_checks(config):
+        return FixResult()
+    graph = build_graph(repo_root, config)
+    fixes = [fix for fix in fixes_of(graph, [AgentsManifestCheck.name]) if not fix.creates]
+    return apply_fixes(repo_root, fixes, dry_run=False)

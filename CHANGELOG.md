@@ -40,6 +40,15 @@ making a feature, a refactor and an RFC-driven change in it.
   and the three ways to tie a sentence to code, a code span (`Class.method` binds a method), an
   anchor marker that `irminsul anchors --suggest` prints, or a claim. `--from-surface` names every
   file with no surface in one note that says what a surface is.
+- `irminsul new adr`, `component` and `rfc` rewrite the generated section of `docs/AGENTS.md`
+  after writing the doc, with the fix `irminsul fix` applies to it, and print
+  `updated: docs/AGENTS.md`. They used to leave `agents-manifest/generated-section-drift`,
+  an error, until `fix` ran. The whole section is rewritten, as `fix` does, so a hand edit
+  inside the markers is replaced. They create no manifest, and leave one alone whose
+  markers do not parse, or while `agents-manifest` is not in `checks.enabled`. When the
+  write fails, a read-only `docs/AGENTS.md` for one, they exit 1 and say that the doc was
+  written, why the map was not, and that `irminsul fix` repairs it. Each says in its `--help`
+  that it rewrites the section.
 - `frontmatter/missing-frontmatter` carries a suggestion: add a block on line 1 with the `id` the
   filename implies, a `title`, a `status` and a `summary`, and, for a file outside every layer
   folder, move it into its layer after `irminsul refs` shows what links to it.
@@ -382,6 +391,10 @@ making a feature, a refactor and an RFC-driven change in it.
   for a `resolved_by` or a required update that names such a file, where they said the doc
   was not in the graph and advised checking the path or creating the doc; `irminsul
   explain` says of the two codes that the message gives the reason for such a file.
+- `irminsul explain` says, for each code of `requirement-grammar` about a task's reference,
+  that only `(req: <id>)` or `(component: <id>)` at the end of a task ties it, and that a
+  parenthesis of another kind, such as `(checks)` or `(requirement: x)`, is the task's own
+  text. A task written that way is still accepted and reported by nothing.
 
 **Queries.**
 - Every command that compares a change resolves its base by one rule, `resolve_change_base`,
@@ -806,6 +819,14 @@ making a feature, a refactor and an RFC-driven change in it.
 - An adopter's managed `AGENTS.md` block keeps its old text, so an adopter changes one sentence in
   it by hand: `without a decision record that names the baseline` becomes
   ``without an `Irminsul-Reviewed` trailer that names the baseline``.
+- A layer's `path` drops its `.` segments and doubled slashes, so `./components` is the folder
+  `components`, where it used to name a folder no doc is in and drop the layer's rules. A path
+  left with no folder (`.`, `./`), holding `..` (`../out`, `guides/..`) or opening with a drive
+  letter no longer loads: the config is refused with exit 2, as a `paths.docs_root` holding
+  `..` is, whose message now says `` must not hold a `..` segment `` where it said `must stay
+  inside the repository`, since `docs/../notes` stays inside. A repository that
+  holds such a path deletes it or names the folder; `diff-integrity` reads `./components` and
+  `components` as one folder, so a respelling reports nothing.
 
 ## v0.4.1
 
