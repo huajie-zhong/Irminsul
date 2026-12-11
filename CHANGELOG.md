@@ -107,11 +107,13 @@ making a feature, a refactor and an RFC-driven change in it.
   heading before, so prose under a following `#` heading no longer counts as its answer, and
   `context` served the first heading whose text was exactly the phrase.
 - A heading inside a block quote or a list item is no heading of a section: it begins none
-  and ends none, for every reader that asks whether a doc has a section or reads one, which are
+  and ends none, for every reader that asks whether a doc has a section or reads one. It is
+  still a link anchor. The readers whose findings or output change for a quoted heading are
   `boundary` and `context`'s scope excerpt, `adr-structure`, `rfc-structure`,
-  `rfc-follow-through` and the same blocker of `irminsul change`, and `agents-manifest`. It is
-  still a link anchor. Three things follow, each with the changes it makes for a quoted
-  heading:
+  `rfc-follow-through` and the same blocker of `irminsul change`, `agents-manifest`, and
+  `irminsul change finalize`, which no longer writes a promoted claim under a quoted
+  `## Implemented requirements` but appends a section of that name. Three things follow, each
+  with the changes it makes for a quoted heading:
   - A section whose heading is only quoted is missing: `boundary/missing-scope-limitations`,
     where nothing was reported; `adr-structure/missing-section`, where a quoted `## Decision`
     was `adr-structure/empty-decision` and another quoted required section was not reported;
