@@ -72,11 +72,15 @@ it, which `base_refusal` words and every command prints alike:
   or name a base this branch was cut from.
 
 A base that resolves in a project below its git root gives no changed paths, because
-`changed_since` answers for a project that is its own git root alone; `unmeasured_reason`
-says that, and says that git failed to list the paths when it is the project's own root.
+`changed_since` answers for a project that is its own git root alone; `check --diff` and
+`context --after-edit` there print the sentence for a repository with no commit, that there
+is no history to measure a change against, though `list review --base-ref`, which needs only
+a merge base, reads the same history. When git fails to list the paths in a project that is
+its own root, `unmeasured_reason` says that git failed.
 
 Each command shows a refusal its documented way: `check --diff`, the ref of a
-`--source-diff` and `list review` exit 2 with the sentence, the last naming the source repository it could not read; `context --after-edit` puts it as
+`--source-diff` and `list review` exit 2 with the sentence, and a `--source-diff` refusal also
+names the source repository it could not read; `context --after-edit` puts it as
 the reason its change validation was not run, and `change status`, `verify` and the MCP tools
 put it in the `unknown-baseline` blocker, after the words that say no implementation evidence
 can be derived. A `list review` header names a merge base only for a base that resolved.

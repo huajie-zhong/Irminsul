@@ -1835,6 +1835,18 @@ resolved reads as "git could not list the paths", with no word of git's own erro
 git's error text in both messages would say what failed, and finding why git failed there
 comes first.
 
+### `a-base-named-by-the-environment-is-judged-by-its-name-alone`
+
+When `GITHUB_BASE_REF` or `IRMINSUL_BASE_REF` names a base, `resolve_change_base` in
+`src/irminsul/git/changes.py` also tries `origin/<name>`, but a refusal judges the name as
+written. In a shallow clone where `origin/trunk` was fetched with a depth of one,
+`GITHUB_BASE_REF=trunk` prints that `trunk` is not a ref or a commit this repository holds and
+to fetch it, while `--base-ref origin/trunk` in the same clone prints that it and HEAD share no
+commit; the cause is the missing merge base (found by the review of the change on
+2026-12-10). The repair the first sentence gives, `fetch-depth: 0` in CI, still works.
+Judging the ref that was tried changes a sentence the commands print, so it is the owner's
+call.
+
 ### `context-after-edit-counts-the-change-from-the-tip-of-its-base`
 
 `context --after-edit` finds what a change caused by running `run_delta` at `baseline.ref`,

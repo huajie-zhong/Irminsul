@@ -429,8 +429,9 @@ making a feature, a refactor and an RFC-driven change in it.
   --after-edit` and the `change` commands do, where it compared with `HEAD`. So in a shallow
   pull-request checkout with `GITHUB_BASE_REF` set, `list review --changed` with no flag now
   exits 2 where it printed a list. It exits 2, as `check --diff` does, for a base that shares
-  no history with `HEAD`, which it listed under a header that still named a merge base, and
-  for an empty value, which it read as `HEAD`. A ref git cannot name, a blob and a missing id,
+  no history with `HEAD`, which it listed under a header that still named a merge base, for
+  an empty value, which it read as `HEAD`, and for a range or a tree, which it listed with
+  exit 0. A ref git cannot name, a blob and a missing id,
   which already exited 2, print the sentence of their cause and no longer git's `fatal:` line.
   Its `--committed-only` message without a base now says "without a base", and its `--help`
   names the two variables.
@@ -438,7 +439,8 @@ making a feature, a refactor and an RFC-driven change in it.
   base was not used: the sentence is the reason of the change validation, or follows the
   `unknown-baseline` blocker's words, where each said only that the base could not be
   resolved. A base that begins with a dash gets the sentence about the dash there too. A
-  `--source-diff` ref that cannot be read names the source repository and the sentence.- `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
+  `--source-diff` ref that cannot be read names the source repository and the sentence.
+- `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
   consecutive words of a sentence the change rewrote or deleted, so the copy of a corrected
   sentence in a Python string, a `#` comment or a scaffolded template is asked about as a
   copy in another doc is. The place is in a file the queue reads or in a file of the source
