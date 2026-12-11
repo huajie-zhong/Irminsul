@@ -1,10 +1,9 @@
 ---
 id: a-doc-is-read-through-its-one-parse
 title: "A doc is read through its one parse"
-status: draft
-summary: Checks would read a doc's code spans, code blocks, comments, markers, headings and sections from the one Markdown parse the tool already makes, where hand-written line readers disagree with it; how paragraphs are cut into sentences stays as it is until measured.
+status: stable
 describes: []
-rfc_state: draft
+rfc_state: accepted
 affects:
   - docgraph
   - checks
@@ -14,6 +13,9 @@ affects:
   - change
   - new-list-regen
   - seed
+resolved_by: docs/decisions/a-docs-markdown-is-read-through-one-commonmark-parse.md
+summary: Checks would read a doc's code spans, code blocks, comments, markers, headings and sections from the one Markdown parse the tool already makes, where hand-written line readers disagree with it; how paragraphs are cut into sentences stays as it is until measured.
+required_updates: []
 weight: large
 ---
 
@@ -26,8 +28,8 @@ Markdown standard reads them, from the one parse the tool already makes. Today h
 readers go line by line and miss two things without a word: a command in backticks written
 across a line break, and an [RFC](../GLOSSARY.md#rfc)'s requirements hidden behind a line
 that only looks like the start of a code block. Where a sentence ends stays as it is. Nothing
-new is installed, and the readers prototyped here change no finding. Five decisions are open;
-four are answered.
+new is installed, and the readers prototyped here change no finding. Nine decisions,
+answered.
 
 ## Problem
 
@@ -77,49 +79,37 @@ frontmatter.
   one indented four spaces after a blank line or one in a fence inside a quote, stops working.
   Decisions 2, 3 and 5 say what else changes in what is read.
 - **The parser's version.** Positions come from wrapping five of the parser's rules through
-  its public functions, and a test fails if a version changes them. The lowest version
-  allowed today reads a mid-line comment that holds `--` as text: decision 4.
+  its public functions, and a test fails if a version changes them. The floor rises from 3.0
+  to 4.0, since 3.0 reads a mid-line comment that holds `--` as text; Irminsul then cannot be
+  installed beside a package that holds the parser below 4.0.
 - **Speed.** The table rule and the prototype layout together add under 2% to a check run.
 
 ## Decisions
 
-Five are open and four answered on 2026-12-10; the evidence is under Decisions in full.
+The owner accepted the proposal on 2026-12-11, with each of decisions 1 to 5 as it was
+recommended; decisions 6 to 9 were answered on 2026-12-10. The evidence is under Decisions in
+full.
 
-1. **Open: the readers of paragraphs ask the layout which lines are code and comments.** The
-   splitters behind the review queue, `duplicate-block` and `seed` would keep their rules for
-   where a sentence or block ends.
-   - A: yes, and the two hand-written line readers are deleted. **Recommended.**
-   - B: they keep those readers until paragraphs move.
-   - What decides it: one reader per rule, against your word that paragraphs wait. Here no
-     sentence changes; in an adopter's docs, a sentence inside indented code leaves the review
-     queue, and a stray indented line of backticks stops hiding the sentences after it.
-2. **Open: only a comment holds a marker.** Today a claim reference also counts bare in prose.
-   - A: only the comment form counts. **Recommended.**
-   - B: the bare form still counts.
-   - What decides it: the style guide, the decision record on claims and the component
-     template write only the comment form, and one reader already accepts only it. No bare
-     reference exists here.
-3. **Open: code names inside a comment are checked.** To the parse a comment's inside is not
-   Markdown, so `code-references` and `inventory-drift` would stop checking them.
-   - A: let them stop, as GitHub hides comments.
-   - B: parse the comment's text with the same parser, so no hand pattern returns.
-     **Recommended.**
-   - What decides it: an agent reads the raw file, where comments show; against that, the
-     code-span reader already holds that a scaffold's guiding comment names nothing for the
-     doc. B keeps today's findings, and none here comes from such a name.
-4. **Open: the parser's lowest version.** Version 3.0, the floor today, reads a mid-line
-   comment that holds `--` as text; 4.0 and later read it as a comment.
-   - A: raise the floor to 4.0; the lock already installs 4.2. **Recommended.**
-   - B: keep 3.0, accept that such a marker is read on one version only, and test 3.0 in CI.
-   - What decides it: A reads the same everywhere, but cannot be installed beside a package
-     that holds the parser below 4.0, as `myst-parser` before version 5 does.
-5. **Open: an ignore comment above an indented code block.** Today it covers the first line;
-   once the block is code it would cover none, and the decided rule for fenced blocks does
-   not reach it.
-   - A: it covers the whole block, as above a fenced one. **Recommended.**
-   - B: it covers the first line, as today.
-   - What decides it: one rule for both kinds of code block, against widening a rule already
-     decided, which is yours to allow. No doc here holds an indented code block.
+1. **Answered, A: the readers of paragraphs ask the layout which lines are code and
+   comments.** The splitters behind the review queue, `duplicate-block` and `seed` keep their
+   own rules for where a sentence or block ends, and the two hand-written line readers are
+   deleted. Here no sentence changes; in an adopter's docs, a sentence inside indented code
+   leaves the review queue, and a stray indented line of backticks stops hiding the sentences
+   after it.
+2. **Answered, A: only a comment holds a marker.** A claim reference written bare in prose no
+   longer counts. The style guide, the decision record on claims and the component template
+   write only the comment form, one reader already accepted only it, and no bare reference
+   exists here.
+3. **Answered, B: code names inside a comment are still checked.** The comment's text is
+   parsed with the same parser, so `code-references` and `inventory-drift` keep today's
+   findings and no hand pattern returns. An agent reads the raw file, where comments show.
+4. **Answered, A: the parser's lowest version is 4.0**, so a mid-line comment that holds `--`
+   is a comment wherever Irminsul runs. The lock already installs 4.2. The cost: Irminsul
+   cannot be installed beside a package that holds the parser below 4.0, as `myst-parser`
+   before version 5 does.
+5. **Answered, A: an ignore comment above an indented code block covers the whole block**, as
+   one above a fenced block does, where today it covers the first line. This widens the rule
+   decided for fenced blocks. No doc here holds an indented code block.
 6. **Answered: the scope**: code spans, comments and markers, code blocks, headings and
    sections; paragraphs and sentences wait.
 7. **Answered: tables are read as GitHub reads them.** Measured: no top five changed in 32
@@ -181,11 +171,11 @@ The readers each task moves, by module under `src/irminsul/`:
   comment patterns of `glossary.py`, `checks/sections.py`, `checks/boundary.py`,
   `retired_references.py` and `context.py`. `mask_code_spans` is deleted.
 - **Code blocks (T4):** every call site of `FenceTracker`, `schema-leak` asking the layout
-  for a block's info string; under decision 1 A, the three readers of paragraphs in
-  `sentences.py`, `checks/duplicate_block.py` and `seed/command.py`. `FenceTracker` and
-  `CommentTracker` are deleted. `_scan` covers an indented code block as decision 5 says:
-  under A by the rule `every-warning-hint-has-an-answer#fenced-lines-ignorable` gives a
-  fenced one, under B by covering its first line only, as today.
+  for a block's info string, and the three readers of paragraphs in `sentences.py`,
+  `checks/duplicate_block.py` and `seed/command.py`, which ask only which lines are code and
+  comments. `FenceTracker` and `CommentTracker` are deleted. `_scan` covers an indented code
+  block by the rule `every-warning-hint-has-an-answer#fenced-lines-ignorable` gives a fenced
+  one.
 - **Headings and sections (T5):** `extract_section`, its two hint patterns and the
   requirement and scenario heading patterns of `parse_requirements` in `docgraph_index.py`;
   `_answered` in `checks/boundary.py`; the `## Decision` cut of `diff-integrity`; the
@@ -269,48 +259,48 @@ tree is `31fbe4b`, this branch with `main` at `1231110` merged and before this r
 
 ### Decisions in full
 
-- **1.** Under A, requirement `a-line-is-code-when-commonmark-reads-it-as-code` covers the
-  three readers of paragraphs; under B it names them as exceptions, and so does the test of
-  T7. Either way, where a sentence or a block ends is decided as today; A changes only which
-  lines they read, which is how A squares with paragraphs staying out.
+- **1.** Requirement `a-line-is-code-when-commonmark-reads-it-as-code` covers the three
+  readers of paragraphs. Where a sentence or a block ends is decided as today; the answer
+  changes only which lines they read, which is how it squares with paragraphs staying out.
 - **2.** `_claim_marker_line` in `src/irminsul/anchors.py` matches only
   `<!-- claim:<id> -->`, while `_validate_body_claim_refs` in
   `src/irminsul/checks/claim_provenance.py` matches `claim:<id>` anywhere outside code. The
   style guide, `authority-follows-the-kind-of-claim` and
   `src/irminsul/new/templates/component.md.j2` write the comment form. No bare reference
   exists here: the prototype that read claim references only from comments read the same.
-  Under A, the explanation of `claim-provenance/unknown-claim-ref` in
+  The explanation of `claim-provenance/unknown-claim-ref` in
   `claim_provenance.py`, which says "A `claim:<id>` marker", and the paragraph of
   `docs/components/checks.md` on that code, which names the indented block and the wrapped
   span as gaps, are rewritten.
 - **3.** `code-references` and `inventory-drift` call `code_spans` without `skip_comments`, so
   they read spans inside comments today; `anchors --suggest` in `src/irminsul/cli.py` calls
-  it with `skip_comments=True` and skips them, which B leaves as it is. The docstring of
+  it with `skip_comments=True` and skips them, which stays as it is. The docstring of
   `code_spans` gives the reason for that skip: "what a scaffold's guiding comment shows is not
   something the doc names". The guiding comment of `src/irminsul/new/templates/component.md.j2`
   names Irminsul's commands and an example `Class.method`; the second review found that
   scaffolding a component raises no finding about the names in that comment (it raises two
-  others, a missing summary and an unfilled scope section), so B keeps today's findings. Under B, a
-  comment's inner text is parsed by the same function and its spans are located from the
-  comment's start. Under A, `skip_comments` and `CommentTracker` go with nothing in their
-  place.
+  others, a missing summary and an unfilled scope section), so reading names inside comments
+  keeps today's findings. A comment's inner text is parsed by the same function and its spans
+  are located from the comment's start; `skip_comments` is answered from the layout once
+  `CommentTracker` goes.
 - **4.** An inline comment that holds `--`, as
   `Text <!-- irminsul:ignore x reason="the --diff flag" --> more`, is `html_inline` on 4.0.0,
   4.1.0, 4.2.0 and 4.3.0 and plain text on 3.0.0; the same comment alone on its line is an HTML
   block on all of them. 4.0.0 requires Python 3.10, below this project's 3.12, and the same
   `mdurl` as 3.0.0. The first review found that none of the 99 probe files reads differently on
-  3.0.0 and 4.2.0, so no probe today would catch the difference. The second review found A's
-  cost: with `markdown-it-py>=4.0`, `uv pip compile` finds no solution beside `myst-parser<5`,
-  and `myst-parser` 5.2.0 resolves with markdown-it-py 4.3.0. Not re-run here.
+  3.0.0 and 4.2.0, so no probe today would catch the difference. The second review found the
+  floor's cost: with `markdown-it-py>=4.0`, `uv pip compile` finds no solution beside
+  `myst-parser<5`, and `myst-parser` 5.2.0 resolves with markdown-it-py 4.3.0. Not re-run
+  here.
 - **5.** Today `_scan` reads an indented code block's lines as prose, so a standalone ignore
   comment directly above one covers its first line. Once T4 reads those lines as code, the
   comment would cover none of them, because only a fence's opening line hands a waiting
   comment on to the block; and since a waiting comment passes over code lines, it would land
-  on the first prose line after the block (`src/irminsul/checks/ignore_comments.py`, `_scan`),
-  which T4 must not ship under either option. `every-warning-hint-has-an-answer#fenced-lines-ignorable`, an
-  implemented requirement, speaks of fenced blocks only, so A widens it and B keeps the first
-  line by a rule of its own. No doc here holds an indented code block: `FenceTracker` and the
-  parse agree on every line, so no comment here stands above one.
+  on the first prose line after the block (`src/irminsul/checks/ignore_comments.py`,
+  `_scan`), which T4 must not ship. `every-warning-hint-has-an-answer#fenced-lines-ignorable`,
+  an implemented requirement, speaks of fenced blocks only, and the rule chosen widens it to
+  an indented block. No doc here holds an indented code block: `FenceTracker` and the parse
+  agree on every line, so no comment here stands above one.
 - **7.** Answered with the topic-search measurement above.
 - **8.** Answered with the findings measurement above; a reader not prototyped is counted by
   the task that moves it, before it lands.
@@ -428,7 +418,7 @@ headings.
   `agents-manifest`; the glossary's entry headings and heading mask; the requirement and
   scenario headings; `_promotion_fix`; the readers in `context.py`; `retired-references`;
   and the re-pin.
-- Decision 3 B's spans read from a comment's text, and decision 5's rule in `_scan`.
+- The spans read from a comment's text, and the cover of an indented code block in `_scan`.
 - The cost of the layout once it is written for real, not as a prototype.
 - A doc read at a git ref with carriage returns in it.
 
@@ -451,8 +441,8 @@ Provenance: code
 
 Each reader of code spans that T2 moves SHALL report a span that crosses a line break as one
 span, with the text CommonMark gives it, and SHALL report no span outside a comment that
-CommonMark does not. The review queue's readers of sentences are not among them, and under
-decision 3 B the spans read from a comment's text are CommonMark's reading of that text.
+CommonMark does not. The review queue's readers of sentences are not among them, and the
+spans read from a comment's text are CommonMark's reading of that text.
 
 #### Scenario: A command across two lines
 - **WHEN** a paragraph holds a code span that opens on one line with `irminsul check` and closes on the next after `--gone`
@@ -463,8 +453,8 @@ ID: a-marker-is-a-comment-the-parse-found
 Provenance: code
 
 Every reader of markers, the re-pin included, SHALL read a marker only from an HTML comment
-that the parse of a Markdown file finds, of its body when the file is a doc. Under decision
-2 B, a bare claim reference in prose outside code is read as well.
+that the parse of a Markdown file finds, of its body when the file is a doc. A claim
+reference written bare in prose is no marker.
 
 #### Scenario: A claim marker in an indented code block
 - **WHEN** a doc writes a claim marker for an id it does not declare on a line indented four spaces after a blank line
@@ -483,15 +473,15 @@ ID: a-line-is-code-when-commonmark-reads-it-as-code
 Provenance: code
 
 Each reader that skips code and that T4 moves SHALL skip the lines CommonMark reads as a
-fenced or an indented code block, and no other line. Under decision 1 A that includes the
-three readers of paragraphs; under B they are its exceptions. Under decision 5 A, a
-standalone ignore comment directly above an indented code block covers every line of it.
+fenced or an indented code block, and no other line; the three readers of paragraphs are
+among them. A standalone ignore comment directly above an indented code block covers every
+line of it.
 
 #### Scenario: Three backticks indented four spaces
 - **WHEN** a line indented four spaces that opens with three backticks stands after a blank line, below a paragraph or a list item, and a `## Requirements` heading follows
 - **THEN** the requirements under that heading are read
 
-#### Scenario: An ignore comment above an indented code block, under decision 5 A
+#### Scenario: An ignore comment above an indented code block
 - **WHEN** a standalone ignore comment with a reason stands directly above an indented code block whose second line raises the finding it names
 - **THEN** that finding is not reported, and the comment is not reported as unused
 
@@ -543,10 +533,18 @@ those of the readers of sentences, `_MARKDOWN_DECORATION_RE` in `checks/sections
 
 ## Tasks
 
-- [ ] `T1` Build the layout from the parse with its environment and with inline positions recorded through the public rule functions, make the probe files fixtures under `tests/fixtures/` with the cases they lack and their positions pinned, take each link's line from its position, settle the parser's floor as decision 4 says, and measure the layout's cost. (req: an-inline-item-knows-its-line)
+- [ ] `T1` Build the layout from the parse with its environment and with inline positions recorded through the public rule functions, make the probe files fixtures under `tests/fixtures/` with the cases they lack and their positions pinned, take each link's line from its position, raise the floor of `markdown-it-py` to 4.0, and measure the layout's cost. (req: an-inline-item-knows-its-line)
 - [ ] `T2` Read code spans from the layout in `code_spans` and its callers and in the span patterns of the glossary mask, the ignore comments, the placeholders and `retired-references`, and delete those patterns. (req: a-wrapped-code-span-is-one-span)
 - [ ] `T3` Read comments and the seven kinds of marker from the layout, the re-pin included, delete `mask_code_spans`, and turn each case of `the-re-pin-and-the-checks-read-different-markers` into a test. (req: a-marker-is-a-comment-the-parse-found)
-- [ ] `T4` Ask the layout whether a line is code at every call site of `FenceTracker`, cover an indented code block by an ignore comment as decision 5 says, and delete `FenceTracker` and `CommentTracker`. (req: a-line-is-code-when-commonmark-reads-it-as-code)
+- [ ] `T4` Ask the layout whether a line is code at every call site of `FenceTracker`, let a standalone ignore comment cover every line of the indented code block under it, and delete `FenceTracker` and `CommentTracker`. (req: a-line-is-code-when-commonmark-reads-it-as-code)
 - [ ] `T5` Cut sections by the layout's headings in `extract_section` and the other hand readers of headings. (req: a-heading-is-what-the-parse-says)
 - [ ] `T6` Turn the parser's table rule on. (req: a-table-is-read-as-github-reads-it)
 - [ ] `T7` Widen the test that one module reads a fence to code spans and heading lines, and rewrite what `docs/components/docgraph.md` says of the one reader of fences. (req: no-reader-compiles-its-own-markdown-pattern)
+
+## Resolution
+
+Accepted by the owner on 2026-12-11, with the answers recorded under Decisions, and resolved
+by [A doc's Markdown is read through one CommonMark parse](../decisions/a-docs-markdown-is-read-through-one-commonmark-parse.md),
+a record written for it because no record governed how a doc's Markdown is read. Its
+Decision states the rules as accepted and not yet implemented, and its Changes item of that
+day records the acceptance.
