@@ -1227,6 +1227,16 @@ control, a block that parses, got the finding. The base of each of the four fail
 `frontmatter/parse-error` in a plain run, so the case arises where that finding was merged
 anyway, for example under a baseline that holds it or a gate that does not run the check.
 
+### `list-undocumented-json-writes-warning-for-each-file`
+
+`irminsul list undocumented --all --format json` writes `"check": "uniqueness"` and
+`"severity": "warning"` on each file, a literal in `src/irminsul/listing/command.py`;
+without `--all` the command prints the check's own findings. The code `check` reports such
+a file under, `uniqueness/undocumented-file`, is certain, so where `check` reports the file
+it is an error: it reports none the adoption record holds and, with no record, none outside
+a covered directory. Reading the level from the code, or dropping the key, changes a
+command's JSON, so it waits for the owner.
+
 ### `declared-dependencies-form-a-cycle-and-nothing-says-whether-that-matters`
 
 A research agent counted on 2026-12-09, at commit `7542927`, 21 component docs with 105

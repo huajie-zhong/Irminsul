@@ -186,31 +186,22 @@ def effective_class(finding: Finding) -> FindingClass | None:
     return None if finding.severity is Severity.info else declared
 
 
-def severity_for(code: str, written: Severity) -> Severity:
-    """The severity a finding of `code` is reported at when no draft excuses it: an error for
-    a certain code, whatever its check wrote; for any other code what the check wrote, an
-    error lowered to a warning; for a code no check declares, what was written."""
-    finding_class = class_of(code)
-    if finding_class is FindingClass.certain:
-        return Severity.error
-    if finding_class is not None and written is Severity.error:
-        return Severity.warning
-    return written
-
-
 def apply_classes(findings: list[Finding], graph: DocGraph, *, diff: bool = False) -> list[Finding]:
     out: list[Finding] = []
     for finding in findings:
         finding_class = class_of(finding.code)
-        if finding_class is not None:
-            drafted = finding.code in _drafts_exempt() and _on_draft(finding, graph)
-            if finding_class is not FindingClass.certain and (
-                drafted or (diff and finding_class is FindingClass.time)
-            ):
-                continue
-            severity = Severity.warning if drafted else severity_for(finding.code, finding.severity)
+        if finding_class is FindingClass.certain:
+            draft_exempt = finding.code in _drafts_exempt() and _on_draft(finding, graph)
+            severity = Severity.warning if draft_exempt else Severity.error
             if finding.severity is not severity:
                 finding = replace(finding, severity=severity)
+        elif finding_class is not None:
+            if diff and finding_class is FindingClass.time:
+                continue
+            if finding.code in _drafts_exempt() and _on_draft(finding, graph):
+                continue
+            if finding.severity is Severity.error:
+                finding = replace(finding, severity=Severity.warning)
         out.append(finding)
     return out
 

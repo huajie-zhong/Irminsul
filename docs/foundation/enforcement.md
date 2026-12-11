@@ -30,7 +30,7 @@ claims:
       src/irminsul/checks/pipeline.py#_classes: sha256:1d32fc6275ec
       src/irminsul/checks/pipeline.py#class_of: sha256:1ffa68696f57
       src/irminsul/checks/pipeline.py#effective_class: sha256:9ea0c0875a44
-      src/irminsul/checks/pipeline.py#apply_classes: sha256:8af46fdf1829
+      src/irminsul/checks/pipeline.py#apply_classes: sha256:c73d348ca28a
       src/irminsul/checks/pipeline.py#run_check: sha256:e20a9f7ba209
       src/irminsul/checks/pipeline.py#finish: sha256:e1a6840f3570
       src/irminsul/checks/pipeline.py#pass_findings: sha256:7aaa65956453
@@ -75,7 +75,7 @@ claims:
       src/irminsul/checks/pipeline.py#_FIX: sha256:3d58509d78e2
       src/irminsul/checks/pipeline.py#answer_of: sha256:2215b944043e
       src/irminsul/checks/pipeline.py#effective_class: sha256:9ea0c0875a44
-      src/irminsul/checks/pipeline.py#apply_classes: sha256:8af46fdf1829
+      src/irminsul/checks/pipeline.py#apply_classes: sha256:c73d348ca28a
       src/irminsul/checks/pipeline.py#finish: sha256:e1a6840f3570
       src/irminsul/checks/pipeline.py#pass_findings: sha256:7aaa65956453
       src/irminsul/checks/pipeline.py#RunResult.failing: sha256:907f06321883
@@ -112,7 +112,7 @@ claims:
       src/irminsul/checks/pipeline.py#_classes: sha256:1d32fc6275ec
       src/irminsul/checks/pipeline.py#class_of: sha256:1ffa68696f57
       src/irminsul/checks/pipeline.py#effective_class: sha256:9ea0c0875a44
-      src/irminsul/checks/pipeline.py#apply_classes: sha256:8af46fdf1829
+      src/irminsul/checks/pipeline.py#apply_classes: sha256:c73d348ca28a
       src/irminsul/checks/pipeline.py#finish: sha256:e1a6840f3570
       src/irminsul/checks/pipeline.py#RunResult.failing: sha256:907f06321883
       src/irminsul/checks/pipeline.py#RunResult.failed: sha256:f05842c0c941
