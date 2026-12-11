@@ -50,24 +50,6 @@ before. Nothing reports the flip, which
 doc that was stable at the merge base and is a draft now would be the seal; it is a
 new code, so it takes the owner's word.
 
-### `a-draft-that-names-a-missing-command-is-an-error`
-
-A draft doc is excused `code-references/unknown-symbol`, `unknown-env-var` and
-`unknown-path` (`drafts_exempt` in `src/irminsul/checks/code_references.py`) but not
-`unknown-command`, `unknown-option` or `option-not-on-command`, so a draft guide that
-names a flag the program does not have yet is an error. That is the rule of
-`src/irminsul/checks/base.py` (the docstring of `FindingSource`: "a half-written doc
-may be half-written, but it may not name a command that does not exist") and of the
-decision record `finding-classes-decide-what-blocks.md` ("A draft excuses an unfinished
-doc, not a wrong one"). Excusing the three codes was built on 2026-12-10 and withdrawn
-(`2d5fdf6`): it contradicts that rule, and together with
-`a-stable-doc-turned-draft-clears-its-excused-findings-from-the-gate` it lets a
-published guide whose only error is a renamed command pass `check --diff` once a commit
-turns it draft. Run on 2026-12-10: a stable guide with `` `tool publish` `` as its only
-error, one commit that flips it to `status: draft`, then `check --diff HEAD~1 --fail-on
-hint,time`. It exits 1 on this code and 0 with the three codes excused. Whether a draft
-may describe a command before it is built is the owner's call.
-
 ### `a-flag-found-inside-a-programs-name-is-judged-as-no-programs`
 
 `_explained_findings` in `src/irminsul/checks/inventory_drift.py` leaves a flag of
