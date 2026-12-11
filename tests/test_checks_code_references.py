@@ -613,3 +613,23 @@ def test_a_span_after_the_manifests_generated_region_keeps_its_line(tmp_path: Pa
         ("--after", line_of(root, "docs/AGENTS.md", "Curated"))
     ]
     assert manifest.exists()
+
+
+def test_names_in_the_indented_lines_of_a_comment_are_checked(tmp_path: Path) -> None:
+    body = (
+        "Prose.\n\n<!-- Guiding text, with `tool check --gone` on the first line.\n"
+        "     Another line, `tool check --also-gone`.\n\n"
+        "    A line that would be code in a document of its own, `tool check --third`.\n-->\n"
+    )
+
+    assert sorted(_found(_repo(tmp_path, body))) == [
+        ("unknown-option", "--also-gone", "error"),
+        ("unknown-option", "--gone", "error"),
+        ("unknown-option", "--third", "error"),
+    ]
+
+
+def test_a_fenced_block_inside_a_comment_is_read_line_by_line(tmp_path: Path) -> None:
+    body = "Prose.\n\n<!--\nRun it:\n\n```bash\ntool check --gone\n```\n-->\n"
+
+    assert _found(_repo(tmp_path, body)) == [("unknown-option", "--gone", "error")]

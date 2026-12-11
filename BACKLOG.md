@@ -288,8 +288,9 @@ stays held for those two.
 ### `the-glossary-mask-misses-some-markdown`
 
 `_masked_for_link` in `src/irminsul/checks/glossary.py`, which the detector and the fixer
-of `glossary-discipline/unlinked-term` both read, is a set of regular expressions and not
-a Markdown parse. A term in any of these reads as prose to both, so it is reported and
+of `glossary-discipline/unlinked-term` both read, blanks code spans and headings as the
+parse reads them and the rest through regular expressions, which are not a Markdown parse.
+A term in any of these reads as prose to both, so it is reported and
 the fix writes its link there: an indented code block; a link whose text holds brackets or runs over a line
 break; a shortcut reference `[RFC]` whose definition is elsewhere in the doc; a
 reference definition whose destination or title is on the next line, or that stands
@@ -633,6 +634,23 @@ span after it. More hand-written block rules would be the repair of each, which 
 draft RFC `a-doc-is-read-through-its-one-parse` is to replace with the parser, so the repair of
 the marker readers is to read markers from that one parse. It changes what the checks report,
 so it is the owner's call through that RFC.
+
+### `a-block-whose-first-line-holds-only-a-no-break-space`
+
+markdown-it-py strips a paragraph's or a setext heading's content with Python's `str.strip`,
+which removes a no-break space (U+00A0), a form feed or another Unicode space such as U+3000,
+while CommonMark makes a line blank only with spaces and tabs and so keeps such a line in the
+block. For a body of a line holding one no-break space and a second line
+``see `x` [l](a.md)``, the block starts on line 1 and its content starts at `see`, which is
+on line 2, so each item in the block reads one row early: the layout puts the code span on
+line 1 where it stands on line 2, and `links_of` puts the link on line 1. Each such line
+before the content moves the items one row more. `links_of` read the
+same line on `main` before the layout, run on 2026-12-11 on `main` and on the branch of the
+layout. A plain space is no case, since that line is blank and the block starts after it. The
+repair is not built: the row would have to be found from what the strip removed. The probe
+`p07_nbsp_first_line_of_a_paragraph` pins today's reading, and
+`test_an_item_the_layout_locates_is_the_source_at_that_place` is expected to fail for it until
+then.
 
 ### `an-indented-code-block-is-read-as-prose-by-the-marker-readers`
 

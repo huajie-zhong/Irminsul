@@ -37,7 +37,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:54ab7880bbda
+      src/irminsul/context.py: sha256:d1e8fb478f59
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
 implements:
@@ -219,8 +219,12 @@ verbatim, including a sentence saying a stated limit is not enforced — reading
 limit as a rule the tool checks is the misreading the excerpt exists to prevent.
 
 The section and the first block are cut at the headings the parse reads, so a section
-underlined with `---` is found, and its excerpt starts after the underline.
+underlined with `---` is found, and its excerpt starts after the underline. The section is
+the one `boundary` judges: the last heading of any level whose text holds the phrase, down
+to the next heading of its level or a higher one.
 <!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_the_boundary_excerpt_of_an_underlined_heading_leaves_out_its_underline @sha256:9f85f4856a84 -->
+<!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_the_boundary_excerpt_takes_a_scope_heading_of_any_level @sha256:ef1142573b99 -->
+<!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_the_boundary_excerpt_is_the_last_of_two_scope_sections @sha256:f4328af95e65 -->
 
 ## Scope & Limitations
 

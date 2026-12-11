@@ -25,7 +25,7 @@ claims:
       - src/irminsul/checks/schema_leak.py
       - .github/workflows/ci.yml
     pinned:
-      src/irminsul/checks/schema_leak.py: sha256:c792b296e807
+      src/irminsul/checks/schema_leak.py: sha256:7aede1b86e38
       .github/workflows/ci.yml: sha256:18ef8c6bad1a
 ---
 

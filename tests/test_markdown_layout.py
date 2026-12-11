@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from markdown_it import MarkdownIt
 
-from irminsul.markdown_layout import InlineItem, Layout, build_layout, layout_of, span_offsets
+from irminsul.markdown_layout import InlineItem, Layout, build_layout, layout_of
 
 PROBES = Path(__file__).resolve().parent / "fixtures" / "markdown"
 GOLDEN = PROBES / "layout.golden.txt"
@@ -187,9 +187,10 @@ def test_a_line_without_its_code_spans_leaves_the_rest_of_the_line() -> None:
 
 def test_a_span_is_at_the_offsets_of_its_source_in_the_text() -> None:
     text = "one\r\nrun `a\r\nb` end\n"
-    [span] = layout_of(text).code_spans
+    layout = layout_of(text)
+    [span] = layout.code_spans
 
-    first, last = span_offsets(text, span)
+    first, last = layout.offsets(span)
 
     assert text[first:last] == "`a\r\nb`"
 
@@ -356,3 +357,39 @@ if __name__ == "__main__":
         print(f"wrote {GOLDEN}")
     else:
         sys.exit("usage: py -3.12 tests/test_markdown_layout.py --write")
+
+
+def test_a_comments_lines_are_each_read_from_their_first_non_space_character() -> None:
+    text = "<!-- one `a`\n      two `b`\n\n    three `c` -->\n"
+    layout = layout_of(text)
+
+    assert [(_where(item), item.text) for item in layout.comment_spans] == [
+        ("1:9-1:12", "a"),
+        ("2:10-2:13", "b"),
+        ("4:10-4:13", "c"),
+    ]
+    assert layout.code_spans == ()
+
+
+def test_the_lines_of_a_fenced_block_inside_a_comment_are_found() -> None:
+    layout = layout_of("<!--\n  ```bash\n  tool x\n\n  tool y\n  ```\n-->\n")
+
+    assert [item.line for item in layout.comment_fenced] == [3, 4, 5]
+    assert layout.comment_spans == ()
+
+
+def test_the_offsets_of_an_item_are_not_found_by_scanning_the_text_again(monkeypatch) -> None:
+    import irminsul.markdown_layout as module
+
+    text = "run `a\nb` and `c`\n" * 50
+    layout = layout_of(text)
+
+    def refuse(_text: str) -> list[int]:
+        raise AssertionError("line starts found again")
+
+    monkeypatch.setattr(module, "line_starts", refuse)
+
+    assert [text[slice(*layout.offsets(item))] for item in layout.code_spans[:2]] == [
+        "`a\nb`",
+        "`c`",
+    ]

@@ -16,7 +16,7 @@ from irminsul.checks.glossary import (
 from irminsul.fix import apply_fixes
 from irminsul.markdown_layout import layout_of
 
-from .conftest import check_fixes, load_graph, run_check, write, write_config
+from .conftest import check_fixes, line_of, load_graph, run_check, write, write_config
 
 
 def test_missing_glossary_returns_empty(tmp_path: Path) -> None:
@@ -539,3 +539,29 @@ def test_a_term_inside_a_wrapped_or_a_double_backtick_span_is_not_prose(tmp_path
         },
     )
     assert not any(finding.severity == Severity.info for finding in _run_glossary(repo))
+
+
+def test_a_glossary_with_frontmatter_has_its_entries_on_their_own_lines(tmp_path: Path) -> None:
+    repo = _write_repo(
+        tmp_path,
+        glossary=(
+            "---\nid: glossary\ntitle: Glossary\n---\n\n# Glossary\n\n## DocGraph\n\n"
+            "match: DocGraph\ncase_sensitive: maybe\n\nDefinition.\n"
+        ),
+        docs={"docs/components/widget.md": "Mentions DocGraph."},
+    )
+
+    findings = [f for f in _run_glossary(repo) if "case_sensitive" in f.message]
+
+    assert [f.line for f in findings] == [
+        line_of(repo, "docs/GLOSSARY.md", "case_sensitive: maybe")
+    ]
+
+
+def test_the_frontmatter_of_a_glossary_is_no_entry() -> None:
+    from irminsul.checks.glossary import _glossary_layout
+
+    layout, offset = _glossary_layout("---\nid: glossary\ntitle: Glossary\n---\n\n## Term\n")
+    entries, _anti, _issues = _parse_glossary_entries(layout, offset)
+
+    assert [(e.term, e.line) for e in entries] == [("Term", 6)]

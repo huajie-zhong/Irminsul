@@ -190,8 +190,6 @@ heading: line 3 level 1 "" slug="" anchor="" section 4-7
 heading: line 5 level 2 "" slug="" anchor="-1" section 6-7
 == h13_heading_in_blockquote_list
 kinds: heading blank heading blank prose
-heading: line 1 level 2 "quoted" slug="quoted" anchor="quoted" section 2-2
-heading: line 3 level 2 "listed" slug="listed" anchor="listed" section 4-5
 == h14_empty_heading_hash_tab
 kinds: heading blank prose
 heading: line 1 level 1 "Tabbed" slug="tabbed" anchor="tabbed" section 2-3

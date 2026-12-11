@@ -7,13 +7,11 @@ from typing import TYPE_CHECKING, ClassVar
 
 from irminsul.checks.base import Finding, FindingClass, Severity
 from irminsul.docgraph import DocGraph, layer_rules
-from irminsul.docgraph_index import slugify
 
 if TYPE_CHECKING:
-    from irminsul.markdown_layout import Layout
+    from irminsul.markdown_layout import Layout, Section
 
 _REQUIRED_HEADING = "scope & limitations"
-_REQUIRED_SLUG = slugify(_REQUIRED_HEADING)
 
 CODE_MISSING_SCOPE_LIMITATIONS = "boundary/missing-scope-limitations"
 CODE_UNFILLED_SCOPE_SECTION = "boundary/unfilled-scope-section"
@@ -54,8 +52,7 @@ class BoundaryCheck:
             rules = layer_rules(node, graph.config)
             if rules is None or not rules[1].require_scope_section:
                 continue
-            headings = graph.headings.get(node.id, [])
-            if not any(_REQUIRED_HEADING in h.text.lower() for h in headings):
+            if scope_section(node.layout) is None:
                 out.append(
                     Finding(
                         check=self.name,
@@ -88,17 +85,22 @@ class BoundaryCheck:
         return out
 
 
+def scope_section(layout: Layout) -> Section | None:
+    """The `Scope & Limitations` section of a body: the last heading, of any level, whose text
+    holds the phrase, down to the next heading of its level or a higher one. The check, the
+    judgement of its text and the excerpt `context` serves all read this one."""
+    named = [s for s in layout.sections if _REQUIRED_HEADING in s.heading.text.lower()]
+    return named[-1] if named else None
+
+
 def _answered(layout: Layout) -> bool:
     """Whether the boundary section says anything a reader could act on.
 
-    Only the last level-2 section of that name is read, down to the next heading of its level
-    or a higher one, so prose under a later section does not stand in for an empty one.
+    Only the last such section is read, so prose under a later section does not stand in for
+    an empty one.
     """
-    named = [
-        s for s in layout.sections if s.heading.level == 2 and s.heading.slug == _REQUIRED_SLUG
-    ]
-    if not named:
+    section = scope_section(layout)
+    if section is None:
         return True  # no section here; the missing-section rule already covers that
-    last = named[-1]
-    rest = "\n".join(layout.lines[last.first - 1 : last.last])
+    rest = "\n".join(layout.lines[section.first - 1 : section.last])
     return bool(_COMMENT_ONLY.sub("", rest).strip())

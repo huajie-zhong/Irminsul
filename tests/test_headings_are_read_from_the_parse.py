@@ -250,3 +250,60 @@ def test_a_promoted_claim_goes_under_the_parsed_section(tmp_path: Path) -> None:
     before, after = written.split("## Notes")
     assert "**plan#a-thing**" in before and before.index("earlier") < before.index("a-thing")
     assert after == "\n\nKept.\n"
+
+
+def _excerpt(tmp_path: Path, body: str) -> str | None:
+    write_config(tmp_path)
+    write_doc(tmp_path, "docs/components/core.md", doc_id="core", body=body)
+    excerpt = _boundary_excerpt(load_graph(tmp_path).nodes["core"])
+    return None if excerpt is None else excerpt.text
+
+
+def test_the_boundary_excerpt_takes_a_scope_heading_of_any_level(tmp_path: Path) -> None:
+    text = _excerpt(
+        tmp_path, "## Design\n\n### Scope & Limitations (v1)\n\nNo shell.\n\n## Next\n\nNo.\n"
+    )
+
+    assert text == "No shell."
+
+
+def test_the_boundary_excerpt_is_the_last_of_two_scope_sections(tmp_path: Path) -> None:
+    body = "## Scope & Limitations\n\nFirst.\n\n## Scope & Limitations\n\nSecond.\n"
+
+    assert _excerpt(tmp_path, body) == "Second."
+
+
+def test_a_heading_in_a_quote_or_a_list_item_begins_no_section_and_ends_none() -> None:
+    layout = layout_of("## Scope\n\nOne.\n\n> ## Quoted\n> inside\n\n- ## Listed\n\nTwo.\n")
+
+    assert [h.text for h in layout.headings] == ["Scope", "Quoted", "Listed"]
+    assert [s.heading.text for s in layout.sections] == ["Scope"]
+    assert layout.sections[0].last == 10
+
+
+def test_a_requirement_heading_in_a_quote_is_no_requirement(tmp_path: Path) -> None:
+    write_config(tmp_path)
+    quoted = "> ### Requirement: Quoted\n> ID: quoted\n\n"
+    write(
+        tmp_path,
+        "docs/rfcs/plan.md",
+        _rfc("## Tasks").replace("## Requirements\n\n", f"## Requirements\n\n{quoted}"),
+    )
+
+    section = load_graph(tmp_path).requirements["plan"]
+
+    assert [r.title for r in section.requirements] == ["A thing"]
+
+
+def test_a_tasks_heading_in_a_quote_is_no_tasks_section(tmp_path: Path) -> None:
+    write_config(tmp_path)
+    write(tmp_path, "docs/rfcs/plan.md", _rfc("> ## Tasks"))
+
+    assert "plan" not in load_graph(tmp_path).tasks
+
+
+def test_a_heading_one_level_down_is_not_the_section(tmp_path: Path) -> None:
+    write_config(tmp_path)
+    write(tmp_path, "docs/rfcs/plan.md", _rfc("### Tasks"))
+
+    assert "plan" not in load_graph(tmp_path).tasks

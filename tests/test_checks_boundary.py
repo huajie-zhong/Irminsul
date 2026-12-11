@@ -8,7 +8,7 @@ from pathlib import Path
 from irminsul.checks import Severity
 from irminsul.checks.boundary import BoundaryCheck
 
-from .conftest import run_check, write_config
+from .conftest import run_check, write_config, write_doc
 
 
 def _run(repo: Path) -> list:
@@ -104,3 +104,37 @@ def test_an_adjacent_next_heading_does_not_stand_in(tmp_path: Path) -> None:
 def test_a_tab_separated_next_heading_does_not_stand_in(tmp_path: Path) -> None:
     section = "<!-- prompt -->\n\n##\tNotes\n\nPlenty of prose, but not a boundary."
     assert [f.code for f in _one_doc(tmp_path, section)] == ["boundary/unfilled-scope-section"]
+
+
+def _scope_codes(tmp_path: Path, body: str) -> list[str]:
+    repo = tmp_path / "r"
+    write_config(repo, enabled=["boundary"])
+    write_doc(
+        repo, "docs/components/alpha.md", doc_id="alpha", body=f"It does arithmetic.\n\n{body}"
+    )
+    return [f.code for f in run_check(BoundaryCheck, repo)]
+
+
+_PROMPT = "<!-- Describe what this component does NOT do. -->"
+
+
+def test_a_scope_heading_of_any_level_is_the_section(tmp_path: Path) -> None:
+    body = f"## Design\n\nIt adds.\n\n### Scope & Limitations\n\n{_PROMPT}\n"
+    assert _scope_codes(tmp_path, body) == ["boundary/unfilled-scope-section"]
+
+
+def test_a_scope_heading_with_more_words_is_the_section(tmp_path: Path) -> None:
+    body = f"## Scope & Limitations (v1)\n\n{_PROMPT}\n"
+    assert _scope_codes(tmp_path, body) == ["boundary/unfilled-scope-section"]
+
+
+def test_the_last_of_two_scope_sections_is_the_one_judged(tmp_path: Path) -> None:
+    empty_last = (
+        f"## Scope & Limitations\n\nIt keeps no state.\n\n## Scope & Limitations\n\n{_PROMPT}\n"
+    )
+    answered_last = (
+        f"## Scope & Limitations\n\n{_PROMPT}\n\n## Scope & Limitations\n\nIt keeps no state.\n"
+    )
+
+    assert _scope_codes(tmp_path / "a", empty_last) == ["boundary/unfilled-scope-section"]
+    assert _scope_codes(tmp_path / "b", answered_last) == []

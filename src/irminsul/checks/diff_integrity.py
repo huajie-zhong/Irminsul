@@ -1718,10 +1718,10 @@ def _decision(text: str) -> str | None:
     except ValueError:
         body = _normalized(text)
     layout = layout_of(body)
-    for section in layout.sections:
-        if section.heading.level == 2 and section.heading.slug == _DECISION_SLUG:
-            return " ".join("\n".join(layout.lines[section.first - 1 : section.last]).split())
-    return None
+    named = layout.sections_named(_DECISION_SLUG)
+    if not named:
+        return None
+    return " ".join("\n".join(layout.lines[named[0].first - 1 : named[0].last]).split())
 
 
 def _decision_wording(text: str | None) -> str | None:

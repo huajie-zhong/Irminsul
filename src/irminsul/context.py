@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Literal
 from irminsul.adoption import recorded_debt
 from irminsul.checks import Finding, finding_records
 from irminsul.checks.acknowledgement import awaits_commit, trailer_block
+from irminsul.checks.boundary import scope_section
 from irminsul.checks.change_range import range_of
 from irminsul.checks.globs import (
     excluded_by_config,
@@ -62,12 +63,6 @@ DEFAULT_PACKET_CONTENT: tuple[ContentCategory, ...] = (
     "claims",
     "requirements",
 )
-#: The one section excerpted beyond the doc's opening block. A component doc states what
-#: it does in its first paragraph and what it deliberately does *not* do here, and the
-#: second is what an agent about to add behaviour needs — `docgraph.md` says it does not
-#: parse source or infer semantics only under this heading, so a packet without it would
-#: show nothing about the boundary being crossed.
-_BOUNDARY_HEADING = "scope & limitations"
 _CLAIM_REF_RE = re.compile(r"claim:([A-Za-z0-9_.-]+)")
 _PARAGRAPH_BREAK_RE = re.compile(r"\n\s*\n")
 _MAX_CONTENT_EXCERPTS = 8
@@ -1621,10 +1616,11 @@ def _boundary_excerpt(node: DocNode) -> ContentExcerpt | None:
     nothing: `<!-- Describe what this component does NOT do. -->` is a prompt for a person.
     `boundary/unfilled-scope-section` reports it; this returns nothing for it.
     """
-    section = node.layout.section_lines(lambda heading: heading.text.lower() == _BOUNDARY_HEADING)
+    section = scope_section(node.layout)
     if section is None:
         return None
-    body = re.sub(r"<!--.*?-->", "", "\n".join(section), flags=re.DOTALL).strip()
+    lines = node.layout.lines[section.first - 1 : section.last]
+    body = re.sub(r"<!--.*?-->", "", "\n".join(lines), flags=re.DOTALL).strip()
     text, truncated = _bound_excerpt(body)
     if not text:
         return None
