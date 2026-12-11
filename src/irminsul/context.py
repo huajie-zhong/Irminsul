@@ -1786,7 +1786,7 @@ def _change_validation(
     because the one answer this must never give is a zero it did not measure.
     """
     from irminsul.change.report import BaselineSource
-    from irminsul.delta import DeltaError
+    from irminsul.delta import DeltaError, UnchangedTreeError
 
     baseline = base.baseline
     if baseline.source == BaselineSource.committed:
@@ -1814,13 +1814,29 @@ def _change_validation(
             None,
         )
     rev = baseline.ref or "HEAD"
-    start = base.since.merge_base if baseline.ref is not None and base.since is not None else rev
+    remedy = "pass --base-ref <ref> naming the branch point"
+    if baseline.ref is None:
+        start = rev
+    elif base.since is None:
+        return (
+            ChangeValidation(
+                state="not_run",
+                baseline=rev,
+                reason=f"the merge base of `{rev}` and HEAD is not known, so there is no start "
+                "to compare the change with",
+            ),
+            None,
+        )
+    else:
+        start = base.since.merge_base
     try:
-        delta = run_delta(run, graph, start, remedy="pass --base-ref <ref> naming the branch point")
+        delta = run_delta(run, graph, start, remedy=remedy)
     except DeltaError as exc:
         # With no base, `rev` is HEAD, which already holds whatever this branch committed:
         # every finding would count as pre-existing and the answer would be a zero that
         # measured nothing.
+        if isinstance(exc, UnchangedTreeError):
+            exc = UnchangedTreeError(_start_label(graph, rev, start), remedy)
         return (
             ChangeValidation(
                 state="not_run",
@@ -1842,6 +1858,20 @@ def _change_validation(
         ),
         delta.new,
     )
+
+
+def _start_label(graph: DocGraph, ref: str, merge_base: str) -> str:
+    """How a refusal names the commit a change is compared with: the ref when that is its tip,
+    and otherwise the merge base, with the ref it was found from, so a reader is never handed a
+    bare commit id for a base they named as a branch."""
+    tip = (
+        graph.git.text(graph.repo_root, "rev-parse", f"{ref}^{{commit}}")
+        if graph.repo_root
+        else None
+    )
+    if ref == merge_base or (tip is not None and tip.strip() == merge_base):
+        return ref
+    return f"the merge base of `{ref}` and HEAD (`{merge_base[:7]}`)"
 
 
 def _awaiting_trailer(findings: list[Finding], change: ChangeRange | None) -> list[Finding]:

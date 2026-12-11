@@ -795,3 +795,47 @@ def test_a_finding_the_base_has_since_gained_does_not_hide_the_changes_own(tmp_p
     change = data["validation"]["change"]
     assert (change["state"], change["new_errors"], change["baseline"]) == ("failed", 1, "main")
     assert code == 1
+
+
+def test_a_clean_branch_names_its_merge_base_and_the_ref_it_was_found_from(tmp_path: Path) -> None:
+    """`feature` has no commit of its own and `main` has moved on, so the tree the change
+    starts from is the tree it holds. The refusal names that commit as the merge base of the
+    ref the user wrote, not as a bare id, and the verdict still says `main`."""
+    root = _repo(tmp_path)
+    _cut_branch(root)
+    merge_base = git(root, "rev-parse", "HEAD")
+    git(root, "checkout", "-q", "main")
+    write(root, "docs/components/other.md", "# other\n")
+    commit_all(root, "main moves on")
+    git(root, "checkout", "-q", "feature")
+
+    code, data = _ctx(root, "--after-edit", "--base-ref", "main")
+
+    change = data["validation"]["change"]
+    assert (change["state"], change["baseline"]) == ("not_run", "main")
+    assert change["reason"].startswith(
+        f"the tree the checks read is identical to the merge base of `main` and HEAD "
+        f"(`{merge_base[:7]}`), so there is nothing to compare"
+    )
+    assert merge_base not in change["reason"]
+    assert code == 0
+
+
+def test_a_clean_branch_whose_base_is_its_tip_names_the_ref_alone(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    _cut_branch(root)
+
+    _, data = _ctx(root, "--after-edit", "--base-ref", "main")
+
+    assert data["validation"]["change"]["reason"].startswith(
+        "the tree the checks read is identical to main, so there is nothing to compare"
+    )
+
+
+def test_on_a_clean_tree_no_base_gives_the_report_that_naming_head_gives(tmp_path: Path) -> None:
+    root = _debt_repo(tmp_path)
+    commit_all(root, "edit recorded debt")
+
+    assert _ctx(root, "--after-edit") == _ctx(root, "--after-edit", "--base-ref", "HEAD")
+    assert _plain(root, "--after-edit") == _plain(root, "--after-edit", "--base-ref", "HEAD")
+    assert "identical to HEAD" in _ctx(root, "--after-edit")[1]["validation"]["change"]["reason"]

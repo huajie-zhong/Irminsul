@@ -37,7 +37,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:0bec0829b29c
+      src/irminsul/context.py: sha256:9b1da9f0b18f
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
 implements:
@@ -179,26 +179,29 @@ With no base given, the uncommitted work is the change and `HEAD` its base. `_ch
 puts on the graph the range `check --diff HEAD` judges, so the passes that judge a change
 (`CHANGE_PASSES`) run before the first commit: an edit to a file the adoption record
 excepts fails here, as it does under `--base-ref HEAD`. The run names the base it used.
-`ChangeValidation.baseline` is `HEAD` then and the given ref otherwise, and the plain
-output prints it in the verdict and in the heading of the findings. `HEAD` holds whatever
-the branch already committed, so that work is judged only when `--base-ref` names the
-branch point. With a base given, the comparison `check --delta` makes is run at the merge
-base of that ref and `HEAD`, where the change starts, and not at the ref's tip. So a finding
-the base branch has fixed since this branch was cut is inherited and not caused, and one the
-base branch has gained since does not hide an identical finding the change introduced.
-`ChangeValidation.baseline` keeps the ref as written. A clean tree with no base has no
-change, and neither has `--committed-only` with no base, which reads nothing uncommitted:
-the graph gets no range, those passes report nothing, and the verdict is `not_run` with its
-reason. `IRMINSUL_BASE_REF` and
-`GITHUB_BASE_REF` name a base when none is given, and a base that `resolve_change_base`
-refuses, as `check --diff` does, leaves the verdict `not_run` with the sentence that says why
-as its reason ([Git helpers](git.md)). A run that judges a change
+`ChangeValidation.baseline` is `HEAD` then and the ref that resolved otherwise, which is
+`origin/trunk` where `GITHUB_BASE_REF=trunk` found only that, and never the merge-base commit;
+the plain output prints it in the verdict and in the heading of the findings. `HEAD` holds
+whatever the branch already committed, so that work is judged only when `--base-ref` names
+the branch point. With a base given, the comparison `check --delta` makes is run at the merge
+base of that ref and `HEAD`, where the change starts, and not at the ref's tip, whether the
+base is a flag or `IRMINSUL_BASE_REF` or `GITHUB_BASE_REF`. So a finding the base branch has
+fixed since this branch was cut is inherited and not caused, and one the base branch has
+gained since does not hide an identical finding the change introduced. When the tree at that
+merge base is the one the change already holds, the verdict is `not_run`, and its reason names
+the merge base together with the ref it was found from, or the ref alone when the merge base
+is the ref's tip, never a bare commit id. A clean tree with no base has no change, and
+neither has `--committed-only` with no base, which reads nothing uncommitted: the graph gets
+no range, those passes report nothing, and the verdict is `not_run` with its reason. A base
+that `resolve_change_base` refuses, as `check --diff` does, leaves the verdict `not_run` with
+the sentence that says why as its reason ([Git helpers](git.md)). A run that judges a change
 leaves out the findings elapsed time caused, so those show after an edit only when no
 change was judged.
 <!-- anchor: src/irminsul/context.py#_change_range @sha256:f00cafabdda8 -->
 <!-- anchor: src/irminsul/context.py#ChangeValidation.baseline @sha256:585832c6aa9e -->
 <!-- anchor: tests/test_context_validation_states.py#test_a_finding_the_base_has_since_fixed_is_not_charged_to_the_change @sha256:c2ad1b41a55f -->
 <!-- anchor: tests/test_context_validation_states.py#test_a_finding_the_base_has_since_gained_does_not_hide_the_changes_own @sha256:b64f625b3c0d -->
+<!-- anchor: tests/test_context_validation_states.py#test_a_clean_branch_names_its_merge_base_and_the_ref_it_was_found_from @sha256:d7a121b3371a -->
 <!-- anchor: src/irminsul/checks/pipeline.py#CHANGE_PASSES @sha256:14a5db692c54 -->
 
 ## Content excerpts
