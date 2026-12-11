@@ -609,11 +609,11 @@ owner's call.
 only in a file that holds no newline at all. A file that ends its lines with carriage
 returns and holds one newline, as after its last line, is read as a newline file, so a fix
 is handed its carriage returns, as every fix was before `read_lf`. Run on 2026-12-08 on
-such an implemented RFC, with 23 carriage returns and one newline: a bare re-pin and one
-with `--anchor` rewrote its anchor marker, which wrote every carriage return back as a
-newline, and were not reported, and one with `--claim` laid the frontmatter out without
-its indentation, kept 8 carriage returns, and was reported by
-`diff-integrity/implemented-rfc-changed`. A bare re-pin of the same record without its
+such an implemented RFC, with 23 carriage returns and one newline: a re-pin that rewrote
+only its anchor marker wrote every carriage return back as a newline and was not reported,
+which the re-pin no longer does since it writes a marker in place, and one with `--claim`
+laid the frontmatter out without its indentation, kept 8 carriage returns, and was reported
+by `diff-integrity/implemented-rfc-changed`; that one was not run again. A bare re-pin of the same record without its
 marker, which has a claim's pin to write and no marker to rewrite, is reported as the
 `--claim` one is. Writing the file's line endings as newlines first is not reported, and
 the re-pin after that is not either. The reviewer of pull request #40 found it.
