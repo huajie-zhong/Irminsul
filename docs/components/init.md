@@ -2,22 +2,23 @@
 id: init
 title: Init scaffolder
 status: stable
-summary: Scaffolding command and templates.
+describes:
+  - src/irminsul/init/**
 depends_on:
   - languages
   - checks
   - docgraph
   - file-writing
   - user-errors
-describes:
-  - src/irminsul/init/**
 owns_tests:
   - tests/test_init.py
   - tests/test_init_detector.py
   - tests/test_init_placeholders.py
   - tests/test_init_siblings.py
+summary: Scaffolding command and templates.
 implements:
   - a-gate-file-is-sealed-not-scored
+  - a-layers-folder-places-the-docs-directly-in-it
 ---
 
 # Init scaffolder
@@ -54,3 +55,7 @@ Because the harness files are static constants with no drift check, a later chan
 - **a-gate-file-is-sealed-not-scored#scaffold-without-path-filter** — `irminsul init` SHALL write a `docs-pr.yml` whose `pull_request` trigger has no `paths:` or `paths-ignore:` filter, in both repository layouts. (provenance: code; [RFC](../rfcs/a-gate-file-is-sealed-not-scored.md)) <!-- irminsul:ignore code-references reason="a workflow irminsul init writes into the target repository, not one of this repository" -->
   <!-- anchor: src/irminsul/init/workflows/same-repo/docs-pr.yml.j2 @sha256:80ee55461863 -->
   <!-- anchor: src/irminsul/init/workflows/siblings/docs-pr.yml.j2 @sha256:cc504bcd858d -->
+- **a-layers-folder-places-the-docs-directly-in-it#the-scaffold-writes-one-index** — `irminsul init` SHALL write `docs/decisions/INDEX.md` and no other `INDEX.md`, and the `docs/README.md` it writes SHALL link no file it does not write. (provenance: code; [RFC](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md))
+  <!-- anchor: src/irminsul/init/scaffolds/docs/README.md.j2 @sha256:a69a97bb259c -->
+  <!-- anchor: tests/test_init.py#test_a_fresh_scaffold_writes_the_decisions_index_alone @sha256:40e7da23da51 -->
+  <!-- anchor: tests/test_init.py#test_the_scaffolded_readme_links_only_files_the_scaffold_writes @sha256:1ac2b790120d -->

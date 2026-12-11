@@ -3,7 +3,7 @@ id: a-layers-folder-places-the-docs-directly-in-it
 title: "A layer's folder places the docs directly in it"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - checks
   - init
