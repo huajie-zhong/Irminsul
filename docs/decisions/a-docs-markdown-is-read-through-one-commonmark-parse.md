@@ -18,7 +18,8 @@ governs:
 ## Status
 
 Accepted, 2026-12-11, with [A doc is read through its one parse](../rfcs/a-doc-is-read-through-its-one-parse.md).
-Not yet implemented. [Finding classes decide what blocks](finding-classes-decide-what-blocks.md)
+Partly implemented: a decision below that is still marked "not yet implemented" is not built.
+[Finding classes decide what blocks](finding-classes-decide-what-blocks.md)
 records its part, an ignore comment above an indented code block, and
 [Code is named in code spans and bound by anchors](code-is-named-in-code-spans-and-bound-by-anchors.md)
 its part, a part marker in Markdown.
@@ -51,10 +52,10 @@ backtick hid every real span after it in seven shapes of text the parser already
   that parse, by every reader, the re-pin included, so one shown in a code span or a code
   block is an example. A bare `claim:<id>` in prose is no marker. Code names inside a comment
   are still checked, by parsing the comment's text with the same parser.
-- **`markdown-it-py` is required at 4.0 or later, with no upper bound** (accepted, not yet
-  implemented). Version 3.0 reads a mid-line comment that holds `--` as text, so a marker in it
-  would be read on one version and not another. A test over small probe files pins the
-  positions the layout records, so a version that reads one differently fails it.
+- **`markdown-it-py` is required at 4.0 or later, with no upper bound.** Version 3.0 reads a
+  mid-line comment that holds `--` as text, so a marker in it would be read on one version and
+  not another. A test over small probe files pins the positions the layout records, so a
+  version that reads one differently fails it.
 
 ## Alternatives Considered
 

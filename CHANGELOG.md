@@ -434,10 +434,11 @@ making a feature, a refactor and an RFC-driven change in it.
   that only `(req: <id>)` or `(component: <id>)` at the end of a task ties it, and that a
   parenthesis of another kind, such as `(checks)` or `(requirement: x)`, is the task's own
   text. A task written that way is still accepted and reported by nothing.
-- A link after a code span, an image title or an inline comment that wraps over a line is
-  reported on the line it stands on. Its finding read one line early for each line break
-  inside one: a broken link on line 5, after a code span that opens on line 3 and closes on
-  line 4, was reported on line 4.
+- A link after a code span, a link's title, an image's title or the label of a reference link
+  that wraps over a line is reported on the line it stands on. Its finding read one line
+  early for each line break inside one: a broken link on line 5, after a code span that opens
+  on line 3 and closes on line 4, was reported on line 4. A link after a wrapped comment,
+  inline tag, link text or image description was reported on the right line already.
 
 **Queries.**
 - `context --after-edit` counts the findings a change caused by comparing with the merge base

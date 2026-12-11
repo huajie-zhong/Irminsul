@@ -48,7 +48,7 @@ def _render(layout: Layout) -> str:
     rows += [f"comment: {_where(item)} {_quoted(item.text)}" for item in layout.comments]
     rows += [
         f"definition: {d.first}-{d.last} {_quoted(d.label)} href={_quoted(d.href)}"
-        f" title={_quoted(d.title)}"
+        f" title={_quoted(d.title)}{' duplicate' if d.duplicate else ''}"
         for d in layout.definitions
     ]
     rows += [
@@ -92,16 +92,26 @@ def test_the_golden_record_holds_every_probe_and_no_other() -> None:
 
 @pytest.mark.parametrize("name", NAMES)
 def test_the_layout_reads_a_probe_as_pinned(name: str) -> None:
-    """A parser that reads a probe differently fails here, naming the probe. The golden
-    record is the layout of the 3.0 to 4.3 parsers, but for the one probe a 3.0 parser reads
-    as text, `k11_inline_comment_holding_double_dash`."""
+    """A parser that reads a probe differently fails here, naming the probe."""
     assert _render(layout_of(_probe(name))) == _golden()[name], (
         "the layout of this probe changed; if the new reading is right, run"
         " `py -3.12 tests/test_markdown_layout.py --write` and read the diff"
     )
 
 
-@pytest.mark.parametrize("name", NAMES)
+def _the_known_miss(name: str) -> object:
+    if name == "p07_nbsp_first_line_of_a_paragraph":
+        return pytest.param(
+            name,
+            marks=pytest.mark.xfail(
+                strict=True,
+                reason="BACKLOG.md a-block-whose-first-line-holds-only-a-no-break-space",
+            ),
+        )
+    return name
+
+
+@pytest.mark.parametrize("name", [_the_known_miss(name) for name in NAMES])
 def test_an_item_the_layout_locates_is_the_source_at_that_place(name: str) -> None:
     layout = layout_of(_probe(name))
     for item in layout.code_spans:
@@ -236,6 +246,45 @@ def test_a_reference_definition_leaves_the_environment_and_its_lines() -> None:
     assert (definition.label, definition.href, definition.title) == ("RFC", "../x.md", "A title")
     assert (definition.first, definition.last) == (3, 4)
     assert layout.kinds[2:4] == ("definition", "definition")
+
+
+def test_a_repeated_label_is_a_definition_that_a_reference_does_not_follow() -> None:
+    layout = layout_of('[a]: x.md\n[A]: y.md "T"\n\nSee [a].\n\n[a]: z.md\n')
+
+    assert [
+        (d.label, d.href, d.title, d.first, d.last, d.duplicate) for d in layout.definitions
+    ] == [
+        ("A", "x.md", "", 1, 1, False),
+        ("A", "y.md", "T", 2, 2, True),
+        ("A", "z.md", "", 6, 6, True),
+    ]
+    assert [layout.kind_of(n) for n in (1, 2, 4, 6)] == [
+        "definition",
+        "definition",
+        "prose",
+        "definition",
+    ]
+
+
+def test_the_parser_records_a_position_only_for_the_token_a_rule_makes() -> None:
+    from irminsul.docgraph_index import parse_markdown, recorded_span
+
+    [_, inline, _] = parse_markdown("a `x` b <i> ![m](p.png) [l](a.md) <https://a.example/>\n")
+    children = inline.children or []
+    own = ("code_inline", "html_inline", "image", "link_open")
+
+    assert [recorded_span(child) for child in children if child.type in own] == [
+        (2, 5),
+        (8, 11),
+        (12, 23),
+        (24, 33),
+        (34, 54),
+    ]
+    others = [child for child in children if child.type not in own]
+    assert {child.type for child in others} == {"text", "link_close"}
+    for token in others:
+        with pytest.raises(ValueError, match="recorded no position"):
+            recorded_span(token)
 
 
 def test_a_code_span_in_an_image_description_is_located_in_the_source() -> None:
