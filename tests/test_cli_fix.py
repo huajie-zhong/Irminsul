@@ -339,3 +339,19 @@ def test_fix_dry_run_with_confirm_lists_the_held_fixes_as_planned(
     assert f"{_HELD_RFC}: set status: stable" in result.output
     assert "planned 3 fix(es)" in result.output
     assert "held" not in result.output
+
+
+def test_a_fix_that_fails_is_handed_back_as_its_path_and_exception_and_as_a_line(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "a.md").write_text("one\n", encoding="utf-8")
+
+    def refuse(text: str) -> str:
+        raise PermissionError("denied")
+
+    result = apply_fixes(tmp_path, [Fix(Path("a.md"), "rewrite it", refuse)], dry_run=False)
+
+    [(failed_path, exc)] = result.failed
+    assert failed_path == Path("a.md")
+    assert isinstance(exc, PermissionError)
+    assert result.errors == ["a.md: PermissionError: denied"]

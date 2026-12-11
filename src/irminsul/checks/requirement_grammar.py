@@ -345,10 +345,32 @@ _KIND_EXPLANATIONS: dict[str, str] = {
 }
 
 
+_TASK_TIE = (
+    "Only `(req: <id>)` or `(component: <id>)` at the end of a task ties it; a parenthesis "
+    "of another kind, such as `(checks)` or `(requirement: x)`, is the task's own text and "
+    "ties it to nothing."
+)
+
+_REFERENCE_KINDS = frozenset(
+    {
+        "task-multiple-references",
+        "task-misplaced-reference",
+        "task-empty-reference",
+        "task-unresolved-req",
+        "task-unresolved-component",
+    }
+)
+
+
+def _explained(kind: str, text: str) -> str:
+    return f"{text} {_TASK_TIE}" if kind in _REFERENCE_KINDS else text
+
+
 class RequirementGrammarCheck:
     name: ClassVar[str] = "requirement-grammar"
     explanations: ClassVar[dict[str, str]] = {
-        f"requirement-grammar/{kind}": text for kind, text in _KIND_EXPLANATIONS.items()
+        f"requirement-grammar/{kind}": _explained(kind, text)
+        for kind, text in _KIND_EXPLANATIONS.items()
     }
     classes: ClassVar[dict[str, FindingClass]] = {
         "requirement-grammar/mixed-disposition": FindingClass.certain,

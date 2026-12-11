@@ -362,8 +362,9 @@ def test_only_known_runners_assemble_a_check_run() -> None:
         # The registry itself, and the shared run that owns `PASSES`.
         "checks/__init__.py",
         "checks/pipeline.py",
-        # Routed through the shared run, and `fix` reads each selected check's `fixes`.
-        "cli.py",
+        # `fixes_of` reads each selected check's `fixes`, over the items `run_check` gives, for
+        # `fix` and for `new`; it reaches no verdict.
+        "fix.py",
         # Not verdicts, and deliberately so:
         # `checks/base.py` resolves a class to explain one finding it was handed.
         "checks/base.py",
