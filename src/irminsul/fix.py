@@ -9,12 +9,13 @@ from pathlib import Path
 from irminsul.atomic import read_lf, write_atomic
 from irminsul.checks import REGISTRY
 from irminsul.checks.base import Fix
-from irminsul.checks.pipeline import run_check
 from irminsul.docgraph import DocGraph
 
 
 def fixes_of(graph: DocGraph, names: Iterable[str]) -> list[Fix]:
     """The fixes each named check gives for its own findings: what `irminsul fix` applies."""
+    from irminsul.checks.pipeline import run_check
+
     out: list[Fix] = []
     for name in names:
         maybe_fixes = getattr(REGISTRY[name](), "fixes", None)
