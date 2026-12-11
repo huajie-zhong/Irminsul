@@ -188,9 +188,9 @@ five layers that hold a doc.
   one; elsewhere an index places the docs beside it, as above. `orphans` exempts no decision
   record and reads no doc's own `resolved_by`. This adds to 'A folder's index doc owns every
   doc beside it' above." The Changes section gains the item of that day. The change that
-  implements it folds that bullet into "Folders own their docs", which then says the same
-  and drops the mark; that bullet's sentences on the generated map and on
-  `wildcard-with-children` stay.
+  implements it folds the accepted bullet into "Folders own their docs", which then says the
+  same and drops the mark; the sentences of "Folders own their docs" on the generated map and
+  on `wildcard-with-children` stay.
 - `docs/architecture/layers.md` states the rule where it says what an INDEX is.
 
 ### The scaffold and this repository
