@@ -159,7 +159,7 @@ class AgentsManifestCheck:
                     )
                 )
 
-        slugs = {h.slug for h in layout_of(text).headings}
+        slugs = {h.slug for h in layout_of(text).section_headings}
         for heading in self._REQUIRED_HEADINGS:
             if slugify(heading) not in slugs:
                 out.append(

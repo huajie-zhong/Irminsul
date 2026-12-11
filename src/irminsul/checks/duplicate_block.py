@@ -26,10 +26,11 @@ def _scenario_lines(graph: DocGraph, node: DocNode) -> frozenset[int]:
 
 
 def _blocks(layout: Layout, scenarios: frozenset[int] = frozenset()) -> list[tuple[int, str]]:
-    """The paragraphs and list items of a body with their starting lines, numbered as the parse does; everything under a
-    scenario heading, whose line is in `scenarios`, up to the next heading is one block,
-    because a scenario's WHEN and THEN items say one thing and scenarios of a requirement
-    often share an outcome."""
+    """The paragraphs and list items of a body with their starting lines, numbered as the
+    parse does, so a line ends at a line feed or a carriage return and nowhere else;
+    everything under a scenario heading, whose line is in `scenarios`, up to the next heading
+    is one block, because a scenario's WHEN and THEN items say one thing and scenarios of a
+    requirement often share an outcome."""
     blocks: list[tuple[int, str]] = []
     start: int | None = None
     lines: list[str] = []

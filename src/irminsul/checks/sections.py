@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from irminsul.docgraph import DocNode
-from irminsul.docgraph_index import Heading, extract_section
+from irminsul.docgraph_index import extract_section
 from irminsul.init.placeholders import placeholder_lines
 
 _MARKDOWN_DECORATION_RE = re.compile(r"[\s`*_>#.\-:;!?]+")
@@ -38,14 +38,13 @@ class SectionGap:
     empty one, and none for a section that is absent."""
 
 
-def section_gaps(
-    node: DocNode, headings: Sequence[Heading], required: Sequence[RequiredSection]
-) -> list[SectionGap]:
+def section_gaps(node: DocNode, required: Sequence[RequiredSection]) -> list[SectionGap]:
     """What `node`'s body lacks of `required`, in the order `required` lists the sections.
 
-    Only a heading of level 2 counts, and `headings` are the body's parsed headings, so a
-    heading in a fence or a comment satisfies nothing.
+    Only a heading of level 2 that begins a section counts, so a heading in a fence, a comment
+    or a block quote satisfies nothing.
     """
+    headings = node.layout.section_headings
     gaps: list[SectionGap] = []
     for section in required:
         matches = [h for h in headings if h.level == 2 and h.slug == section.slug]

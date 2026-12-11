@@ -15,6 +15,8 @@ from irminsul.checks.boundary import BoundaryCheck
 from irminsul.checks.diff_integrity import _decision
 from irminsul.checks.glossary import GlossaryDisciplineCheck
 from irminsul.checks.requirement_grammar import RequirementGrammarCheck
+from irminsul.checks.rfc_follow_through import RfcFollowThroughCheck
+from irminsul.checks.rfc_structure import RfcStructureCheck
 from irminsul.config import load
 from irminsul.context import _boundary_excerpt, _first_substantive_block
 from irminsul.markdown_layout import layout_of
@@ -307,3 +309,86 @@ def test_a_heading_one_level_down_is_not_the_section(tmp_path: Path) -> None:
     write(tmp_path, "docs/rfcs/plan.md", _rfc("### Tasks"))
 
     assert "plan" not in load_graph(tmp_path).tasks
+
+
+_RFC_FRONT = (
+    "---\nid: plan\ntitle: Plan\nstatus: stable\nsummary: A plan.\nrfc_state: {state}\n"
+    "weight: small\nresolved_by: docs/decisions/pick.md\n---\n\n# Plan\n\n"
+)
+_OWNER_SECTIONS = "## Summary\n\nSays it.\n\n## Decisions\n\nDone.\n"
+
+
+def _rfc_codes(tmp_path: Path, state: str, body: str, check: type) -> list[str]:
+    write_config(tmp_path)
+    write(tmp_path, "docs/rfcs/plan.md", _RFC_FRONT.format(state=state) + body)
+    write(
+        tmp_path,
+        "docs/decisions/pick.md",
+        _adr("## Decision\n\nUse it.") + "\n[RFC](../rfcs/plan.md)\n",
+    )
+    return sorted({f.code for f in check().run(load_graph(tmp_path)) if f.doc_id == "plan"})
+
+
+def test_a_quoted_unresolved_questions_heading_is_no_retained_section(tmp_path: Path) -> None:
+    body = (
+        _OWNER_SECTIONS
+        + "\n## Resolution\n\nDone.\n\n> ## Unresolved questions\n> Is X right?\n\n## Next\n\nWords.\n"
+    )
+
+    codes = _rfc_codes(tmp_path, "implemented", body, RfcFollowThroughCheck)
+
+    assert "rfc-follow-through/retained-questions" not in codes
+
+
+def test_a_quoted_resolution_is_no_resolution_section(tmp_path: Path) -> None:
+    body = _OWNER_SECTIONS + "\n> ## Resolution\n> Done.\n"
+
+    codes = _rfc_codes(tmp_path, "implemented", body, RfcFollowThroughCheck)
+
+    assert "rfc-follow-through/missing-section" in codes
+
+
+def test_an_adr_whose_only_decision_heading_is_quoted_lacks_the_section(tmp_path: Path) -> None:
+    assert _adr_codes(tmp_path, "> ## Decision\n>\n> Use it.") == ["adr-structure/missing-section"]
+
+
+def test_a_quoted_owner_section_is_no_owner_section(tmp_path: Path) -> None:
+    body = "> ## Summary\n>\n> Says it.\n\n## Decisions\n\nDone.\n"
+
+    write_config(tmp_path)
+    write(tmp_path, "docs/rfcs/plan.md", _RFC_FRONT.format(state="draft") + body)
+
+    [finding] = RfcStructureCheck().run(load_graph(tmp_path))
+
+    assert finding.code == "rfc-structure/missing-section"
+    assert "is missing a '## Summary'" in finding.message
+
+
+def test_a_quoted_design_detail_neither_orders_nor_starts_the_agents_part(tmp_path: Path) -> None:
+    quoted = "## Summary\n\nSays it.\n\n> ## Design detail\n> x\n\n"
+    dense = "`a` `b` `c` `d` in one paragraph.\n\n## Decisions\n\nDone.\n"
+
+    assert (
+        _rfc_codes(tmp_path / "a", "draft", quoted + "## Decisions\n\nDone.\n", RfcStructureCheck)
+        == []
+    )
+    assert _rfc_codes(tmp_path / "b", "draft", quoted + dense, RfcStructureCheck) == [
+        "rfc-structure/dense-paragraph"
+    ]
+
+
+def test_a_quoted_requirements_heading_needs_no_design_detail(tmp_path: Path) -> None:
+    body = _OWNER_SECTIONS + "\n> ## Requirements\n> x\n"
+
+    assert _rfc_codes(tmp_path, "draft", body, RfcStructureCheck) == []
+
+
+def test_a_quoted_manifest_heading_is_no_required_section(tmp_path: Path) -> None:
+    write_config(tmp_path, enabled=["agents-manifest"], source_roots=["src"])
+    write_doc(tmp_path, "docs/components/widget.md", doc_id="widget", body="A component.")
+    regen_agents_md(tmp_path, load(tmp_path / "irminsul.toml"))
+    replace_text(tmp_path, "docs/AGENTS.md", "## Protocol", "> ## Protocol")
+
+    codes = [f.code for f in AgentsManifestCheck().run(load_graph(tmp_path))]
+
+    assert codes == ["agents-manifest/missing-required-heading"]

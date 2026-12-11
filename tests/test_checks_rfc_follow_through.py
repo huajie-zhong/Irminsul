@@ -311,3 +311,14 @@ def test_only_an_accepted_rfc_is_asked_to_finalize(
     replace_text(repo, f"docs/rfcs/{_TRACKED_RFC}.md", "rfc_state: accepted", f"rfc_state: {state}")
 
     assert _asks_to_finalize(repo) == []
+
+
+def test_a_heading_inside_a_quote_does_not_end_the_section_it_stands_in() -> None:
+    from irminsul.checks.rfc_follow_through import _section_empty
+    from irminsul.markdown_layout import layout_of
+
+    quoted = layout_of("## Unresolved questions\n\n> ## Note\n> text\n\n## Next\n")
+    bare = layout_of("## Unresolved questions\n\n## Next\n")
+
+    assert _section_empty(quoted, "unresolved-questions") is False
+    assert _section_empty(bare, "unresolved-questions") is True

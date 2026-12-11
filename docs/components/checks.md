@@ -327,13 +327,19 @@ Two limits are deliberate, because each is a wide net on a finding that does not
 
 `code-references` judges a code span in a doc's `summary:` at that doc, by that doc's rules: a live doc's summary is read and a decision record's or RFC's is not, as their bodies are not. A summary is asked only the certain codes, because its line is frontmatter, where no ignore comment reaches, so a hint there would have no answer. It skips the generated table in `docs/AGENTS.md`, which repeats every summary and which `irminsul fix` rewrites, so a finding there could only name a sentence that lives, and can only be answered, in another doc.
 
-A code span is read as CommonMark reads it, from the doc's layout, by `code-references`, `inventory-drift`, `rfc-structure` and `irminsul anchors --suggest`, and a summary and the manifest with its generated table taken out are laid out as texts of their own. So a span that wraps over a line break is one span, judged on the line it opens on, and the text between two stray backticks is no span. A code name inside an HTML comment is still read by `code-references` and `inventory-drift`: each line of the comment is read from its first non-space character, as CommonMark reads the lines of a document, so a span is found on an indented line and a fenced block gives its lines, and `anchors --suggest` leaves them out, since what a scaffold's guiding comment shows is not something the doc names.
+A code span is read as CommonMark reads it, from the doc's layout, by `code-references`, `inventory-drift`, `rfc-structure` and `irminsul anchors --suggest`, and a summary and the manifest with its generated table taken out are laid out as texts of their own. So a span that wraps over a line break is one span, judged on the line it opens on, and the text between two stray backticks is no span. A code name inside an HTML comment is still read by `code-references` and `inventory-drift`: each line of the comment is cut from its first non-space character and the lines are then parsed as Markdown, so a span is found on an indented line and a fenced block gives its lines, each without the marker of a quote it stands in, and `anchors --suggest` leaves them out, since what a scaffold's guiding comment shows is not something the doc names.
 <!-- anchor: tests/test_checks_inventory_drift.py#test_a_command_across_two_lines_is_one_span_judged_on_the_line_it_opens_on @sha256:0bafed83e2a1 -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_code_name_inside_a_comment_is_still_checked @sha256:d240b8237211 -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_span_after_the_manifests_generated_region_keeps_its_line @sha256:5f63e1da826d -->
 <!-- anchor: tests/test_checks_code_references.py#test_names_in_the_indented_lines_of_a_comment_are_checked @sha256:aacc488d274e -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_fenced_block_inside_a_comment_is_read_line_by_line @sha256:0885468dc26e -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_fenced_line_in_a_quote_is_the_code_line_itself @sha256:2b26a50a3a68 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_fenced_line_in_a_comment_in_a_quote_is_the_code_line_itself @sha256:a4bc2c1f462a -->
 <!-- anchor: tests/test_checks_inventory_drift.py#test_a_span_inside_a_comment_is_judged_like_one_outside_it @sha256:593719485bd6 -->
+
+`schema-leak` and `duplicate-block` read a body's lines as the parse numbers them, so a line ends at a line feed or a carriage return and not at U+2028, U+2029 or U+0085. A finding of either is on the line the parse gives it, which is where an ignore comment looks, and `duplicate-block` no longer splits a block at such a character: a paragraph that holds one before a list marker or a `#` is one block.
+<!-- anchor: tests/test_checks_doc_structure.py#test_a_line_separator_before_a_list_marker_does_not_split_a_block @sha256:e574a62ea306 -->
+<!-- anchor: tests/test_checks_schema_leak.py#test_an_ignore_comment_answers_a_model_after_a_line_separator_in_the_doc @sha256:26d78fc6a002 -->
 
 ## Implemented requirements
 
@@ -352,13 +358,13 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._weight_findings @sha256:c4d243b8b73a -->
   <!-- anchor: tests/test_checks_rfc_structure.py#test_no_weight_is_reported @sha256:6238c0676321 -->
 - **an-rfc-has-an-owners-part-and-an-agents-part#an-owners-section-is-required** — `rfc-structure` SHALL report `rfc-structure/missing-section` for each owner's section the RFC's weight requires (Summary and Decisions for `small`; Summary, Problem, How it works, Cost and risk and Decisions for `large`) that is absent, or empty apart from HTML comments and placeholder lines, in an RFC whose `rfc_state` is `draft` or `accepted`. (provenance: code; [RFC](../rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md))
-  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._section_findings @sha256:d2cd32170d74 -->
+  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._section_findings @sha256:d85f612d1f5f -->
   <!-- anchor: tests/test_checks_rfc_structure.py#test_a_large_rfc_needs_all_five_owners_sections @sha256:155f503616df -->
 - **an-rfc-has-an-owners-part-and-an-agents-part#the-owners-part-comes-first** — `rfc-structure` SHALL report `rfc-structure/section-out-of-order` for an owner's section heading below `## Design detail`, and for an RFC that has `## Requirements` but no `## Design detail`. (provenance: code; [RFC](../rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md))
-  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._order_findings @sha256:a254276f44af -->
+  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._order_findings @sha256:d4e6b0f6912a -->
   <!-- anchor: tests/test_checks_rfc_structure.py#test_an_owners_section_below_design_detail_is_out_of_order @sha256:19f411f5348d -->
 - **an-rfc-has-an-owners-part-and-an-agents-part#a-dense-owners-paragraph-is-a-hint** — `rfc-structure` SHALL report `rfc-structure/dense-paragraph`, a hint, for a paragraph of the owner's part that holds four or more code spans, and SHALL NOT report one in the agent's part. (provenance: code; [RFC](../rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md))
-  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._dense_findings @sha256:d7d1dc373494 -->
+  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._dense_findings @sha256:a0ca0f0b4bb5 -->
   <!-- anchor: tests/test_checks_rfc_structure.py#test_a_paragraph_of_claim_ids_in_how_it_works_is_a_hint @sha256:590155ad6360 -->
 - **claim-evidence-names-a-part#part-pin-suppresses-drift** — When an evidence entry's current hash equals its pin, keyed by the entry as written, `evidence-drift` SHALL NOT report that entry; otherwise the entry SHALL be judged by the commit-time comparison of its file, unless its part does not resolve, or its file could not be read where the entry needs it read, for a part or for a pinned whole file: such an entry is reported for that and judged for no drift. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
   <!-- anchor: src/irminsul/checks/claim_provenance.py#ClaimProvenanceCheck._scan_evidence_drift @sha256:6c381efef045 -->

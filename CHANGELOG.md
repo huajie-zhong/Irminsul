@@ -83,9 +83,10 @@ making a feature, a refactor and an RFC-driven change in it.
   between two stray backticks is no span. A span fenced by two backticks around a single one is
   one span for the glossary, which no longer reports or links a term inside it. A comment in a
   code span that wraps is no ignore comment. A code name inside an HTML comment is still read
-  by `code-references` and `inventory-drift`: each line of the comment is read from its first
-  non-space character, as CommonMark reads the lines of a document, so a span on an indented
-  line is found and the lines of a fenced block in a comment are read one by one.
+  by `code-references` and `inventory-drift`: each line of the comment is cut from its first
+  non-space character and the lines are then parsed as Markdown, so a span on an indented line
+  is found and the lines of a fenced block in a comment are read one by one. A line of a fenced
+  block in a block quote, in a comment or not, is read without the quote's marker.
 - A placeholder marker is an HTML comment the parse finds, so one in an indented code block or in
   a code span that wraps now covers nothing, where `foundation-readiness` and `seed` took it for
   a marker; one at the end of a line, or alone on its line above a block, covers what it did.
@@ -134,10 +135,44 @@ making a feature, a refactor and an RFC-driven change in it.
   down to the next heading of its level or a higher one. A section ended at the next level 2
   heading before, so prose under a following `#` heading no longer counts as its answer, and
   `context` served the first heading whose text was exactly the phrase.
-- A heading inside a block quote or a list item begins no section and ends none, as before; it
-  is still a link anchor. A glossary file's frontmatter is no longer read as an entry. A
-  `schema-leak` or `duplicate-block` finding is on the line the parse numbers, so an ignore
-  comment answers it in a doc that holds U+2028.
+- A heading inside a block quote or a list item is no heading of a section: it begins none
+  and ends none, for every reader that asks whether a doc has a section or reads one. It is
+  still a link anchor. The readers whose findings or output change for a quoted heading are
+  `boundary` and `context`'s scope excerpt, `adr-structure`, `rfc-structure`,
+  `rfc-follow-through` and the same blocker of `irminsul change`, and
+  `irminsul change finalize`, which no longer writes a promoted claim under a quoted
+  `## Implemented requirements` but appends a section of that name. Three things follow, each
+  with the changes it makes for a quoted heading:
+  - A section whose heading is only quoted is missing: `boundary/missing-scope-limitations`,
+    where nothing was reported; `adr-structure/missing-section`, where a quoted `## Decision`
+    was `adr-structure/empty-decision` and another quoted required section was not reported;
+    `rfc-structure/missing-section` with the message "is missing a", where it said "has an
+    empty or placeholder-only"; `rfc-follow-through/missing-section` for a quoted
+    `## Resolution`, where nothing was reported; and
+    `agents-manifest/missing-required-heading`, as before.
+  - A quoted heading is no second copy of a section and has no place in their order, and the
+    agent's part of an RFC begins at no quoted heading: a quoted copy of a required heading no
+    longer raises `adr-structure/duplicate-section`; a quoted owner's heading below
+    `## Design detail`, or a quoted `## Requirements` with no `## Design detail` above it, no
+    longer raises `rfc-structure/section-out-of-order`; a quoted `## Design detail` is none, so
+    an owner's section below it no longer raises that code and a real `## Requirements` with
+    only a quoted one above it now does; and a quoted `## Design detail`, `## Requirements`,
+    `## Tasks` or `## Resolution` no longer starts the agent's part, so a dense paragraph after
+    it can be `rfc-structure/dense-paragraph`.
+  - A quoted heading inside a section is part of that section: a quoted heading inside
+    `## Unresolved questions` no longer ends it, so a section holding only a quoted heading and
+    quoted text is not empty and raises no `rfc-follow-through/retained-questions`, where it
+    did; a quoted `## Unresolved questions` raises none either. Of the `Scope & Limitations`
+    headings, the last one outside a quote is judged, so an empty one followed by a quoted,
+    filled one is `boundary/unfilled-scope-section`, where the quoted one was judged.
+  The readers of an RFC's requirements and tasks already read a quoted heading as no heading.
+  Link anchors, the line `parent-child/index-too-long` names, the topic search of `context` and
+  the part finder read every heading, as before.
+- `schema-leak` and `duplicate-block` read a body's lines as the parse numbers them, so a line
+  ends at a line feed or a carriage return and not at U+2028, U+2029 or U+0085. A finding of
+  either is on the line the parse gives it, so an ignore comment answers it in a doc that holds
+  such a character, and `duplicate-block` no longer splits a block at one: a paragraph with the
+  character before a list marker or a `#` is one block, not two.
 - `agents-manifest/missing-required-heading` names a heading by its rendered text,
   so a required heading's case no longer matters.
 - `glossary-discipline/unlinked-term` no longer reports or links a term that stands in an
