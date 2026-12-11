@@ -2127,13 +2127,11 @@ def _write_new_doc(repo_root: Path, config: IrminsulConfig, spec: NewSpec, *, fo
     refreshed = refresh_manifest(repo_root, config)
     for written in refreshed.written:
         typer.echo(typer.style(f"updated: {written.as_posix()}", fg="green"))
-    if refreshed.errors:
-        for error in refreshed.errors:
-            where, _, rest = error.partition(": ")
-            kind, _, detail = rest.partition(": ")
-            why = "permission was denied" if kind == "PermissionError" else detail or rest
+    if refreshed.failed:
+        for failed_path, exc in refreshed.failed:
+            why = "permission was denied" if isinstance(exc, PermissionError) else str(exc)
             message = (
-                f"{rel} was written, but {where} was not updated because {why}; "
+                f"{rel} was written, but {failed_path.as_posix()} was not updated because {why}; "
                 "run `irminsul fix` to bring the map up to date"
             )
             typer.echo(typer.style(message, fg="red"), err=True)
@@ -2146,7 +2144,10 @@ def new_adr(
     force: Annotated[bool, typer.Option("--force")] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Scaffold a new Architecture Decision Record.\n\n    Also rewrites the generated section of docs/AGENTS.md.\n"""
+    """Scaffold a new Architecture Decision Record.
+
+    Also rewrites the generated section of docs/AGENTS.md.
+    """
     from irminsul.new.command import NewSpec
 
     repo_root, config = _load_repo(path)
@@ -2190,7 +2191,10 @@ def new_component(
     force: Annotated[bool, typer.Option("--force")] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Scaffold a new component doc.\n\n    Also rewrites the generated section of docs/AGENTS.md.\n"""
+    """Scaffold a new component doc.
+
+    Also rewrites the generated section of docs/AGENTS.md.
+    """
     from irminsul.new.command import (
         NewSpec,
         current_owners,
@@ -2317,7 +2321,10 @@ def new_rfc(
     ] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Scaffold a new RFC. Run `irminsul check` first to see what the tree fails on.\n\n    Also rewrites the generated section of docs/AGENTS.md.\n"""
+    """Scaffold a new RFC. Run `irminsul check` first to see what the tree fails on.
+
+    Also rewrites the generated section of docs/AGENTS.md.
+    """
     from irminsul.new.command import NewSpec
 
     repo_root, config = _load_repo(path)

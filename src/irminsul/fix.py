@@ -29,6 +29,7 @@ class FixResult:
     planned: list[Fix] = field(default_factory=list)
     held: list[Fix] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    failed: list[tuple[Path, Exception]] = field(default_factory=list)
 
 
 def apply_fixes(
@@ -55,7 +56,7 @@ def apply_fixes(
         grouped.setdefault(fix.path, []).append(fix)
 
     written: list[Path] = []
-    errors: list[str] = []
+    failed: list[tuple[Path, Exception]] = []
 
     if dry_run:
         return FixResult(planned=planned, held=held)
@@ -75,6 +76,7 @@ def apply_fixes(
             write_atomic(abs_path, updated)
             written.append(rel_path)
         except Exception as exc:
-            errors.append(f"{rel_path.as_posix()}: {type(exc).__name__}: {exc}")
+            failed.append((rel_path, exc))
 
-    return FixResult(written=written, planned=planned, held=held, errors=errors)
+    errors = [f"{path.as_posix()}: {type(exc).__name__}: {exc}" for path, exc in failed]
+    return FixResult(written=written, planned=planned, held=held, errors=errors, failed=failed)
