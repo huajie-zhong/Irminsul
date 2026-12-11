@@ -378,7 +378,7 @@ def _cut(text: str, cuts: list[tuple[int, int]]) -> str:
 
 def _is_there(lines: tuple[str, ...], item: InlineItem) -> bool:
     """Whether the source at an item's place is its own text, a container's marker or indent
-    at the front of a later line aside. A comment that is not is dropped from the layout, so
+    at the front of a later line aside, which the parser also turns a tab in into spaces. A comment that is not is dropped from the layout, so
     no reader reads it and the re-pin never writes at a place that holds something else."""
     if item.end_line > len(lines):
         return False
@@ -390,9 +390,9 @@ def _is_there(lines: tuple[str, ...], item: InlineItem) -> bool:
     first, last = lines[item.line - 1], lines[item.end_line - 1][: item.end_column]
     return (
         first[item.column :] == rows[0]
-        and last.endswith(rows[-1])
+        and last.lstrip().endswith(rows[-1].lstrip())
         and all(
-            lines[item.line + number - 1].endswith(row)
+            lines[item.line + number - 1].lstrip().endswith(row.lstrip())
             for number, row in enumerate(rows[1:-1], start=1)
         )
     )

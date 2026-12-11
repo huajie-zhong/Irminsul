@@ -327,6 +327,15 @@ def test_a_comment_is_there_only_where_the_source_holds_its_own_text() -> None:
     assert _is_there(lines, InlineItem(2, 2, 3, 7, "<!-- b\nc -->"))
 
 
+def test_a_comment_over_two_lines_in_a_list_item_is_there_whatever_indents_its_second_line() -> (
+    None
+):
+    for second in ("\tb -->", "  b -->", "    b -->"):
+        layout = layout_of(f"- item <!-- a\n{second}\n")
+
+        assert [layout.source_of(c) for c in layout.comments] == [f"<!-- a\n{second}"]
+
+
 def test_a_part_marker_in_markdown_is_a_comment_of_its_body() -> None:
     text = (
         "---\nsummary: <!-- irminsul:part front -->\n---\n\n"
