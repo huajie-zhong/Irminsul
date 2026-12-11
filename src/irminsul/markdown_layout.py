@@ -9,9 +9,10 @@ text that has neither.
 
 Lines are 1-based and numbered as the parser numbers them (`body_lines`); a column is the
 0-based index into the source line, and an end is exclusive, so `lines[line - 1][column:]`
-begins at an item. That holds unless the block's first line holds only white space that
-CommonMark keeps and Python strips, such as a no-break space or a form feed: the parser strips
-a paragraph's content as a whole, so every item of that block reads one line early.
+begins at an item. That holds unless a block opens with lines holding only white space that
+Python strips and CommonMark does not count as blank, such as a no-break space or a form feed:
+the parser strips a block's content as a whole, so every item of that block reads one line
+early for each such line.
 """
 
 from __future__ import annotations

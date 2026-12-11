@@ -651,11 +651,13 @@ owner's call through that RFC.
 ### `a-block-whose-first-line-holds-only-a-no-break-space`
 
 markdown-it-py strips a paragraph's or a setext heading's content with Python's `str.strip`,
-which removes a no-break space (U+00A0) or a form feed, while CommonMark counts neither as
-white space and keeps the line. For a body of a line holding one no-break space and a second
-line ``see `x` [l](a.md)``, the block starts on line 1 and its content starts at `see`, which
-is on line 2, so each item in the block reads one row early: the layout puts the code span on
-line 1 where it stands on line 2, and `links_of` puts the link on line 1. `links_of` read the
+which removes a no-break space (U+00A0), a form feed or another Unicode space such as U+3000,
+while CommonMark makes a line blank only with spaces and tabs and so keeps such a line in the
+block. For a body of a line holding one no-break space and a second line
+``see `x` [l](a.md)``, the block starts on line 1 and its content starts at `see`, which is
+on line 2, so each item in the block reads one row early: the layout puts the code span on
+line 1 where it stands on line 2, and `links_of` puts the link on line 1. Each such line
+before the content moves the items one row more. `links_of` read the
 same line on `main` before the layout, run on 2026-12-11 on `main` and on the branch of the
 layout. A plain space is no case, since that line is blank and the block starts after it. The
 repair is not built: the row would have to be found from what the strip removed. The probe
