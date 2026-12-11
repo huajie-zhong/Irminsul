@@ -5,8 +5,8 @@ A second reading of what the parse already says is the defect the layout exists 
 pattern that matches a sample of one whole, and is not a pattern that matches anything, fails
 here unless it is named below with its reason. Two scans judge each pattern on its own: the
 patterns a module holds at its top level, in any depth of tuples, lists, sets and dicts, and the
-string literals a function or a class passes as the pattern to `re.compile`, `re.match` and the
-other functions of `re`.
+string literals a function, a lambda or a class passes as the pattern to `re.compile`,
+`re.match` and the other functions of `re`.
 """
 
 from __future__ import annotations
@@ -87,9 +87,12 @@ def _assigned_names(tree: ast.Module) -> list[str]:
 
 
 def _held(value: object, depth: int = 0) -> Iterator[re.Pattern[str]]:
-    """The patterns a value is or holds, in tuples, lists, sets and dicts of any depth."""
+    """The patterns a value is or holds: in tuples, lists, sets and dicts of any depth, or the
+    pattern a bound method of one, such as `compile(...).match`, belongs to."""
     if isinstance(value, re.Pattern):
         yield value
+    elif isinstance(getattr(value, "__self__", None), re.Pattern):
+        yield value.__self__  # type: ignore[attr-defined]
     elif depth < 20 and isinstance(value, tuple | list | frozenset | set):
         for item in value:
             yield from _held(item, depth + 1)
@@ -115,11 +118,13 @@ def _module_level(
 
 
 def _in_functions(tree: ast.Module) -> Iterator[tuple[int, str]]:
-    """The line and the literal of each pattern a function or a class passes to a function of
-    `re` by that name, as a string literal."""
+    """The line and the literal of each pattern a function, a lambda or a class passes to a
+    function of `re` by that name, positionally or as `pattern=`, as a string literal."""
 
     def walk(node: ast.AST, inside: bool) -> Iterator[tuple[int, str]]:
-        inside = inside or isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
+        inside = inside or isinstance(
+            node, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda | ast.ClassDef
+        )
         if (
             inside
             and isinstance(node, ast.Call)
@@ -127,11 +132,13 @@ def _in_functions(tree: ast.Module) -> Iterator[tuple[int, str]]:
             and isinstance(node.func.value, ast.Name)
             and node.func.value.id == "re"
             and node.func.attr in RE_FUNCTIONS
-            and node.args
-            and isinstance(node.args[0], ast.Constant)
-            and isinstance(node.args[0].value, str)
         ):
-            yield node.lineno, node.args[0].value
+            given = node.args[0] if node.args else None
+            for keyword in node.keywords:
+                if keyword.arg == "pattern":
+                    given = keyword.value
+            if isinstance(given, ast.Constant) and isinstance(given.value, str):
+                yield node.lineno, given.value
         for child in ast.iter_child_nodes(node):
             yield from walk(child, inside)
 
@@ -220,6 +227,15 @@ _PLANTED = {
     ),
     "a fence matched where it is used": (
         _HEADER + 'def reads(line):\n    return re.match(r"\\s*```", line)\n'
+    ),
+    "a fence given as the pattern keyword": (
+        _HEADER + 'def reads(line):\n    return re.match(pattern=r"\\s*```.*", string=line)\n'
+    ),
+    "a fence in a lambda at the top level": (
+        _HEADER + '_READS = lambda line: re.match(r"\\s*```.*", line)\n'
+    ),
+    "a fence as the bound method of a pattern": (
+        _HEADER + '_MATCH_FENCE = re.compile(r"\\s*```.*").match\n'
     ),
     "a heading in a method": (
         _HEADER

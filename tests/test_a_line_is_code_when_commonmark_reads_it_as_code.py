@@ -13,8 +13,10 @@ from irminsul.checks.duplicate_block import (
     CODE_REPEATED_BLOCK,
     DuplicateBlockCheck,
 )
+from irminsul.config import IrminsulConfig
 from irminsul.docgraph_index import extract_section, parse_requirements
 from irminsul.init.placeholders import placeholder_lines
+from irminsul.listing.review import _decision_prose, _reviewed_text
 from irminsul.markdown_layout import layout_of
 from irminsul.seed.command import _sections
 from irminsul.sentences import body_of, prose_sentences
@@ -92,6 +94,24 @@ def test_a_paragraph_of_seed_keeps_a_character_the_parse_does_not_break_a_line_a
 
     assert preamble == [[f"Intro{separator}line."]]
     assert sections == [("## Next", [["Text."]])]
+
+
+def test_a_guidance_file_is_numbered_as_a_doc_is() -> None:
+    body = f"# Title\n\nFirst half.{chr(0x2028)}Second.\n\nThird one.\n"
+
+    as_doc = prose_sentences(body_of(body))
+    as_guidance = prose_sentences(
+        _reviewed_text(body, "README.md", {"README.md"}, IrminsulConfig())
+    )
+
+    assert as_doc == [(3, 3, "First half."), (3, 3, "Second."), (5, 5, "Third one.")]
+    assert as_guidance == as_doc
+
+
+def test_the_decision_the_queue_reads_leaves_out_an_indented_code_block() -> None:
+    body = "## Decision\n\nWe pick it.\n\n    use_the_thing = True\n\n## Next\n\nOther.\n"
+
+    assert prose_sentences(_decision_prose(body)) == [(3, 3, "We pick it.")]
 
 
 def test_a_frontmatter_ending_at_a_carriage_return_blanks_as_many_lines() -> None:

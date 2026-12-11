@@ -72,6 +72,33 @@ def test_non_adr_doc_is_ignored(repo: Path) -> None:
     assert by_doc(_findings(repo), "overview") == []
 
 
+@pytest.mark.parametrize(
+    "code",
+    ["    use_the_thing = True\n", "```\nuse_the_thing = True\n```\n"],
+    ids=["indented", "fenced"],
+)
+def test_a_decision_holding_only_a_code_block_is_empty(tmp_path: Path, code: str) -> None:
+    repo = tmp_path / "r"
+    (repo / "docs" / "decisions").mkdir(parents=True)
+    write_config(repo)
+    sections = "\n\n".join(
+        f"## {name}\n\n{text}"
+        for name, text in (
+            ("Status", "Accepted."),
+            ("Context", "Why."),
+            ("Decision", code),
+            ("Alternatives Considered", "None."),
+            ("Consequences", "Some."),
+        )
+    )
+    (repo / "docs" / "decisions" / "pick.md").write_text(
+        f"---\nid: pick\ntitle: Pick\nstatus: stable\n---\n\n# Pick\n\n{sections}\n",
+        encoding="utf-8",
+    )
+
+    assert [f.code for f in by_doc(_findings(repo), "pick")] == ["adr-structure/empty-decision"]
+
+
 def test_a_decision_is_not_judged_by_its_words(tmp_path: Path) -> None:
     """`TBD` was on a phrase list that read it as no decision. Whether a decision says
     enough is the reader's to judge; only a prompt the template marked is a placeholder."""
