@@ -352,7 +352,6 @@ CODE_UNUSED_TERM = "glossary-discipline/unused-term"
 
 class GlossaryDisciplineCheck:
     name: ClassVar[str] = "glossary-discipline"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_MALFORMED_METADATA: (
             "A glossary entry's `match`/`forbidden_synonyms`/`case_sensitive` metadata "

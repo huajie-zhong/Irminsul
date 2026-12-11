@@ -375,7 +375,7 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   <!-- anchor: src/irminsul/checks/base.py#Answer @sha256:f32983f141d1 -->
   <!-- anchor: src/irminsul/checks/pipeline.py#answer_of @sha256:2215b944043e -->
   <!-- anchor: tests/test_finding_codes.py#test_every_code_declares_its_answer @sha256:682bca616d12 -->
-  <!-- anchor: tests/test_finding_codes.py#test_the_declaration_test_catches_a_planted_gap @sha256:35027bc5ea21 -->
+  <!-- anchor: tests/test_finding_codes.py#test_the_declaration_test_catches_a_planted_gap @sha256:7a735c9c7c99 -->
   <!-- anchor: tests/test_check_runner.py#test_the_guard_records_a_line_code_off_every_line_a_comment_covers @sha256:94201683cebf -->
   <!-- anchor: tests/test_check_runner.py#test_the_guard_records_a_trailer_code_without_a_subject @sha256:b5a2631112d4 -->
 - **every-warning-hint-has-an-answer#trailer-pass** — An `Irminsul-Reviewed` trailer SHALL acknowledge a finding whose code is declared `trailer` when its code, path, and subject match and neither a later commit of this change nor uncommitted work touches a file the finding is about, reporting it at info under its own code. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
@@ -464,7 +464,7 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_narrowing_that_leaves_files_on_disk_is_files_dropped_under_the_settings_name @sha256:b598f3f88b7a -->
 - **every-warning-hint-has-an-answer#meaning-codes-are-hints** — A flag in a code span that no program name precedes SHALL be reported as `inventory-drift/unattributed-mention`, a hint declared `line`, while a flag in a span that invokes this project's program SHALL stay `inventory-drift/unknown-mention`, certain; and `schema-leak/pattern-match` SHALL be a hint declared `line`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
   <!-- anchor: src/irminsul/checks/inventory_drift.py#InventoryDriftCheck._explained_findings @sha256:1d568c3ecc13 -->
-  <!-- anchor: src/irminsul/checks/schema_leak.py#SchemaLeakCheck @sha256:6549d106e86d -->
+  <!-- anchor: src/irminsul/checks/schema_leak.py#SchemaLeakCheck @sha256:ac81c33339e0 -->
   <!-- anchor: tests/test_checks_inventory_drift.py#test_an_ignore_comment_above_a_bare_flag_of_another_tool_answers_it @sha256:7822fe297150 -->
   <!-- anchor: tests/test_checks_inventory_drift.py#test_a_wrong_flag_of_ours_is_not_hidden_behind_the_same_flag_written_alone @sha256:bd699f98cdaa -->
   <!-- anchor: tests/test_checks_schema_leak.py#test_an_ignore_comment_above_the_fence_answers_a_users_model @sha256:b7a6eee013a9 -->

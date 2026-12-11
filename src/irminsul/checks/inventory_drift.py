@@ -146,7 +146,6 @@ CODE_UNATTRIBUTED_MENTION = "inventory-drift/unattributed-mention"
 
 class InventoryDriftCheck:
     name: ClassVar[str] = "inventory-drift"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_NO_EXTRACTOR: (
             "An `inventory:` entry names a kind with no registered extractor. Use a "

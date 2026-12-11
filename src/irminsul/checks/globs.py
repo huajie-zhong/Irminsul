@@ -525,7 +525,6 @@ def _ambiguous_display_findings(
 
 class GlobsCheck:
     name: ClassVar[str] = "globs"
-    default_severity: ClassVar[Severity] = Severity.error
     explanations: ClassVar[dict[str, str]] = {
         CODE_MISSING_SOURCE_ROOT: (
             "A configured `paths.source_roots` entry does not exist on disk. Fix the path "

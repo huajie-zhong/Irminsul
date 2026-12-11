@@ -404,7 +404,6 @@ class DiffIntegrityPass:
     """A change must not quietly lower the gates it is judged by."""
 
     name: ClassVar[str] = CHECK_NAME
-    default_severity: ClassVar[Severity] = Severity.error
     explanations: ClassVar[dict[str, str]] = joined(_EXPLANATIONS, adoption_seal.EXPLANATIONS)
     classes: ClassVar[dict[str, FindingClass]] = joined(_CLASSES, adoption_seal.CLASSES)
     answers: ClassVar[dict[str, Answer]] = joined(_ANSWERS, adoption_seal.ANSWERS)

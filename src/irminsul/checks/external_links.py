@@ -227,7 +227,6 @@ def cache_reads(graph: DocGraph, started: _dt.datetime) -> CacheReads | None:
 
 class ExternalLinksCheck:
     name: ClassVar[str] = "external-links"
-    default_severity: ClassVar[Severity] = Severity.warning
     flags: ClassVar[frozenset[CheckFlag]] = frozenset({CheckFlag.uses_network})
     explanations: ClassVar[dict[str, str]] = {
         CODE_UNREACHABLE: (

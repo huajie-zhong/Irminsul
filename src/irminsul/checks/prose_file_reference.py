@@ -20,7 +20,6 @@ class ProseFileReferenceCheck:
     """Local Markdown files named in plain text must be real links, not bare mentions."""
 
     name: ClassVar[str] = "prose-file-reference"
-    default_severity: ClassVar[Severity] = Severity.error
     explanations: ClassVar[dict[str, str]] = {
         CODE_UNLINKED_REFERENCE: (
             "A local `.md` filename is named in plain text without a Markdown link. Convert "

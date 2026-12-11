@@ -29,8 +29,8 @@ claims:
       - src/irminsul/checks/owned_tests.py
     pinned:
       src/irminsul/adoption.py: sha256:6854bdb1510a
-      src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
-      src/irminsul/checks/owned_tests.py: sha256:0643881c0a53
+      src/irminsul/checks/uniqueness.py: sha256:69d5123771b7
+      src/irminsul/checks/owned_tests.py: sha256:4bb20acaf309
   - id: adoption-record-only-shrinks
     state: implemented
     kind: invariant
@@ -45,7 +45,7 @@ claims:
       src/irminsul/adoption.py: sha256:6854bdb1510a
       src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
-      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:e2bff49abb89
   - id: adoption-exception-does-not-return
     state: implemented
     kind: invariant
@@ -58,7 +58,7 @@ claims:
     pinned:
       src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
-      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:e2bff49abb89
   - id: cross-repo-debt-is-pinned
     state: implemented
     kind: invariant
@@ -70,8 +70,8 @@ claims:
       - src/irminsul/checks/adoption_record.py
     pinned:
       src/irminsul/adoption.py: sha256:6854bdb1510a
-      src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
-      src/irminsul/checks/adoption_record.py: sha256:210962a2c53c
+      src/irminsul/checks/uniqueness.py: sha256:69d5123771b7
+      src/irminsul/checks/adoption_record.py: sha256:d206e3d78d60
   - id: adopting-obligations-are-complete
     state: implemented
     kind: invariant
@@ -84,7 +84,7 @@ claims:
     pinned:
       src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
-      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
+      src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:e2bff49abb89
   - id: record-validity-is-asked-on-every-path
     state: implemented
     kind: invariant

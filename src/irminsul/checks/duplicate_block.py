@@ -66,7 +66,6 @@ def _blocks(body: str, scenarios: frozenset[int] = frozenset()) -> list[tuple[in
 
 class DuplicateBlockCheck:
     name: ClassVar[str] = "duplicate-block"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_REPEATED_BLOCK: (
             f"A paragraph or list item of at least {_MIN_CHARS} characters appears more "
@@ -118,7 +117,7 @@ class DuplicateBlockCheck:
                     Finding(
                         check=self.name,
                         code=CODE_COPIED_BLOCK,
-                        severity=self.default_severity,
+                        severity=Severity.warning,
                         message=f"block copies the one at {where} verbatim",
                         path=node.path,
                         doc_id=node.id,

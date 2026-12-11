@@ -108,7 +108,6 @@ CODE_HALLUCINATED_DEPENDENCY = "import-deps/hallucinated-dependency"
 
 class DependencyCheck:
     name: ClassVar[str] = "import-deps"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_HALLUCINATED_DEPENDENCY: (
             "A `depends_on` entry is declared but no import relationship backs it in "

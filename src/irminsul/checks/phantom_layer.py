@@ -22,7 +22,6 @@ CODE_HOLLOW_LAYER = "phantom-layer/hollow-layer"
 
 class PhantomLayerCheck:
     name: ClassVar[str] = "phantom-layer"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_HOLLOW_LAYER: (
             "A directory has only INDEX.md and no content docs, beside it or in any folder "

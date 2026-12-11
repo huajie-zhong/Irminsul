@@ -56,7 +56,6 @@ _AGENT_SLUGS = frozenset({_DESIGN_DETAIL, "requirements", "tasks", "resolution"}
 
 class RfcStructureCheck:
     name: ClassVar[str] = "rfc-structure"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_MISSING_WEIGHT: (
             "A draft or accepted RFC has no `weight` in its frontmatter, or one other than "

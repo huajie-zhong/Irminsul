@@ -143,7 +143,6 @@ def most_specific_claims[K](claims: Sequence[tuple[K, str, Score]]) -> list[tupl
 
 class UniquenessCheck:
     name: ClassVar[str] = "uniqueness"
-    default_severity: ClassVar[Severity] = Severity.error
     flags: ClassVar[frozenset[CheckFlag]] = frozenset({CheckFlag.consults_adoption_record})
     explanations: ClassVar[dict[str, str]] = {
         CODE_DUPLICATE_CLAIM: (

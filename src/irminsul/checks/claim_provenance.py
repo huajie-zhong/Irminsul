@@ -58,7 +58,6 @@ class ClaimProvenanceCheck:
     """A declared claim cites evidence that exists, fits its state, and has not changed since."""
 
     name: ClassVar[str] = "claim-provenance"
-    default_severity: ClassVar[Severity] = Severity.warning
     flags: ClassVar[frozenset[CheckFlag]] = frozenset({CheckFlag.reads_history})
     explanations: ClassVar[dict[str, str]] = {
         CODE_EVIDENCE_NOT_REPO_RELATIVE: (

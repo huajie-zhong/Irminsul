@@ -29,7 +29,6 @@ class AgentsManifestCheck:
     section must match the doc graph. `fixes` writes both."""
 
     name: ClassVar[str] = "agents-manifest"
-    default_severity: ClassVar[Severity] = Severity.error
     flags: ClassVar[frozenset[CheckFlag]] = frozenset({CheckFlag.opt_in})
     explanations: ClassVar[dict[str, str]] = {
         CODE_MANIFEST_MISSING: (

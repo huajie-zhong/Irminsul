@@ -39,7 +39,6 @@ class AdoptionRecordPass:
     """The adoption record must load and its entries must be verifiable, or it excepts nothing."""
 
     name: ClassVar[str] = CHECK_NAME
-    default_severity: ClassVar[Severity] = Severity.error
     explanations: ClassVar[dict[str, str]] = {
         CODE_UNREADABLE: (
             "The adoption record does not load, so which files were already unowned when this "

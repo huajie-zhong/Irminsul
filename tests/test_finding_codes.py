@@ -413,14 +413,10 @@ def test_every_code_declares_its_answer() -> None:
 
 
 def _planted(
-    classes: dict[str, FindingClass],
-    answers: dict[str, Answer] | None,
-    *,
-    severity: Severity = Severity.warning,
+    classes: dict[str, FindingClass], answers: dict[str, Answer] | None
 ) -> type[FindingSource]:
     attrs: dict[str, object] = {
         "name": "planted",
-        "default_severity": severity,
         "explanations": {code: "A planted code." for code in classes},
         "classes": classes,
     }
@@ -437,10 +433,6 @@ _LINE = Answer.line("a correct doc keeps a reasoned ignore comment on its line")
     [
         (
             _planted({"planted/a": FindingClass.hint}, None),
-            "planted/a: a hint code with no answer",
-        ),
-        (
-            _planted({"planted/a": FindingClass.hint}, {}, severity=Severity.info),
             "planted/a: a hint code with no answer",
         ),
         (
@@ -466,7 +458,6 @@ _LINE = Answer.line("a correct doc keeps a reasoned ignore comment on its line")
     ],
     ids=[
         "hint",
-        "info-hint",
         "time",
         "certain-line",
         "unexplained",

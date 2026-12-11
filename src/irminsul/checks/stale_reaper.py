@@ -20,7 +20,6 @@ CODE_STALE_DEPRECATED_DOC = "stale-reaper/stale-deprecated-doc"
 
 class StaleReaperCheck:
     name: ClassVar[str] = "stale-reaper"
-    default_severity: ClassVar[Severity] = Severity.warning
     flags: ClassVar[frozenset[CheckFlag]] = frozenset({CheckFlag.reads_history})
     explanations: ClassVar[dict[str, str]] = {
         CODE_STALE_DEPRECATED_DOC: (

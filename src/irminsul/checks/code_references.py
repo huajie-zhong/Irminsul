@@ -53,7 +53,6 @@ _PLACEHOLDER_START = ("-", "<", "[", "{", '"', "'", "$", "|", ">")
 
 class CodeReferencesCheck:
     name: ClassVar[str] = "code-references"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_UNKNOWN_COMMAND: (
             "A code span invokes the project's program with a command that does not exist. "

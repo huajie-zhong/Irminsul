@@ -43,7 +43,6 @@ class NewDependencyPass:
     """An import edge the diff introduced that the importing doc does not declare."""
 
     name: ClassVar[str] = CHECK_NAME
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_UNDECLARED_NEW_DEPENDENCY: (
             "This change added an import between two documented components, and the "

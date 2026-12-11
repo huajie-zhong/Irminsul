@@ -22,7 +22,6 @@ CODE_ORPHAN_DOC = "orphans/orphan-doc"
 
 class OrphansCheck:
     name: ClassVar[str] = "orphans"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_ORPHAN_DOC: (
             "No doc links to or names this doc, no INDEX.md sits beside it, and its own "

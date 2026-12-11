@@ -26,7 +26,6 @@ CODE_PINNED_DRIFT = "claim-anchor/pinned-drift"
 
 class ClaimAnchorCheck:
     name: ClassVar[str] = "claim-anchor"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_MISSING_FILE: (
             "An `<!-- anchor: ... -->` marker points at a file that does not exist. Point it "

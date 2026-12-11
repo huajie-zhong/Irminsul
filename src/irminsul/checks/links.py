@@ -54,7 +54,6 @@ def _broken_link(
 
 class LinksCheck:
     name: ClassVar[str] = "links"
-    default_severity: ClassVar[Severity] = Severity.error
     explanations: ClassVar[dict[str, str]] = {
         CODE_BROKEN_LINK: (
             "A relative markdown link does not resolve to an existing file in the repo, or "

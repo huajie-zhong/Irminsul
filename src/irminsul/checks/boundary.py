@@ -26,7 +26,6 @@ _COMMENT_ONLY = re.compile(r"<!--.*?-->", re.DOTALL)
 
 class BoundaryCheck:
     name: ClassVar[str] = "boundary"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_MISSING_SCOPE_LIMITATIONS: (
             "A doc in a layer that requires it has no '## Scope & Limitations' section. "
