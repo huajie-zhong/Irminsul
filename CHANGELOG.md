@@ -365,6 +365,21 @@ making a feature, a refactor and an RFC-driven change in it.
   explain` says of the two codes that the message gives the reason for such a file.
 
 **Queries.**
+- Every command that compares a change resolves its base by one rule, `resolve_change_base`.
+  `irminsul list review` with `--changed`, `--written` or `--base-ref` reads
+  `IRMINSUL_BASE_REF` and then `GITHUB_BASE_REF` when no `--base-ref` is given, as `context
+  --after-edit` and the `change` commands do, where it compared with `HEAD`. It no longer
+  falls back to the ref as written when `HEAD` shares no history with it: a base that is
+  empty, a range such as `HEAD~1..HEAD`, a tree or a blob, a ref the repository holds no
+  object for, or a commit with no merge base with `HEAD` exits 2 with the sentence
+  `check --diff` prints, where it used to list the difference from it with exit 0 under a
+  header that named a merge base. `check --diff`'s sentence for an empty value no longer
+  names `--diff`, its sentence for a repository with no history no longer names `co-change`,
+  and one for a base that is a range is the one for a ref that does not resolve. A base that
+  `context --after-edit`, `change status`, `change verify` and the MCP tools cannot use
+  now says why in the reason of the change validation or in the `unknown-baseline` blocker,
+  and the one that begins with a dash gets the sentence about the dash there too. A
+  `--source-diff` ref that cannot be read names the sentence for each source root.
 - `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
   consecutive words of a sentence the change rewrote or deleted, so the copy of a corrected
   sentence in a Python string, a `#` comment or a scaffolded template is asked about as a

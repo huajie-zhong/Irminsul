@@ -21,7 +21,7 @@ from irminsul.config import IrminsulConfig, find_config, load
 from irminsul.context import _MAX_BODY_MATCHES
 from irminsul.delta import DeltaError
 from irminsul.errors import UserError
-from irminsul.git.changes import GitChangesError
+from irminsul.git.changes import GitChangesError, option_refusal
 from irminsul.listing.review import UnknownDocError
 
 from .conftest import anchor_repo, commit_all, git_init, seed_repo, write, write_config
@@ -332,7 +332,8 @@ def test_the_change_tools_read_a_base_that_begins_with_a_dash_as_an_unknown_ref(
 
     unknown, dashed = after_edit("no-such-ref"), after_edit(base)
     assert dashed["state"] == "not_run"
-    assert dashed["reason"] == str(unknown["reason"]).replace("no-such-ref", base)
+    assert dashed["reason"] == option_refusal(base)
+    assert unknown["reason"] != dashed["reason"]
     assert verify(base) == {**verify("no-such-ref"), "ref": base}
     assert verify(base)["source"] == "unknown"
 

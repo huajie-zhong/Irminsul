@@ -335,7 +335,8 @@ def gate(
         unmeasured.append(
             Issue(
                 CODE_UNKNOWN_BASELINE,
-                "no diff baseline could be resolved, so no implementation evidence can be derived",
+                "no diff baseline could be resolved, so no implementation evidence can be derived"
+                + (f": {baseline.reason}" if baseline.reason else ""),
                 "pass --base-ref <ref>, set IRMINSUL_BASE_REF, or run from a git worktree",
                 rfc.path.as_posix(),
             )

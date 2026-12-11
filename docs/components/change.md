@@ -106,7 +106,7 @@ Findings are partitioned by their relation to the change. Every error an enabled
 
 ## Diff baseline
 
-Evidence is measured over the range `check --diff` judges, from the merge base to the working tree, or to `HEAD` under `--committed-only` ([A change is judged from its merge base to the working tree](../decisions/a-change-is-judged-from-its-merge-base-to-the-working-tree.md)), and the resolver never guesses a clean result: a base it cannot resolve is `unknown`, which is never mechanically ready for finalization.
+Evidence is measured over the range `check --diff` judges, from the merge base to the working tree, or to `HEAD` under `--committed-only` ([A change is judged from its merge base to the working tree](../decisions/a-change-is-judged-from-its-merge-base-to-the-working-tree.md)), and the resolver never guesses a clean result: a base it cannot resolve is `unknown`, which is never mechanically ready for finalization. Which base that is, and why a base is refused, is `resolve_change_base`'s answer, the one `check --diff` and `list review` ask ([Git helpers](git.md)): the `unknown-baseline` blocker carries its sentence for the cause.
 
 A deleted path is matched against the same configured source policy as the on-disk inventory. A deletion that `.gitignore` or `paths.source_excludes` covers therefore does not appear as owned or undocumented source merely because the file is no longer there for the walker.
 

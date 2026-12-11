@@ -40,7 +40,7 @@ claims:
       - src/irminsul/cli.py#check
     pinned:
       action.yml: sha256:565555652eab
-      src/irminsul/cli.py#check: sha256:a153692c5dd3
+      src/irminsul/cli.py#check: sha256:73e666caf89d
 ---
 
 # Architecture overview

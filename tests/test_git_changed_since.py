@@ -2,16 +2,27 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import pytest
+from typer.testing import CliRunner
 
+from irminsul.cli import app
+from irminsul.config import load
+from irminsul.git import changes as git_changes
 from irminsul.git.changes import (
     changed_line_numbers,
     changed_since,
     has_revision,
     is_ancestor,
     merge_base,
+    missing_ref_repair,
+    option_refusal,
     renamed_paths,
 )
 from irminsul.git.reader import GitReader
@@ -298,3 +309,185 @@ def test_a_rename_below_the_git_root_is_read_whatever_diff_relative_says(tmp_pat
     commit_all(tmp_path, "rename", when=_at(2))
 
     assert renamed_paths(GitReader(), project, base, "HEAD") == {"docs/old.md": "docs/new.md"}
+
+
+@dataclass(frozen=True)
+class _Said:
+    """What one command did with a base: the sentence that refused it, or the ref it used."""
+
+    refusal: str | None
+    ref: str | None
+
+
+_TRUNK_ONLY = ("trunk", "lone", "--independent", "no-such-ref")
+
+
+def _base_repo(tmp_path: Path) -> Path:
+    """`feature` has a commit and a dirty file; `trunk` moved on after it was cut; `lone` is a
+    commit with no parent, so it shares no history with `HEAD`."""
+    root = tmp_path / "soft-change-binding"
+    shutil.copytree(Path(__file__).parent / "fixtures" / "repos" / "soft-change-binding", root)
+    git_init(root, branch="trunk")
+    commit_all(root, "seed", when=_at(1))
+    git(root, "checkout", "-q", "-b", "feature")
+    commit_file(root, "app/auth/login.py", "LOGIN = 2\n", "feature work", when=_at(2))
+    git(root, "checkout", "-q", "trunk")
+    commit_file(root, "app/billing/ledger.py", "LEDGER = 2\n", "trunk moves on", when=_at(3))
+    git(root, "checkout", "-q", "feature")
+    tree = git(root, "rev-parse", "HEAD^{tree}")
+    git(root, "branch", "lone", git(root, "commit-tree", tree, "-m", "no parent", when=_at(4)))
+    write(root, "app/auth/session.py", "SESSION = 2\n")
+    return root
+
+
+def _words(text: str) -> str:
+    return " ".join(text.split())
+
+
+def _said_by_a_cli_run(result: object, ref_of: Callable[[str], str | None]) -> _Said:
+    from typer.testing import Result
+
+    assert isinstance(result, Result)
+    output = result.output
+    if result.exit_code == 2:
+        return _Said(_words(output), None)
+    return _Said(None, ref_of(result.stdout))
+
+
+def _check_diff(root: Path, ref: str, via: str) -> _Said:
+    result = CliRunner().invoke(app, ["check", "--diff", ref, "--path", str(root)])
+    return _said_by_a_cli_run(result, lambda _: ref)
+
+
+def _list_review(root: Path, ref: str, via: str) -> _Said:
+    flags = ["--base-ref", ref] if via == "flag" else []
+    result = CliRunner().invoke(
+        app, ["list", "review", "--changed", *flags, "--format", "json", "--path", str(root)]
+    )
+    return _said_by_a_cli_run(result, lambda out: json.loads(out)["base"])
+
+
+def _context(root: Path, ref: str, via: str) -> _Said:
+    flags = ["--base-ref", ref] if via == "flag" else []
+    result = CliRunner().invoke(
+        app, ["context", "--after-edit", *flags, "--format", "json", "--path", str(root)]
+    )
+    assert result.exit_code in (0, 1), result.output
+    return _context_said(json.loads(result.stdout))
+
+
+def _context_said(report: dict[str, Any]) -> _Said:
+    change = report["validation"]["change"]
+    if change["state"] == "not_run":
+        return _Said(_words(change["reason"]), None)
+    return _Said(None, change["baseline"])
+
+
+def _change_report(root: Path, command: str, ref: str, via: str) -> _Said:
+    flags = ["--base-ref", ref] if via == "flag" else []
+    result = CliRunner().invoke(
+        app,
+        ["change", command, "0001-accepted-good", *flags, "--format", "json", "--path", str(root)],
+    )
+    assert result.exit_code == 0, result.output
+    return _change_said(json.loads(result.stdout))
+
+
+def _change_said(report: dict[str, Any]) -> _Said:
+    if report["baseline"]["source"] == "unknown":
+        return _Said(" ".join(b["message"] for b in report["blockers"]), None)
+    return _Said(None, report["baseline"]["ref"])
+
+
+def _mcp_context(root: Path, ref: str, via: str) -> _Said:
+    from irminsul import mcp_server
+
+    report = mcp_server.context_after_edit_json(
+        root, load(root / "irminsul.toml"), ref if via == "flag" else None
+    )
+    return _context_said(json.loads(report))
+
+
+def _mcp_verify(root: Path, ref: str, via: str) -> _Said:
+    from irminsul import mcp_server
+
+    report = mcp_server.change_verify_json(
+        root, load(root / "irminsul.toml"), "0001-accepted-good", ref if via == "flag" else None
+    )
+    return _change_said(json.loads(report))
+
+
+def _mcp_status(root: Path, ref: str, via: str) -> _Said:
+    from irminsul import mcp_server
+
+    report = mcp_server.change_status_json(root, load(root / "irminsul.toml"), "0001-accepted-good")
+    return _change_said(json.loads(report))
+
+
+_COMMANDS = {
+    "check --diff": (_check_diff, ("flag", "env")),
+    "list review --changed": (_list_review, ("flag", "env")),
+    "context --after-edit": (_context, ("flag", "env")),
+    "change status": (lambda r, ref, via: _change_report(r, "status", ref, via), ("flag", "env")),
+    "change verify": (lambda r, ref, via: _change_report(r, "verify", ref, via), ("flag", "env")),
+    "mcp context_after_edit": (_mcp_context, ("flag", "env")),
+    "mcp change_verify": (_mcp_verify, ("flag", "env")),
+    "mcp change_status": (_mcp_status, ("env",)),
+}
+
+_REFUSED = ("", "--independent", "no-such-ref", "lone", "HEAD~1..HEAD", "trunk...HEAD")
+
+
+def _refusal(ref: str) -> str:
+    """The sentence for each cause: an empty ref, a dash, and a ref that no merge base answers."""
+    if not ref:
+        return "a base ref was given an empty value; pass a git ref or omit it"
+    if ref.startswith("-"):
+        return option_refusal(ref)
+    return (
+        f"could not compute `git diff {ref}...HEAD`; at least one ref could not be resolved "
+        f"in this repository. {missing_ref_repair(ref)}"
+    )
+
+
+@pytest.mark.parametrize(
+    ("ref", "via"),
+    [
+        *[(ref, "flag") for ref in ("trunk", *_REFUSED)],
+        *[(ref, "env") for ref in _TRUNK_ONLY],
+    ],
+)
+def test_every_command_that_compares_a_change_resolves_a_base_the_same_way(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ref: str, via: str
+) -> None:
+    """One rule for where a change starts: with the same base, every command compares from the
+    merge base git names, or refuses with the same sentence."""
+    root = _base_repo(tmp_path)
+    monkeypatch.delenv("IRMINSUL_BASE_REF", raising=False)
+    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
+    if via == "env":
+        monkeypatch.setenv("GITHUB_BASE_REF", ref)
+    asked: list[tuple[str, str | None]] = []
+    real = git_changes.merge_base
+
+    def recording(g: GitReader, r: Path, first: str, second: str) -> str | None:
+        found = real(g, r, first, second)
+        if second == "HEAD":
+            asked.append((first, found))
+        return found
+
+    monkeypatch.setattr(git_changes, "merge_base", recording)
+
+    said = {name: run(root, ref, via) for name, (run, vias) in _COMMANDS.items() if via in vias}
+
+    if ref in _REFUSED:
+        assert {n: s.ref for n, s in said.items()} == dict.fromkeys(said)
+        for name, outcome in said.items():
+            assert outcome.refusal is not None, name
+            assert _words(_refusal(ref)) in outcome.refusal, name
+    else:
+        assert {n: s.refusal for n, s in said.items()} == dict.fromkeys(said)
+        assert {s.ref for s in said.values()} == {ref}
+        expected = git(root, "merge-base", ref, "HEAD")
+        assert {found for first, found in asked if first == ref} == {expected}
+        assert expected != git(root, "rev-parse", ref)

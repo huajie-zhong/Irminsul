@@ -37,7 +37,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:8094e44e8c87
+      src/irminsul/context.py: sha256:96f495f620b1
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
 implements:
@@ -180,7 +180,10 @@ output prints it in the verdict and in the heading of the findings. `HEAD` holds
 the branch already committed, so that work is judged only when `--base-ref` names the
 branch point. A clean tree with no base has no change, and neither has `--committed-only`
 with no base, which reads nothing uncommitted: the graph gets no range, those passes
-report nothing, and the verdict is `not_run` with its reason. A run that judges a change
+report nothing, and the verdict is `not_run` with its reason. `IRMINSUL_BASE_REF` and
+`GITHUB_BASE_REF` name a base when none is given, and a base that `resolve_change_base`
+refuses, as `check --diff` does, leaves the verdict `not_run` with the sentence that says why
+as its reason ([Git helpers](git.md)). A run that judges a change
 leaves out the findings elapsed time caused, so those show after an edit only when no
 change was judged.
 <!-- anchor: src/irminsul/context.py#_change_range @sha256:f00cafabdda8 -->

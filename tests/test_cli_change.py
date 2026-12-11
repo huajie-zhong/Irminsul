@@ -12,6 +12,7 @@ from typer.testing import CliRunner
 from irminsul.change.transition import plan_transition
 from irminsul.cli import app
 from irminsul.docgraph import DocGraph
+from irminsul.git.changes import option_refusal
 
 from .conftest import invoke, invoke_json, load_graph, seed_repo, set_rfc_tasks
 
@@ -54,7 +55,14 @@ def test_a_base_ref_that_begins_with_a_dash_leaves_the_baseline_unknown(
 
     assert unknown["baseline"] == {"source": "unknown", "ref": "no-such-ref", "changed_paths": None}
     assert dashed["baseline"] == {**unknown["baseline"], "ref": base}
-    assert dashed["blockers"] == unknown["blockers"]
+    unknown_said = [b["message"] for b in unknown["blockers"] if b["code"] == "unknown-baseline"]
+    dashed_said = [b["message"] for b in dashed["blockers"] if b["code"] == "unknown-baseline"]
+    assert len(unknown_said) == len(dashed_said) == 1
+    assert dashed_said[0].endswith(f": {option_refusal(base)}")
+    assert "could not compute `git diff no-such-ref...HEAD`" in unknown_said[0]
+    assert [b for b in dashed["blockers"] if b["code"] != "unknown-baseline"] == [
+        b for b in unknown["blockers"] if b["code"] != "unknown-baseline"
+    ]
 
 
 def test_a_base_ref_from_the_environment_that_begins_with_a_dash_leaves_the_baseline_unknown(
@@ -73,7 +81,7 @@ def test_a_base_ref_from_the_environment_that_begins_with_a_dash_leaves_the_base
     }
 
 
-def test_change_finalize_reads_a_base_ref_that_begins_with_a_dash_as_it_reads_an_unknown_ref(
+def test_change_finalize_refuses_a_base_ref_that_begins_with_a_dash_as_it_refuses_an_unknown_one(
     repo: Path,
 ) -> None:
     seed_repo(repo, "init")
@@ -82,7 +90,9 @@ def test_change_finalize_reads_a_base_ref_that_begins_with_a_dash_as_it_reads_an
     dashed = invoke(repo, "change", "finalize", _RFC, "--base-ref=--independent")
 
     assert dashed[0] == unknown[0]
-    assert dashed[1].replace("--independent", "no-such-ref") == unknown[1]
+    assert " ".join(option_refusal("--independent").split()) in " ".join(dashed[1].split())
+    assert "could not compute" in unknown[1]
+    assert "could not compute" not in dashed[1]
 
 
 def test_change_status_unknown_id(repo: Path) -> None:

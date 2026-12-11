@@ -15,6 +15,7 @@ import pytest
 from typer.testing import CliRunner
 
 from irminsul.cli import app
+from irminsul.git.changes import option_refusal
 
 from .conftest import commit_all, config_toml, git, git_init, write
 
@@ -226,13 +227,16 @@ def test_an_unresolvable_base_ref_is_named_in_the_reason(
     plain = _plain(root, "--after-edit", "--base-ref", "no-such-rev")[1]
 
     reason = data["validation"]["change"]["reason"]
-    assert "'no-such-rev' could not be resolved" in reason
+    assert "could not compute `git diff no-such-rev...HEAD`" in reason
     assert "no diff baseline" not in reason
     assert f"reason: {reason}" in plain
 
     monkeypatch.setenv("IRMINSUL_BASE_REF", "no-such-ci-ref")
     _, from_env = _ctx(root, "--after-edit")
-    assert "'no-such-ci-ref' could not be resolved" in from_env["validation"]["change"]["reason"]
+    assert (
+        "could not compute `git diff no-such-ci-ref...HEAD`"
+        in from_env["validation"]["change"]["reason"]
+    )
 
 
 @pytest.mark.parametrize("given", ["--base-ref", "IRMINSUL_BASE_REF", "GITHUB_BASE_REF"])
@@ -263,7 +267,8 @@ def test_a_base_that_begins_with_a_dash_is_unresolved_and_no_base_is_checked_out
 
     assert dashed["state"] == "not_run"
     assert dashed["baseline"] == base
-    assert dashed["reason"] == unknown["reason"].replace("no-such-rev", base)
+    assert dashed["reason"] == option_refusal(base)
+    assert unknown["reason"] != dashed["reason"]
 
 
 def test_after_edit_without_git_refuses_rather_than_reporting(tmp_path: Path) -> None:

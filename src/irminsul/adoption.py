@@ -39,12 +39,14 @@ from typing import TYPE_CHECKING, Final
 from irminsul.atomic import write_atomic
 from irminsul.errors import UserError
 from irminsul.git.changes import (
-    changed_since,
+    RefusedBase,
     has_revision,
     head_revision,
     merge_base,
+    resolve_change_base,
     resolve_ref,
     tracked_paths_at_ref,
+    unmeasured_reason,
 )
 from irminsul.git.mtime import git_root_for, history_state
 from irminsul.git.reader import GitReader
@@ -1029,8 +1031,9 @@ def source_ranges(
     refs: Mapping[str | None, str],
     *,
     committed_only: bool = False,
-) -> tuple[list[SourceRange], list[str]]:
-    """The range of each source repository that `refs` gives a base, and the roots it failed on.
+) -> tuple[list[SourceRange], dict[str, str]]:
+    """The range of each source repository that `refs` gives a base, and the roots it failed on,
+    each with the sentence that says why.
 
     The docs repository's own diff cannot see this. `source_roots` reach into another
     repository with its own history, so a pull request there produces no docs-repo diff at
@@ -1058,7 +1061,7 @@ def source_ranges(
     from irminsul.source_tree import SourceTree
 
     git = GitReader()
-    failed: set[str] = set()
+    failed: dict[str, str] = {}
     asked: dict[tuple[Path, str], list[SourceBoundary]] = {}
     resolution = build_source_map(SourceTree(repo_root, config), AdoptionRecord())
     boundaries = cross_repo_source_boundaries(repo_root, config)
@@ -1070,14 +1073,21 @@ def source_ranges(
         if base_ref is None:
             continue
         if boundary.git_root is None:
-            failed.add(boundary.root)
+            failed[boundary.root] = "no git repository holds it"
             continue
         asked.setdefault((boundary.git_root, base_ref), []).append(boundary)
     ranges: list[SourceRange] = []
     for (git_root, base_ref), roots in asked.items():
-        since = changed_since(git, git_root, base_ref, committed_only=committed_only)
+        resolved = resolve_change_base(
+            git, git_root, base_ref, env={}, committed_only=committed_only
+        )
+        if isinstance(resolved, RefusedBase):
+            failed.update((boundary.root, resolved.reason) for boundary in roots)
+            continue
+        since = resolved.since
         if since is None:
-            failed.update(boundary.root for boundary in roots)
+            reason = unmeasured_reason(git, git_root, base_ref)
+            failed.update((boundary.root, reason) for boundary in roots)
             continue
         prefixes = tuple(boundary.prefix for boundary in roots)
         ranges.append(
@@ -1089,7 +1099,7 @@ def source_ranges(
                 source_displays(prefixes, since.uncommitted),
             )
         )
-    return ranges, [boundary.root for boundary in boundaries if boundary.root in failed]
+    return ranges, {b.root: failed[b.root] for b in boundaries if b.root in failed}
 
 
 def unowned_managed_files(graph: DocGraph) -> list[str]:

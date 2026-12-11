@@ -11,7 +11,6 @@ are `gate`'s for the RFC's next state, the same function finalization asks.
 from __future__ import annotations
 
 import json
-import os
 from collections import Counter
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
@@ -38,17 +37,17 @@ from irminsul.frontmatter import (
     RfcStateEnum,
 )
 from irminsul.git.changes import (
+    BaseOrigin,
     ChangedPaths,
     GitChangesError,
-    changed_since,
+    RefusedBase,
+    resolve_change_base,
+    unmeasured_reason,
     working_tree_changed_paths,
 )
 from irminsul.git.reader import GitReader
 
 REPORT_VERSION = 2
-
-# Environment variables consulted for a CI-provided diff base, in order.
-_CI_BASE_ENV_VARS = ("IRMINSUL_BASE_REF", "GITHUB_BASE_REF")
 
 
 class ChangeError(UserError):
@@ -97,6 +96,8 @@ class ChangeBaseline:
     ref: str | None
     changed_paths: tuple[str, ...] | None
     """None when no baseline could be resolved — never rendered as a clean diff."""
+    reason: str | None = None
+    """Why the baseline is unknown, when git was asked and refused."""
 
 
 @dataclass(frozen=True)
@@ -214,36 +215,35 @@ def resolve_base(
     env: Mapping[str, str] | None = None,
     committed_only: bool = False,
 ) -> ResolvedBase:
-    """Resolve the diff baseline: explicit `--base-ref`, CI base ref, or `HEAD`.
+    """The diff baseline as `resolve_change_base` answers it: explicit `--base-ref`, CI base
+    ref, or the uncommitted work against `HEAD`.
 
     The change runs from the merge base to the working tree, uncommitted work included, or
     to `HEAD` under `committed_only`. With no base, `committed_only` ends the range where it
     starts: nothing uncommitted is a change and no commit is named, so the answer is the
-    `committed` baseline with no paths. Never guesses a clean result otherwise — an
-    unresolvable baseline is `unknown`, not empty.
+    `committed` baseline with no paths. Never guesses a clean result otherwise — a base the
+    rule refuses is `unknown` and carries its sentence, not empty.
     """
-    if base_ref is not None:
-        since = changed_since(git, repo_root, base_ref, committed_only=committed_only)
-        if since is None:
-            return ResolvedBase(ChangeBaseline(BaselineSource.unknown, base_ref, None), None)
-        return _resolved(BaselineSource.base_ref, base_ref, since)
-
-    environ = env if env is not None else os.environ
-    for var in _CI_BASE_ENV_VARS:
-        ci_ref = environ.get(var, "").strip()
-        if not ci_ref:
-            continue
-        for candidate in (ci_ref, f"origin/{ci_ref}"):
-            since = changed_since(git, repo_root, candidate, committed_only=committed_only)
-            if since is not None:
-                return _resolved(BaselineSource.ci, candidate, since)
-        return ResolvedBase(ChangeBaseline(BaselineSource.unknown, ci_ref, None), None)
+    resolved = resolve_change_base(git, repo_root, base_ref, env=env, committed_only=committed_only)
+    if isinstance(resolved, RefusedBase):
+        return ResolvedBase(
+            ChangeBaseline(BaselineSource.unknown, resolved.ref, None, resolved.reason), None
+        )
+    if resolved.origin is not BaseOrigin.none:
+        if resolved.since is None:
+            reason = unmeasured_reason(git, repo_root, resolved.ref or "")
+            return ResolvedBase(
+                ChangeBaseline(BaselineSource.unknown, resolved.ref, None, reason), None
+            )
+        source = (
+            BaselineSource.base_ref if resolved.origin is BaseOrigin.flag else BaselineSource.ci
+        )
+        return _resolved(source, resolved.ref, resolved.since)
 
     if committed_only:
         return ResolvedBase(ChangeBaseline(BaselineSource.committed, None, ()), None)
-    since = changed_since(git, repo_root, "HEAD")
-    if since is not None:
-        return _resolved(BaselineSource.local, None, since)
+    if resolved.since is not None:
+        return _resolved(BaselineSource.local, None, resolved.since)
     try:
         local = working_tree_changed_paths(git, repo_root)
     except GitChangesError:
@@ -512,7 +512,7 @@ def change_report_to_json(report: ChangeReport) -> str:
         "direction": report.direction,
         "resolved_by": report.resolved_by,
         "valid_transitions": report.valid_transitions,
-        "baseline": asdict(report.baseline),
+        "baseline": {k: v for k, v in asdict(report.baseline).items() if k != "reason"},
         "declared_untouched": report.declared_untouched,
         "touched_undeclared": report.touched_undeclared,
         "blockers": [

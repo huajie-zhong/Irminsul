@@ -136,8 +136,7 @@ def test_cochange_empty_diff_ref_exits_2(tmp_path: Path) -> None:
     for blank in ("", "   "):
         result = runner.invoke(app, ["check", "--diff", blank, "--path", str(repo_root)])
         assert result.exit_code == 2
-        assert "--diff" in result.output
-        assert "empty value" in result.output
+        assert "a base ref was given an empty value; pass a git ref or omit it" in result.output
 
 
 def test_cochange_no_git_repository_message_distinguishes_from_bad_ref(tmp_path: Path) -> None:

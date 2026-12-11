@@ -120,7 +120,10 @@ Runs within three lines of one another in a file are one place, and one place is
 <!-- anchor: tests/test_review_rewritten_copy.py#test_neither_the_written_list_nor_the_whole_tree_list_carries_the_marker @sha256:e8b0918a794d -->
 <!-- anchor: tests/test_review_rewritten_copy.py#test_plain_output_names_where_the_words_came_from @sha256:d6f909f0a389 -->
 
-Either list says what it compared with, in the header and as `base` in the JSON: `HEAD` when no `--base-ref` is given, which cannot see commits the branch already holds, else the merge base of that ref and `HEAD`. Without a base, when `unread_commits_note` finds `origin/HEAD`'s target, `origin/main` or `origin/master` lacking commits that `HEAD` holds, a `note` names that ref and the `--base-ref` that covers them.
+Either list says what it compared with, in the header and as `base` in the JSON: `HEAD` when no base is named, which cannot see commits the branch already holds, else the merge base of the base and `HEAD`. A base is `--base-ref`, else `IRMINSUL_BASE_REF`, then `GITHUB_BASE_REF`, as `context --after-edit` and the `change` commands read it (`resolve_change_base`, in [Git helpers](git.md)); one that is empty, a range, unknown to the repository, begins with a dash or shares no history with `HEAD` exits 2 with the sentence `check --diff` prints for it, so a header never names a merge base there is not. Without a base, when `unread_commits_note` finds `origin/HEAD`'s target, `origin/main` or `origin/master` lacking commits that `HEAD` holds, a `note` names that ref and the `--base-ref` that covers them.
+<!-- anchor: tests/test_cli_list.py#test_list_review_reads_the_base_the_environment_names_as_the_other_commands_do @sha256:41b1ea39cf6b -->
+<!-- anchor: tests/test_cli_list.py#test_list_review_names_the_merge_base_of_a_base_it_resolved @sha256:eb6cf5f7a80d -->
+<!-- anchor: tests/test_cli_list.py#test_list_review_names_head_and_no_merge_base_when_no_base_is_given @sha256:52702220683d -->
 
 A code name in a sentence of `--written` is `unbound-name` only when nothing in the repository resolves it and the enabled languages do not define it themselves: `CodeResolver` holds the union of their [profiles](languages.md)' `builtins`, so `IndexError` in a Python repository is the language's and is not queued, which is why this component depends on `languages`.
 

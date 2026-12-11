@@ -33,7 +33,7 @@ file is curated and survives it.
 | `docgraph` | [DocGraph](components/docgraph.md) | The in-memory model of the docs tree every check receives, and the one reader of fences and marked regions. |
 | `file-writing` | [File writing](components/file-writing.md) | Writing files whole or not at all, in their own line endings, from templates in one strict environment. |
 | `frontmatter` | [Frontmatter](components/frontmatter.md) | Per-doc YAML frontmatter parser/validator. |
-| `git` | [Git helpers](components/git.md) | Git helpers for changed paths, commit times, and blame. |
+| `git` | [Git helpers](components/git.md) | Git helpers for the base a change starts from, the paths it changed, commit times, and blame. |
 | `init` | [Init scaffolder](components/init.md) | Scaffolding command and templates. |
 | `languages` | [Language profiles](components/languages.md) | Language-profile registry, and the reader a profile names to read its language's code. |
 | `mcp-server` | [MCP server](components/mcp-server.md) | Read-only MCP stdio server that lets AI agents query the doc graph natively instead of shelling out to the CLI. |

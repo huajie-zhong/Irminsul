@@ -881,8 +881,8 @@ change the grammar of an entry.
 ### `context-after-edit-below-a-git-root-cannot-resolve-a-base`
 
 Reported by the reviewer of pull request #31 on 2026-11-28 and not rerun: in a project
-that sits below its git root, `irminsul context --after-edit --base-ref <commit>` says the
-base ref could not be resolved and asks about nothing, while `irminsul list review
+that sits below its git root, `irminsul context --after-edit --base-ref <commit>` says no git
+repository with commit history was found and asks about nothing, while `irminsul list review
 --changed --base-ref <commit>` works there. Main behaves the same.
 
 ### `list-review-changed-misses-a-claim-on-a-deleted-or-renamed-file`
@@ -1197,38 +1197,15 @@ honest one. A search of `docs/` outside the RFCs for "forbid" and "prohibit" tha
 that reason in no doc. A rule against a cycle would be such a prohibition. Whether a cycle
 among declared dependencies is worth showing anywhere is the owner's call.
 
-### `the-base-of-a-change-is-resolved-by-three-rules`
+### `a-repository-with-no-commit-is-read-as-two-different-changes`
 
-Three functions decide where a change starts, and they answer the same input differently.
-`resolve_base` in `src/irminsul/change/report.py` serves `irminsul change status`, `change
-verify` and `context --after-edit`; `resolve_change_range` in
-`src/irminsul/checks/change_range.py` serves `check --diff`; the body of `list_review` in
-`src/irminsul/cli.py` serves `list review`. Found on 2026-12-10 by runs on throwaway
-repositories, each difference read in the code afterwards:
-
-- **A base named by the environment.** With no `--base-ref`, `resolve_base` reads
-  `IRMINSUL_BASE_REF`, then `GITHUB_BASE_REF`. `list review` reads neither and compares
-  with `HEAD`, so in CI `context --after-edit` and `list review --changed` run without a
-  flag judge different changes. `AGENTS.md` tells an agent to give both `--base-ref`.
-- **A base that has no merge base with `HEAD`.** `list_review` computes `merge_base(...)
-  or base_ref`, so it hands git the value as written and lists the difference from it with
-  exit 0, under a header that still says "the merge base of". That is so for a commit that
-  shares no history with `HEAD`, as in a shallow clone whose fetched base holds none of the
-  branch's commits, for a tree, and for a range such as `HEAD~1..HEAD`, which git refuses
-  only under `--committed-only`. For each of the three `resolve_base` answers `unknown`
-  and `check --diff` exits with an error. A value that begins with a dash
-  is not among these cases: `changed_line_numbers` refuses it before git runs.
-  `docs/components/new-list-regen.md` says the list compares with the merge base and does
-  not name the fallback.
-- **An empty value.** `check --diff ""` exits 2 with "--diff was given an empty value";
-  `list review --base-ref ""` compares with `HEAD` and exits 0.
-- **A repository with no commit.** `resolve_base` lists the working tree's files; `list
-  review --changed` lists nothing.
-
-A base the repository holds no object for was a fifth: `list review` printed git's `fatal:`
-line alone, and now adds the repair `check --diff` names. One function for the three would change
-what `list review` reports or its exit code in the cases above, so it waits for the owner.
-
+With no base and no commit, `resolve_base` (`src/irminsul/change/report.py`) lists the working
+tree's files as the change, so `context --after-edit` names every file as changed, while
+`irminsul list review --changed` compares with `HEAD`, which names no commit, and prints `0
+items`. Run on 2026-12-10 in a repository holding the `soft-change-binding` fixture after
+`git init` and no commit. Which of the two reads a first commit's change is the owner's call;
+the rule for a base that is given or named by the environment is one for every command, and
+this is the one case with no base left on two rules.
 ### `an-import-on-a-cycle-through-function-level-imports-may-stay-in-a-function`
 
 `tests/test_import_structure.py` lets an import stay inside a function when a module it
@@ -1874,10 +1851,10 @@ for the compared case.
 
 ### `a-failed-diff-always-blames-a-ref`
 
-`resolve_change_range` (`src/irminsul/checks/change_range.py`) raises `ChangeRangeError`
-whenever `changed_since` returns None, and `_diff_failure_reason` then says "at least one ref could
-not be resolved in this repository" for every repository that has a commit, whatever made git
-fail (read on 2026-11-27). A reviewer's full test run on a loaded machine failed once that day
+`resolve_change_base` (`src/irminsul/git/changes.py`) refuses a base git cannot compute a
+merge base for, and `base_refusal` then says "at least one ref could not be resolved in this
+repository" for every repository that has a commit, whatever made git fail (read on 2026-11-27,
+when `_diff_failure_reason` in `src/irminsul/checks/change_range.py` said it). A reviewer's full test run on a loaded machine failed once that day
 with this message, in
 `tests/test_acknowledgement.py::test_a_reviewed_typo_fix_in_a_decision_is_info_under_its_own_code`,
 whose base is the commit the test itself made a moment before. The test passed five times

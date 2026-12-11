@@ -540,6 +540,7 @@ def test_a_source_range_that_cannot_be_read_exits_rather_than_passing(
 
     assert exit_code == 2
     assert "could not read a source change set" in output
+    assert "could not compute `git diff origin/nope...HEAD`" in " ".join(output.split())
 
 
 @pytest.mark.parametrize("spelling", ["{ref}", "engine={ref}"], ids=["bare", "named"])

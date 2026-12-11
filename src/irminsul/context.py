@@ -1766,13 +1766,9 @@ def _change_validation(
             ChangeValidation(
                 state="not_run",
                 baseline=baseline.ref,
-                reason=(
-                    f"base ref {baseline.ref!r} could not be resolved; pass --base-ref <ref> "
-                    "naming a ref this repository has"
-                    if baseline.ref is not None
-                    else "no diff baseline could be resolved; pass --base-ref <ref> or set "
-                    "IRMINSUL_BASE_REF"
-                ),
+                reason=baseline.reason
+                or "no diff baseline could be resolved; pass --base-ref <ref> or set "
+                "IRMINSUL_BASE_REF",
             ),
             None,
         )

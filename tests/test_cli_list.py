@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -239,46 +238,82 @@ REPAIR = "Pass a ref that exists here"
         ("--written", "no-such-ref"),
         ("--changed", "1" * 40),
         ("--changed", "HEAD^{blob}"),
+        ("--changed", "HEAD:docs/components/note.md"),
+        ("--changed", "HEAD~1..HEAD"),
     ],
-    ids=["changed", "written", "an-id-the-repository-lacks", "two-lines-from-git"],
+    ids=["changed", "written", "an-id-the-repository-lacks", "a-blob", "a-file", "a-range"],
 )
-def test_a_base_ref_the_repository_holds_no_object_for_gets_the_repair_after_gits_words(
+def test_a_base_ref_git_cannot_name_a_merge_base_for_is_refused_with_the_sentence_check_diff_prints(
     tmp_path: Path, list_flag: str, base: str
 ) -> None:
+    """The base is refused before git is asked to diff against it, so git's `fatal:` line is not
+    printed and the repair is the one `check --diff` gives."""
     root, _ = _repo_with_one_edited_sentence(tmp_path)
-    gits_words = subprocess.run(
-        ["git", "-C", str(root), "diff", base, "--", "."],
-        capture_output=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    ).stderr.splitlines()
 
     result = runner.invoke(
-        app, ["list", "review", list_flag, "--base-ref", base, "--path", str(root)]
+        app, ["list", "review", list_flag, f"--base-ref={base}", "--path", str(root)]
     )
+    checked = runner.invoke(app, ["check", f"--diff={base}", "--path", str(root)])
 
-    assert result.exit_code == 2
-    said = result.output.strip().splitlines()
-    assert gits_words
-    assert said[:-1] == gits_words
-    assert said[-1].startswith(REPAIR)
-    assert f"fetch `{base}` first" in said[-1]
+    assert result.exit_code == checked.exit_code == 2
+    said = " ".join(result.output.split())
+    assert said.startswith(f"could not compute `git diff {base}...HEAD`")
+    assert said == " ".join(checked.output.split())
+    assert REPAIR in said
+    assert f"fetch `{base}` first" in said
+    assert "fatal" not in said
 
 
-@pytest.mark.parametrize("base", ["HEAD:docs/components/note.md", "HEAD~1:docs/components/note.md"])
-def test_a_base_ref_git_cannot_diff_for_another_reason_gets_gits_words_alone(
-    tmp_path: Path, base: str
+def test_a_base_ref_with_no_shared_history_is_refused_and_no_merge_base_is_named(
+    tmp_path: Path,
 ) -> None:
-    """A blob is an object the repository holds and nothing to compare a tree with."""
     root, _ = _repo_with_one_edited_sentence(tmp_path)
+    tree = git(root, "rev-parse", "HEAD^{tree}")
+    git(root, "branch", "lone", git(root, "commit-tree", tree, "-m", "no parent"))
 
     result = runner.invoke(
-        app, ["list", "review", "--changed", f"--base-ref={base}", "--path", str(root)]
+        app, ["list", "review", "--changed", "--base-ref", "lone", "--path", str(root)]
     )
 
     assert result.exit_code == 2
-    assert REPAIR not in result.output
+    assert "merge base" not in result.output
+    assert " ".join(result.output.split()).startswith("could not compute `git diff lone...HEAD`")
+
+
+@pytest.mark.parametrize("flag", ["IRMINSUL_BASE_REF", "GITHUB_BASE_REF"])
+def test_list_review_reads_the_base_the_environment_names_as_the_other_commands_do(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, flag: str
+) -> None:
+    root = _branch_after_the_base_moved(tmp_path)
+    monkeypatch.delenv("IRMINSUL_BASE_REF", raising=False)
+    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
+    named = _review(root, "--written", "--base-ref", "main")
+    assert named
+    monkeypatch.setenv(flag, "main")
+
+    assert _review(root, "--written") == named
+    assert _review(root, "--written", "--base-ref", "HEAD") == []
+
+
+def test_list_review_names_head_and_no_merge_base_when_no_base_is_given(tmp_path: Path) -> None:
+    root, _ = _repo_with_one_edited_sentence(tmp_path)
+
+    result = runner.invoke(app, ["list", "review", "--changed", "--path", str(root)])
+
+    assert result.exit_code == 0, result.output
+    assert "(compared with HEAD)" in result.output
+    assert "merge base" not in result.output
+
+
+def test_list_review_names_the_merge_base_of_a_base_it_resolved(tmp_path: Path) -> None:
+    root, base = _repo_with_one_edited_sentence(tmp_path)
+
+    result = runner.invoke(
+        app, ["list", "review", "--changed", "--base-ref", base, "--path", str(root)]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert f"(compared with the merge base of {base} and HEAD)" in result.output
 
 
 @pytest.mark.parametrize("list_flag", ["--changed", "--written"])
@@ -309,7 +344,9 @@ def _one_doc(root: Path) -> None:
     write(root, "docs/components/note.md", "---\nid: note\ntitle: Note\n---\n\n# Note\n")
 
 
-def test_a_base_ref_where_head_names_no_commit_gets_gits_words_alone(tmp_path: Path) -> None:
+def test_a_base_ref_where_head_names_no_commit_is_refused_for_having_no_history(
+    tmp_path: Path,
+) -> None:
     root = tmp_path / "r"
     _one_doc(root)
     git_init(root)
@@ -319,6 +356,7 @@ def test_a_base_ref_where_head_names_no_commit_gets_gits_words_alone(tmp_path: P
     )
 
     assert result.exit_code == 2
+    assert "no git repository with commit history found" in result.output
     assert REPAIR not in result.output
 
 
