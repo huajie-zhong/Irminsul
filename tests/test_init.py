@@ -41,15 +41,10 @@ def test_init_no_interactive_creates_expected_tree(tmp_path: Path) -> None:
         "docs/README.md",
         "docs/GLOSSARY.md",
         "docs/CONTRIBUTING.md",
-        "docs/foundation/INDEX.md",
         "docs/foundation/principles.md",
-        "docs/architecture/INDEX.md",
         "docs/architecture/overview.md",
-        "docs/components/INDEX.md",
         "docs/decisions/INDEX.md",
         "docs/decisions/adopt-irminsul.md",
-        "docs/rfcs/INDEX.md",
-        "docs/guides/INDEX.md",
         "docs/guides/agent-protocol.md",
         ".github/workflows/docs-pr.yml",
         ".github/workflows/docs-nightly.yml",
@@ -370,9 +365,36 @@ def test_init_then_check_passes_on_freshly_scaffolded_repo(tmp_path: Path) -> No
     assert check_result.exit_code == 0, check_result.stdout
 
 
-def test_a_fresh_scaffold_reports_its_unfilled_layers_as_warnings_that_fail_no_run(
-    tmp_path: Path,
-) -> None:
+def test_a_fresh_scaffold_writes_the_decisions_index_alone(tmp_path: Path) -> None:
+    target = tmp_path / "demo"
+    (target / "src").mkdir(parents=True)
+    made = runner.invoke(
+        app, ["init", "--language", "python", "--no-interactive", "--path", str(target)]
+    )
+    assert made.exit_code == 0, made.output
+
+    indexes = sorted(path.relative_to(target).as_posix() for path in target.rglob("INDEX.md"))
+
+    assert indexes == ["docs/decisions/INDEX.md"]
+
+
+def test_the_scaffolded_readme_links_only_files_the_scaffold_writes(tmp_path: Path) -> None:
+    target = tmp_path / "demo"
+    (target / "src").mkdir(parents=True)
+    made = runner.invoke(
+        app, ["init", "--language", "python", "--no-interactive", "--path", str(target)]
+    )
+    assert made.exit_code == 0, made.output
+
+    readme = target / "docs" / "README.md"
+    links = re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", readme.read_text(encoding="utf-8"))
+    local = [link for link in links if "://" not in link]
+
+    assert "decisions/INDEX.md" in local
+    assert [link for link in local if not (readme.parent / link).is_file()] == []
+
+
+def test_a_fresh_scaffold_reports_no_hollow_layer(tmp_path: Path) -> None:
     target = tmp_path / "demo"
     (target / "src").mkdir(parents=True)
     (target / "src" / "demo.py").write_text("def x(): pass\n")
@@ -382,17 +404,9 @@ def test_a_fresh_scaffold_reports_its_unfilled_layers_as_warnings_that_fail_no_r
     assert made.exit_code == 0, made.output
 
     result = runner.invoke(app, ["check", "--format", "json", "--path", str(target)])
-    hollow = [
-        finding
-        for finding in json.loads(result.output)["findings"]
-        if finding["code"] == "phantom-layer/hollow-layer"
-    ]
+    codes = {finding["code"] for finding in json.loads(result.output)["findings"]}
 
-    assert sorted(finding["path"] for finding in hollow) == [
-        "docs/components/INDEX.md",
-        "docs/rfcs/INDEX.md",
-    ]
-    assert {(f["severity"], f["effective_class"]) for f in hollow} == {("warning", None)}
+    assert "phantom-layer/hollow-layer" not in codes
     assert result.exit_code == 0, result.output
 
 

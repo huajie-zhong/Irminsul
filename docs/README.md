@@ -4,7 +4,7 @@ This tree follows the doc system Irminsul itself enforces. We dogfood — every 
 
 ## Navigation Protocol
 
-The documentation is organized into six [layers](architecture/layers.md): [foundation](foundation/INDEX.md), [architecture](architecture/INDEX.md), [components](components/INDEX.md), [decisions](decisions/INDEX.md), [rfcs](rfcs/INDEX.md), and [guides](guides/INDEX.md). Each layer sets the rules its docs follow.
+The documentation is organized into six [layers](architecture/layers.md): `foundation/`, `architecture/`, [components](components/INDEX.md), [decisions](decisions/INDEX.md), [rfcs](rfcs/INDEX.md), and `guides/`. Each layer sets the rules its docs follow.
 
 ## For AI Agents and Contributors
 

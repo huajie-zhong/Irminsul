@@ -133,10 +133,9 @@ def test_seeded_docs_parse_cleanly(tmp_path: Path) -> None:
 
 def test_day_one_fresh_seeded_repo_passes_the_strictest_gate(tmp_path: Path) -> None:
     """The acceptance contract for the scaffold: a freshly initialized and seeded repo
-    starts life with no error and nothing that fails a run, even one that fails on hints
-    and time findings. Its only warnings name the layers it has not filled yet, which a
-    draft INDEX is excused until it is stable. A day-one warning that asked for nothing
-    would teach adopters to ignore warnings."""
+    starts life with no error, no warning and nothing that fails a run, even one that fails on
+    hints and time findings. A day-one warning that asked for nothing would teach adopters to
+    ignore warnings."""
     repo = _fresh_repo(tmp_path)
     assert _seed_no_interactive(repo).exit_code == 0
 
@@ -154,10 +153,24 @@ def test_day_one_fresh_seeded_repo_passes_the_strictest_gate(tmp_path: Path) -> 
         for finding in report["findings"]
         if finding["severity"] == "warning"
     ]
-    assert warnings == [
-        ("phantom-layer/hollow-layer", "docs/components/INDEX.md", None),
-        ("phantom-layer/hollow-layer", "docs/rfcs/INDEX.md", None),
-    ]
+    assert warnings == []
+
+
+def test_the_first_component_of_a_seeded_scaffold_is_not_an_orphan(tmp_path: Path) -> None:
+    repo = _fresh_repo(tmp_path)
+    assert _seed_no_interactive(repo).exit_code == 0
+    (repo / "src").mkdir(exist_ok=True)
+    (repo / "src" / "widget.py").write_text("x = 1\n", encoding="utf-8")
+
+    made = runner.invoke(
+        app, ["new", "component", "Widget", "--describes", "src/widget.py", "--path", str(repo)]
+    )
+    assert made.exit_code == 0, made.output
+    result = runner.invoke(app, ["check", "--format", "json", "--path", str(repo)])
+
+    codes = {finding["code"] for finding in json.loads(result.output)["findings"]}
+    assert (repo / "docs" / "components" / "widget.md").is_file()
+    assert "orphans/orphan-doc" not in codes
 
 
 def test_seed_interactive_prompts(tmp_path: Path) -> None:

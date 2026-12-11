@@ -20,12 +20,17 @@ A baseline records a certain finding whatever its severity, and `--delta` and
 (`src/irminsul/baseline.py`, `src/irminsul/delta.py`). A finding a draft is excused
 is a warning that fails no run, with the message the error will have. So it is
 recorded while it fails nothing, and hidden when the doc turns stable and it becomes
-an error. Reproduced on 2026-12-09: `irminsul init --fresh`, `irminsul baseline init`
-(4 findings recorded, two `phantom-layer/hollow-layer` and two
-`foundation-readiness/scaffold-placeholder`), then `status: stable` on
-`docs/components/INDEX.md` with nothing added. `irminsul check` exits 0 with the
-error hidden, where `--no-baseline` shows it; without a baseline, `check --delta`
-reports "0 new finding(s)" and exits 0.
+an error. Reproduced on 2026-12-10, in this order: `irminsul init --fresh` in an empty git
+repository; a draft `docs/components/INDEX.md` written by hand, with nothing beside it;
+`irminsul fix`, which regenerates the manifest the new index changed; a commit;
+`irminsul baseline init` (3 findings recorded, one `phantom-layer/hollow-layer` and two
+`foundation-readiness/scaffold-placeholder`) and a second commit; then `status: stable` on
+that index with nothing added. `irminsul check` exits 0 with the error hidden, where
+`--no-baseline` shows it and exits 1; `check --delta` reports "0 new finding(s) vs HEAD (3
+pre-existing suppressed)" and exits 0. The index and the baseline are committed before the
+flip; without the `fix` the baseline holds a fourth finding,
+`agents-manifest/generated-section-drift`, and the case shows all the same. The scaffold no
+longer writes such an index, so a hollow layer comes from one written by hand.
 
 This held for every code in `drafts_exempt` before; a draft layer joined them on
 2026-12-09, when `phantom-layer/layer-under-construction`, a separate code at info,
@@ -1422,26 +1427,6 @@ were `list review --changed` then; since 2026-11-26 they are `edited` items of
 `list review --written`, which the `derive-facts` Decision has list each sentence the change
 added, so the list keeps them. The plain output could fold text equal to an `init` template into
 one line per file, with JSON unchanged.
-
-### `a-seeded-scaffold-starts-with-two-hollow-layer-warnings`
-
-`irminsul init` writes a draft `INDEX.md` for the components layer and for the RFC layer and
-no doc under either (`src/irminsul/init/scaffolds/docs/components/INDEX.md.j2` and
-`src/irminsul/init/scaffolds/docs/rfcs/INDEX.md.j2`), so a seeded scaffold prints two
-`phantom-layer/hollow-layer` warnings, which `tests/test_seed.py` holds. They fail no run. The
-RFC layer's stays on every pull request until the adopter's first RFC, and its suggestion is
-"add content docs or remove the directory from the nav", for a layer the scaffold itself
-made. Before 2026-12-09 these were two info lines of the retired
-`phantom-layer/layer-under-construction`.
-
-A repair in the scaffold, not built: `init` writes no INDEX for a layer it leaves empty, and
-`irminsul new` writes it with the layer's first doc. Its known cost, measured on a fresh
-scaffold on 2026-12-09: a first component written by hand that no doc links to is
-`orphans/orphan-doc`, an error, once `docs/components/INDEX.md` is gone, and is not with the
-scaffolded INDEX beside it; and the two rows of the scaffolded `docs/README.md` that link
-those INDEX files (`src/irminsul/init/scaffolds/docs/README.md.j2`) are `links/broken-link`
-until the template stops linking them. The owner asked on 2026-12-09 for this as the next
-work after the change that retired the old code.
 
 ### `review-items-carry-no-excerpt`
 

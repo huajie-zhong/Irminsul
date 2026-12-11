@@ -2,22 +2,23 @@
 id: init
 title: Init scaffolder
 status: stable
-summary: Scaffolding command and templates.
+describes:
+  - src/irminsul/init/**
 depends_on:
   - languages
   - checks
   - docgraph
   - file-writing
   - user-errors
-describes:
-  - src/irminsul/init/**
 owns_tests:
   - tests/test_init.py
   - tests/test_init_detector.py
   - tests/test_init_placeholders.py
   - tests/test_init_siblings.py
+summary: Scaffolding command and templates.
 implements:
   - a-gate-file-is-sealed-not-scored
+  - a-layers-folder-places-the-docs-directly-in-it
 ---
 
 # Init scaffolder
@@ -39,9 +40,10 @@ The root `AGENTS.md` is the one template init merges: its section sits between `
 The `checks.enabled` the scaffold writes is every default check plus `agents-manifest` (`_SCAFFOLD_CHECKS` in `src/irminsul/init/command.py`), which is off unless listed. Init writes the `docs/AGENTS.md` table and `irminsul fix` rewrites it only through a check in `checks.enabled`, so a scaffold without that check would answer `fix` with "no automatic fixes available" while the table missed every doc added later. The check stays out of the defaults, so a repository with no `checks.enabled` and no manifest does not start failing.
 <!-- anchor: src/irminsul/init/command.py#_SCAFFOLD_CHECKS @sha256:62b9eb0c4163 -->
 
-The scaffold is born compliant with its own configured checks. Every layer ships a navigation INDEX so sibling docs are never orphans; the components INDEX carries a Scope & Limitations section because that layer sets `require_scope_section`; the INDEX of each not-yet-filled layer is `status: draft`, under which `phantom-layer/hollow-layer` is a warning that fails no run, where a stable INDEX with nothing beneath it is an error. A fresh same-repo scaffold reports zero errors, that warning on its components and [RFC](../GLOSSARY.md#rfc) layers until each holds a doc, and two `foundation-readiness/scaffold-placeholder` warnings on the draft principles and overview until `irminsul seed` fills them. Each prompt there carries `<!-- irminsul:placeholder -->`, so a prompt is found by its marker and never by its wording.
-<!-- anchor: tests/test_init.py#test_a_fresh_scaffold_reports_its_unfilled_layers_as_warnings_that_fail_no_run @sha256:7e782efd6d93 -->
-
+The scaffold is born compliant with its own configured checks. It writes one `INDEX.md`, the decisions layer's, because that file states what no template of a record can: a decided record is superseded, not edited. A doc directly in a layer's folder is placed by the folder, so no other layer ships an index, and the scaffolded `docs/README.md` names the other five folders in code spans, so it links no file the scaffold does not write. A fresh same-repo scaffold reports zero errors, no `phantom-layer/hollow-layer` warning, and two `foundation-readiness/scaffold-placeholder` warnings on the draft principles and overview until `irminsul seed` fills them. Each prompt there carries `<!-- irminsul:placeholder -->`, so a prompt is found by its marker and never by its wording.
+<!-- anchor: tests/test_init.py#test_a_fresh_scaffold_writes_the_decisions_index_alone @sha256:40e7da23da51 -->
+<!-- anchor: tests/test_init.py#test_the_scaffolded_readme_links_only_files_the_scaffold_writes @sha256:1ac2b790120d -->
+<!-- anchor: tests/test_init.py#test_a_fresh_scaffold_reports_no_hollow_layer @sha256:650b0d77b1ad -->
 ## Scope & Limitations
 
 Init scaffolds doc, config and CI structure and agent-harness wiring only: it does not scaffold application code or generate implementation stubs, and it does not provision remote services such as GitHub repositories or CI runners. Harness wiring is limited to a project MCP registration, a harness skill and a Claude Code pointer, and nothing outside the target repository: a harness that keeps its server registration in a user-global file is deliberately not wired, because adoption has no business writing outside the repo. In the `siblings` layout the wiring lands in the docs repo, where init runs; a session opened in the code repo has neither file, so the printed next steps give the registration command to run there, pointed back at the docs repo.
@@ -53,3 +55,7 @@ Because the harness files are static constants with no drift check, a later chan
 - **a-gate-file-is-sealed-not-scored#scaffold-without-path-filter** — `irminsul init` SHALL write a `docs-pr.yml` whose `pull_request` trigger has no `paths:` or `paths-ignore:` filter, in both repository layouts. (provenance: code; [RFC](../rfcs/a-gate-file-is-sealed-not-scored.md)) <!-- irminsul:ignore code-references reason="a workflow irminsul init writes into the target repository, not one of this repository" -->
   <!-- anchor: src/irminsul/init/workflows/same-repo/docs-pr.yml.j2 @sha256:80ee55461863 -->
   <!-- anchor: src/irminsul/init/workflows/siblings/docs-pr.yml.j2 @sha256:cc504bcd858d -->
+- **a-layers-folder-places-the-docs-directly-in-it#the-scaffold-writes-one-index** — `irminsul init` SHALL write `docs/decisions/INDEX.md` and no other `INDEX.md`, and the `docs/README.md` it writes SHALL link no file it does not write. (provenance: code; [RFC](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md))
+  <!-- anchor: src/irminsul/init/scaffolds/docs/README.md.j2 @sha256:a69a97bb259c -->
+  <!-- anchor: tests/test_init.py#test_a_fresh_scaffold_writes_the_decisions_index_alone @sha256:40e7da23da51 -->
+  <!-- anchor: tests/test_init.py#test_the_scaffolded_readme_links_only_files_the_scaffold_writes @sha256:1ac2b790120d -->
