@@ -191,7 +191,7 @@ fixed since this branch was cut is inherited and not caused, and one the base br
 gained since does not hide an identical finding the change introduced. When the tree at that
 merge base is the one the change already holds, the verdict is `not_run`, and its reason names
 the merge base together with the ref it was found from, or the ref alone when the merge base
-is the ref's tip, and never a commit id the user did not write. A clean tree with no base has no change, and
+is the ref's tip, and never a bare commit id the user did not write. A clean tree with no base has no change, and
 neither has `--committed-only` with no base, which reads nothing uncommitted: the graph gets
 no range, those passes report nothing, and the verdict is `not_run` with its reason. A base
 that `resolve_change_base` refuses, as `check --diff` does, leaves the verdict `not_run` with
