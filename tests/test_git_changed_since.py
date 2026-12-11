@@ -26,7 +26,7 @@ from irminsul.git.changes import (
 )
 from irminsul.git.reader import GitReader
 
-from .conftest import commit_all, commit_file, git, git_init, write
+from .conftest import cli_output, commit_all, commit_file, git, git_init, write
 
 _DAY = "2026-01-{day:02d}T12:00:00"
 
@@ -347,7 +347,7 @@ def _said_by_a_cli_run(result: object, ref_of: Callable[[str], str | None]) -> _
     from typer.testing import Result
 
     assert isinstance(result, Result)
-    output = result.output
+    output = cli_output(result)
     if result.exit_code == 2:
         return _Said(_words(output), None)
     return _Said(None, ref_of(result.stdout))
