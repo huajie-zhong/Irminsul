@@ -139,6 +139,11 @@ status that excused every error would make one word of frontmatter the cheapest 
   declared `line`; one naming any other hint or time code is
   `ignore-comment/wrong-answer`, certain. A standalone comment directly above a fenced block, or
   an `ignore-start` and `ignore-end` pair around it, covers the fenced lines.
+- **An indented code block is covered as a fenced one is** (accepted, not yet implemented).
+  Once [A doc's Markdown is read through one CommonMark parse](a-docs-markdown-is-read-through-one-commonmark-parse.md)
+  reads an indented code block as code, a standalone ignore comment directly above it covers
+  every line of it, where today it covers the first line. This adds to "covers the fenced
+  lines" above.
 - **The draft exemption is the only place a draft's own findings are excused.** Failing on
   hints does not fail on a certain finding the draft exemption demoted, which fails again once
   the doc is stable. `certain_severity` goes, `phantom-layer/hollow-layer` joins the exemption
@@ -170,6 +175,8 @@ status that excused every error would make one word of frontmatter the cheapest 
 - **No demotion.** Rejected: a fresh scaffold would fail until finished.
 - **`git ls-files` or `git check-ignore` for the inventory.** Rejected: source roots may sit
   outside git, and global excludes make results machine-dependent.
+- **A comment above an indented code block covers its first line only, as today.** Rejected
+  on 2026-12-11: two kinds of code block would follow two rules.
 
 ## Consequences
 
@@ -186,3 +193,6 @@ status that excused every error would make one word of frontmatter the cheapest 
 - 2026-10-30: A trailer of the change accepts a certain finding whose code declares `trailer`, which then reports at info, so a certain code is no longer always an error. The Certain and draft bullets say so.
 - 2026-11-25: `context --after-edit` does not fail on a certain finding that waits for the commit's trailer, as [An edit with no base is judged against HEAD](../rfcs/an-edit-with-no-base-is-judged-against-head.md) decides. The Certain bullet names that exception.
 - 2026-12-11: The owner confirmed the draft bullet: a draft is not excused `code-references/unknown-command`, `unknown-option` or `option-not-on-command`, so a plan that names a command or flag not built yet belongs in an [RFC](../GLOSSARY.md#rfc).
+- 2026-12-11: Accepted [A doc is read through its one parse](../rfcs/a-doc-is-read-through-its-one-parse.md)
+  for its part here: a standalone ignore comment directly above an indented code block covers
+  every line of it, as one above a fenced block does.

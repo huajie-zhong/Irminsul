@@ -76,8 +76,9 @@ frontmatter.
 - **Adopters gain findings**: a wrapped command naming something gone, and requirements a
   stray line hid.
 - **Adopters lose some waivers.** An ignore comment or anchor the standard reads as code, as
-  one indented four spaces after a blank line or one in a fence inside a quote, stops working.
-  Decisions 2, 3 and 5 say what else changes in what is read.
+  one indented four spaces after a blank line or one in a fence inside a quote, stops working,
+  and so does a part marker written bare in Markdown prose; this repository has none. Decisions
+  2, 3 and 5 say what else changes in what is read.
 - **The parser's version.** Positions come from wrapping five of the parser's rules through
   its public functions, and a test fails if a version changes them. The floor rises from 3.0
   to 4.0, since 3.0 reads a mid-line comment that holds `--` as text; Irminsul then cannot be
@@ -169,13 +170,20 @@ The readers each task moves, by module under `src/irminsul/`:
   of `_claim_decisions` in `context.py`; `_scan` in `checks/ignore_comments.py`;
   `placeholder_lines`; `find_region` in `marked_region.py`; `_markers` in `parts.py`; and the
   comment patterns of `glossary.py`, `checks/sections.py`, `checks/boundary.py`,
-  `retired_references.py` and `context.py`. `mask_code_spans` is deleted.
+  `retired_references.py` and `context.py`. `mask_code_spans` is deleted. In a Markdown file
+  `_markers` reads `irminsul:part` and `irminsul:end` only from a comment, so a bare one in
+  prose stops counting: the 228 Markdown files git tracks hold 11 mentions of `irminsul:part`,
+  every one in a code span, and no part marker, bare or in a comment. The sentence of
+  `docs/components/anchors.md` that says "A marker is plain text" is rewritten for Markdown,
+  with the explanation and the paragraph on `claim-provenance` named under Decisions in full.
 - **Code blocks (T4):** every call site of `FenceTracker`, `schema-leak` asking the layout
   for a block's info string, and the three readers of paragraphs in `sentences.py`,
   `checks/duplicate_block.py` and `seed/command.py`, which ask only which lines are code and
   comments. `FenceTracker` and `CommentTracker` are deleted. `_scan` covers an indented code
   block by the rule `every-warning-hint-has-an-answer#fenced-lines-ignorable` gives a fenced
-  one.
+  one. When T4 lands, the layout's module joins the `governs:` of
+  `a-docs-markdown-is-read-through-one-commonmark-parse` and `src/irminsul/fences.py` leaves
+  it.
 - **Headings and sections (T5):** `extract_section`, its two hint patterns and the
   requirement and scenario heading patterns of `parse_requirements` in `docgraph_index.py`;
   `_answered` in `checks/boundary.py`; the `## Decision` cut of `diff-integrity`; the
@@ -448,6 +456,10 @@ spans read from a comment's text are CommonMark's reading of that text.
 - **WHEN** a paragraph holds a code span that opens on one line with `irminsul check` and closes on the next after `--gone`
 - **THEN** `inventory-drift` judges the flag `--gone` of that span on the line it opens on, and no span is made of the text between that span and the next
 
+#### Scenario: A code name inside a comment
+- **WHEN** an HTML comment in a stable component doc holds the code span `` `irminsul check --gone` ``
+- **THEN** `code-references` reports `--gone`
+
 ### Requirement: A marker is a comment the parse found
 ID: a-marker-is-a-comment-the-parse-found
 Provenance: code
@@ -467,6 +479,10 @@ reference written bare in prose is no marker.
 #### Scenario: An anchor in the frontmatter
 - **WHEN** a doc's `summary` holds an anchor marker
 - **THEN** `irminsul anchors --re-pin` writes no pin into it and the frontmatter still parses
+
+#### Scenario: A bare claim reference in prose
+- **WHEN** a doc's prose holds `claim:undeclared` outside any comment and any code, and the doc declares no claim of that id
+- **THEN** `claim-provenance` reports nothing for it
 
 ### Requirement: A line is code when CommonMark reads it as code
 ID: a-line-is-code-when-commonmark-reads-it-as-code
@@ -545,6 +561,9 @@ those of the readers of sentences, `_MARKDOWN_DECORATION_RE` in `checks/sections
 
 Accepted by the owner on 2026-12-11, with the answers recorded under Decisions, and resolved
 by [A doc's Markdown is read through one CommonMark parse](../decisions/a-docs-markdown-is-read-through-one-commonmark-parse.md),
-a record written for it because no record governed how a doc's Markdown is read. Its
-Decision states the rules as accepted and not yet implemented, and its Changes item of that
-day records the acceptance.
+a record written for it, since no record governed how a doc's Markdown is read. Its Decision
+states its rules as accepted and not yet implemented, and its Changes item of that day records
+the acceptance. [Finding classes decide what blocks](../decisions/finding-classes-decide-what-blocks.md)
+records its part, an ignore comment above an indented code block, and
+[Code is named in code spans and bound by anchors](../decisions/code-is-named-in-code-spans-and-bound-by-anchors.md)
+its part, a part marker in Markdown, each with a Changes item of that day.
