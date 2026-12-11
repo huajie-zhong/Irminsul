@@ -136,6 +136,10 @@ making a feature, a refactor and an RFC-driven change in it.
   Markdown parse: a form they do not recognise is still read as prose, reported and
   linked. An implemented RFC is neither reported nor linked: its record is sealed, a
   link there is `diff-integrity/implemented-rfc-changed`, and no trailer answers that.
+- `glossary-discipline/forbidden-synonym` passes over an implemented RFC, as `unlinked-term`
+  does. A synonym the glossary forbids after an RFC was finalized failed every run, and the
+  edit that answers it is a change to the sealed record, which `diff-integrity` refuses. A draft
+  and an accepted RFC are still reported.
 - `external-links/cached-results` is retired. It was an info finding on every run that
   read a link result from the cache, and nothing answered it but deleting a valid
   cache. The count and the time of the oldest observation are now a line before the
@@ -602,6 +606,13 @@ making a feature, a refactor and an RFC-driven change in it.
   `evidence`, and one `semantic_review` clue says what to check. `evidence_measured` is a top-level
   boolean. The per-task `source_evidence`, `changed_tests` and `review_clue` fields and the
   summary's `with_source_evidence` and `with_changed_tests` counts are gone.
+- The rows of `irminsul list undocumented --all --format json` no longer hold `check` and
+  `severity`. A row is a managed source file no doc claims, not a finding: `check` reports
+  some rows as errors and not others (recorded debt, a file the baseline holds, a file
+  outside a covered directory where the repository has no adoption record, and every row
+  when `uniqueness` is off), so `"warning"` was true of no row. A row keeps
+  `message`, `path`, `dir`, `doc_id` and `recorded_debt`; `list undocumented --format json`,
+  which prints findings, keeps its keys.
 
 **Reading code.**
 - In Python a call of `importlib.import_module` on a string literal that names a module in
@@ -759,6 +770,9 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- A script that reads `check` or `severity` from the rows of
+  `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`
+  says which rows are recorded debt.
 - Once an accepted RFC's tasks carry checkboxes and the last is ticked, `irminsul check`
   fails on `rfc-follow-through/all-tasks-done` until `irminsul change finalize` has run.
   A task list with no box reports nothing new.

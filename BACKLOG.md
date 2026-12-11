@@ -50,24 +50,6 @@ before. Nothing reports the flip, which
 doc that was stable at the merge base and is a draft now would be the seal; it is a
 new code, so it takes the owner's word.
 
-### `a-draft-that-names-a-missing-command-is-an-error`
-
-A draft doc is excused `code-references/unknown-symbol`, `unknown-env-var` and
-`unknown-path` (`drafts_exempt` in `src/irminsul/checks/code_references.py`) but not
-`unknown-command`, `unknown-option` or `option-not-on-command`, so a draft guide that
-names a flag the program does not have yet is an error. That is the rule of
-`src/irminsul/checks/base.py` (the docstring of `FindingSource`: "a half-written doc
-may be half-written, but it may not name a command that does not exist") and of the
-decision record `finding-classes-decide-what-blocks.md` ("A draft excuses an unfinished
-doc, not a wrong one"). Excusing the three codes was built on 2026-12-10 and withdrawn
-(`2d5fdf6`): it contradicts that rule, and together with
-`a-stable-doc-turned-draft-clears-its-excused-findings-from-the-gate` it lets a
-published guide whose only error is a renamed command pass `check --diff` once a commit
-turns it draft. Run on 2026-12-10: a stable guide with `` `tool publish` `` as its only
-error, one commit that flips it to `status: draft`, then `check --diff HEAD~1 --fail-on
-hint,time`. It exits 1 on this code and 0 with the three codes excused. Whether a draft
-may describe a command before it is built is the owner's call.
-
 ### `a-flag-found-inside-a-programs-name-is-judged-as-no-programs`
 
 `_explained_findings` in `src/irminsul/checks/inventory_drift.py` leaves a flag of
@@ -190,6 +172,15 @@ the marked sentences of every claim whose evidence the change touched would have
 shown them. It changes what the review queue reports,
 so it takes the owner's word.
 
+### `a-drive-letter-without-a-slash-is-not-refused`
+
+`Paths._inside_the_repository` and the layer-path check in `src/irminsul/config.py` refuse a
+path whose second and third characters are `:/`, so `C:/x` is refused, but `C:x` loads for
+`paths.docs_root` and for a layer's `path` (found by a review on 2026-12-11). On Windows,
+`PureWindowsPath("C:/repo") / "D:x"` is `D:x`, so `docs_root = "D:x"` would walk a folder
+outside the repository. Refusing every drive letter changes what the configuration accepts,
+so it is the owner's call.
+
 ### `files-dropped-reads-the-working-tree-under-committed-only`
 
 `diff-integrity/files-dropped` finds the files a removed source root or test root
@@ -263,19 +254,14 @@ review on 2026-12-09, 3 of 28 items were such summaries, those of `cli.md`,
 `context.md` and `init.md`. A glossary link written into a body does the same, though
 it changes no word: the change that linked the terms queued 25 summaries.
 
-### `four-checks-treat-a-sealed-rfc-by-rules-of-their-own`
+### `three-checks-treat-a-sealed-rfc-by-rules-of-their-own`
 
 `diff-integrity/implemented-rfc-changed` seals an implemented RFC's text, and
 `is_implemented_rfc` in `src/irminsul/docgraph.py` names that state; the `frontmatter`
 check passes over such an RFC for a missing summary, and `glossary-discipline` for an
-unlinked term and in its fix. Other checks decide by rules of their own. Found by the review
-of the RFC's finalizing branch on 2026-12-10:
+unlinked term, in its fix and for a forbidden synonym. Other checks decide by rules of their
+own. Found by the review of the RFC's finalizing branch on 2026-12-10:
 
-- `_forbidden_synonym_findings` in `src/irminsul/checks/glossary.py` reads every doc, so an
-  implemented RFC holding a synonym the glossary forbids is
-  `glossary-discipline/forbidden-synonym`, a certain error whose answer is a fix the seal
-  refuses (run in a probe). A synonym forbidden after the RFC was finalized fails every run,
-  with no answer short of folding the RFC into its record.
 - The fixer of `rfc-follow-through` can plan a status fix or a section stub for an
   implemented RFC (`src/irminsul/checks/rfc_follow_through.py`; read, not run).
 - `rfc-structure` passes over a rejected RFC as well, and judges only a draft or accepted RFC, and its docstring calls a rejected RFC
@@ -284,10 +270,10 @@ of the RFC's finalizing branch on 2026-12-10:
 - `retired-references` passes over every RFC, "frozen historical records"
   (`src/irminsul/checks/retired_references.py:494`), a draft one included.
 
-The first two reach into a sealed RFC, the last two pass over more than one. One rule for
-what a sealed record is, read by each check, would end the four readings;
-passing `forbidden-synonym` over an implemented RFC, as the owner chose for `unlinked-term`,
-closes the dead end. Each changes what a check reports, so it is the owner's call.
+The first reaches into a sealed RFC, the last two pass over more than one. One rule for
+what a sealed record is, read by each check, would end the three readings. Each changes what a
+check reports, so it is the owner's call. A fourth reading, `forbidden-synonym` reading an
+implemented RFC, ended on 2026-12-11 as the owner chose for `unlinked-term`.
 
 ### `the-glossary-fix-waits-in-two-places`
 
@@ -1156,39 +1142,6 @@ run: bad YAML, a byte order mark, a blank first line and a block that never clos
 control, a block that parses, got the finding. The base of each of the four failed
 `frontmatter/parse-error` in a plain run, so the case arises where that finding was merged
 anyway, for example under a baseline that holds it or a gate that does not run the check.
-
-### `list-undocumented-json-writes-warning-for-each-file`
-
-`irminsul list undocumented --all --format json` writes `"check": "uniqueness"` and
-`"severity": "warning"` on each row, literals in `src/irminsul/listing/command.py`. A row is
-not a finding: it is a managed source file no doc claims (`source_ownership`,
-`src/irminsul/checks/uniqueness.py:113`), with the keys `check`, `severity`, `message`,
-`path`, `dir`, `doc_id` and `recorded_debt`. Without `--all` the command prints the check's
-own findings.
-
-`check` reports a row as the certain `uniqueness/undocumented-file`, an error, only where
-`UniquenessCheck.run` does (`src/irminsul/checks/uniqueness.py:219-247`): not a file the
-adoption record holds (line 224), with no record not a file outside a covered directory
-(line 226), and nothing at all when `uniqueness` is not in `checks.enabled`. A run on the
-fixtures on 2026-12-10, at commit `27adeac`, listed each fixture with rows and counted
-those `check --format json` reports under that code. `brownfield` has 6 rows and `check`
-reports 1, so 5 of 6 are not reported. `brownfield-uncovered` has 3 and `check` reports
-none. `bad-uniqueness` has 1 and `check` reports it. `bad-test-ownership` and
-`hard-retired-references` have 1 each and enable no `uniqueness`, so `check` reports
-neither. Of the 12 rows, `check` reports 2. A baseline that holds a file also hides it from
-`check`, which the listing does not read; that part is from the code (`run_check` applies no
-baseline, `run_checks` does), not from a run.
-
-So `"warning"` is untrue where `check` says nothing and, where `check` does report the
-file, differs from its error. A review of a change that wrote `"error"` on each row found
-that untrue for 10 of the 12. Two answers, each of which changes the JSON shape, so the
-choice is the owner's:
-
-- (a) Drop `severity` and `check` from the rows, so a row claims no level. The keys are
-  removed.
-- (b) `"error"` where plain `list undocumented` reports the file and `null` elsewhere. The
-  value becomes nullable, and still differs from `check` where `uniqueness` is off or a
-  baseline holds the file.
 
 ### `declared-dependencies-form-a-cycle-and-nothing-says-whether-that-matters`
 

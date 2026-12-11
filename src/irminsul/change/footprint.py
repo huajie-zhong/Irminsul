@@ -29,11 +29,12 @@ class Footprint:
 
     changed_paths: tuple[str, ...]
     touched: dict[str, tuple[str, ...]] = field(default_factory=dict)
-    """Component doc id -> changed files it owns: a test an `owns_tests:` entry names, else
-    the most-specific claim."""
+    """Component doc id -> changed source files it owns: a test an `owns_tests:` entry names,
+    else the most-specific claim. A file is one of the source walk, or a configured source
+    path no longer on disk."""
     unowned_source: tuple[str, ...] = ()
-    """Changed files no `owns_tests:` entry names and no doc claims; finalization blocks on
-    each as `unowned-change`."""
+    """Changed source files no `owns_tests:` entry names and no doc claims, of the same two
+    kinds as `touched`; finalization blocks on each as `unowned-change`."""
     changed_docs: tuple[str, ...] = ()
     changed_tests: dict[str, tuple[str, ...]] = field(default_factory=dict)
     """Component doc id -> changed files its recommended tests name.

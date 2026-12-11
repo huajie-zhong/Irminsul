@@ -29,8 +29,11 @@ class FixResult:
     written: list[Path] = field(default_factory=list)
     planned: list[Fix] = field(default_factory=list)
     held: list[Fix] = field(default_factory=list)
-    errors: list[str] = field(default_factory=list)
     failed: list[tuple[Path, Exception]] = field(default_factory=list)
+
+    @property
+    def errors(self) -> list[str]:
+        return [f"{path.as_posix()}: {type(exc).__name__}: {exc}" for path, exc in self.failed]
 
 
 def apply_fixes(
@@ -79,5 +82,4 @@ def apply_fixes(
         except Exception as exc:
             failed.append((rel_path, exc))
 
-    errors = [f"{path.as_posix()}: {type(exc).__name__}: {exc}" for path, exc in failed]
-    return FixResult(written=written, planned=planned, held=held, errors=errors, failed=failed)
+    return FixResult(written=written, planned=planned, held=held, failed=failed)

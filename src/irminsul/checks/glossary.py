@@ -359,7 +359,8 @@ class GlossaryDisciplineCheck:
         ),
         CODE_FORBIDDEN_SYNONYM: (
             "A doc uses a synonym the glossary entry explicitly forbids. Use the "
-            "canonical term instead."
+            "canonical term instead. An implemented RFC is not asked: its record is "
+            "sealed, so the edit would be a change `diff-integrity` refuses."
         ),
         CODE_UNLINKED_TERM: (
             "A doc uses a glossary term with metadata in its prose and links the term's "
@@ -433,7 +434,7 @@ class GlossaryDisciplineCheck:
             if not entry.has_metadata:
                 continue
 
-            out.extend(self._forbidden_synonym_findings(node_caches, entry))
+            out.extend(self._forbidden_synonym_findings(asked, entry))
             out.extend(self._unlinked_term_findings(asked, entry, glossary_rel))
             if self._entry_is_unused(node_caches, entry):
                 out.append(

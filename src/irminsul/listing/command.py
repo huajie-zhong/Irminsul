@@ -110,8 +110,6 @@ def list_undocumented(
     if fmt == "json":
         data = [
             {
-                "check": "uniqueness",
-                "severity": "warning",
                 "message": f"source file '{source_file}' has no doc claim",
                 "path": source_file,
                 "dir": directory,
