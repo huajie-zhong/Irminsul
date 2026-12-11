@@ -62,7 +62,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, Literal
 from pathspec import GitIgnoreSpec
 from pydantic import BaseModel
 
-from irminsul.anchors import with_pins_of, without_pins
+from irminsul.anchors import with_pins_of, without_anchor_pins
 from irminsul.checks import adoption_seal
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.change_range import after_paths
@@ -90,7 +90,7 @@ from irminsul.docgraph import DocGraph
 from irminsul.evidence import EvidenceReader, Sides
 from irminsul.frontmatter_edit import split_frontmatter
 from irminsul.git.changes import exists_at_ref
-from irminsul.markdown_layout import layout_of
+from irminsul.markdown_layout import file_body, layout_of
 from irminsul.source_tree import SourceTree
 
 if TYPE_CHECKING:
@@ -745,7 +745,7 @@ def _declared_now(
     claims: dict[tuple[object, object], str] = {}
     kinds: set[object] = set()
     for node in sorted(graph.nodes.values(), key=lambda node: node.path.as_posix()):
-        anchors.update((a.path, a.symbol) for a in parse_anchors(node.body))
+        anchors.update((a.path, a.symbol) for a in parse_anchors(node.layout))
         for claim in getattr(node.frontmatter, "claims", None) or []:
             key = (getattr(claim, "id", None), getattr(claim, "claim", None))
             claims.setdefault(key, node.path.as_posix())
@@ -778,8 +778,8 @@ def _removed_governance(
 
     out: list[Finding] = []
     live_anchors, live_claims, live_kinds = declared
-    surviving = live_anchors | {(a.path, a.symbol) for a in parse_anchors(_body(new))}
-    for anchor in parse_anchors(_body(old)):
+    surviving = live_anchors | {(a.path, a.symbol) for a in parse_anchors(file_body(new).layout)}
+    for anchor in parse_anchors(file_body(old).layout):
         if (anchor.path, anchor.symbol) in surviving:
             continue
         found = resolve(repo_root, anchor)
@@ -1172,14 +1172,6 @@ def _downgraded_claims(claims: list[_ClaimNow], base_ref: str) -> list[Finding]:
         if claim.before.get("relation", _REVIEWS) == _REVIEWS
         and claim.after.get("relation") == _FOLLOWS
     ]
-
-
-def _body(text: str) -> str:
-    try:
-        _, body = split_frontmatter(text)
-    except ValueError:
-        return text
-    return body
 
 
 def _entries_of(meta: dict[str, object], key: str) -> list[dict[str, object]]:
@@ -1735,10 +1727,10 @@ def _decision_wording(text: str | None) -> str | None:
     to say which version of the code was re-read, so moving one rewrites nothing, while
     what the anchor names still counts.
     """
-    decision = _decision(text) if text is not None else None
+    decision = _decision(without_anchor_pins(text)) if text is not None else None
     if decision is None:
         return None
-    return _INLINE_LINK_RE.sub(r"\1", without_pins(decision)).replace("`", "")
+    return _INLINE_LINK_RE.sub(r"\1", decision).replace("`", "")
 
 
 _EXCERPT_BEFORE: Final = 4

@@ -16,6 +16,7 @@ from irminsul.config import load
 from irminsul.languages import reader_for
 from irminsul.languages.reader import CodeReading, Definition
 from irminsul.languages.rust_reader import RUST_READER
+from irminsul.markdown_layout import layout_of
 from irminsul.source_tree import SourceTree
 
 from .conftest import (
@@ -573,9 +574,9 @@ def test_a_path_written_with_a_double_colon_is_a_code_name_only_where_rust_is_en
     spans = ["Desk::close()", "std::vector"]
 
     assert unbound_names(spans, resolver, set()) == ["Desk.close", "std.vector"]
-    assert unbound_names(spans, resolver, bound_names("<!-- anchor: src/x.rs#Desk::close -->")) == [
-        "std.vector"
-    ]
+    assert unbound_names(
+        spans, resolver, bound_names(layout_of("<!-- anchor: src/x.rs#Desk::close -->"))
+    ) == ["std.vector"]
 
     replace_text(root, "irminsul.toml", 'enabled = ["rust"]', 'enabled = ["python"]')
     elsewhere = CodeResolver(SourceTree(root, load(root / "irminsul.toml")))

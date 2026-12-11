@@ -12,14 +12,14 @@ from urllib.parse import urlsplit
 from irminsul.checks.base import Finding, FindingClass, Severity, carries_certain_findings
 from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph, DocNode, is_decision, is_rfc
-from irminsul.docgraph_index import resolve_href
+from irminsul.docgraph_index import body_lines, resolve_href
 from irminsul.frontmatter import (
     RetirementEntry,
     RetirementKindEnum,
     StatusEnum,
 )
 from irminsul.frontmatter_edit import is_frontmatter_delimiter
-from irminsul.markdown_layout import layout_of, span_offsets
+from irminsul.markdown_layout import Layout, layout_of, span_offsets
 from irminsul.marked_region import MalformedRegion, find_region
 from irminsul.regen.agents_md import GENERATED_END, GENERATED_START, manifest_rel_path
 
@@ -31,10 +31,9 @@ _REFERENCE_LINK_RE = re.compile(r"(?<!!)\[([^\]\n]+)\]\[([^\]\n]*)\]")
 _AUTOLINK_RE = re.compile(r"<(?:(?:https?|mailto):[^>\n]+)>")
 _BARE_URL_RE = re.compile(r"(?:https?|mailto):[^\s)>]+")
 _MARKUP_RE = re.compile(r"[`*_~]")
-_HTML_COMMENT_RE = re.compile(r"<!--.*?(?:-->|$)")
-# What `_visible_markdown_line` and `_strip_html_comments` replace or drop before the phrases
-# are searched: a link keeps only its label, and URLs and comments vanish. Wrapping a phrase in
-# a link must not start inside one of them.
+# What `_visible_markdown_line` replaces or drops before the phrases are searched, as does the
+# cut of a comment: a link keeps only its label, and URLs and comments vanish. Wrapping a
+# phrase in a link must not start inside one of them.
 _LINK_LIKE_RES = (
     _INLINE_IMAGE_RE,
     _INLINE_LINK_RE,
@@ -42,7 +41,6 @@ _LINK_LIKE_RES = (
     _REFERENCE_LINK_RE,
     _AUTOLINK_RE,
     _BARE_URL_RE,
-    _HTML_COMMENT_RE,
 )
 
 
@@ -264,7 +262,8 @@ def reported_retirements(
     line: str, source_path: Path, rules: Sequence[RetirementRule]
 ) -> list[RetirementRule]:
     """The rules this check would report if `line` stood in the doc at `source_path`."""
-    occurrences = _occurrences(((1, line),), source_path, _RuleScan.build(rules))
+    lines = _without_comments(((1, line),), layout_of(line), 0)
+    occurrences = _occurrences(lines, source_path, _RuleScan.build(rules))
     return [rule for rule, _, _ in occurrences.values()]
 
 
@@ -283,8 +282,10 @@ def link_retired_mentions(
     for rule in rules:
         if rule.owner.path != record_path:
             continue
+        layout = layout_of(text)
         link_like = [m.span() for pattern in _LINK_LIKE_RES for m in pattern.finditer(text)]
-        code_spans = [span_offsets(text, item) for item in layout_of(text).code_spans]
+        link_like += [span_offsets(text, item) for item in layout.comments]
+        code_spans = [span_offsets(text, item) for item in layout.code_spans]
         spans: list[tuple[int, int]] = []
         for match in rule.pattern.finditer(text):
             start, end = match.span()
@@ -501,7 +502,9 @@ def _guidance_sources(graph: DocGraph) -> list[_GuidanceSource]:
             _GuidanceSource(
                 path=node.path,
                 doc_id=node.id,
-                lines=_blank_frontmatter_data(lines),
+                lines=_without_comments(
+                    _blank_frontmatter_data(lines), node.layout, node.body_offset - 1
+                ),
                 unmatched_marker_line=unmatched,
             )
         )
@@ -519,7 +522,7 @@ def _guidance_sources(graph: DocGraph) -> list[_GuidanceSource]:
             _GuidanceSource(
                 path=relative,
                 doc_id=None,
-                lines=lines,
+                lines=_without_comments(lines, guidance.layout, 0),
                 unmatched_marker_line=unmatched,
                 unreadable=guidance.unreadable,
             )
@@ -605,7 +608,7 @@ def _file_lines(
 def _numbered_lines(
     text: str, *, blank_generated: bool
 ) -> tuple[tuple[tuple[int, str], ...], int | None]:
-    lines = text.splitlines()
+    lines = body_lines(text)
     if not blank_generated:
         return tuple(enumerate(lines, start=1)), None
 
@@ -628,9 +631,7 @@ def _visible_source_lines(
 ) -> tuple[list[tuple[int, str]], dict[str, str]]:
     visible: list[tuple[int, str]] = []
     definitions: dict[str, str] = {}
-    in_comment = False
     for lineno, line in lines:
-        line, in_comment = _strip_html_comments(line, in_comment)
         definition = _REFERENCE_DEFINITION_RE.match(line)
         if definition is not None:
             label = _reference_key(definition.group(1))
@@ -641,25 +642,18 @@ def _visible_source_lines(
     return visible, definitions
 
 
-def _strip_html_comments(line: str, in_comment: bool) -> tuple[str, bool]:
-    visible: list[str] = []
-    cursor = 0
-    while cursor < len(line):
-        if in_comment:
-            end = line.find("-->", cursor)
-            if end == -1:
-                return "".join(visible), True
-            cursor = end + 3
-            in_comment = False
-            continue
-        start = line.find("<!--", cursor)
-        if start == -1:
-            visible.append(line[cursor:])
-            break
-        visible.append(line[cursor:start])
-        cursor = start + 4
-        in_comment = True
-    return "".join(visible), in_comment
+def _without_comments(
+    lines: tuple[tuple[int, str], ...], layout: Layout, shift: int
+) -> tuple[tuple[int, str], ...]:
+    """`lines` with what a comment of `layout` covers cut out of each line that is not blank.
+
+    `shift` is how many lines of the file come before the first line of the layout, so a
+    frontmatter's lines, which hold no comment, are left as they are."""
+    out: list[tuple[int, str]] = []
+    for number, text in lines:
+        inside = 1 <= number - shift <= len(layout.lines)
+        out.append((number, layout.without_comments(number - shift) if text and inside else text))
+    return tuple(out)
 
 
 def _visible_markdown_line(

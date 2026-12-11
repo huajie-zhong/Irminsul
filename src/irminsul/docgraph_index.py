@@ -401,24 +401,19 @@ def extract_section(
     A section begins at a heading CommonMark reads and ends at the next heading of level 1
     or 2, and fenced code blocks are dropped, so quoted grammar never contributes headings,
     ids, or keywords. A repeated heading of that name continues the section. With
-    `skip_comments`, an HTML comment is dropped as well: what a scaffold's example comment
-    shows is not declared by the doc.
+    `skip_comments`, a line that holds nothing but HTML comments is dropped as well: what a
+    scaffold's example comment shows is not declared by the doc.
     """
     named = [s for s in layout.sections if s.heading.level == 2 and s.heading.slug == slug]
     if not named:
         return None
     lines: list[tuple[int, str]] = []
-    in_comment = False
     for section in named:
         for lineno in range(section.first, section.last + 1):
             line = layout.lines[lineno - 1]
-            if in_comment:
-                in_comment = "-->" not in line
-                continue
             if layout.is_fenced(lineno):
                 continue
-            if skip_comments and line.lstrip().startswith("<!--"):
-                in_comment = "-->" not in line
+            if skip_comments and line.strip() and not layout.without_comments(lineno).strip():
                 continue
             lines.append((lineno, line))
     return SectionBody(line=named[0].heading.line, lines=tuple(lines))

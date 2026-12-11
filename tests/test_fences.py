@@ -6,6 +6,7 @@ from pathlib import Path
 
 from irminsul.anchors import parse_anchors
 from irminsul.fences import FenceTracker
+from irminsul.markdown_layout import layout_of
 
 SRC = Path(__file__).resolve().parent.parent / "src" / "irminsul"
 
@@ -67,7 +68,7 @@ def test_an_anchor_quoted_in_a_longer_fence_is_not_read() -> None:
         "And a live one:\n\n"
         "<!-- anchor: src/real.py#run -->\n"
     )
-    assert [anchor.path for anchor in parse_anchors(body)] == ["src/real.py"]
+    assert [anchor.path for anchor in parse_anchors(layout_of(body))] == ["src/real.py"]
 
 
 def test_only_the_fences_module_reads_a_fence_itself() -> None:

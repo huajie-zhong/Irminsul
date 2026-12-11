@@ -13,6 +13,7 @@ from pathlib import Path
 
 from irminsul.config import IrminsulConfig, doc_folder, normalize_layer_path
 from irminsul.docgraph import DocGraph, DocNode, build_graph
+from irminsul.docgraph_index import body_lines
 from irminsul.marked_region import MalformedRegion, find_region
 
 GENERATED_START = "<!-- agents-manifest:generated-start -->"
@@ -146,7 +147,7 @@ def without_generated_region(text: str) -> str:
         return text
     if region is None:
         return text
-    lines = text.splitlines()
+    lines = body_lines(text)
     lines[region.start_line : region.end_line + 1] = [""] * (
         region.end_line - region.start_line + 1
     )

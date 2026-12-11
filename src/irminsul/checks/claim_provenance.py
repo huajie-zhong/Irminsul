@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import datetime as _dt
-import re
 from pathlib import Path
 from typing import ClassVar
 
-from irminsul.anchors import Resolution, pin_of, resolve_evidence, shell_word
+from irminsul.anchors import Resolution, claim_markers, pin_of, resolve_evidence, shell_word
 from irminsul.checks.base import (
     Answer,
     CheckFlag,
@@ -25,12 +24,10 @@ from irminsul.checks.globs import (
 from irminsul.config import in_layer
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.evidence import Entry, resolve_entry
-from irminsul.fences import FenceTracker, mask_code_spans
 from irminsul.frontmatter import ClaimStateEnum
 from irminsul.git.mtime import last_commit_time_any_repo
 from irminsul.parts import split_part
 
-_CLAIM_REF_RE = re.compile(r"claim:([A-Za-z0-9_.-]+)")
 _EVIDENCE_SPELLING_SUGGESTION = (
     "Spell evidence the way `describes:` does: repo-relative inside the docs repo, "
     "source-root-relative for files under a source root outside it"
@@ -101,8 +98,11 @@ class ClaimProvenanceCheck:
             "or change the claim's state."
         ),
         CODE_UNKNOWN_CLAIM_REF: (
-            "A `claim:<id>` marker in the doc body references an id not declared in "
-            "frontmatter. Add the matching frontmatter claim or remove the marker."
+            "A claim marker, `<!-- claim:<id> -->`, in the doc body references an id not "
+            "declared in frontmatter. A marker is an HTML comment of the body that the "
+            "parse finds, so one shown in a code span or a code block is an example and "
+            "`claim:<id>` written in prose is no marker. Add the matching frontmatter "
+            "claim or remove the marker."
         ),
         CODE_EVIDENCE_DRIFT: (
             "A claim's evidence was committed after the doc was and, where the claim pins "
@@ -394,27 +394,20 @@ class ClaimProvenanceCheck:
         return suggestions[state]
 
     def _validate_body_claim_refs(self, node: DocNode, claim_ids: set[str]) -> list[Finding]:
-        out: list[Finding] = []
-        fence = FenceTracker()
-        for lineno, line in enumerate(node.body.splitlines(), start=1):
-            if fence.consume(line):
-                continue
-            for match in _CLAIM_REF_RE.finditer(mask_code_spans(line)):
-                claim_id = match.group(1)
-                if claim_id not in claim_ids:
-                    out.append(
-                        Finding(
-                            check=self.name,
-                            code=CODE_UNKNOWN_CLAIM_REF,
-                            severity=Severity.error,
-                            message=f"unknown structured claim reference: 'claim:{claim_id}'",
-                            path=node.path,
-                            doc_id=node.id,
-                            line=node.file_line(lineno),
-                            suggestion="Add a matching frontmatter claim or remove the marker",
-                        )
-                    )
-        return out
+        return [
+            Finding(
+                check=self.name,
+                code=CODE_UNKNOWN_CLAIM_REF,
+                severity=Severity.error,
+                message=f"unknown structured claim reference: 'claim:{marker.id}'",
+                path=node.path,
+                doc_id=node.id,
+                line=node.file_line(marker.line),
+                suggestion="Add a matching frontmatter claim or remove the marker",
+            )
+            for marker in claim_markers(node.layout)
+            if marker.id not in claim_ids
+        ]
 
     def _scan_evidence_drift(
         self,

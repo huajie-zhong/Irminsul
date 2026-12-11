@@ -16,7 +16,14 @@ from pathlib import Path
 import pytest
 from markdown_it import MarkdownIt
 
-from irminsul.markdown_layout import InlineItem, Layout, build_layout, layout_of, span_offsets
+from irminsul.markdown_layout import (
+    InlineItem,
+    Layout,
+    build_layout,
+    file_body,
+    layout_of,
+    span_offsets,
+)
 
 PROBES = Path(__file__).resolve().parent / "fixtures" / "markdown"
 GOLDEN = PROBES / "layout.golden.txt"
@@ -178,11 +185,28 @@ def test_the_text_between_the_backticks_of_two_comments_is_no_span() -> None:
     assert layout.code_spans == ()
 
 
-def test_a_line_without_its_code_spans_leaves_the_rest_of_the_line() -> None:
-    layout = layout_of("keep `a\nb` and ``c ` d`` keep\n")
+def test_a_line_without_its_comments_leaves_the_rest_of_the_line() -> None:
+    layout = layout_of("keep <!-- a\nb --> and <!-- c --> keep `<!-- d -->`\n")
 
-    assert layout.without_code_spans(1) == "keep "
-    assert layout.without_code_spans(2) == " and  keep"
+    assert layout.without_comments(1) == "keep "
+    assert layout.without_comments(2) == " and  keep `<!-- d -->`"
+
+
+def test_the_source_of_a_comment_that_wraps_is_its_lines_joined_by_a_line_feed() -> None:
+    layout = layout_of("keep <!-- a\r\nb --> end\n")
+
+    [comment] = layout.comments
+    assert layout.source_of(comment) == "<!-- a\nb -->"
+
+
+def test_the_body_of_a_file_is_what_follows_its_frontmatter_and_is_placed_in_the_file() -> None:
+    text = "---\nid: a\nsummary: <!-- x -->\n---\n\n  <!-- y -->\n"
+    body = file_body(text)
+
+    [comment] = body.layout.comments
+    first, last = body.offsets(comment)
+    assert (text[first:last], body.line, body.layout.lines) == ("<!-- y -->", 5, ("<!-- y -->",))
+    assert file_body("no frontmatter <!-- z -->\n").layout.comments != ()
 
 
 def test_a_span_is_at_the_offsets_of_its_source_in_the_text() -> None:

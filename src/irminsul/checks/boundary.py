@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING, ClassVar
 
 from irminsul.checks.base import Finding, FindingClass, Severity
@@ -17,12 +16,6 @@ _REQUIRED_SLUG = slugify(_REQUIRED_HEADING)
 
 CODE_MISSING_SCOPE_LIMITATIONS = "boundary/missing-scope-limitations"
 CODE_UNFILLED_SCOPE_SECTION = "boundary/unfilled-scope-section"
-
-#: A section whose only content is an HTML comment is the scaffold's own prompt, still
-#: waiting to be answered. `irminsul new component` writes one; so do the other `new`
-#: templates. Matching the shape rather than the wording catches a prompt somebody
-#: reworded, and a section a person emptied by hand.
-_COMMENT_ONLY = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
 class BoundaryCheck:
@@ -92,7 +85,9 @@ def _answered(layout: Layout) -> bool:
     """Whether the boundary section says anything a reader could act on.
 
     Only the last level-2 section of that name is read, down to the next heading of its level
-    or a higher one, so prose under a later section does not stand in for an empty one.
+    or a higher one, so prose under a later section does not stand in for an empty one. A
+    section whose only content is a comment is the scaffold's own prompt, still waiting to be
+    answered, whatever its wording.
     """
     named = [
         s for s in layout.sections if s.heading.level == 2 and s.heading.slug == _REQUIRED_SLUG
@@ -100,5 +95,5 @@ def _answered(layout: Layout) -> bool:
     if not named:
         return True  # no section here; the missing-section rule already covers that
     last = named[-1]
-    rest = "\n".join(layout.lines[last.first - 1 : last.last])
-    return bool(_COMMENT_ONLY.sub("", rest).strip())
+    rest = "\n".join(layout.without_comments(number) for number in range(last.first, last.last + 1))
+    return bool(rest.strip())

@@ -575,78 +575,19 @@ each run on 2026-12-08 and found by the reviewer of pull request #39:
   re-pin after each, the claim holds the pin the base held and the layout differs, which
   is a change where no claim's pin changed. Restoring the record's text answers it.
 
-### `the-re-pin-and-the-checks-read-different-markers`
-
-`parse_anchors` reads markers from a line with its code spans blanked, and the checks that
-read anchors hand it a doc's body. `_with_markers` in `src/irminsul/anchors.py`, the walk
-`repin_text` rewrites markers with, matches on the line as written and skips a match that
-starts in a code span, and `repin_doc` hands it the whole file. The two differ in four
-cases, each run on 2026-12-08:
-
-- **A marker written in the frontmatter**, such as inside a `summary`, is an anchor to no
-  check, and `irminsul anchors --re-pin` pins it all the same and counts it: the doc of
-  `test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes` holds one,
-  in quotes. In a plain value the pin breaks the file: `repin_text` turned
-  `summary: Uses <!--anchor:src/a.py#run--> as an example.` into a line the YAML reader
-  rejects with `ScannerError`, since the form the re-pin writes holds `anchor: `. A bare
-  re-pin of such a doc that also writes a claim's pin fails in the YAML writer, exits 2 and
-  writes nothing; one with no claim's pin to write exits 0 and leaves
-  `frontmatter/parse-error`.
-- **A line separator inside a frontmatter value.** A re-pin that rewrites a marker joins
-  the lines of the whole file by a newline, so `summary: One`, U+2028, `two` came back as
-  the two lines `summary: One` and `two`, which no longer read as one value.
-- **A fence opened in the frontmatter.** A block scalar that holds a line of three
-  backticks, as `summary: |` over one, opens a fence for the walk over the whole file, which
-  then passes every marker of the body. For a doc whose body holds an unpinned
-  `src/a.py#run`, `repin_text` names no marker when handed the file and names that one when
-  handed the body, so `claim-anchor`, which reads the body, goes on reporting a pin the
-  re-pin never writes. The reviewer of pull request #39 found it.
-- **A marker after a code span that opens one.** On the line
-  `` `<!-- anchor: q`<!--anchor:src/a.py#run @sha256:000000000000--> `` `parse_anchors` reads
-  the anchor `src/a.py#run`, and `repin_text` returns the line as written and names no
-  marker, because the match that starts in the code span takes the real marker with it. A
-  stale pin there has no re-pin that answers it.
-
-One walk over the body that both read through would close the four. `with_pins_of` reads
-both texts whole through `_with_markers`, so it follows the re-pin in each case, and what
-the re-pin cannot write, as a pin moved by hand on a marker it passes, is a change to an
-implemented RFC.
-
-### `a-code-span-that-wraps-over-a-line-is-read-by-no-hand-reader`
-
-`code_spans` in `src/irminsul/checks/code_spans.py` and its callers read a code span from the
-parse, so a span whose backticks sit on two lines of one paragraph is one span for
-`code-references`, `inventory-drift`, `rfc-structure`, `anchors --suggest` and
-`shipped_draft_evidence`. The marker readers still go line by line. `mask_code_spans` in
-`src/irminsul/fences.py` reads a line, so a marker inside a span that wraps is read as a marker.
-A body whose first line ends in an open backtick after a word and whose second line holds a
-word, then `<!-- anchor: src/a.py#run -->` and the closing backtick, is one code span to
-markdown-it, and `parse_anchors` still returns `src/a.py#run`, run on 2026-12-10. A marker at
-the start of the second line is an HTML block in CommonMark, so it is a real comment and the
-reading is right. `_claim_decisions` in `src/irminsul/context.py` reads `claim:` markers per
-paragraph through `_CLAIM_REF_RE` with no masking at all, so it reads one in a code span of one
-line and one in a fence as well, run on 2026-12-10.
-
-A reader of the paragraph as a whole was written on 2026-12-10 and withdrawn: pairing
-backticks across a paragraph lets a backtick CommonMark reads as plain text hide every
-span after it. More hand-written block rules would be the repair of each, which is what the
-draft RFC `a-doc-is-read-through-its-one-parse` is to replace with the parser, so the repair of
-the marker readers is to read markers from that one parse. It changes what the checks report,
-so it is the owner's call through that RFC.
-
 ### `an-indented-code-block-is-read-as-prose-by-the-marker-readers`
 
-A search of `src/irminsul` for "indented" finds no reader that knows an indented code block
-but `prose_file_reference`, and `FenceTracker` in `src/irminsul/fences.py` recognises
-fences alone. A claim marker written in
-an indented block, as `    <!-- claim:some-id -->`, is therefore `claim-provenance/unknown-claim-ref`,
-certain, and an anchor marker in one is a live anchor; a code span in one is read by
-`code_spans` as it is in prose. An indented line is also the continuation of a list item,
-which a reader of lines cannot tell from a block without the paragraph's own start, and no
-reader here has that start. One shared reading of what an indented block is,
-added to `FenceTracker` or beside it, would give all of them the fence's answer; each
-reader is then asked whether an indented example should be exempt. Found on 2026-12-10 while
-masking code spans in `claim-provenance`.
+The marker readers, `parse_anchors`, the claim references, the ignore-comment scan for what it
+reads of a comment, `find_region` and the part markers, ask the parse for a comment, so a marker
+in an indented code block is an example to them, and a code span in one is no span. What is
+left is the readers that skip code by line: `FenceTracker` in `src/irminsul/fences.py`
+recognises fences alone, so the ignore-comment scan, the glossary's mask, `schema-leak`, the
+readers of paragraphs and the others that call it read an indented block as prose. An indented
+line is also the continuation of a list item, which a reader of lines cannot tell from a block
+without the paragraph's own start; the layout has it, so what is left is to ask the layout
+which lines are code at each call site of `FenceTracker`, and to decide for each whether an
+indented example should be exempt. Found on 2026-12-10 while masking code spans in
+`claim-provenance`.
 
 ### `a-re-pin-respaces-a-marker-whose-pin-is-current`
 

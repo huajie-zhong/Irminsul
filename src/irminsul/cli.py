@@ -1672,7 +1672,7 @@ def _re_pin(
     """
     if wanted is not None and (scope.selective or scope.evidence):
         node = graph.by_path[Path(wanted)]
-        unknown = unknown_selectors(node.body, node.frontmatter.claims, scope)
+        unknown = unknown_selectors(node.layout, node.frontmatter.claims, scope)
         for message in unknown:
             typer.echo(typer.style(f"{wanted}: {message}", fg="red"), err=True)
         if unknown:
@@ -1759,7 +1759,7 @@ def _suggest_anchors(
             continue
         if wanted is None and not is_live_doc(node, config):
             continue
-        bound = bound_names(node.body)
+        bound = bound_names(node.layout)
         seen: set[str] = set()
         for span in code_spans(node.layout, skip_comments=True):
             for name in unbound_names([span.text], resolver, bound):

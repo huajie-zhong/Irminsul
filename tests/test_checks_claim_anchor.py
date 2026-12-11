@@ -15,6 +15,7 @@ from irminsul.anchors import (
 from irminsul.checks.base import Severity
 from irminsul.checks.claim_anchor import ClaimAnchorCheck
 from irminsul.frontmatter_edit import set_claim_pins
+from irminsul.markdown_layout import file_body
 
 from .conftest import run_check, write_config
 
@@ -103,7 +104,7 @@ def test_repin_updates_hash(tmp_path: Path) -> None:
     doc.write_text(new_text, encoding="utf-8")
     # after re-pinning, the check is clean and the anchor is now pinned
     assert _run(repo) == []
-    assert parse_anchors(new_text)[0].pinned is not None
+    assert parse_anchors(file_body(new_text).layout)[0].pinned is not None
 
 
 def test_file_level_anchor_is_ast_normalized(tmp_path: Path) -> None:
@@ -319,7 +320,10 @@ def test_a_marker_the_re_pin_does_not_visit_shifts_no_pin() -> None:
     )
     other = text.replace("111111111111", "222222222222")
 
-    assert [anchor.target for anchor in parse_anchors(text)] == ["src/a.py#run", "src/b.py#go"]
+    assert [anchor.target for anchor in parse_anchors(file_body(text).layout)] == [
+        "src/a.py#run",
+        "src/b.py#go",
+    ]
     assert with_pins_of(text, other) == other
 
 

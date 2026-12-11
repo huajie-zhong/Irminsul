@@ -30,6 +30,7 @@ from irminsul.checks.globs import resolve_display_path
 from irminsul.code_references import CodeResolver
 from irminsul.languages import LANGUAGE_REGISTRY, reader_for
 from irminsul.languages.reader import Import, References, dotted
+from irminsul.markdown_layout import Layout
 from irminsul.parts import markers
 from irminsul.ranked_tests import Ranker
 
@@ -124,10 +125,10 @@ def code_name(span: str) -> str | None:
     return name if distinctive else None
 
 
-def bound_names(text: str) -> set[str]:
-    """Names an anchor in `text` binds, both dotted and by their last part."""
+def bound_names(layout: Layout) -> set[str]:
+    """Names an anchor in a laid-out body binds, both dotted and by their last part."""
     out: set[str] = set()
-    for anchor in parse_anchors(text):
+    for anchor in parse_anchors(layout):
         if anchor.symbol:
             symbol = dotted(anchor.symbol)
             out.add(symbol)

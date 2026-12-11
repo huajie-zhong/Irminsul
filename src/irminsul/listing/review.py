@@ -47,7 +47,7 @@ from irminsul.git.changes import (
 )
 from irminsul.git.mtime import git_root_for
 from irminsul.inventory.cli_options import CliOptionsExtractor
-from irminsul.markdown_layout import layout_of
+from irminsul.markdown_layout import file_body, layout_of
 from irminsul.regen.agents_md import without_generated_region
 from irminsul.sentences import body_of, prose_sentences
 
@@ -335,7 +335,7 @@ def build_review(
             else:
                 markers = ["edited"]
                 if path not in bound_by_path:
-                    bound_by_path[path] = bound_names(read(path) or "")
+                    bound_by_path[path] = bound_names(file_body(read(path) or "").layout)
                 unbound = unbound_names(spans, resolver, bound_by_path[path])
                 if unbound:
                     markers.append("unbound-name")

@@ -41,11 +41,6 @@ _ADDRESS_RE = re.compile(
     r"|\bwww\.[^\s<>)\]]+"
     r"|[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
 )
-#: An HTML comment is not rendered prose, and two kinds of it are load-bearing:
-#: `<!-- anchor: path#symbol @sha256:... -->` seals a claim, and an `irminsul:ignore`
-#: comment records why a finding was judged wrong. Auto-linking a glossary term inside
-#: either one corrupts it — an anchor whose path gained a markdown link stops resolving.
-_HTML_COMMENT_RE = re.compile(r"(?s)<!--.*?-->")
 
 
 @dataclass(frozen=True)
@@ -243,10 +238,17 @@ def _mask_fenced_lines(body: str) -> str:
 
 
 def _masked_body(body: str, layout: Layout) -> str:
+    """The body with fenced lines, code spans and comments blanked. A comment is not rendered
+    prose, and two kinds of it are load-bearing: an anchor marker seals a claim, and an
+    `irminsul:ignore` comment records why a finding was judged wrong. Auto-linking a term
+    inside either corrupts it, as an anchor whose path gained a link stops resolving."""
     masked = _mask_fenced_lines(body)
-    for first, last in reversed([span_offsets(body, span) for span in layout.code_spans]):
+    inline = sorted(
+        (span_offsets(body, item) for item in (*layout.code_spans, *layout.comments)), reverse=True
+    )
+    for first, last in inline:
         masked = masked[:first] + _blank_preserve_newlines(masked[first:last]) + masked[last:]
-    return _HTML_COMMENT_RE.sub(lambda match: _blank_preserve_newlines(match.group(0)), masked)
+    return masked
 
 
 def _blank_heading_lines(text: str, layout: Layout) -> str:

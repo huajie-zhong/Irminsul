@@ -86,6 +86,23 @@ making a feature, a refactor and an RFC-driven change in it.
 - A placeholder marker is an HTML comment the parse finds, so one in an indented code block or in
   a code span that wraps now covers nothing, where `foundation-readiness` and `seed` took it for
   a marker; one at the end of a line, or alone on its line above a block, covers what it did.
+- A marker is an HTML comment the parse of a Markdown file finds, by every reader of one: an
+  anchor, a claim marker, an ignore comment, a part marker and the start and end of a generated
+  region. One shown in a code span, in a fenced or an indented code block, or in the
+  frontmatter is an example, so a claim marker or an anchor in an indented block no longer
+  raises `claim-provenance/unknown-claim-ref` or reads as an anchor, and `claim:<id>` written
+  in prose outside a comment is no reference to `claim-provenance`, `context` or the stale
+  list. `irminsul:part` written bare in the prose of a Markdown file is no part marker.
+- `irminsul anchors --re-pin` writes each anchor marker where the parse finds it and changes no
+  other byte of the file, so a marker in the frontmatter is no longer pinned, which in a plain
+  value broke the file, a fence opened in the frontmatter no longer hides the body's markers
+  from it, a marker written after a code span that opens one is rewritten, and a line
+  separator in a value, or the line endings of a file with mixed ones, stay as they were.
+- A comment is cut out by the parse where a line pattern did it: `boundary`, the section checks,
+  the excerpt `context` prints, the glossary's mask and `retired-references` ignore the text a
+  comment covers, wrapped over lines or not. A `<!--` that never closes in a paragraph is text,
+  and no longer hides the rest of a file from `retired-references`; a line that opens with a
+  comment and goes on in prose is read as prose, not dropped from a requirement or a task list.
 - A section is cut at the headings CommonMark reads, by the layout's sections, where hand-written
   line patterns read some headings otherwise. A heading underlined with `===` or `---`, or
   indented one to three spaces, now begins a section for the readers of `## Requirements` and

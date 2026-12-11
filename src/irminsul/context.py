@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Literal
 
 from irminsul.adoption import recorded_debt
+from irminsul.anchors import claim_markers
 from irminsul.checks import Finding, finding_records
 from irminsul.checks.acknowledgement import awaits_commit, trailer_block
 from irminsul.checks.change_range import range_of
@@ -68,7 +69,6 @@ DEFAULT_PACKET_CONTENT: tuple[ContentCategory, ...] = (
 #: parse source or infer semantics only under this heading, so a packet without it would
 #: show nothing about the boundary being crossed.
 _BOUNDARY_HEADING = "scope & limitations"
-_CLAIM_REF_RE = re.compile(r"claim:([A-Za-z0-9_.-]+)")
 _PARAGRAPH_BREAK_RE = re.compile(r"\n\s*\n")
 _MAX_CONTENT_EXCERPTS = 8
 #: How many active RFCs a packet names before it starts counting instead.
@@ -1307,7 +1307,7 @@ def _claim_question(
 
 
 def _claim_decisions(graph: DocGraph, node: DocNode, claim_id: str) -> list[DocRef]:
-    """Decision docs linked from the paragraphs carrying this claim's `claim:` marker.
+    """Decision docs linked from the paragraphs carrying this claim's `<!-- claim:<id> -->` marker.
 
     The marker is what ties a sentence in the body to a frontmatter claim, so the links
     beside it are the ones its author put there. A claim with no marker reports no
@@ -1317,10 +1317,11 @@ def _claim_decisions(graph: DocGraph, node: DocNode, claim_id: str) -> list[DocR
     if config is None:
         return []
     found: dict[str, DocRef] = {}
+    marked = [marker.line for marker in claim_markers(node.layout) if marker.id == claim_id]
     # By paragraph, not by line: the marker closes the paragraph it belongs to, while the
     # link that decided the claim usually sits a sentence or two earlier in the same one.
-    for text, first, last in _paragraphs(node.body):
-        if claim_id not in set(_CLAIM_REF_RE.findall(text)):
+    for first, last in _paragraphs(node.body):
+        if not any(first <= line <= last for line in marked):
             continue
         for link in node.links:
             target = linked_node(node, link, graph.by_path)
@@ -1333,14 +1334,14 @@ def _claim_decisions(graph: DocGraph, node: DocNode, claim_id: str) -> list[DocR
     return [found[key] for key in sorted(found)]
 
 
-def _paragraphs(body: str) -> list[tuple[str, int, int]]:
-    """Each blank-line-separated block of `body` with its first and last line."""
-    out: list[tuple[str, int, int]] = []
+def _paragraphs(body: str) -> list[tuple[int, int]]:
+    """The first and last line of each blank-line-separated block of `body`."""
+    out: list[tuple[int, int]] = []
     start = 0
     for separator in [*_PARAGRAPH_BREAK_RE.finditer(body), None]:
         end = len(body) if separator is None else separator.start()
         first = body.count("\n", 0, start) + 1
-        out.append((body[start:end], first, first + body.count("\n", start, end)))
+        out.append((first, first + body.count("\n", start, end)))
         if separator is not None:
             start = separator.end()
     return out
@@ -1621,10 +1622,13 @@ def _boundary_excerpt(node: DocNode) -> ContentExcerpt | None:
     nothing: `<!-- Describe what this component does NOT do. -->` is a prompt for a person.
     `boundary/unfilled-scope-section` reports it; this returns nothing for it.
     """
-    section = node.layout.section_lines(lambda heading: heading.text.lower() == _BOUNDARY_HEADING)
+    layout = node.layout
+    section = layout.section_where(lambda heading: heading.text.lower() == _BOUNDARY_HEADING)
     if section is None:
         return None
-    body = re.sub(r"<!--.*?-->", "", "\n".join(section), flags=re.DOTALL).strip()
+    body = "\n".join(
+        layout.without_comments(number) for number in range(section.first, section.last + 1)
+    ).strip()
     text, truncated = _bound_excerpt(body)
     if not text:
         return None
@@ -1642,16 +1646,9 @@ def _boundary_excerpt(node: DocNode) -> ContentExcerpt | None:
 def _first_substantive_block(layout: Layout) -> tuple[str | None, str] | None:
     heading: str | None = None
     content: list[str] = []
-    in_comment = False
     for number, raw_line in enumerate(layout.lines, start=1):
         stripped = raw_line.strip()
-        if in_comment:
-            if "-->" in stripped:
-                in_comment = False
-            continue
-        if stripped.startswith("<!--"):
-            if "-->" not in stripped:
-                in_comment = True
+        if stripped and not layout.without_comments(number).strip():
             continue
         found = layout.heading_at(number)
         if found is not None:

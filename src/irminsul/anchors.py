@@ -16,8 +16,9 @@ definition's tree as the grammar gives it, without comments or layout. A file no
 reads is hashed whole as text with its whitespace collapsed, and a part of one is found by
 the finders of `irminsul.parts`: a heading's section in Markdown, a key in TOML, YAML or
 JSON, and the lines between two `irminsul:part` markers in any file. Nothing searches a
-text for a name. A marker inside a code span or a fenced block is an example, not an
-anchor.
+text for a name. In a Markdown file a marker is an HTML comment of the body that the parse
+of the body finds, so one shown in a code span, a code block or the frontmatter is an
+example, not an anchor.
 
 This module is parsing, resolution and hashing, which the check and the CLI command build
 on, and the two readings of every pin in a doc that act on them: the re-pin, which writes,
@@ -37,13 +38,13 @@ from typing import TYPE_CHECKING
 
 from ruamel.yaml.error import YAMLError
 
-from irminsul.fences import FenceTracker, mask_code_spans
 from irminsul.frontmatter import Claim
 from irminsul.frontmatter_edit import (
     claim_pins,
     set_claim_pins,
     strip_claim_pins,
 )
+from irminsul.markdown_layout import InlineItem, Layout, file_body
 from irminsul.parts import find_part, split_part
 
 if TYPE_CHECKING:
@@ -104,24 +105,50 @@ class Resolution:
         return self.status == "missing_symbol" and self.absent
 
 
-def parse_anchors(body: str) -> list[Anchor]:
-    """Find anchor markers in a doc body, skipping fenced code blocks."""
-    anchors: list[Anchor] = []
-    fence = FenceTracker()
-    for lineno, line in enumerate(body.splitlines(), start=1):
-        if fence.consume(line):
-            continue
-        for match in ANCHOR_RE.finditer(mask_code_spans(line)):
-            anchors.append(
-                Anchor(
-                    line=lineno,
-                    raw=match.group(0),
-                    path=match.group("path"),
-                    symbol=match.group("symbol"),
-                    pinned=match.group("hash"),
-                )
+CLAIM_MARKER_RE = re.compile(r"<!--\s*claim:(?P<id>\S+?)\s*-->")
+
+
+@dataclass(frozen=True)
+class ClaimMarker:
+    line: int
+    """The body line the comment opens on."""
+    id: str
+
+
+def _anchor_markers(layout: Layout) -> list[tuple[InlineItem, Anchor]]:
+    """The anchor markers of a laid-out body, each with its comment, in reading order: the
+    one walk every reader and the re-pin go by. A marker is a comment whose source is the
+    marker, so what a code span, a code block or a quote shows is no marker."""
+    found: list[tuple[InlineItem, Anchor]] = []
+    for item in layout.comments:
+        written = layout.source_of(item)
+        match = ANCHOR_RE.fullmatch(written)
+        if match is not None:
+            anchor = Anchor(
+                line=item.line,
+                raw=written,
+                path=match.group("path"),
+                symbol=match.group("symbol"),
+                pinned=match.group("hash"),
             )
-    return anchors
+            found.append((item, anchor))
+    return found
+
+
+def parse_anchors(layout: Layout) -> list[Anchor]:
+    """The anchor markers of a laid-out doc body."""
+    return [anchor for _, anchor in _anchor_markers(layout)]
+
+
+def claim_markers(layout: Layout) -> list[ClaimMarker]:
+    """The claim markers of a laid-out doc body, `<!-- claim:<id> -->`, in reading order. A
+    claim named bare in prose, or shown in a code span or a code block, is no marker."""
+    found: list[ClaimMarker] = []
+    for item in layout.comments:
+        match = CLAIM_MARKER_RE.fullmatch(layout.source_of(item))
+        if match is not None:
+            found.append(ClaimMarker(item.line, match.group("id")))
+    return found
 
 
 _PLAIN_WORD_RE = re.compile(r"[\w./][\w@+=:./#-]*")
@@ -219,6 +246,12 @@ def _whole(target: Path, text: str, reading: CodeReading | None) -> str | None:
     return _normalize_whitespace(without_pins(text) if target.suffix == ".md" else text)
 
 
+def without_anchor_pins(text: str) -> str:
+    """`text` with each anchor marker of its body read as `anchor <target>`, without its
+    `@algo:hash`. A marker shown in a code span or a code block is left as written."""
+    return _with_markers(text, lambda anchor: f"anchor {anchor.path}#{anchor.symbol or ''}")
+
+
 def without_pins(text: str) -> str:
     """`text` with its pins left out, the reading that compares a doc's words.
 
@@ -230,8 +263,7 @@ def without_pins(text: str) -> str:
     writer changes the frontmatter. Where a pin, and the form a re-pin writes one in, are
     all that may differ, `with_pins_of` is the comparison.
     """
-    unpinned = ANCHOR_RE.sub(lambda match: f"anchor {match['path']}#{match['symbol'] or ''}", text)
-    return strip_claim_pins(unpinned)
+    return strip_claim_pins(without_anchor_pins(text))
 
 
 def resolve_evidence(
@@ -314,52 +346,26 @@ def _format_marker(anchor: Anchor, digest: str | None) -> str:
 
 
 def _with_markers(text: str, marker: Callable[[Anchor], str | None]) -> str:
-    """`text` with each anchor marker replaced by what `marker` gives for it, and left as
-    written where that is None: the markers outside a fence that do not start in a code
-    span. A text no marker of which changed comes back as it was; one that changed comes
-    back with its lines joined by a newline."""
-    changed = False
-    out_lines: list[str] = []
-    fence = FenceTracker()
-    for line in text.splitlines():
-        if fence.consume(line):
-            out_lines.append(line)
-            continue
-
-        masked = mask_code_spans(line)
-
-        def replace(match: re.Match[str], masked: str = masked) -> str:
-            nonlocal changed
-            written = match.group(0)
-            if masked[match.start()] != "<":
-                return written
-            new_marker = marker(
-                Anchor(
-                    line=0,
-                    raw=written,
-                    path=match.group("path"),
-                    symbol=match.group("symbol"),
-                    pinned=match.group("hash"),
-                )
-            )
-            if new_marker is None or new_marker == written:
-                return written
-            changed = True
-            return new_marker
-
-        out_lines.append(ANCHOR_RE.sub(replace, line))
-
-    if not changed:
+    """`text` with each anchor marker of its body replaced by what `marker` gives for it, and
+    left as written where that is None. A marker is replaced where the parse found it and
+    every other byte of the text stays as it was, a line ending and a U+2028 included."""
+    if ANCHOR_RE.search(text) is None:
         return text
-    trailing_newline = "\n" if text.endswith("\n") else ""
-    return "\n".join(out_lines) + trailing_newline
+    body = file_body(text)
+    edits: list[tuple[int, int, str]] = []
+    for item, anchor in _anchor_markers(body.layout):
+        replacement = marker(anchor)
+        if replacement is not None and replacement != anchor.raw:
+            start, end = body.offsets(item)
+            edits.append((start, end, replacement))
+    for start, end, replacement in reversed(edits):
+        text = text[:start] + replacement + text[end:]
+    return text
 
 
 def _markers(text: str) -> list[Anchor]:
-    """The markers `_with_markers` visits in `text`, in its order."""
-    seen: list[Anchor] = []
-    _with_markers(text, seen.append)
-    return seen
+    """The markers of the body of `text`, in the order `_with_markers` visits them."""
+    return parse_anchors(file_body(text).layout)
 
 
 def with_pins_of(text: str, other: str) -> str:
@@ -369,15 +375,14 @@ def with_pins_of(text: str, other: str) -> str:
 
     Each marker `other` holds in the re-pin's own form is written as `other` holds it, since
     the re-pin gives every marker it resolves that form, moved pin or not; any other marker
-    is left as written. A text a marker of which changed comes back with its lines joined by
-    a newline. Each claim then takes the `pinned` map `other` holds for its id, through the
-    writer the re-pin uses, which writes the whole frontmatter back where a map changed.
-    Markers come first because the re-pin writes them first, and its writer lays the
-    frontmatter out from the lines it is handed.
+    is left as written, and so is every other byte of the text. Each claim then takes the
+    `pinned` map `other` holds for its id, through the writer the re-pin uses, which writes
+    the whole frontmatter back where a map changed. Markers come first because the re-pin
+    writes them first, and its writer lays the frontmatter out from the lines it is handed.
 
-    Markers are matched in order, both texts read whole through the walk the re-pin rewrites
-    markers with, and only when the two hold the same targets in the same order; otherwise
-    they are left as written.
+    Markers are matched in order, the markers of each text's body as the parse finds them,
+    which is the walk the re-pin rewrites markers with, and only when the two hold the same
+    targets in the same order; otherwise they are left as written.
     """
     theirs = _markers(other)
     if [anchor.target for anchor in _markers(text)] == [anchor.target for anchor in theirs]:
@@ -411,11 +416,12 @@ class RepinScope:
         return bool(self.claims or self.anchors)
 
 
-def unknown_selectors(body: str, claims: list[Claim], scope: RepinScope) -> list[str]:
-    """What `scope` names that the doc does not hold, one message each."""
+def unknown_selectors(layout: Layout, claims: list[Claim], scope: RepinScope) -> list[str]:
+    """What `scope` names that the doc, whose body is laid out as `layout`, does not hold, one
+    message each."""
     out: list[str] = []
     claim_ids = {claim.id for claim in claims}
-    targets = {anchor.target for anchor in parse_anchors(body)}
+    targets = {anchor.target for anchor in parse_anchors(layout)}
     cited = {path for claim in claims if claim.id in scope.claims for path in claim.evidence}
     files = {split_part(entry)[0] for entry in cited}
 
@@ -454,13 +460,14 @@ def repin_doc(
 
 
 def repin_text(
-    repo_root: Path, body: str, only: Collection[str] | None = None
+    repo_root: Path, text: str, only: Collection[str] | None = None
 ) -> tuple[str, list[str]]:
-    """Rewrite every resolvable anchor in `body` with its current hash, or only those
-    whose target `only` names.
+    """Rewrite every resolvable anchor in the body of `text` with its current hash, or only
+    those whose target `only` names.
 
-    Returns (new_body, an `anchor <target>` label for each marker updated). Anchors whose
-    target is missing are left untouched so the check still reports them.
+    Returns (new_text, an `anchor <target>` label for each marker updated). Anchors whose
+    target is missing are left untouched so the check still reports them, and so is every
+    byte of the text outside the markers it rewrites.
     """
     updated: list[str] = []
 
@@ -475,7 +482,7 @@ def repin_text(
             updated.append(f"anchor {anchor.target}")
         return new_marker
 
-    return _with_markers(body, fresh), updated
+    return _with_markers(text, fresh), updated
 
 
 def repin_claims(
@@ -642,7 +649,7 @@ def stale_pins(graph: DocGraph, doc: str | None = None) -> list[StalePin]:
 
 
 def _stale_anchors(repo_root: Path, node: DocNode, reader: SourceReader) -> Iterator[StalePin]:
-    for anchor in parse_anchors(node.body):
+    for anchor in parse_anchors(node.layout):
         if anchor.pinned is None:
             continue
         resolution = resolve(repo_root, anchor, reader)
@@ -693,13 +700,9 @@ def _stale_evidence(
 def _claim_marker_line(node: DocNode, claim_id: str) -> int:
     """The file line of the first `<!-- claim:<id> -->` marker in the body, or 1 when no
     paragraph declares the claim."""
-    marker = re.compile(rf"<!--\s*claim:{re.escape(claim_id)}\s*-->")
-    fence = FenceTracker()
-    for lineno, line in enumerate(node.body.splitlines(), start=1):
-        if fence.consume(line):
-            continue
-        if marker.search(mask_code_spans(line)):
-            return node.file_line(lineno)
+    for marker in claim_markers(node.layout):
+        if marker.id == claim_id:
+            return node.file_line(marker.line)
     return 1
 
 

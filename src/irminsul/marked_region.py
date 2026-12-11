@@ -1,25 +1,25 @@
 """The text between a start and an end marker comment, found one way for every caller.
 
-A marker counts only on a line outside a code fence, so a doc that quotes the markers as an
-example holds no region. No marker of either kind is no region. One start before one end is
-the region, found by `find_region`. Anything else — a marker without its partner, the two
-reversed, two of either — raises `MalformedRegion`, because choosing a pair would decide
-which of a file's lines a caller rewrites or hides. Each caller words the refusal itself.
-A marker may sit mid-line, and both may share one line.
+A marker is a comment the parse of the Markdown text finds, so a doc that quotes the markers
+in a code span or a code block as an example holds no region. No marker of either kind is no
+region. One start before one end is the region, found by `find_region`. Anything else — a
+marker without its partner, the two reversed, two of either — raises `MalformedRegion`,
+because choosing a pair would decide which of a file's lines a caller rewrites or hides. Each
+caller words the refusal itself. A marker may sit mid-line, and both may share one line.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from irminsul.fences import FenceTracker
+from irminsul.markdown_layout import layout_of, span_offsets
 
 
 @dataclass(frozen=True)
 class Region:
     """Where a region lies. `start` and `end` are the offsets of the first character of the
     start and end markers, and `start_line` and `end_line` the 0-based indexes, in
-    `text.splitlines()`, of the lines holding them."""
+    `body_lines(text)`, of the lines holding them."""
 
     start: int
     end: int
@@ -29,7 +29,8 @@ class Region:
 
 class MalformedRegion(Exception):
     """The markers found do not make one region: `starts` and `ends` are how many of each
-    sit outside a fence, and `line` is the 0-based line of the first marker of either kind."""
+    are comments of the text, and `line` is the 0-based line of the first marker of either
+    kind."""
 
     def __init__(self, starts: int, ends: int, line: int) -> None:
         super().__init__(f"{starts} start and {ends} end markers, first on line {line + 1}")
@@ -40,20 +41,14 @@ class MalformedRegion(Exception):
 
 def find_region(text: str, start_marker: str, end_marker: str) -> Region | None:
     """The region `text` marks, or None when it holds neither marker."""
-    fence = FenceTracker()
+    layout = layout_of(text)
     starts: list[tuple[int, int]] = []
     ends: list[tuple[int, int]] = []
-    offset = 0
-    for index, (line, raw) in enumerate(
-        zip(text.splitlines(), text.splitlines(keepends=True), strict=True)
-    ):
-        if not fence.consume(line):
-            for hits, marker in ((starts, start_marker), (ends, end_marker)):
-                at = line.find(marker)
-                while at != -1:
-                    hits.append((offset + at, index))
-                    at = line.find(marker, at + len(marker))
-        offset += len(raw)
+    for item in layout.comments:
+        written = layout.source_of(item)
+        for hits, marker in ((starts, start_marker), (ends, end_marker)):
+            if written == marker:
+                hits.append((span_offsets(text, item)[0], item.line - 1))
 
     if not starts and not ends:
         return None

@@ -35,6 +35,7 @@ from irminsul.docgraph_index import (
     recorded_span,
     section_end,
 )
+from irminsul.frontmatter_edit import split_frontmatter
 
 LineKind = Literal[
     "blank",
@@ -147,28 +148,36 @@ class Layout:
     def code_block_at(self, line: int) -> CodeBlock | None:
         return next((b for b in self.code_blocks if b.first <= line <= b.last), None)
 
+    def section_where(self, accepts: Callable[[Heading], bool]) -> Section | None:
+        """The first section whose heading `accepts` takes, or None when none is."""
+        return next((s for s in self.sections if accepts(s.heading)), None)
+
     def section_lines(self, accepts: Callable[[Heading], bool]) -> list[str] | None:
         """The lines of the first section whose heading `accepts` takes, or None when none is.
 
         The section runs to the next heading of the same or a higher level, whatever the
         markers around it, so a line that only looks like a heading inside a fence or a comment
         does not end it. Fences and comments stay in the lines."""
-        section = next((s for s in self.sections if accepts(s.heading)), None)
+        section = self.section_where(accepts)
         return None if section is None else list(self.lines[section.first - 1 : section.last])
 
-    def without_code_spans(self, line: int) -> str:
-        """The source line with what a code span covers on it taken out, the whole of the line
-        for the middle of a span that wraps and its start or its end for the lines it opens and
-        closes on."""
-        text = self.lines[line - 1]
-        for first, last in reversed(self._span_cuts.get(line, [])):
-            text = text[:first] + text[last:]
-        return text
+    def without_comments(self, line: int) -> str:
+        """The source line with what a comment covers on it taken out, the whole of the line
+        for the middle of a comment that wraps and its start or its end for the lines it opens
+        and closes on."""
+        return _cut(self.lines[line - 1], self._comment_cuts.get(line, []))
+
+    def source_of(self, item: InlineItem) -> str:
+        """The source an item covers, its lines joined by a line feed."""
+        if item.line == item.end_line:
+            return self.lines[item.line - 1][item.column : item.end_column]
+        rows = self.lines[item.line - 1 : item.end_line]
+        return "\n".join([rows[0][item.column :], *rows[1:-1], rows[-1][: item.end_column]])
 
     @cached_property
-    def _span_cuts(self) -> dict[int, list[tuple[int, int]]]:
+    def _comment_cuts(self) -> dict[int, list[tuple[int, int]]]:
         cuts: dict[int, list[tuple[int, int]]] = {}
-        for item in self.code_spans:
+        for item in self.comments:
             for number in range(item.line, item.end_line + 1):
                 first = item.column if number == item.line else 0
                 last = item.end_column if number == item.end_line else len(self.lines[number - 1])
@@ -193,6 +202,38 @@ def layout_of(text: str) -> Layout:
     """Parse `text` and lay it out, for a text no node or guidance file holds."""
     tokens, env = parse_with_environment(text)
     return build_layout(text, tokens, env)
+
+
+@dataclass(frozen=True)
+class FileBody:
+    """The body of a file's text as the graph holds it, laid out, and where it stands in the
+    file."""
+
+    text: str
+    """The body: what follows the frontmatter, without its surrounding white space. The whole
+    file's text when it has no frontmatter block."""
+    layout: Layout
+    offset: int
+    """The characters of the file before the body."""
+    line: int
+    """The lines of the file, as the parser counts them, that end before the body starts."""
+
+    def offsets(self, item: InlineItem) -> tuple[int, int]:
+        """Where an item of the layout starts and ends in the file's text."""
+        first, last = span_offsets(self.text, item)
+        return self.offset + first, self.offset + last
+
+
+def file_body(text: str) -> FileBody:
+    """Lay out the body of the file text `text`, which a doc's frontmatter does not belong to:
+    a marker written there is not the body's, and a fence opened there does not reach it."""
+    try:
+        _, rest = split_frontmatter(text)
+    except ValueError:
+        return FileBody(text, layout_of(text), 0, 0)
+    body = rest.strip()
+    offset = len(text) - len(rest.lstrip())
+    return FileBody(body, layout_of(body), offset, len(line_starts(text[:offset])) - 1)
 
 
 def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layout:
@@ -268,6 +309,12 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
         headings=headings,
         sections=sections,
     )
+
+
+def _cut(text: str, cuts: list[tuple[int, int]]) -> str:
+    for first, last in reversed(cuts):
+        text = text[:first] + text[last:]
+    return text
 
 
 def _reading_order(item: InlineItem) -> tuple[int, int]:

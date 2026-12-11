@@ -16,7 +16,6 @@ from irminsul.docgraph import DocNode
 from irminsul.docgraph_index import Heading, extract_section
 from irminsul.init.placeholders import placeholder_lines
 
-_HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
 _MARKDOWN_DECORATION_RE = re.compile(r"[\s`*_>#.\-:;!?]+")
 
 
@@ -65,10 +64,12 @@ def _has_substance(node: DocNode, slug: str) -> bool:
     What the words say is the reader's to judge: a prompt counts as one only when the
     template that wrote it marked it.
     """
-    section = extract_section(node.layout, slug)
+    layout = node.layout
+    section = extract_section(layout, slug)
     if section is None:
         return False
-    covered = set(placeholder_lines(node.layout))
-    unmarked = "\n".join(line for number, line in section.lines if number not in covered)
-    without_comments = _HTML_COMMENT_RE.sub("", unmarked)
-    return bool(_MARKDOWN_DECORATION_RE.sub(" ", without_comments).strip())
+    covered = set(placeholder_lines(layout))
+    said = "\n".join(
+        layout.without_comments(number) for number, _ in section.lines if number not in covered
+    )
+    return bool(_MARKDOWN_DECORATION_RE.sub(" ", said).strip())

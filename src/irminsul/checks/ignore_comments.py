@@ -29,7 +29,7 @@ from typing import ClassVar, Final
 from irminsul.checks.base import AnswerKind, Finding, FindingClass, FindingSource, Severity
 from irminsul.docgraph import DocGraph
 from irminsul.fences import FenceTracker
-from irminsul.markdown_layout import Layout
+from irminsul.markdown_layout import InlineItem, Layout
 
 CHECK_NAME: Final = "ignore-comment"
 CODE_CERTAIN_FINDING: Final = "ignore-comment/certain-finding"
@@ -342,6 +342,10 @@ def _scan(
     # A toggle on any three backticks would read a four-backtick example that quotes a fenced
     # block as closing early, so an ignore comment in the example would become a live one.
     fence = FenceTracker()
+    written: dict[int, list[InlineItem]] = {}
+    for item in layout.comments:
+        written.setdefault(item.line, []).append(item)
+    pending_after = 0
     for number, line in enumerate(layout.lines, start=1):
         file_line = first_line + number - 1
         reading = fence.classify(line)
@@ -356,13 +360,15 @@ def _scan(
                 above_fence = None
             continue
         coverable.add(file_line)
-        if pending is not None and line.strip():
+        if pending is not None and line.strip() and number > pending_after:
             pending.lines.add(file_line)
             pending = None
         for block in open_blocks.values():
             block.lines.add(file_line)
-        prose = layout.without_code_spans(number)
-        for match in _COMMENT_RE.finditer(prose):
+        for item in written.get(number, ()):
+            match = _COMMENT_RE.fullmatch(layout.source_of(item))
+            if match is None:
+                continue
             names = tuple(n for n in re.split(r"[,\s]+", match.group("names")) if n)
             if not names:
                 continue
@@ -381,8 +387,8 @@ def _scan(
                     )
             else:
                 comments.append(comment)
-                if not _COMMENT_RE.sub("", prose).strip():
-                    pending = comment
+                if not layout.without_comments(number).strip():
+                    pending, pending_after = comment, item.end_line
     for block in open_blocks.values():
         comments.remove(block)
         problems.append(

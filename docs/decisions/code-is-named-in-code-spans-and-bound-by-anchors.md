@@ -183,8 +183,7 @@ paragraphs, which trains a reader to re-pin without reading.
   is on one machine's disk; outside a git repository the disk answers. One listing serves
   `code-references` and claim evidence, and this replaces "or a file on disk outside `.git` and
   dependency directories" in the backticked-path rule above.
-- **In a Markdown file a part marker counts only in a comment** (accepted, not yet
-  implemented). As [A doc's Markdown is read through one CommonMark parse](a-docs-markdown-is-read-through-one-commonmark-parse.md)
+- **In a Markdown file a part marker counts only in a comment.** As [A doc's Markdown is read through one CommonMark parse](a-docs-markdown-is-read-through-one-commonmark-parse.md)
   decides for every marker, `irminsul:part <name>` and `irminsul:end <name>` in a Markdown
   file are read only from an HTML comment its parse finds, and a bare one in prose is text.
   This narrows "in any file" in the anchor bullet and "in any text file" in the bullet on

@@ -92,7 +92,7 @@ class ClaimAnchorCheck:
 
         out: list[Finding] = []
         for node in graph.nodes.values():
-            for anchor in parse_anchors(node.body):
+            for anchor in parse_anchors(node.layout):
                 resolution = resolve(graph.repo_root, anchor, graph.source)
                 target = anchor.target
                 re_pin = (

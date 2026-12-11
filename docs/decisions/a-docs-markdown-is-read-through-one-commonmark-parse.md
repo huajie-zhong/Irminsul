@@ -47,7 +47,7 @@ backtick hid every real span after it in seven shapes of text the parser already
   section's text to see whether anything is left and reads no structure; and `_TASK_ID_RE` in
   `docgraph_index.py`, which reads a task's id written as a code span inside a task item, a
   list item this record leaves to the readers of lists.
-- **A marker is a comment the parse found** (accepted, not yet implemented). An anchor, claim,
+- **A marker is a comment the parse found.** An anchor, claim,
   ignore, placeholder, generated-region or part marker is read only from an HTML comment of
   that parse, by every reader, the re-pin included, so one shown in a code span or a code
   block is an example. A bare `claim:<id>` in prose is no marker. Code names inside a comment

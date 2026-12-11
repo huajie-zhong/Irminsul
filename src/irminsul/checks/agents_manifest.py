@@ -43,7 +43,7 @@ class AgentsManifestCheck:
         ),
         CODE_MISSING_GENERATED_MARKERS: (
             "The manifest does not hold exactly one generated-section start marker before "
-            "one end marker outside a code fence, so nothing can tell its generated rows "
+            "one end marker, each an HTML comment the parse finds, so nothing can tell its generated rows "
             "from its curated sections. Restore the marker pair around the generated block, "
             "then run `irminsul fix`."
         ),

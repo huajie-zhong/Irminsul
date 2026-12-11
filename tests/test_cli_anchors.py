@@ -271,7 +271,7 @@ def test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes(
 ) -> None:
     """The doc holds what a re-pin rewrites besides a pin: a marker spaced its own way, one
     shown in a fence and one in a code span, which it leaves, one inside the frontmatter,
-    which it pins, and a claim with no pin in frontmatter the YAML writer changes. A second
+    which it leaves, and a claim with no pin in frontmatter the YAML writer changes. A second
     run finds a marker respaced by hand whose pin is current, and gives it its form back."""
     repo = _drifted_claim_repo(tmp_path)
     doc = repo / "docs" / "foundation" / "rules.md"
@@ -292,7 +292,7 @@ def test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes(
     assert after != before
     assert "\n`<!-- anchor: src/mod.py#alpha -->`\n" in after
     assert "```markdown\n<!-- anchor: src/mod.py#alpha -->\n```\n" in after
-    assert "Shown as <!-- anchor: src/mod.py#alpha @sha256:" in after
+    assert "summary: 'Shown as <!-- anchor: src/mod.py#alpha -->'" in after
     assert with_pins_of(before, after) == after
     reworded = after.replace("Alpha returns", "Alpha gives")
     assert with_pins_of(before, reworded) != reworded
@@ -388,7 +388,7 @@ def _selector_pins(repo: Path) -> dict[str, str]:
         for claim in node.frontmatter.claims
         for path, pin in claim.pinned.items()
     }
-    pins.update({f"anchor {a.target}": a.pinned or "" for a in parse_anchors(node.body)})
+    pins.update({f"anchor {a.target}": a.pinned or "" for a in parse_anchors(node.layout)})
     return pins
 
 

@@ -15,6 +15,7 @@ from irminsul.checks.claim_anchor import ClaimAnchorCheck
 from irminsul.cli import app
 from irminsul.config import load
 from irminsul.languages import LANGUAGE_REGISTRY, LanguageProfile
+from irminsul.markdown_layout import layout_of
 from irminsul.source_tree import SourceTree
 
 from .conftest import (
@@ -87,7 +88,7 @@ def test_a_renamed_typescript_symbol_is_a_missing_symbol(tmp_path: Path) -> None
 
 def test_a_marker_inside_a_code_span_is_an_example() -> None:
     body = "Write `<!-- anchor: path#symbol -->` beside the claim.\n"
-    assert parse_anchors(body) == []
+    assert parse_anchors(layout_of(body)) == []
 
 
 def test_code_name_accepts_only_spans_that_cannot_be_words() -> None:
@@ -716,7 +717,7 @@ def test_the_marker_suggest_offers_for_a_test_resolves(tmp_path: Path) -> None:
     [offered] = _resolved(root)["late_fee"]["tests"]
 
     assert offered["marker"] == "<!-- anchor: tests/test_loans.py#TestFees.test_cap -->"
-    [anchor] = parse_anchors(offered["marker"])
+    [anchor] = parse_anchors(layout_of(offered["marker"]))
     assert resolve(root, anchor).status == "ok"
 
 

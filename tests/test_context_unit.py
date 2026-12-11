@@ -249,7 +249,7 @@ def test_a_claims_decisions_are_the_links_beside_its_marker(tmp_path: Path) -> N
             "The rule holds, per [the record](../decisions/real.md) and [another][ref], not "
             "`[quoted](../decisions/quoted.md)`.\n"
             "```\n[fenced](../decisions/fenced.md)\n```\n"
-            "claim:rule\n\n"
+            "<!-- claim:rule -->\n\n"
             "Apart from that, [a paragraph without the marker](../decisions/elsewhere.md).\n\n"
             "[ref]: ../decisions/reference.md\n"
         ),

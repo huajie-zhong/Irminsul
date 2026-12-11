@@ -16,6 +16,7 @@ depends_on:
   - languages
   - surface
 owns_tests:
+  - tests/test_a_marker_is_a_comment_the_parse_found.py
   - tests/test_binding.py
   - tests/test_claim_part_rules.py
   - tests/test_claim_parts.py
@@ -59,7 +60,7 @@ one: a symbol the reader does not find is missing, or unreadable when the file h
 syntax its grammar could not read, since the symbol may be in that part. A file no
 reader reads is hashed whole as its text with whitespace collapsed, and has a part only
 where a finder names one ([Parts of a file](#parts-of-a-file)). A marker written
-inside a code span or a fenced block is an example and is not read, so this syntax can
+inside a code span or a code block, or in the frontmatter, is an example and is not read, so this syntax can
 be documented without the example becoming a live anchor.
 <!-- anchor: src/irminsul/anchors.py#resolve @sha256:9521704f1527 -->
 <!-- anchor: src/irminsul/languages/python_reader.py#_find_symbol @sha256:95c45a01a21c -->
@@ -218,18 +219,19 @@ reads as the words that spell it. Where a pin, and the form a re-pin writes one 
 that may differ, `with_pins_of` gives one text the pins of another as the re-pin would have
 written them, in the order it writes them. Each marker the other holds in the re-pin's own
 form is written that way, because `repin_text` gives every marker it resolves that form
-whether or not its pin moved, and a text a marker of which changed comes back with its lines
-joined by a newline. Each claim then takes the other's `pinned` map through the same YAML
-writer, which writes the whole frontmatter back where a map changed. Both texts are read
-whole through `_with_markers`, the walk `repin_text` rewrites markers with. A test runs the re-pin itself, once where pins move and
+whether or not its pin moved, and every other byte of the text stays as it was. Each claim then takes the other's `pinned` map through the same YAML
+writer, which writes the whole frontmatter back where a map changed. The markers of both texts are read
+through `_with_markers`, the walk `repin_text` rewrites markers with, which finds a marker where the parse of the body finds it and replaces it there. A test runs the re-pin itself, once where pins move and
 once where it only gives a marker spaced by hand its form back, and holds the comparison to
 the text it wrote. The seal on an implemented [RFC](../GLOSSARY.md#rfc) compares with it ([checks](checks.md)).
-<!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:4db14115d4d3 -->
-<!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:6b68b5191e6a -->
-<!-- anchor: tests/test_cli_anchors.py#test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes @sha256:d2d0c427ac4c -->
+<!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:7ad2f810934d -->
+<!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:15798d05f3bc -->
+<!-- anchor: tests/test_cli_anchors.py#test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes @sha256:b3a38f633292 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_pins_are_given_in_the_order_the_re_pin_writes_them @sha256:e06495c65ee0 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_a_marker_takes_the_form_a_re_pin_writes_and_no_other @sha256:b5c82fd5a824 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_a_text_that_differs_by_more_than_a_pin_is_not_made_the_other @sha256:eaa2018b8aa3 -->
+<!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_re_pin_changes_no_byte_but_the_pins_it_writes @sha256:d23f4489b67a -->
+<!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_the_checks_and_the_re_pin_read_the_same_markers @sha256:a03e25a62333 -->
 
 The acknowledgement is per document, so `--re-pin` requires `--doc <id|path>`: nobody
 re-reads a whole repository at once, and `--all` is for the rare case that is really what
@@ -333,9 +335,8 @@ finding names only the evidence that changed after the doc.
 ## Scope & Limitations
 
 Anchors are opt-in — only paragraphs that carry a marker are checked; everything else
-is left to `co-change` and the review queue, which ask by file and by name. A marker is plain text, so `irminsul:part` written in a
-string of a file counts as one; only in Markdown is a marker in a fenced block or a code
-span left out, as an example. A key or a marker name that holds a space or an `@` cannot be
+is left to `co-change` and the review queue, which ask by file and by name. In a Markdown file a marker is an HTML comment of the body that the parse finds, so one shown in a code span, a fenced or an indented code block or the frontmatter is an example, and `irminsul:part` written bare in prose is no marker; in any other file a marker is plain text, so `irminsul:part` written in a
+string of a file counts as one. A key or a marker name that holds a space or an `@` cannot be
 written in an anchor. `--suggest` searches the configured source roots for
 definitions, and under `--doc` the declared test roots for the tests that name them, each
 read from the graph's [source tree](docgraph.md), and a check resolves an anchor through that
@@ -346,6 +347,7 @@ covers only the symbol it names: a paragraph anchored to one function says nothi
 a second function the same paragraph describes, and a behaviour changed through code no
 anchor names is not seen. Anchoring each name a paragraph depends on is the answer;
 nothing derives that set.
+<!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_part_marker_in_markdown_is_a_comment_of_its_body @sha256:4d7c3c8752b4 -->
 
 `--stale` lists pins and fails nothing: a pin it lists stays stale until someone re-reads
 the prose and re-pins it, and no gate asks whether anyone ran it. It reads only what is

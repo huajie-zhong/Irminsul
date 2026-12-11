@@ -27,10 +27,10 @@ from typing import Any, Literal
 from ruamel.yaml.error import YAMLError
 
 from irminsul.docgraph_index import body_lines, headings_of, parse_markdown, section_end
-from irminsul.fences import FenceTracker, mask_code_spans
 from irminsul.frontmatter import safe_yaml
 from irminsul.frontmatter_edit import split_frontmatter
 from irminsul.languages.reader import CodeReading, unmarked
+from irminsul.markdown_layout import file_body
 
 _MARKER_RE = re.compile(r"(?<![\w$])irminsul:(?P<kind>part|end)[ \t]+(?P<name>\S+)")
 _COMMENT_END_RE = re.compile(r"(?:-->|\*/|#\})$")
@@ -113,22 +113,30 @@ def markers(suffix: str, text: str) -> dict[str, int]:
 def _markers(suffix: str, text: str) -> list[tuple[str, str, int]]:
     """Each marker as its kind, its name and the index of its line. A name is the run of
     characters after the marker's word, without the end of the comment it is written in when
-    that touches it, `-->`, `*/` or `#}`. In Markdown a marker in a fenced block or a code
-    span is an example, as an anchor marker there is; in any other file a marker is plain
-    text wherever it stands.
+    that touches it, `-->`, `*/` or `#}`. In Markdown a marker is written in an HTML comment
+    of the body that the parse finds, as an anchor marker is, so one shown in a code span or a
+    code block is an example, and the index is of a line as the parser counts them; in any
+    other file a marker is plain text wherever it stands, and the index is of a line of
+    `text.splitlines()`.
     """
     found: list[tuple[str, str, int]] = []
-    markdown = suffix in _MARKDOWN
-    fence = FenceTracker()
+    if suffix in _MARKDOWN:
+        body = file_body(text)
+        for item in body.layout.comments:
+            found += _written(body.layout.source_of(item), body.line + item.line - 1)
+        return found
     for index, line in enumerate(text.splitlines()):
-        if markdown:
-            if fence.consume(line):
-                continue
-            line = mask_code_spans(line)
-        for match in _MARKER_RE.finditer(line):
-            name = _COMMENT_END_RE.sub("", match["name"])
-            if name:
-                found.append((match["kind"], name, index))
+        found += _written(line, index)
+    return found
+
+
+def _written(text: str, index: int) -> list[tuple[str, str, int]]:
+    """The markers written in `text`, which starts on the line `index`."""
+    found: list[tuple[str, str, int]] = []
+    for match in _MARKER_RE.finditer(text):
+        name = _COMMENT_END_RE.sub("", match["name"])
+        if name:
+            found.append((match["kind"], name, index + text.count("\n", 0, match.start())))
     return found
 
 
@@ -151,7 +159,7 @@ def _marked(suffix: str, text: str, name: str) -> Part | None:
         )
     if not ends or ends[0] <= opens[0]:
         return Part("missing", why=f"`irminsul:part {name}` has no `irminsul:end {name}` after it")
-    lines = text.splitlines()
+    lines = body_lines(text) if suffix in _MARKDOWN else text.splitlines()
     return Part("ok", "\n".join(lines[opens[0] + 1 : ends[0]]))
 
 
