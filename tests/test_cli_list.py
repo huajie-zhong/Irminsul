@@ -232,22 +232,22 @@ REPAIR = "Pass a ref that exists here"
 
 
 @pytest.mark.parametrize(
-    ("list_flag", "base"),
+    ("list_flag", "base", "said_of_it", "repair"),
     [
-        ("--changed", "no-such-ref"),
-        ("--written", "no-such-ref"),
-        ("--changed", "1" * 40),
-        ("--changed", "HEAD^{blob}"),
-        ("--changed", "HEAD:docs/components/note.md"),
-        ("--changed", "HEAD~1..HEAD"),
+        ("--changed", "no-such-ref", "is not a ref or a commit this repository holds", REPAIR),
+        ("--written", "no-such-ref", "is not a ref or a commit this repository holds", REPAIR),
+        ("--changed", "1" * 40, "is not a ref or a commit this repository holds", REPAIR),
+        ("--changed", "HEAD^{blob}", "is not a ref or a commit this repository holds", REPAIR),
+        ("--changed", "HEAD:docs/components/note.md", "names a tree or a blob", "name the commit"),
+        ("--changed", "HEAD~1..HEAD", "is a range", "name the commit"),
     ],
-    ids=["changed", "written", "an-id-the-repository-lacks", "a-blob", "a-file", "a-range"],
+    ids=["changed", "written", "an-id-the-repository-lacks", "a-bad-peel", "a-file", "a-range"],
 )
-def test_a_base_ref_git_cannot_name_a_merge_base_for_is_refused_with_the_sentence_check_diff_prints(
-    tmp_path: Path, list_flag: str, base: str
+def test_a_base_ref_that_names_no_commit_is_refused_with_the_sentence_check_diff_prints(
+    tmp_path: Path, list_flag: str, base: str, said_of_it: str, repair: str
 ) -> None:
     """The base is refused before git is asked to diff against it, so git's `fatal:` line is not
-    printed and the repair is the one `check --diff` gives."""
+    printed, and the sentence and its repair are `check --diff`'s."""
     root, _ = _repo_with_one_edited_sentence(tmp_path)
 
     result = runner.invoke(
@@ -257,10 +257,10 @@ def test_a_base_ref_git_cannot_name_a_merge_base_for_is_refused_with_the_sentenc
 
     assert result.exit_code == checked.exit_code == 2
     said = " ".join(result.output.split())
-    assert said.startswith(f"could not compute `git diff {base}...HEAD`")
+    assert said.startswith(f"`{base}` ")
+    assert said_of_it in said
+    assert repair in said
     assert said == " ".join(checked.output.split())
-    assert REPAIR in said
-    assert f"fetch `{base}` first" in said
     assert "fatal" not in said
 
 
@@ -276,8 +276,11 @@ def test_a_base_ref_with_no_shared_history_is_refused_and_no_merge_base_is_named
     )
 
     assert result.exit_code == 2
-    assert "merge base" not in result.output
-    assert " ".join(result.output.split()).startswith("could not compute `git diff lone...HEAD`")
+    assert "compared with" not in result.output
+    said = " ".join(result.output.split())
+    assert said.startswith("`lone` and HEAD share no commit")
+    assert "fetch the full history (`fetch-depth: 0` in CI)" in said
+    assert REPAIR not in said
 
 
 @pytest.mark.parametrize("flag", ["IRMINSUL_BASE_REF", "GITHUB_BASE_REF"])

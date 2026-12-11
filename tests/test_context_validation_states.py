@@ -227,14 +227,14 @@ def test_an_unresolvable_base_ref_is_named_in_the_reason(
     plain = _plain(root, "--after-edit", "--base-ref", "no-such-rev")[1]
 
     reason = data["validation"]["change"]["reason"]
-    assert "could not compute `git diff no-such-rev...HEAD`" in reason
+    assert "`no-such-rev` is not a ref or a commit this repository holds" in reason
     assert "no diff baseline" not in reason
     assert f"reason: {reason}" in plain
 
     monkeypatch.setenv("IRMINSUL_BASE_REF", "no-such-ci-ref")
     _, from_env = _ctx(root, "--after-edit")
     assert (
-        "could not compute `git diff no-such-ci-ref...HEAD`"
+        "`no-such-ci-ref` is not a ref or a commit this repository holds"
         in from_env["validation"]["change"]["reason"]
     )
 

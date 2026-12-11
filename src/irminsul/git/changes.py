@@ -147,8 +147,8 @@ def resolve_change_base(
     `GITHUB_BASE_REF` name it, the first that is set and not blank, tried as written and then
     as `origin/<name>`; with neither the base is `None` and the change is the uncommitted work
     against `HEAD`. A base is refused when it is empty, begins with a dash, is a range, is
-    unknown to the repository, or shares no history with `HEAD`; `base_refusal` says which. The
-    change runs from the merge base, to the working tree, or to `HEAD` under `committed_only`.
+    unknown to the repository, is no commit, or shares no history with `HEAD`; `base_refusal`
+    says which. The change runs from the merge base, to the working tree, or to `HEAD` under `committed_only`.
     """
     if base is not None:
         return _resolve_named(git, repo_root, base, BaseOrigin.flag, (base,), committed_only)
@@ -180,28 +180,46 @@ def _resolve_named(
 
 
 def base_refusal(git: GitReader, repo_root: Path, base: str) -> str:
-    """Why `base` is no base, in the one sentence per cause that every command prints.
+    """Why `base` is no base: one sentence per cause, with the repair that fits it, which every
+    command prints for that cause.
 
-    A range such as `A..B` and a ref that shares no history with `HEAD` are refused with the
-    sentence for a ref the repository does not hold, whose repair, fetching it or naming
-    another, answers all three.
+    The causes are told apart by what git says of the value: an empty one, one that begins
+    with a dash, a range, a repository with no commit, a value that resolves to nothing, to a
+    tree or a blob, or to a commit that shares no history with `HEAD`.
     """
     if not base.strip():
         return "a base ref was given an empty value; pass a git ref or omit it"
     if reads_as_option(base):
         return option_refusal(base)
+    if ".." in base:
+        return (
+            f"`{base}` is a range, which names two commits, and a change starts from one: "
+            "name the commit it starts from, such as `origin/main`"
+        )
     if head_revision(git, repo_root) is None:
         return no_history_reason(repo_root)
-    return _unresolved_reason(base)
+    if has_revision(git, repo_root, base):
+        return (
+            f"`{base}` and HEAD share no commit, so there is no merge base to measure the "
+            "change from. In a shallow clone, fetch the full history (`fetch-depth: 0` in CI); "
+            "otherwise name a base that this branch was cut from"
+        )
+    if _holds_object(git, repo_root, base):
+        return (
+            f"`{base}` names a tree or a blob and not a commit: name the commit the change "
+            "starts from, such as `origin/main`"
+        )
+    return f"`{base}` is not a ref or a commit this repository holds. {missing_ref_repair(base)}"
 
 
 def unmeasured_reason(git: GitReader, repo_root: Path, base: str) -> str:
     """Why a base the repository holds still gives no changed paths: the project is no git root
     of its own, which `changed_since` answers for alone, or git failed to list them."""
+    if not has_history(git, repo_root):
+        return no_history_reason(repo_root)
     return (
-        no_history_reason(repo_root)
-        if not has_history(git, repo_root)
-        else _unresolved_reason(base)
+        f"git could not list the paths that changed between the merge base of `{base}` and "
+        "HEAD and the working tree: `git diff` or `git ls-files` failed"
     )
 
 
@@ -209,13 +227,6 @@ def no_history_reason(repo_root: Path) -> str:
     return (
         f"no git repository with commit history found at {repo_root}; "
         "there is no history to measure a change against"
-    )
-
-
-def _unresolved_reason(base: str) -> str:
-    return (
-        f"could not compute `git diff {base}...HEAD`; "
-        f"at least one ref could not be resolved in this repository. {missing_ref_repair(base)}"
     )
 
 
@@ -353,6 +364,12 @@ def missing_ref_repair(base: str) -> str:
 
 def _resolves(git: GitReader, repo_root: Path, rev: str) -> bool:
     return _run_git(git, repo_root, "rev-parse", "--verify", "--quiet", rev).returncode == 0
+
+
+def _holds_object(git: GitReader, repo_root: Path, name: str) -> bool:
+    """Whether git finds an object under `name`: a full id that no object has resolves to
+    itself for `rev-parse`, and not for this."""
+    return _run_git(git, repo_root, "cat-file", "-e", name).returncode == 0
 
 
 def merge_base(git: GitReader, repo_root: Path, first: str, second: str) -> str | None:

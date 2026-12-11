@@ -21,7 +21,6 @@ from irminsul.git.changes import (
     has_revision,
     is_ancestor,
     merge_base,
-    missing_ref_repair,
     option_refusal,
     renamed_paths,
 )
@@ -435,19 +434,37 @@ _COMMANDS = {
     "mcp change_status": (_mcp_status, ("env",)),
 }
 
-_REFUSED = ("", "--independent", "no-such-ref", "lone", "HEAD~1..HEAD", "trunk...HEAD")
+_FETCH = (
+    "Pass a ref that exists here, such as the base commit or `HEAD~1`, or fetch `{ref}` first "
+    "(`fetch-depth: 0` in CI)"
+)
+_NO_COMMON_COMMIT = (
+    "`{ref}` and HEAD share no commit, so there is no merge base to measure the change from. "
+    "In a shallow clone, fetch the full history (`fetch-depth: 0` in CI); otherwise name a "
+    "base that this branch was cut from"
+)
+_RANGE = (
+    "`{ref}` is a range, which names two commits, and a change starts from one: name the "
+    "commit it starts from, such as `origin/main`"
+)
+_NOT_A_COMMIT = (
+    "`{ref}` names a tree or a blob and not a commit: name the commit the change starts "
+    "from, such as `origin/main`"
+)
+_REFUSED = {
+    "": "a base ref was given an empty value; pass a git ref or omit it",
+    "--independent": option_refusal("--independent"),
+    "no-such-ref": "`no-such-ref` is not a ref or a commit this repository holds. " + _FETCH,
+    "lone": _NO_COMMON_COMMIT,
+    "HEAD~1..HEAD": _RANGE,
+    "trunk...HEAD": _RANGE,
+    "HEAD^{tree}": _NOT_A_COMMIT,
+}
 
 
 def _refusal(ref: str) -> str:
-    """The sentence for each cause: an empty ref, a dash, and a ref that no merge base answers."""
-    if not ref:
-        return "a base ref was given an empty value; pass a git ref or omit it"
-    if ref.startswith("-"):
-        return option_refusal(ref)
-    return (
-        f"could not compute `git diff {ref}...HEAD`; at least one ref could not be resolved "
-        f"in this repository. {missing_ref_repair(ref)}"
-    )
+    """The sentence for each cause, each with the repair that fits it."""
+    return _REFUSED[ref].format(ref=ref)
 
 
 @pytest.mark.parametrize(
@@ -491,3 +508,23 @@ def test_every_command_that_compares_a_change_resolves_a_base_the_same_way(
         expected = git(root, "merge-base", ref, "HEAD")
         assert {found for first, found in asked if first == ref} == {expected}
         assert expected != git(root, "rev-parse", ref)
+
+
+@pytest.mark.parametrize("name", ["IRMINSUL_BASE_REF", "GITHUB_BASE_REF"])
+def test_a_base_the_environment_names_resolves_as_origin_slash_the_name_when_only_that_exists(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    root = _base_repo(tmp_path)
+    git(root, "update-ref", "refs/remotes/origin/remote-only", git(root, "rev-parse", "trunk"))
+    monkeypatch.delenv("IRMINSUL_BASE_REF", raising=False)
+    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
+    resolved = git_changes.resolve_change_base(GitReader(), root, None, env={name: "remote-only"})
+
+    assert isinstance(resolved, git_changes.ChangeBase)
+    assert resolved.ref == "origin/remote-only"
+    assert resolved.origin.value == name
+    assert resolved.merge_base == git(root, "merge-base", "trunk", "HEAD")
+
+    monkeypatch.setenv(name, "remote-only")
+    said = _list_review(root, "unused", "env")
+    assert said == _Said(None, "origin/remote-only")

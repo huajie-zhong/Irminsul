@@ -1082,11 +1082,14 @@ def source_ranges(
             git, git_root, base_ref, env={}, committed_only=committed_only
         )
         if isinstance(resolved, RefusedBase):
-            failed.update((boundary.root, resolved.reason) for boundary in roots)
+            where = f"the source repository at {git_root}: "
+            failed.update((boundary.root, where + resolved.reason) for boundary in roots)
             continue
         since = resolved.since
         if since is None:
-            reason = unmeasured_reason(git, git_root, base_ref)
+            reason = f"the source repository at {git_root}: " + unmeasured_reason(
+                git, git_root, base_ref
+            )
             failed.update((boundary.root, reason) for boundary in roots)
             continue
         prefixes = tuple(boundary.prefix for boundary in roots)

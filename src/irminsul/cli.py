@@ -2380,7 +2380,7 @@ def list_review(
         bool,
         typer.Option(
             "--changed",
-            help="What a change may have made stale, in the working tree vs HEAD: the "
+            help="What a change may have made stale, from its base to the working tree: the "
             "sentences in the docs the queue reads that name a function or class it touched, "
             "the claims whose evidence it touched, what an old owner still says of a file it "
             "moved, the summaries of docs whose bodies it edited, an accepted RFC's open "
@@ -2403,7 +2403,9 @@ def list_review(
         typer.Option(
             "--base-ref",
             help="With --changed or --written, or alone as --changed, for the changes since "
-            "the merge base of this git ref and HEAD.",
+            "the merge base of this git ref and HEAD, to the working tree. Defaults to "
+            "IRMINSUL_BASE_REF or GITHUB_BASE_REF, then to HEAD. A ref that is empty, a range, "
+            "no commit, unknown here or without a merge base with HEAD exits 2.",
         ),
     ] = None,
     committed_only: CommittedOnlyOpt = False,

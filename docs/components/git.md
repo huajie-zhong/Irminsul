@@ -55,27 +55,38 @@ written. With none it reads `IRMINSUL_BASE_REF` and then `GITHUB_BASE_REF`, the 
 set and not blank, as written and then as `origin/<name>`, so a job that names its base once
 is read the same by `list review`, `context --after-edit` and the `change` commands, while
 `check --diff` takes its base as its value and reads no variable; with neither, the base is
-the uncommitted work against `HEAD`. A `ChangeBase` holds the ref that resolved, which of the three named it
-(`BaseOrigin`), the merge base of that ref and `HEAD`, and `changed_since`'s answer from it.
-A base is refused, with one sentence per cause that `base_refusal` words, when it is empty,
-begins with a dash, is a range such as `HEAD~1..HEAD`, is a ref this repository holds no
-object for, or shares no history with `HEAD`. The last three get one sentence, which says
-git could not compute the diff and ends with the repair `missing_ref_repair` words, naming
-another ref or fetching this one first (`fetch-depth: 0` in CI), because git's refusal
-tells them apart no better. A repository with no commit gets the sentence that there is no
-history, and so does a base that resolves in a project below its git root, which
-`unmeasured_reason` words, because `changed_since` answers for a project that is its own git
-root alone. Each command shows a refusal its documented way: `check --diff`, the ref of a
-`--source-diff` and `list review` exit 2 with the sentence; `context --after-edit` puts it as
+the uncommitted work against `HEAD`. A `ChangeBase` holds the ref that resolved, which of the
+three named it (`BaseOrigin`), the merge base of that ref and `HEAD`, and `changed_since`'s
+answer from it. A base is refused, one sentence per cause, each with the repair that fits
+it, which `base_refusal` words and every command prints alike:
+
+- an empty value: pass a ref or omit it;
+- a value that begins with a dash: `option_refusal`'s sentence;
+- a range such as `HEAD~1..HEAD` or `trunk...HEAD`: a change starts from one commit, so name it;
+- a repository with no commit: there is no history to measure against;
+- a value git resolves to nothing, an unknown name or a full id no object has: pass a ref that
+  exists here or fetch it first (`missing_ref_repair`);
+- a tree or a blob, such as a file read at `HEAD`: name the commit the change starts from;
+- a commit that shares none with `HEAD`, as a shallow clone's `origin/trunk` does when it was fetched
+  with a depth of one: there is no merge base, so fetch the full history (`fetch-depth: 0` in CI)
+  or name a base this branch was cut from.
+
+A base that resolves in a project below its git root gives no changed paths, because
+`changed_since` answers for a project that is its own git root alone; `unmeasured_reason`
+says that, and says that git failed to list the paths when it is the project's own root.
+
+Each command shows a refusal its documented way: `check --diff`, the ref of a
+`--source-diff` and `list review` exit 2 with the sentence, the last naming the source repository it could not read; `context --after-edit` puts it as
 the reason its change validation was not run, and `change status`, `verify` and the MCP tools
 put it in the `unknown-baseline` blocker, after the words that say no implementation evidence
 can be derived. A `list review` header names a merge base only for a base that resolved.
 <!-- anchor: tests/test_git_changed_since.py#test_every_command_that_compares_a_change_resolves_a_base_the_same_way @sha256:5e9135e74f2f -->
-<!-- anchor: tests/test_cli_list.py#test_a_base_ref_git_cannot_name_a_merge_base_for_is_refused_with_the_sentence_check_diff_prints @sha256:5c905e40b46b -->
-<!-- anchor: tests/test_cli_list.py#test_a_base_ref_with_no_shared_history_is_refused_and_no_merge_base_is_named @sha256:5d6f98ee6079 -->
+<!-- anchor: tests/test_cli_list.py#test_a_base_ref_that_names_no_commit_is_refused_with_the_sentence_check_diff_prints @sha256:cecbd2e0cdca -->
+<!-- anchor: tests/test_cli_list.py#test_a_base_ref_with_no_shared_history_is_refused_and_no_merge_base_is_named @sha256:f9f249dcb281 -->
 <!-- anchor: tests/test_cli_list.py#test_a_base_ref_where_head_names_no_commit_is_refused_for_having_no_history @sha256:ce31a7dd06be -->
 <!-- anchor: tests/test_cli_list.py#test_a_base_ref_unknown_to_a_repository_rooted_above_the_project_gets_the_repair @sha256:100f8e4485d8 -->
 <!-- anchor: tests/test_cli_cochange.py#test_cochange_empty_diff_ref_exits_2 @sha256:4d989f08f195 -->
+<!-- anchor: tests/test_git_changed_since.py#test_a_base_the_environment_names_resolves_as_origin_slash_the_name_when_only_that_exists @sha256:56dee0e6bfba -->
 
 A value that begins with a dash is not handed to git as a ref, because git reads it as an
 option: `git diff --output=<path>` writes a file there, and `git merge-base --independent`
@@ -95,7 +106,7 @@ held, or a base that `resolve_change_base` resolved: `list review` hands its mer
 `changed_line_numbers`, `file_at_ref`, `tracked_paths_at_ref` and `renamed_paths`.
 `resolve_ref` puts `refs/` before a declared ref, so none of them is asked about a value
 that begins with a dash.
-<!-- anchor: tests/test_cli_change.py#test_a_base_ref_that_begins_with_a_dash_leaves_the_baseline_unknown @sha256:50923d4f1850 -->
+<!-- anchor: tests/test_cli_change.py#test_a_base_ref_that_begins_with_a_dash_leaves_the_baseline_unknown @sha256:ae0010f9a228 -->
 <!-- anchor: tests/test_context_validation_states.py#test_a_base_that_begins_with_a_dash_is_unresolved_and_no_base_is_checked_out @sha256:9626ed885c93 -->
 <!-- anchor: tests/test_mcp_server.py#test_the_change_tools_read_a_base_that_begins_with_a_dash_as_an_unknown_ref @sha256:2ec261e08112 -->
 <!-- anchor: tests/test_git_changed_since.py#test_has_revision_does_not_ask_git_about_a_value_it_would_read_as_an_option @sha256:b7923b8c6cf2 -->

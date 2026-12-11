@@ -1264,6 +1264,7 @@ items`. Run on 2026-12-10 in a repository holding the `soft-change-binding` fixt
 `git init` and no commit. Which of the two reads a first commit's change is the owner's call;
 the rule for a base that is given or named by the environment is one for every command, and
 this is the one case with no base left on two rules.
+
 ### `an-import-on-a-cycle-through-function-level-imports-may-stay-in-a-function`
 
 `tests/test_import_structure.py` lets an import stay inside a function when a module it
@@ -1889,16 +1890,34 @@ for the compared case.
 
 ### `a-failed-diff-always-blames-a-ref`
 
-`resolve_change_base` (`src/irminsul/git/changes.py`) refuses a base git cannot compute a
-merge base for, and `base_refusal` then says "at least one ref could not be resolved in this
-repository" for every repository that has a commit, whatever made git fail (read on 2026-11-27,
-when `_diff_failure_reason` in `src/irminsul/checks/change_range.py` said it). A reviewer's full test run on a loaded machine failed once that day
-with this message, in
+Until 2026-12-10 `resolve_change_range` said "at least one ref could not be resolved in this
+repository" for every repository that has a commit, whatever made git fail (read on
+2026-11-27). A reviewer's full test run on a loaded machine failed once that day with this
+message, in
 `tests/test_acknowledgement.py::test_a_reviewed_typo_fix_in_a_decision_is_info_under_its_own_code`,
 whose base is the commit the test itself made a moment before. The test passed five times
 alone and in the next full run, and the failure was not reproduced, so what failed is not
-known; the message sent its reader to a ref that existed. Carrying git's own error text in the
-message would say what failed, and finding why git failed there comes first.
+known. `base_refusal` (`src/irminsul/git/changes.py`) now tells the causes apart by what git
+says of the value, and a base that exists and whose merge base git cannot compute is the one
+cause it blames on the history ("share no commit"); a `git merge-base` that fails for another
+reason on a base that exists would still read so, and `git diff` failing after a merge base
+resolved reads as "git could not list the paths", with no word of git's own error. Carrying
+git's error text in both messages would say what failed, and finding why git failed there
+comes first.
+
+### `context-after-edit-counts-the-change-from-the-tip-of-its-base`
+
+`context --after-edit` finds what a change caused by running `run_delta` at `baseline.ref`,
+the ref as written, in `_change_validation` (`src/irminsul/context.py`), while the range it
+judges starts at the merge base. When the base branch has moved since the branch was cut, the
+two differ. Run on 2026-12-10 in a repository whose `main` had a doc with no frontmatter, from
+which `feature` was cut, after which `main` deleted that doc: with an uncommitted edit to
+`src/core.py` on `feature`, `context --after-edit --base-ref main` exits 1, "failed (1 new
+errors vs main)", for the finding the branch inherited and the edit did not cause, and
+`--base-ref <the merge base commit>` exits 0 with none. The converse, a finding `main` gained
+since, would by the same reading be hidden; that was not run. Whether the comparison should run at `ChangeRange.merge_base`, as the
+range and `list review`'s before side do, changes what the verdict and exit code report, so
+it waits for the owner.
 
 ### `after-edit-in-a-pre-commit-hook-reads-the-commits-index`
 

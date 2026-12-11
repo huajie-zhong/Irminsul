@@ -59,7 +59,7 @@ def test_a_base_ref_that_begins_with_a_dash_leaves_the_baseline_unknown(
     dashed_said = [b["message"] for b in dashed["blockers"] if b["code"] == "unknown-baseline"]
     assert len(unknown_said) == len(dashed_said) == 1
     assert dashed_said[0].endswith(f": {option_refusal(base)}")
-    assert "could not compute `git diff no-such-ref...HEAD`" in unknown_said[0]
+    assert "`no-such-ref` is not a ref or a commit this repository holds" in unknown_said[0]
     assert [b for b in dashed["blockers"] if b["code"] != "unknown-baseline"] == [
         b for b in unknown["blockers"] if b["code"] != "unknown-baseline"
     ]
@@ -91,8 +91,8 @@ def test_change_finalize_refuses_a_base_ref_that_begins_with_a_dash_as_it_refuse
 
     assert dashed[0] == unknown[0]
     assert " ".join(option_refusal("--independent").split()) in " ".join(dashed[1].split())
-    assert "could not compute" in unknown[1]
-    assert "could not compute" not in dashed[1]
+    assert "is not a ref or a commit this repository holds" in unknown[1]
+    assert "is not a ref or a commit this repository holds" not in dashed[1]
 
 
 def test_change_status_unknown_id(repo: Path) -> None:

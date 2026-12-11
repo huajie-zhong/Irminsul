@@ -384,22 +384,30 @@ making a feature, a refactor and an RFC-driven change in it.
   explain` says of the two codes that the message gives the reason for such a file.
 
 **Queries.**
-- Every command that compares a change resolves its base by one rule, `resolve_change_base`.
-  `irminsul list review` with `--changed`, `--written` or `--base-ref` reads
+- Every command that compares a change resolves its base by one rule, `resolve_change_base`,
+  and refuses a base it cannot use with one sentence per cause, each with the repair that fits
+  it, the same for every command: an empty value, a value that begins with a dash, a range
+  such as `HEAD~1..HEAD`, a repository with no commit, a ref or full id the repository holds
+  no object for (fetch it), a tree or a blob (name a commit), and a commit that shares no
+  history with `HEAD` (fetch the full history, `fetch-depth: 0` in CI). `check --diff` used
+  one sentence, "could not compute `git diff X...HEAD`; at least one ref could not be
+  resolved", for every cause that git's merge base could not answer, and its sentences for an
+  empty value and for no history no longer name `--diff` or `co-change`.
+- `irminsul list review` with `--changed`, `--written` or `--base-ref` now reads
   `IRMINSUL_BASE_REF` and then `GITHUB_BASE_REF` when no `--base-ref` is given, as `context
-  --after-edit` and the `change` commands do, where it compared with `HEAD`. It no longer
-  falls back to the ref as written when `HEAD` shares no history with it: a base that is
-  empty, a range such as `HEAD~1..HEAD`, a tree or a blob, a ref the repository holds no
-  object for, or a commit with no merge base with `HEAD` exits 2 with the sentence
-  `check --diff` prints, where it used to list the difference from it with exit 0 under a
-  header that named a merge base. `check --diff`'s sentence for an empty value no longer
-  names `--diff`, its sentence for a repository with no history no longer names `co-change`,
-  and one for a base that is a range is the one for a ref that does not resolve. A base that
-  `context --after-edit`, `change status`, `change verify` and the MCP tools cannot use
-  now says why in the reason of the change validation or in the `unknown-baseline` blocker,
-  and the one that begins with a dash gets the sentence about the dash there too. A
-  `--source-diff` ref that cannot be read names the sentence for each source root.
-- `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
+  --after-edit` and the `change` commands do, where it compared with `HEAD`. So in a shallow
+  pull-request checkout with `GITHUB_BASE_REF` set, `list review --changed` with no flag now
+  exits 2 where it printed a list. It exits 2, as `check --diff` does, for a base that shares
+  no history with `HEAD`, which it listed under a header that still named a merge base, and
+  for an empty value, which it read as `HEAD`. A ref git cannot name, a blob and a missing id,
+  which already exited 2, print the sentence of their cause and no longer git's `fatal:` line.
+  Its `--committed-only` message without a base now says "without a base", and its `--help`
+  names the two variables.
+- `context --after-edit`, `change status`, `change verify` and the MCP tools now say why a
+  base was not used: the sentence is the reason of the change validation, or follows the
+  `unknown-baseline` blocker's words, where each said only that the base could not be
+  resolved. A base that begins with a dash gets the sentence about the dash there too. A
+  `--source-diff` ref that cannot be read names the source repository and the sentence.- `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
   consecutive words of a sentence the change rewrote or deleted, so the copy of a corrected
   sentence in a Python string, a `#` comment or a scaffolded template is asked about as a
   copy in another doc is. The place is in a file the queue reads or in a file of the source
