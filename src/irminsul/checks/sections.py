@@ -65,7 +65,7 @@ def _has_substance(node: DocNode, slug: str) -> bool:
     What the words say is the reader's to judge: a prompt counts as one only when the
     template that wrote it marked it.
     """
-    section = extract_section(node.body, slug)
+    section = extract_section(node.layout, slug)
     if section is None:
         return False
     raw = "\n".join(line for _, line in section.lines)

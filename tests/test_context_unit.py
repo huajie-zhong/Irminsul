@@ -22,6 +22,7 @@ from irminsul.context import (
     context_report_should_fail,
     context_report_to_json,
 )
+from irminsul.markdown_layout import layout_of
 
 from .conftest import load_graph, write_config, write_doc
 
@@ -205,7 +206,9 @@ def test_content_excerpt_bounds_lines_and_characters() -> None:
 
 
 def test_first_substantive_block_skips_multiline_html_comments() -> None:
-    excerpt = _first_substantive_block("<!--\nmetadata\n-->\n# Heading\nVisible prose.\n")
+    excerpt = _first_substantive_block(
+        layout_of("<!--\nmetadata\n-->\n# Heading\nVisible prose.\n")
+    )
 
     assert excerpt == ("Heading", "Visible prose.")
 

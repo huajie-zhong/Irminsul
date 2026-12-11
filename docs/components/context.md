@@ -37,7 +37,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:9b1da9f0b18f
+      src/irminsul/context.py: sha256:54ab7880bbda
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
 implements:
@@ -217,6 +217,10 @@ The boundary excerpt is that one section and nothing else, and a doc that draws 
 boundary contributes none rather than an empty one. It carries the section's caveats
 verbatim, including a sentence saying a stated limit is not enforced — reading such a
 limit as a rule the tool checks is the misreading the excerpt exists to prevent.
+
+The section and the first block are cut at the headings the parse reads, so a section
+underlined with `---` is found, and its excerpt starts after the underline.
+<!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_the_boundary_excerpt_of_an_underlined_heading_leaves_out_its_underline @sha256:9f85f4856a84 -->
 
 ## Scope & Limitations
 

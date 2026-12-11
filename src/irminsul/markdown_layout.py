@@ -14,8 +14,9 @@ begins at an item.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
+from functools import cached_property
 from typing import Any, Literal
 
 from markdown_it.token import Token
@@ -128,6 +129,28 @@ class Layout:
 
     def code_block_at(self, line: int) -> CodeBlock | None:
         return next((b for b in self.code_blocks if b.first <= line <= b.last), None)
+
+    def section_lines(self, accepts: Callable[[Heading], bool]) -> list[str] | None:
+        """The lines of the first section whose heading `accepts` takes, or None when none is.
+
+        The section runs to the next heading of the same or a higher level, whatever the
+        markers around it, so a line that only looks like a heading inside a fence or a comment
+        does not end it. Fences and comments stay in the lines."""
+        section = next((s for s in self.sections if accepts(s.heading)), None)
+        return None if section is None else list(self.lines[section.first - 1 : section.last])
+
+    def heading_at(self, line: int) -> Heading | None:
+        """The heading the line belongs to, or None. A heading underlined with `===` or `---`
+        takes both its lines."""
+        return self._heading_lines.get(line)
+
+    @cached_property
+    def _heading_lines(self) -> dict[int, Heading]:
+        return {
+            number: section.heading
+            for section in self.sections
+            for number in range(section.heading.line, section.first)
+        }
 
 
 def layout_of(text: str) -> Layout:

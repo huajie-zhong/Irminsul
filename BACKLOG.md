@@ -65,20 +65,17 @@ changes what the check reports, so it takes the owner's word.
 
 ### `three-task-lists-are-not-read-as-written`
 
-`parse_tasks` in `src/irminsul/docgraph_index.py` reads two task lists as holding
-fewer tasks than they show, and lets a third count as finished though an id repeats
+`parse_tasks` in `src/irminsul/docgraph_index.py` reads one task list as holding
+fewer tasks than it shows, and lets another count as finished though an id repeats
 in it. Probed on 2026-12-09:
 
-- A `## Tasks` heading with an HTML comment after it on its line is no tasks section,
-  so the count, `requirement-grammar` on its items and
-  `rfc-follow-through/all-tasks-done` read nothing.
 - An item indented by one to three spaces, which Markdown still reads as an item of
   the list, is skipped. A list with such an item unticked and every other item ticked
   is `all-tasks-done`.
 - Two items with one id are two tasks, so a list with a repeated id and every box
   ticked raises `all-tasks-done` beside `requirement-grammar/task-duplicate-id`.
 
-The first two are older than checkboxes, and since them they decide a certain
+The first is older than checkboxes, and since them it decides a certain
 finding. Each repair changes what a check reports, so it takes the owner's word.
 
 ### `the-rewritten-copy-item-lists-copies-of-docs-sentences-in-some-files-only`
@@ -294,16 +291,16 @@ stays held for those two.
 of `glossary-discipline/unlinked-term` both read, is a set of regular expressions and not
 a Markdown parse. A term in any of these reads as prose to both, so it is reported and
 the fix writes its link there: an indented code block; a code span that runs over a line
-break or is fenced by two backticks around a single one; a setext heading; a heading
-inside a blockquote or a list item; a link whose text holds brackets or runs over a line
+break or is fenced by two backticks around a single one; a link whose text holds brackets or runs over a line
 break; a shortcut reference `[RFC]` whose definition is elsewhere in the doc; a
 reference definition whose destination or title is on the next line, or that stands
 in a blockquote; a footnote's label, `[^RFC]`; an email autolink with no dot,
 `<RFC@localhost>`; an address that opens `_www.`; an HTML block or attribute. In a
 definition, a footnote label or an autolink the link the fix writes breaks the
 construct. Seen in two reviews on 2026-12-09, each with a doc built for
-it; a scan of this repository's docs found no setext heading, indented heading or HTML
-attribute that holds a glossary term. Whether reading a term's uses from the parsed
+it; a scan of this repository's docs found no HTML attribute that holds a glossary term.
+A heading is blanked as the parse reads it, a setext heading and one in a blockquote or a
+list item included. Whether reading a term's uses from the parsed
 tokens the graph holds for links would close the list is not checked: the reviewer's
 reading is that those tokens carry no character offsets and that the parser's preset
 reads neither footnotes nor bare `www.` addresses.

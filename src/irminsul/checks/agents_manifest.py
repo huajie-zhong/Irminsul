@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-import re
 from typing import ClassVar
 
 from irminsul.checks.base import CheckFlag, Finding, FindingClass, Fix, Severity
 from irminsul.docgraph import DocGraph
+from irminsul.docgraph_index import slugify
+from irminsul.markdown_layout import layout_of
 from irminsul.marked_region import MalformedRegion, find_region
 from irminsul.regen.agents_md import (
     GENERATED_END,
@@ -158,8 +159,9 @@ class AgentsManifestCheck:
                     )
                 )
 
+        slugs = {h.slug for h in layout_of(text).headings}
         for heading in self._REQUIRED_HEADINGS:
-            if not re.search(rf"^#{{1,6}}\s+{re.escape(heading)}\s*$", text, re.MULTILINE):
+            if slugify(heading) not in slugs:
                 out.append(
                     Finding(
                         check=self.name,

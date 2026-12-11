@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from irminsul.docgraph_index import TasksSection, parse_tasks
+from irminsul.markdown_layout import layout_of
 
 _BODY = """# RFC
 
@@ -24,7 +25,7 @@ _BODY = """# RFC
 
 
 def test_parses_tasks() -> None:
-    section = parse_tasks(_BODY)
+    section = parse_tasks(layout_of(_BODY))
     assert section is not None
     tasks = section.tasks
     assert [t.task_id for t in tasks] == ["T1", "T2", "T3", "T4"]
@@ -39,11 +40,11 @@ def test_parses_tasks() -> None:
 
 
 def test_no_section_returns_none() -> None:
-    assert parse_tasks("# RFC\n\n## Summary\n\nWords.\n") is None
+    assert parse_tasks(layout_of("# RFC\n\n## Summary\n\nWords.\n")) is None
 
 
 def test_section_bounded_by_next_h2() -> None:
-    section = parse_tasks(_BODY)
+    section = parse_tasks(layout_of(_BODY))
     assert section is not None
     assert all(t.task_id.startswith("T") for t in section.tasks)
     assert section.malformed == ()
@@ -51,7 +52,7 @@ def test_section_bounded_by_next_h2() -> None:
 
 def test_fenced_examples_are_ignored() -> None:
     body = "# RFC\n\n```markdown\n## Tasks\n\n- `T1` Quoted. (req: x)\n```\n"
-    assert parse_tasks(body) is None
+    assert parse_tasks(layout_of(body)) is None
 
 
 def test_uppercase_tasks_heading_indexed() -> None:
@@ -68,7 +69,7 @@ def test_uppercase_tasks_heading_indexed() -> None:
 
 def test_items_without_backtick_id_are_recorded_as_malformed() -> None:
     body = "# RFC\n\n## Tasks\n\n- plain bullet without an id\n- `T1` Real task.\n"
-    section = parse_tasks(body)
+    section = parse_tasks(layout_of(body))
     assert section is not None
     assert [t.task_id for t in section.tasks] == ["T1"]
     assert [(m.line, m.reason) for m in section.malformed] == [(5, "missing-id")]
@@ -78,7 +79,7 @@ def test_section_of_only_unparseable_items_is_empty_not_absent() -> None:
     body = (
         "# RFC\n\n## Tasks\n\n- T1 Wire client (req: sso-login)\n- T2 Cover it (req: sso-login)\n"
     )
-    section = parse_tasks(body)
+    section = parse_tasks(layout_of(body))
     assert section is not None
     assert section.line == 3
     assert section.tasks == ()
@@ -86,28 +87,28 @@ def test_section_of_only_unparseable_items_is_empty_not_absent() -> None:
 
 
 def test_doubly_referenced_item_is_malformed() -> None:
-    section = parse_tasks("# RFC\n\n## Tasks\n\n- `T1` Do it. (req: a) (component: b)\n")
+    section = parse_tasks(layout_of("# RFC\n\n## Tasks\n\n- `T1` Do it. (req: a) (component: b)\n"))
     assert section is not None
     assert section.tasks == ()
     assert [m.reason for m in section.malformed] == ["multiple-references"]
 
 
 def test_mid_line_reference_is_malformed() -> None:
-    section = parse_tasks("# RFC\n\n## Tasks\n\n- `T1` (req: a) then more text\n")
+    section = parse_tasks(layout_of("# RFC\n\n## Tasks\n\n- `T1` (req: a) then more text\n"))
     assert section is not None
     assert section.tasks == ()
     assert [m.reason for m in section.malformed] == ["misplaced-reference"]
 
 
 def test_empty_reference_is_malformed() -> None:
-    section = parse_tasks("# RFC\n\n## Tasks\n\n- `T1` Do it. (req: )\n")
+    section = parse_tasks(layout_of("# RFC\n\n## Tasks\n\n- `T1` Do it. (req: )\n"))
     assert section is not None
     assert section.tasks == ()
     assert [m.reason for m in section.malformed] == ["empty-reference"]
 
 
 def test_trailing_reference_still_parses() -> None:
-    section = parse_tasks("# RFC\n\n## Tasks\n\n- `T1` Do it. (component: auth)\n")
+    section = parse_tasks(layout_of("# RFC\n\n## Tasks\n\n- `T1` Do it. (component: auth)\n"))
     assert section is not None
     [task] = section.tasks
     assert task.component_ref == "auth"
@@ -122,14 +123,14 @@ def test_a_commented_out_example_declares_no_task() -> None:
         "- `T2` Real work.\n\n"
         "<!-- - `T3` Also commented out -->\n"
     )
-    section = parse_tasks(body)
+    section = parse_tasks(layout_of(body))
     assert section is not None
     assert [t.task_id for t in section.tasks] == ["T2"]
     assert section.malformed == ()
 
 
 def _section(*items: str) -> TasksSection:
-    section = parse_tasks("# RFC\n\n## Tasks\n\n" + "\n".join(items) + "\n")
+    section = parse_tasks(layout_of("# RFC\n\n## Tasks\n\n" + "\n".join(items) + "\n"))
     assert section is not None
     return section
 
@@ -216,7 +217,7 @@ def test_a_box_leaves_the_malformed_reason_as_it_is_without_one(item: str, reaso
 
 
 def test_a_section_with_no_boxes_is_not_tracked() -> None:
-    section = parse_tasks(_BODY)
+    section = parse_tasks(layout_of(_BODY))
     assert section is not None
     assert (section.tracked, section.done_count, section.all_done) == (False, 0, False)
 

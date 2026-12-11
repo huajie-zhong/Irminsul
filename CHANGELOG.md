@@ -74,6 +74,23 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A section is cut at the headings CommonMark reads, by the layout's sections, where hand-written
+  line patterns read some headings otherwise. A heading underlined with `===` or `---`, or
+  indented one to three spaces, now begins a section for the readers of `## Requirements` and
+  `## Tasks`, the `## Decision` of an `adr-structure` or `diff-integrity/decision-rewritten`
+  reading, the `## Scope & Limitations` of `boundary`, the entries of the glossary, the required
+  headings of `agents-manifest`, the section `change finalize` promotes into and the excerpt
+  `context` prints; `## Title ##` is named `Title`, not `Title ##`. An RFC whose `## Tasks`
+  heading has an HTML comment after it on its line has its items read as tasks, where it had
+  none. A heading line inside a fenced block no longer ends a `## Decision` for
+  `diff-integrity/decision-rewritten`, and a `## Scope & Limitations` written inside a fence is
+  no longer taken for the section.
+- A `## Scope & Limitations` section now ends at the next heading of level 1 or 2, where it ended
+  at the next level 2 heading only, so prose under a following `#` heading no longer counts as
+  its answer. `agents-manifest/missing-required-heading` names a heading by its rendered text,
+  so a required heading's case no longer matters.
+- `glossary-discipline/unlinked-term` no longer reports or links a term that stands in an
+  underlined heading, or in a heading inside a blockquote or a list item.
 - Only an `owns_tests:` entry owns a test file, and `test-ownership`, the adoption record, the
   adoption seal, the test ranker `context` orders tests with and the note `context` prints
   before an edit read one answer to which entries own which files. The seal used to count a

@@ -16,10 +16,10 @@ from irminsul.docgraph_index import (
     parse_markdown,
     prose_of,
     resolve_href,
-    section_lines,
     slugify,
     split_href,
 )
+from irminsul.markdown_layout import layout_of
 
 from .conftest import load_graph, write, write_config
 
@@ -299,16 +299,16 @@ def test_section_lines_run_to_the_next_heading_of_the_same_or_higher_level() -> 
         "# Doc\n\n## Scope\n\nKept.\n\n```\n# in a fence\n```\n\n### Deeper\n\nAlso kept.\n\n"
         "<!--\n## in a comment\n-->\n\n## Next\n\nNot kept.\n"
     )
-    headings = headings_of(parse_markdown(body))
+    layout = layout_of(body)
 
-    section = section_lines(body, headings, lambda heading: heading.slug == "scope")
+    section = layout.section_lines(lambda heading: heading.slug == "scope")
 
     assert section is not None
     assert "Kept." in section and "# in a fence" in section and "Also kept." in section
     assert "## in a comment" in section
     assert "Not kept." not in section
-    assert section_lines(body, headings, lambda heading: heading.slug == "absent") is None
-    assert section_lines(body, headings, lambda heading: heading.slug == "next") == [
+    assert layout.section_lines(lambda heading: heading.slug == "absent") is None
+    assert layout.section_lines(lambda heading: heading.slug == "next") == [
         "",
         "Not kept.",
     ]

@@ -25,7 +25,7 @@ from irminsul.checks.uniqueness import Claim, most_specific_claims, resolve_clai
 from irminsul.config import IrminsulConfig, in_layer
 from irminsul.declared_tests import governed_as_test, matching_paths
 from irminsul.docgraph import ChangeRange, DocGraph, DocNode, build_graph, unloaded_doc
-from irminsul.docgraph_index import headings_of, linked_node, prose_of, section_lines
+from irminsul.docgraph_index import linked_node, prose_of
 from irminsul.errors import UserError
 from irminsul.evidence import EvidenceReader, Sides, entries_on
 from irminsul.frontmatter import RFC_OPEN_STATES, ClaimRelationEnum
@@ -38,6 +38,7 @@ from irminsul.regen.agents_md import manifest_rel_path
 if TYPE_CHECKING:
     from irminsul.change.footprint import OpenTasks
     from irminsul.change.report import ResolvedBase
+    from irminsul.markdown_layout import Layout
 
 #: `path` packages what to read before editing named files and `topic` finds the docs for a
 #: concept; neither runs a check. `after-edit` maps the change made and is the one mode
@@ -1588,7 +1589,7 @@ def _document_excerpt(
     category: Literal["owner", "dependencies"],
     reason: str,
 ) -> ContentExcerpt | None:
-    extracted = _first_substantive_block(node.body)
+    extracted = _first_substantive_block(node.layout)
     if extracted is None:
         return None
     heading, raw_text = extracted
@@ -1620,11 +1621,7 @@ def _boundary_excerpt(node: DocNode) -> ContentExcerpt | None:
     nothing: `<!-- Describe what this component does NOT do. -->` is a prompt for a person.
     `boundary/unfilled-scope-section` reports it; this returns nothing for it.
     """
-    section = section_lines(
-        node.body,
-        headings_of(node.tokens),
-        lambda heading: heading.text.lower() == _BOUNDARY_HEADING,
-    )
+    section = node.layout.section_lines(lambda heading: heading.text.lower() == _BOUNDARY_HEADING)
     if section is None:
         return None
     body = re.sub(r"<!--.*?-->", "", "\n".join(section), flags=re.DOTALL).strip()
@@ -1642,11 +1639,11 @@ def _boundary_excerpt(node: DocNode) -> ContentExcerpt | None:
     )
 
 
-def _first_substantive_block(body: str) -> tuple[str | None, str] | None:
+def _first_substantive_block(layout: Layout) -> tuple[str | None, str] | None:
     heading: str | None = None
     content: list[str] = []
     in_comment = False
-    for raw_line in body.splitlines():
+    for number, raw_line in enumerate(layout.lines, start=1):
         stripped = raw_line.strip()
         if in_comment:
             if "-->" in stripped:
@@ -1656,10 +1653,12 @@ def _first_substantive_block(body: str) -> tuple[str | None, str] | None:
             if "-->" not in stripped:
                 in_comment = True
             continue
-        if stripped.startswith("#") and stripped.lstrip("#").startswith(" "):
+        found = layout.heading_at(number)
+        if found is not None:
             if content:
                 break
-            heading = stripped.lstrip("#").strip()
+            if found.line == number:
+                heading = found.text
             continue
         if not stripped:
             if content:

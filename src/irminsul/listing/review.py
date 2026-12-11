@@ -47,6 +47,7 @@ from irminsul.git.changes import (
 )
 from irminsul.git.mtime import git_root_for
 from irminsul.inventory.cli_options import CliOptionsExtractor
+from irminsul.markdown_layout import layout_of
 from irminsul.regen.agents_md import without_generated_region
 from irminsul.sentences import body_of, prose_sentences
 
@@ -229,10 +230,11 @@ def _guidance_prose(display: str, text: str, config: IrminsulConfig) -> str:
 
 def _decision_prose(body: str) -> str:
     """`body` with every line outside its `## Decision` section blanked, keeping line numbers."""
-    section = extract_section(body, "decision")
+    layout = layout_of(body)
+    section = extract_section(layout, "decision")
     kept = {number for number, _ in section.lines} if section is not None else set()
     return "\n".join(
-        line if number in kept else "" for number, line in enumerate(body.splitlines(), start=1)
+        line if number in kept else "" for number, line in enumerate(layout.lines, start=1)
     )
 
 

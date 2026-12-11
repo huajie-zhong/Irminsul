@@ -20,8 +20,9 @@ from irminsul.docgraph import DocGraph, DocNode, is_implemented_rfc
 from irminsul.docgraph_index import Link, is_external, resolve_href, slugify
 from irminsul.fences import FenceTracker
 from irminsul.frontmatter_edit import split_frontmatter
+from irminsul.markdown_layout import Layout, layout_of
 
-_HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$", re.MULTILINE)
+_LINE_SPLIT_RE = re.compile(r"(\r\n?|\n)")
 _KNOWN_METADATA_KEYS = frozenset({"match", "forbidden_synonyms", "case_sensitive"})
 _INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 _LINK_RE = re.compile(r"!?\[[^\]\n]*\]\([^)\n]*\)")
@@ -41,7 +42,6 @@ _ADDRESS_RE = re.compile(
     r"|\bwww\.[^\s<>)\]]+"
     r"|[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
 )
-_HEADING_LINE_RE = re.compile(r"(?m)^ {0,3}#{1,6}(?:[ \t][^\n]*)?$")
 #: An HTML comment is not rendered prose, and two kinds of it are load-bearing:
 #: `<!-- anchor: path#symbol @sha256:... -->` seals a claim, and an `irminsul:ignore`
 #: comment records why a finding was judged wrong. Auto-linking a glossary term inside
@@ -75,10 +75,10 @@ class _NodeGlossaryCache:
 
 
 def _parse_glossary_entries(
-    glossary_text: str,
+    layout: Layout,
 ) -> tuple[list[GlossaryEntry], set[str], list[GlossaryParseIssue]]:
     """Parse heading-shaped glossary entries and anti-glossary bullets."""
-    lines = glossary_text.splitlines()
+    lines = layout.lines
     entries: list[GlossaryEntry] = []
     anti: set[str] = set()
     issues: list[GlossaryParseIssue] = []
@@ -87,17 +87,20 @@ def _parse_glossary_entries(
     in_anti = False
     while i < len(lines):
         line = lines[i]
-        heading_match = _HEADING_RE.match(line)
-        if not heading_match:
+        heading = layout.heading_at(i + 1)
+        if heading is None:
             if in_anti:
                 stripped = line.strip()
                 if stripped.startswith(("-", "*", "+")):
                     anti.add(stripped.lstrip("-*+ ").strip())
             i += 1
             continue
+        if heading.line != i + 1:
+            i += 1
+            continue
 
-        level = len(heading_match.group(1))
-        text = heading_match.group(2).strip()
+        level = heading.level
+        text = heading.text.strip()
         if level == 2 and text.lower() == "anti-glossary":
             in_anti = True
             i += 1
@@ -108,7 +111,10 @@ def _parse_glossary_entries(
             i += 1
             continue
 
-        entry, entry_issues = _parse_entry_metadata(text, i + 1, lines, i + 1)
+        last = i + 1
+        while layout.heading_at(last + 1) is heading:
+            last += 1
+        entry, entry_issues = _parse_entry_metadata(text, i + 1, layout, last)
         entries.append(entry)
         issues.extend(entry_issues)
         i += 1
@@ -119,9 +125,10 @@ def _parse_glossary_entries(
 def _parse_entry_metadata(
     term: str,
     heading_line: int,
-    lines: list[str],
+    layout: Layout,
     first_body_index: int,
 ) -> tuple[GlossaryEntry, list[GlossaryParseIssue]]:
+    lines = layout.lines
     issues: list[GlossaryParseIssue] = []
     metadata: dict[str, object] = {}
 
@@ -132,7 +139,7 @@ def _parse_entry_metadata(
     has_metadata = False
     while i < len(lines):
         line = lines[i]
-        if _HEADING_RE.match(line):
+        if layout.heading_at(i + 1) is not None:
             break
         if not line.strip():
             if has_metadata:
@@ -243,15 +250,23 @@ def _masked_body(body: str) -> str:
     return masked
 
 
-def _masked_for_link(body: str) -> str:
+def _blank_heading_lines(text: str, layout: Layout) -> str:
+    """`text` with each line of a heading blanked, as the parse numbers the lines."""
+    parts = _LINE_SPLIT_RE.split(text)
+    for number in range(1, min(len(layout.kinds), len(parts) // 2 + 1) + 1):
+        if layout.kind_of(number) == "heading":
+            parts[2 * (number - 1)] = " " * len(parts[2 * (number - 1)])
+    return "".join(parts)
+
+
+def _masked_for_link(body: str, layout: Layout) -> str:
     """Mask code, headings, links and addresses, which leaves the prose a link may be
     written into: auto-linking never nests, never rewrites an address, and targets a
     prose occurrence rather than wrapping a section title in a link. The detector reads
-    the same text, so a use it reports is one the fix links.
+    the same text, so a use it reports is one the fix links. `layout` is the body's.
     """
-    masked = _masked_body(body)
+    masked = _blank_heading_lines(_masked_body(body), layout)
     for pattern in (
-        _HEADING_LINE_RE,
         _LINK_RE,
         _REFERENCE_LINK_RE,
         _REFERENCE_DEFINITION_RE,
@@ -293,7 +308,7 @@ def _autolink_apply(entry: GlossaryEntry, link: str) -> Callable[[str], str]:
         except ValueError:
             return text
         body = rest.lstrip()
-        span = _use_to_link(_masked_for_link(body), entry)
+        span = _use_to_link(_masked_for_link(body, layout_of(body)), entry)
         if span is None:
             return text
         base = len(text) - len(body)
@@ -404,7 +419,7 @@ class GlossaryDisciplineCheck:
         except OSError:
             return []
 
-        entries, _anti, parse_issues = _parse_glossary_entries(glossary_text)
+        entries, _anti, parse_issues = _parse_glossary_entries(layout_of(glossary_text))
         if not entries and not parse_issues:
             return []
 
@@ -412,7 +427,7 @@ class GlossaryDisciplineCheck:
             _NodeGlossaryCache(
                 node=node,
                 masked_body=_masked_body(node.body),
-                linkable_body=_masked_for_link(node.body),
+                linkable_body=_masked_for_link(node.body, node.layout),
                 glossary_anchors=frozenset(_linked_glossary_anchors(node, glossary_rel)),
             )
             for node in graph.nodes.values()
@@ -477,7 +492,7 @@ class GlossaryDisciplineCheck:
         except OSError:
             return []
 
-        entries, _anti, _issues = _parse_glossary_entries(glossary_text)
+        entries, _anti, _issues = _parse_glossary_entries(layout_of(glossary_text))
         glossary_posix = glossary_rel.as_posix()
         flagged = [
             node
@@ -494,7 +509,7 @@ class GlossaryDisciplineCheck:
             for node in flagged:
                 if anchor in linked[node.id]:
                     continue
-                if _use_to_link(_masked_for_link(node.body), entry) is None:
+                if _use_to_link(_masked_for_link(node.body, node.layout), entry) is None:
                     continue
                 rel = posixpath.relpath(glossary_posix, node.path.parent.as_posix())
                 out.append(

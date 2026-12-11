@@ -553,7 +553,7 @@ those of the readers of sentences, `_MARKDOWN_DECORATION_RE` in `checks/sections
 - [ ] `T2` Read code spans from the layout in `code_spans` and its callers and in the span patterns of the glossary mask, the ignore comments, the placeholders and `retired-references`, and delete those patterns. (req: a-wrapped-code-span-is-one-span)
 - [ ] `T3` Read comments and the seven kinds of marker from the layout, the re-pin included, delete `mask_code_spans`, and turn each case of `the-re-pin-and-the-checks-read-different-markers` into a test. (req: a-marker-is-a-comment-the-parse-found)
 - [ ] `T4` Ask the layout whether a line is code at every call site of `FenceTracker`, let a standalone ignore comment cover every line of the indented code block under it, and delete `FenceTracker` and `CommentTracker`. (req: a-line-is-code-when-commonmark-reads-it-as-code)
-- [ ] `T5` Cut sections by the layout's headings in `extract_section` and the other hand readers of headings. (req: a-heading-is-what-the-parse-says)
+- [x] `T5` Cut sections by the layout's headings in `extract_section` and the other hand readers of headings. (req: a-heading-is-what-the-parse-says)
 - [ ] `T6` Turn the parser's table rule on. (req: a-table-is-read-as-github-reads-it)
 - [ ] `T7` Widen the test that one module reads a fence to code spans and heading lines, and rewrite what `docs/components/docgraph.md` says of the one reader of fences. (req: no-reader-compiles-its-own-markdown-pattern)
 

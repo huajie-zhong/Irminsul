@@ -6,6 +6,7 @@ from pathlib import Path
 
 from irminsul.docgraph_index import extract_section, parse_requirements
 from irminsul.fences import FenceTracker
+from irminsul.markdown_layout import layout_of
 
 _GOOD = """# RFC
 
@@ -46,7 +47,7 @@ None.
 
 
 def test_parses_requirements_and_scenarios() -> None:
-    section = parse_requirements(_GOOD)
+    section = parse_requirements(layout_of(_GOOD))
     assert section is not None
     assert section.disposition is None
     assert [r.req_id for r in section.requirements] == ["sso-login", "audit-trail"]
@@ -64,12 +65,12 @@ def test_parses_requirements_and_scenarios() -> None:
 
 
 def test_no_section_returns_none() -> None:
-    assert parse_requirements("# RFC\n\n## Summary\n\nWords.\n") is None
+    assert parse_requirements(layout_of("# RFC\n\n## Summary\n\nWords.\n")) is None
 
 
 def test_section_ends_at_next_h2() -> None:
     body = _GOOD + "\n### Requirement: After the section\nID: late\n"
-    section = parse_requirements(body)
+    section = parse_requirements(layout_of(body))
     assert section is not None
     assert [r.req_id for r in section.requirements] == ["sso-login", "audit-trail"]
 
@@ -80,7 +81,7 @@ def test_fenced_examples_are_ignored() -> None:
         "```markdown\n## Requirements\n\n### Requirement: Quoted\nID: quoted\n```\n\n"
         "## Drawbacks\n"
     )
-    assert parse_requirements(body) is None
+    assert parse_requirements(layout_of(body)) is None
 
 
 def test_quoted_grammar_inside_a_wider_fence_is_ignored() -> None:
@@ -92,7 +93,7 @@ def test_quoted_grammar_inside_a_wider_fence_is_ignored() -> None:
         "````\n\n"
         "## Drawbacks\n"
     )
-    assert parse_requirements(body) is None
+    assert parse_requirements(layout_of(body)) is None
 
 
 def test_unbalanced_inner_fence_does_not_swallow_the_section() -> None:
@@ -104,7 +105,7 @@ def test_unbalanced_inner_fence_does_not_swallow_the_section() -> None:
         "It SHALL be seen.\n\n"
         "#### Scenario: Seen\n- **WHEN** the fence closes\n- **THEN** the section is parsed\n"
     )
-    section = parse_requirements(body)
+    section = parse_requirements(layout_of(body))
     assert section is not None
     assert [r.req_id for r in section.requirements] == ["real"]
 
@@ -117,7 +118,7 @@ def test_disposition_after_requirement_blocks_is_detected() -> None:
         "#### Scenario: Descoped\n- **WHEN** x\n- **THEN** y\n\n"
         "No new behavioral requirements: the block above was descoped.\n"
     )
-    section = parse_requirements(body)
+    section = parse_requirements(layout_of(body))
     assert section is not None
     assert section.disposition is not None
     assert [r.req_id for r in section.requirements] == ["descoped"]
@@ -132,7 +133,7 @@ def test_h1_closes_the_section() -> None:
         "# Appendix\n\n"
         "### Requirement: Stray\nID: stray\n"
     )
-    section = parse_requirements(body)
+    section = parse_requirements(layout_of(body))
     assert section is not None
     assert [r.req_id for r in section.requirements] == ["real"]
 
@@ -163,7 +164,7 @@ def test_extract_section_drops_fenced_lines() -> None:
     body = (
         "# RFC\n\n## Requirements\n\nkept\n\n```\ndropped\n```\n\nalso kept\n\n## Drawbacks\n\nno\n"
     )
-    section = extract_section(body, "requirements")
+    section = extract_section(layout_of(body), "requirements")
     assert section is not None
     assert section.line == 3
     assert [text for _, text in section.lines if text.strip()] == ["kept", "also kept"]
@@ -174,7 +175,7 @@ def test_disposition_sentence() -> None:
         "# RFC\n\n## Requirements\n\n"
         "No new behavioral requirements: this refactor preserves the existing contract.\n"
     )
-    section = parse_requirements(body)
+    section = parse_requirements(layout_of(body))
     assert section is not None
     assert section.disposition is not None
     assert section.disposition.startswith("No new behavioral requirements")
@@ -188,7 +189,7 @@ def test_missing_when_then_detected() -> None:
         "It SHALL work.\n\n"
         "#### Scenario: Only when\n- **WHEN** something happens\n"
     )
-    section = parse_requirements(body)
+    section = parse_requirements(layout_of(body))
     assert section is not None
     [req] = section.requirements
     [scenario] = req.scenarios
@@ -202,7 +203,7 @@ def test_underscore_emphasis_keywords_count() -> None:
         "It _SHALL_ work.\n\n"
         "#### Scenario: Emphasised too\n- _WHEN_ something happens\n- _THEN_ it works\n"
     )
-    section = parse_requirements(body)
+    section = parse_requirements(layout_of(body))
     assert section is not None
     [req] = section.requirements
     assert req.has_behavior_keyword
@@ -216,7 +217,7 @@ def test_uppercase_section_heading_is_parsed() -> None:
     from irminsul.frontmatter import DocFrontmatter
 
     body = "# RFC\n\n## REQUIREMENTS\n\nNo new behavioral requirements: nothing changes.\n"
-    section = parse_requirements(body)
+    section = parse_requirements(layout_of(body))
     assert section is not None
     assert section.disposition is not None
 
@@ -232,7 +233,7 @@ def test_lowercase_keywords_do_not_count() -> None:
         "It shall probably work, and it must be nice.\n\n"
         "#### Scenario: Weak\n- when something\n- then something\n"
     )
-    section = parse_requirements(body)
+    section = parse_requirements(layout_of(body))
     assert section is not None
     [req] = section.requirements
     assert not req.has_behavior_keyword
@@ -276,20 +277,20 @@ It SHALL be read.
 
 
 def test_a_commented_out_example_declares_no_requirement() -> None:
-    section = parse_requirements(_COMMENTED_EXAMPLE)
+    section = parse_requirements(layout_of(_COMMENTED_EXAMPLE))
     assert section is not None
     assert [r.req_id for r in section.requirements] == ["real"]
 
 
 def test_a_comment_that_opens_the_section_heading_declares_nothing() -> None:
     body = "# RFC\n\n<!--\n## Requirements\n\n### Requirement: Hidden\nID: hidden\n-->\n"
-    assert parse_requirements(body) is None
+    assert parse_requirements(layout_of(body)) is None
 
 
 def test_extract_section_keeps_comment_lines_unless_asked_to_skip_them() -> None:
     body = "# RFC\n\n## Decision\n\n<!-- kept -->\nWords.\n"
-    kept = extract_section(body, "decision")
-    skipped = extract_section(body, "decision", skip_comments=True)
+    kept = extract_section(layout_of(body), "decision")
+    skipped = extract_section(layout_of(body), "decision", skip_comments=True)
     assert kept is not None and skipped is not None
     assert [text for _, text in kept.lines if text.strip()] == ["<!-- kept -->", "Words."]
     assert [text for _, text in skipped.lines if text.strip()] == ["Words."]

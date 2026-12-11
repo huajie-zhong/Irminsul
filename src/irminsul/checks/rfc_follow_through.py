@@ -12,14 +12,14 @@ from __future__ import annotations
 import datetime as _dt
 import re
 from pathlib import Path, PurePosixPath
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from irminsul import clock
 from irminsul.checks.base import Answer, CheckFlag, Finding, FindingClass, Fix, Severity
 from irminsul.checks.code_spans import is_live_doc
 from irminsul.config import IrminsulConfig, layer_prefix
 from irminsul.docgraph import DocGraph, DocNode, rfc_nodes, unloaded_doc
-from irminsul.docgraph_index import Heading, linked_node, section_lines
+from irminsul.docgraph_index import Heading, linked_node
 from irminsul.frontmatter import (
     RFC_COMMITTED_STATES,
     RFC_RESOLVED_STATES,
@@ -32,6 +32,9 @@ from irminsul.frontmatter import (
 from irminsul.frontmatter_edit import list_adder, setter
 from irminsul.git.mtime import last_commit_time_any_repo
 from irminsul.parts import split_part
+
+if TYPE_CHECKING:
+    from irminsul.markdown_layout import Layout
 
 CODE_STATUS_NOT_STABLE = "rfc-follow-through/status-not-stable"
 CODE_MISSING_SECTION = "rfc-follow-through/missing-section"
@@ -236,7 +239,7 @@ class RfcFollowThroughCheck:
                 )
             )
         if has_heading(headings, "unresolved-questions") and _section_empty(
-            node.body, headings, "unresolved-questions"
+            node.layout, "unresolved-questions"
         ):
             out.append(
                 _finding(
@@ -545,8 +548,8 @@ def append_section(text: str, title: str) -> str:
     return f"{text}{sep}{stub}"
 
 
-def _section_empty(body: str, headings: list[Heading], slug: str) -> bool:
+def _section_empty(layout: Layout, slug: str) -> bool:
     """True when the section under `slug` has only whitespace before the next
     heading of equal-or-lower level (or end of body)."""
-    section = section_lines(body, headings, lambda heading: heading.slug == slug)
+    section = layout.section_lines(lambda heading: heading.slug == slug)
     return section is None or "\n".join(section).strip() == ""

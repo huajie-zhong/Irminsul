@@ -3,12 +3,17 @@
 from __future__ import annotations
 
 import re
-from typing import ClassVar
+from typing import TYPE_CHECKING, ClassVar
 
 from irminsul.checks.base import Finding, FindingClass, Severity
 from irminsul.docgraph import DocGraph, layer_rules
+from irminsul.docgraph_index import slugify
+
+if TYPE_CHECKING:
+    from irminsul.markdown_layout import Layout
 
 _REQUIRED_HEADING = "scope & limitations"
+_REQUIRED_SLUG = slugify(_REQUIRED_HEADING)
 
 CODE_MISSING_SCOPE_LIMITATIONS = "boundary/missing-scope-limitations"
 CODE_UNFILLED_SCOPE_SECTION = "boundary/unfilled-scope-section"
@@ -17,10 +22,6 @@ CODE_UNFILLED_SCOPE_SECTION = "boundary/unfilled-scope-section"
 #: waiting to be answered. `irminsul new component` writes one; so do the other `new`
 #: templates. Matching the shape rather than the wording catches a prompt somebody
 #: reworded, and a section a person emptied by hand.
-# A level-two heading, as CommonMark accepts one: `##` then a space, a tab, or the end of
-# the line. `^` under MULTILINE also matches a heading that *starts* the remainder, which is
-# what an empty scope section immediately followed by the next heading looks like.
-_NEXT_HEADING = re.compile(r"^##(?=[ \t]|$)", re.MULTILINE)
 _COMMENT_ONLY = re.compile(r"<!--.*?-->", re.DOTALL)
 
 
@@ -66,7 +67,7 @@ class BoundaryCheck:
                         suggestion="Add a '## Scope & Limitations' section describing what this component does NOT do",
                     )
                 )
-            elif not _answered(node.body):
+            elif not _answered(node.layout):
                 out.append(
                     Finding(
                         check=self.name,
@@ -87,22 +88,17 @@ class BoundaryCheck:
         return out
 
 
-def _answered(body: str) -> bool:
+def _answered(layout: Layout) -> bool:
     """Whether the boundary section says anything a reader could act on.
 
-    Only the last `## Scope & Limitations` heading's own text is read, and only down to
-    the next heading of the same level, so prose under a later section does not stand in
-    for an empty one.
+    Only the last level-2 section of that name is read, down to the next heading of its level
+    or a higher one, so prose under a later section does not stand in for an empty one.
     """
-    lowered = body.lower()
-    marker = lowered.rfind(f"## {_REQUIRED_HEADING}")
-    if marker == -1:
+    named = [
+        s for s in layout.sections if s.heading.level == 2 and s.heading.slug == _REQUIRED_SLUG
+    ]
+    if not named:
         return True  # no section here; the missing-section rule already covers that
-    section = body[marker:]
-    newline = section.find("\n")
-    if newline == -1:
-        return False
-    rest = section[newline + 1 :]
-    if (match := _NEXT_HEADING.search(rest)) is not None:
-        rest = rest[: match.start()]
+    last = named[-1]
+    rest = "\n".join(layout.lines[last.first - 1 : last.last])
     return bool(_COMMENT_ONLY.sub("", rest).strip())

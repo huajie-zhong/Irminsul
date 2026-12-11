@@ -14,6 +14,7 @@ from irminsul.checks.glossary import (
     _parse_glossary_entries,
 )
 from irminsul.fix import apply_fixes
+from irminsul.markdown_layout import layout_of
 
 from .conftest import check_fixes, load_graph, run_check, write, write_config
 
@@ -41,7 +42,7 @@ def test_parse_glossary_metadata_and_anti_terms() -> None:
         "- thing\n"
         "- stuff\n"
     )
-    entries, anti, issues = _parse_glossary_entries(text)
+    entries, anti, issues = _parse_glossary_entries(layout_of(text))
     composer = entries[0]
     planner = entries[1]
     assert issues == []

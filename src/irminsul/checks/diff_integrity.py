@@ -90,6 +90,7 @@ from irminsul.docgraph import DocGraph
 from irminsul.evidence import EvidenceReader, Sides
 from irminsul.frontmatter_edit import split_frontmatter
 from irminsul.git.changes import exists_at_ref
+from irminsul.markdown_layout import layout_of
 from irminsul.source_tree import SourceTree
 
 if TYPE_CHECKING:
@@ -123,7 +124,7 @@ CODE_SETTING_WEAKENED: Final = "diff-integrity/setting-weakened"
 CODE_UNREVIEWED_SETTING_CHANGE: Final = "diff-integrity/unreviewed-setting-change"
 CODE_RULES_NARROWED: Final = "diff-integrity/rules-narrowed"
 
-_DECISION_RE = re.compile(r"(?ms)^##\s+Decision\s*$(.*?)(?=^##\s|\Z)")
+_DECISION_SLUG: Final = "decision"
 _INLINE_LINK_RE = re.compile(r"(?<!!)\[([^\]\n]*)\]\([^)\n]*\)")
 _ID_LINE_RE = re.compile(r"(?m)^id:[^\n]*\n")
 
@@ -1710,8 +1711,17 @@ def _entries(text: str | None) -> set[tuple[str, str, str]]:
 
 
 def _decision(text: str) -> str | None:
-    match = _DECISION_RE.search(_normalized(text))
-    return " ".join(match.group(1).split()) if match else None
+    """The words of the `## Decision` section of a record's text, from the heading to the next
+    heading of level 1 or 2, or None when it has none."""
+    try:
+        body = split_frontmatter(_normalized(text))[1]
+    except ValueError:
+        body = _normalized(text)
+    layout = layout_of(body)
+    for section in layout.sections:
+        if section.heading.level == 2 and section.heading.slug == _DECISION_SLUG:
+            return " ".join("\n".join(layout.lines[section.first - 1 : section.last]).split())
+    return None
 
 
 def _decision_wording(text: str | None) -> str | None:

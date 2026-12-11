@@ -34,7 +34,7 @@ import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote, urlparse
 
 from markdown_it import MarkdownIt, rules_inline
@@ -42,7 +42,9 @@ from markdown_it.rules_inline import StateInline
 from markdown_it.token import Token
 
 from irminsul.docgraph import DocNode, declared_path
-from irminsul.fences import FenceTracker
+
+if TYPE_CHECKING:
+    from irminsul.markdown_layout import Layout
 
 
 @dataclass(frozen=True)
@@ -366,9 +368,9 @@ class _RequirementDraft:
         )
 
 
-_SECTION_HEADING_RE = re.compile(r"^(?P<hashes>#{1,2})\s+(?P<title>.+?)\s*$")
-_REQUIREMENT_RE = re.compile(r"^###\s+Requirement:\s*(?P<title>.+?)\s*$")
-_SCENARIO_RE = re.compile(r"^####\s+Scenario:\s*(?P<name>.+?)\s*$")
+_REQUIREMENT_PREFIX = "Requirement:"
+_SCENARIO_PREFIX = "Scenario:"
+_FENCED_KINDS = frozenset({"fence-marker", "fenced-code"})
 _ID_LINE_RE = re.compile(r"^ID:\s*(?P<id>\S+)\s*$")
 _PROVENANCE_LINE_RE = re.compile(r"^Provenance:\s*(?P<value>\S+)\s*$")
 # `\b` treats `_` as a word character, so `_SHALL_` (underscore emphasis)
@@ -377,7 +379,6 @@ _BEHAVIOR_RE = re.compile(r"(?<![A-Za-z0-9])(SHALL|MUST)(?![A-Za-z0-9])")
 _WHEN_RE = re.compile(r"(?<![A-Za-z0-9])WHEN(?![A-Za-z0-9])")
 _THEN_RE = re.compile(r"(?<![A-Za-z0-9])THEN(?![A-Za-z0-9])")
 _DISPOSITION_RE = re.compile(r"^no new behavioral requirements\b", re.IGNORECASE)
-_REQUIREMENTS_HINT_RE = re.compile(r"^##\s+requirements\b", re.IGNORECASE | re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -389,54 +390,57 @@ class SectionBody:
     """`(line number, text)` for every non-fenced line under the heading."""
 
 
-def extract_section(body: str, slug: str, *, skip_comments: bool = False) -> SectionBody | None:
-    """Collect the lines belonging to the `## <slug>` section of a doc body.
+def extract_section(
+    layout: Layout, slug: str, *, skip_comments: bool = False
+) -> SectionBody | None:
+    """Collect the lines belonging to the level-2 section of a doc body whose heading's
+    rendered text slugs to `slug`.
 
-    Any heading of level 1 or 2 closes the section, and fenced code blocks are
-    dropped, so quoted grammar never contributes headings, ids, or keywords. A repeated
-    `## <slug>` heading continues the section. With `skip_comments`, an HTML comment is
-    dropped as well, a heading in it included: what a scaffold's example comment shows is
-    not declared by the doc.
+    A section begins at a heading CommonMark reads and ends at the next heading of level 1
+    or 2, and fenced code blocks are dropped, so quoted grammar never contributes headings,
+    ids, or keywords. A repeated heading of that name continues the section. With
+    `skip_comments`, an HTML comment is dropped as well: what a scaffold's example comment
+    shows is not declared by the doc.
     """
-    fence = FenceTracker()
-    section_line: int | None = None
-    lines: list[tuple[int, str]] = []
-    in_section = False
-    in_comment = False
-
-    for lineno, line in enumerate(body.splitlines(), start=1):
-        if in_comment:
-            in_comment = "-->" not in line
-            continue
-        if fence.consume(line):
-            continue
-        if skip_comments and line.lstrip().startswith("<!--"):
-            in_comment = "-->" not in line
-            continue
-        heading = _SECTION_HEADING_RE.match(line)
-        if heading is not None:
-            in_section = (
-                len(heading.group("hashes")) == 2 and slugify(heading.group("title")) == slug
-            )
-            if in_section and section_line is None:
-                section_line = lineno
-            continue
-        if in_section:
-            lines.append((lineno, line))
-
-    if section_line is None:
+    named = [s for s in layout.sections if s.heading.level == 2 and s.heading.slug == slug]
+    if not named:
         return None
-    return SectionBody(line=section_line, lines=tuple(lines))
+    lines: list[tuple[int, str]] = []
+    in_comment = False
+    for section in named:
+        for lineno in range(section.first, section.last + 1):
+            line = layout.lines[lineno - 1]
+            if in_comment:
+                in_comment = "-->" not in line
+                continue
+            if layout.kind_of(lineno) in _FENCED_KINDS:
+                continue
+            if skip_comments and line.lstrip().startswith("<!--"):
+                in_comment = "-->" not in line
+                continue
+            lines.append((lineno, line))
+    return SectionBody(line=named[0].heading.line, lines=tuple(lines))
 
 
-def parse_requirements(body: str) -> RequirementsSection | None:
+def _heading_title(layout: Layout, lineno: int, level: int, prefix: str) -> str | None:
+    """What follows `prefix` in the heading of `level` that starts on `lineno`, or None when
+    the line is no such heading or nothing follows."""
+    heading = layout.heading_at(lineno)
+    if heading is None or heading.line != lineno or heading.level != level:
+        return None
+    if not heading.text.startswith(prefix):
+        return None
+    return heading.text[len(prefix) :].strip() or None
+
+
+def parse_requirements(layout: Layout) -> RequirementsSection | None:
     """Parse the `## Requirements` section of a doc body, if present.
 
-    Line-based and fence-aware: fenced code blocks never contribute headings,
+    Fence-aware: fenced code blocks never contribute headings,
     ids, or keywords, so an RFC can *quote* requirement grammar without
     declaring requirements.
     """
-    section = extract_section(body, "requirements", skip_comments=True)
+    section = extract_section(layout, "requirements", skip_comments=True)
     if section is None:
         return None
 
@@ -460,16 +464,16 @@ def parse_requirements(body: str) -> RequirementsSection | None:
         current_req = None
 
     for lineno, line in section.lines:
-        req_match = _REQUIREMENT_RE.match(line)
-        if req_match is not None:
+        req_title = _heading_title(layout, lineno, 3, _REQUIREMENT_PREFIX)
+        if req_title is not None:
             close_requirement()
-            current_req = _RequirementDraft(req_match.group("title"), lineno)
+            current_req = _RequirementDraft(req_title, lineno)
             continue
 
-        scenario_match = _SCENARIO_RE.match(line)
-        if scenario_match is not None:
+        scenario_name = _heading_title(layout, lineno, 4, _SCENARIO_PREFIX)
+        if scenario_name is not None:
             close_scenario()
-            current_scenario = _ScenarioDraft(scenario_match.group("name"), lineno)
+            current_scenario = _ScenarioDraft(scenario_name, lineno)
             continue
 
         # Checked before the requirement/scenario branches consume the line: a
@@ -562,7 +566,6 @@ class TasksSection:
         return bool(self.tasks) and not self.malformed and self.done_count == len(self.tasks)
 
 
-_TASKS_HINT_RE = re.compile(r"^##\s+tasks\b", re.IGNORECASE | re.MULTILINE)
 _TASK_BULLET_RE = re.compile(r"^[-*+]\s+(?P<body>\S.*?)\s*$")
 _TASK_BOX_RE = re.compile(r"^\[(?P<mark>[ xX])\]\s+(?P<rest>.*)$")
 _TASK_ID_RE = re.compile(r"^`(?P<id>[^`]+)`\s*(?P<rest>.*)$")
@@ -608,14 +611,14 @@ def _parse_task_bullet(body: str, lineno: int) -> Task | MalformedTask:
     )
 
 
-def parse_tasks(body: str) -> TasksSection | None:
+def parse_tasks(layout: Layout) -> TasksSection | None:
     """Parse the `## Tasks` section of a doc body, if present.
 
     Returns None when the doc has no section. Bullets that do not match the
     task grammar are kept as `malformed` so the grammar check can report them
     instead of the plan quietly shrinking.
     """
-    section = extract_section(body, "tasks", skip_comments=True)
+    section = extract_section(layout, "tasks", skip_comments=True)
     if section is None:
         return None
 
@@ -638,9 +641,7 @@ def build_tasks(nodes: dict[str, DocNode]) -> dict[str, TasksSection]:
     """Parse the `## Tasks` section of every doc that has one."""
     out: dict[str, TasksSection] = {}
     for doc_id, node in nodes.items():
-        if not _TASKS_HINT_RE.search(node.body):
-            continue
-        section = parse_tasks(node.body)
+        section = parse_tasks(node.layout)
         if section is not None:
             out[doc_id] = section
     return out
@@ -650,9 +651,7 @@ def build_requirements(nodes: dict[str, DocNode]) -> dict[str, RequirementsSecti
     """Parse the `## Requirements` section of every doc that has one."""
     out: dict[str, RequirementsSection] = {}
     for doc_id, node in nodes.items():
-        if not _REQUIREMENTS_HINT_RE.search(node.body):
-            continue
-        section = parse_requirements(node.body)
+        section = parse_requirements(node.layout)
         if section is not None:
             out[doc_id] = section
     return out
@@ -709,28 +708,18 @@ def build_headings(nodes: dict[str, DocNode]) -> dict[str, list[Heading]]:
     return {doc_id: headings_of(node.tokens) for doc_id, node in nodes.items()}
 
 
-def section_lines(
-    body: str, headings: list[Heading], accepts: Callable[[Heading], bool]
-) -> list[str] | None:
-    """The body lines under the first heading `accepts` takes, or None when none is.
-
-    The section runs to the next heading of the same or a higher level, whatever the
-    markers around it, so a line that only looks like a heading inside a fence or a comment
-    does not end it. Fences and comments stay in the lines.
-    """
-    lines = body_lines(body)
-    for index, heading in enumerate(headings):
-        if accepts(heading):
-            return lines[heading.line : section_end(headings, index, len(lines))]
-    return None
-
-
 def body_lines(body: str) -> list[str]:
     """The lines of a body as the Markdown parser numbers them: one ends at a line feed or
     a carriage return and nowhere else, so a heading's `line` indexes this list. A body that
     ends at a line break has no line after it."""
     lines = _NEWLINE_RE.split(body)
     return lines[:-1] if lines[-1] == "" else lines
+
+
+def line_starts(text: str) -> list[int]:
+    """The offset in `text` at which each of its lines starts, numbered as `body_lines`
+    numbers them; one more entry follows when the text ends at a line break."""
+    return [0, *(match.end() for match in _NEWLINE_RE.finditer(text))]
 
 
 def section_end(headings: list[Heading], index: int, last: int) -> int:
