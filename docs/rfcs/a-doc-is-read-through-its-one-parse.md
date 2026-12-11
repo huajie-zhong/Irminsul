@@ -13,6 +13,7 @@ affects:
   - change
   - new-list-regen
   - seed
+  - cli
 resolved_by: docs/decisions/a-docs-markdown-is-read-through-one-commonmark-parse.md
 summary: Checks would read a doc's code spans, code blocks, comments, markers, headings and sections from the one Markdown parse the tool already makes, where hand-written line readers disagree with it; how paragraphs are cut into sentences stays as it is until measured.
 required_updates: []
@@ -562,8 +563,8 @@ those of the readers of sentences, `_MARKDOWN_DECORATION_RE` in `checks/sections
 Accepted by the owner on 2026-12-11, with the answers recorded under Decisions, and resolved
 by [A doc's Markdown is read through one CommonMark parse](../decisions/a-docs-markdown-is-read-through-one-commonmark-parse.md),
 a record written for it, since no record governed how a doc's Markdown is read. Its Decision
-states its rules as accepted and not yet implemented, and its Changes item of that day records
-the acceptance. [Finding classes decide what blocks](../decisions/finding-classes-decide-what-blocks.md)
+stated its rules as accepted and not yet implemented, and each lost that mark when the task
+that built it landed; its Changes item of that day records the acceptance. [Finding classes decide what blocks](../decisions/finding-classes-decide-what-blocks.md)
 records its part, an ignore comment above an indented code block, and
 [Code is named in code spans and bound by anchors](../decisions/code-is-named-in-code-spans-and-bound-by-anchors.md)
 its part, a part marker in Markdown, each with a Changes item of that day.
