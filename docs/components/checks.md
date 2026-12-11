@@ -74,6 +74,7 @@ implements:
   - an-rfc-has-an-owners-part-and-an-agents-part
   - claim-evidence-names-a-part
   - every-warning-hint-has-an-answer
+  - a-layers-folder-places-the-docs-directly-in-it
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -309,6 +310,9 @@ A Python dependency made by a call of `importlib.import_module` on a string lite
 <!-- anchor: tests/test_claim_parts.py#test_a_pinned_part_drifts_in_a_doc_of_any_layer @sha256:abe711a3fcca -->
 <!-- anchor: tests/test_claim_part_rules.py#test_a_part_that_is_not_there_is_reported_in_every_doc_and_a_drafts_drift_is_dropped_by_the_run @sha256:a448cba9f25e -->
 
+A `claim:<id>` marker in a doc's body that names no claim the doc declares is `claim-provenance/unknown-claim-ref`, certain, unless it is written in a code span on one line or a fenced block, where it is an example: a doc can show the marker without declaring a claim. An indented code block is not read as code there, so a marker written in one is still a reference, and neither is a code span that wraps over a line break, whose lines are read as prose; `BACKLOG.md` records both.
+<!-- anchor: tests/test_checks_claim_provenance.py#test_a_claim_marker_written_in_a_code_span_is_an_example_and_not_a_reference @sha256:c3912a1d13f7 -->
+
 Two limits are deliberate, because each is a wide net on a finding that does not fail a default run, and narrowing one would report things that are not wrong, which is what teaches an author to reach for an ignore comment. `code-references` treats a name as defined when it appears as a whole identifier anywhere in a source file, so a name surviving only in a comment or a string still resolves. And a doc's freshness is its commit time, so a commit that touches a doc for any reason — a formatting sweep, a mass rename — resets `stale-reaper` and the commit-time fallback of `claim-provenance/evidence-drift` for it, and so does an uncommitted edit ([Git helpers](git.md)). Anchors are the precise instrument; the commit clock is the coarse net behind them.
 
 `code-references` judges a code span in a doc's `summary:` at that doc, by that doc's rules: a live doc's summary is read and a decision record's or RFC's is not, as their bodies are not. A summary is asked only the certain codes, because its line is frontmatter, where no ignore comment reaches, so a hint there would have no answer. It skips the generated table in `docs/AGENTS.md`, which repeats every summary and which `irminsul fix` rewrites, so a finding there could only name a sentence that lives, and can only be answered, in another doc.
@@ -467,3 +471,9 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   <!-- anchor: src/irminsul/checks/render.py#findings_json @sha256:0175029fbb47 -->
   <!-- anchor: tests/test_checks_external_links.py#test_the_summary_says_how_many_results_came_from_the_cache_and_the_oldest @sha256:cde22435a137 -->
   <!-- anchor: tests/test_checks_external_links.py#test_the_json_summary_carries_the_cached_count_and_no_finding_does @sha256:8ca26b89927b -->
+- **a-layers-folder-places-the-docs-directly-in-it#a-doc-directly-in-a-layers-folder-is-placed** — `orphans` SHALL NOT report a doc whose file sits directly in the folder a configured layer names, whether or not an `INDEX.md` sits beside it or a doc links to it. (provenance: code; [RFC](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md))
+  <!-- anchor: src/irminsul/checks/orphans.py#_directly_in_a_layers_folder @sha256:7e27a70fe9dc -->
+  <!-- anchor: tests/test_checks_orphans.py#test_a_first_doc_directly_in_a_layers_folder_is_placed_with_no_index @sha256:7989ad7dd631 -->
+- **a-layers-folder-places-the-docs-directly-in-it#elsewhere-an-index-or-a-link-places-a-doc** — `orphans` SHALL report a doc that does not sit directly in a layer's folder when no `INDEX.md` sits in its folder and no doc links to it or names it in `depends_on`, `implements` or `resolved_by`, including a decision record and a doc whose own `resolved_by` names a doc. (provenance: code; [RFC](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md))
+  <!-- anchor: src/irminsul/checks/orphans.py#OrphansCheck.run @sha256:6fac77caa967 -->
+  <!-- anchor: tests/test_checks_orphans.py#test_a_decision_record_in_a_sub_folder_with_nothing_placing_it_is_an_orphan @sha256:c7981a76bded -->

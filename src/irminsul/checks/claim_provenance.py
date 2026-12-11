@@ -25,7 +25,7 @@ from irminsul.checks.globs import (
 from irminsul.config import in_layer
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.evidence import Entry, resolve_entry
-from irminsul.fences import FenceTracker
+from irminsul.fences import FenceTracker, mask_code_spans
 from irminsul.frontmatter import ClaimStateEnum
 from irminsul.git.mtime import last_commit_time_any_repo
 from irminsul.parts import split_part
@@ -400,7 +400,7 @@ class ClaimProvenanceCheck:
         for lineno, line in enumerate(node.body.splitlines(), start=1):
             if fence.consume(line):
                 continue
-            for match in _CLAIM_REF_RE.finditer(line):
+            for match in _CLAIM_REF_RE.finditer(mask_code_spans(line)):
                 claim_id = match.group(1)
                 if claim_id not in claim_ids:
                     out.append(

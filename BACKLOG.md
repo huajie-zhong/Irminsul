@@ -20,12 +20,17 @@ A baseline records a certain finding whatever its severity, and `--delta` and
 (`src/irminsul/baseline.py`, `src/irminsul/delta.py`). A finding a draft is excused
 is a warning that fails no run, with the message the error will have. So it is
 recorded while it fails nothing, and hidden when the doc turns stable and it becomes
-an error. Reproduced on 2026-12-09: `irminsul init --fresh`, `irminsul baseline init`
-(4 findings recorded, two `phantom-layer/hollow-layer` and two
-`foundation-readiness/scaffold-placeholder`), then `status: stable` on
-`docs/components/INDEX.md` with nothing added. `irminsul check` exits 0 with the
-error hidden, where `--no-baseline` shows it; without a baseline, `check --delta`
-reports "0 new finding(s)" and exits 0.
+an error. Reproduced on 2026-12-10, in this order: `irminsul init --fresh` in an empty git
+repository; a draft `docs/components/INDEX.md` written by hand, with nothing beside it;
+`irminsul fix`, which regenerates the manifest the new index changed; a commit;
+`irminsul baseline init` (3 findings recorded, one `phantom-layer/hollow-layer` and two
+`foundation-readiness/scaffold-placeholder`) and a second commit; then `status: stable` on
+that index with nothing added. `irminsul check` exits 0 with the error hidden, where
+`--no-baseline` shows it and exits 1; `check --delta` reports "0 new finding(s) vs HEAD (3
+pre-existing suppressed)" and exits 0. The index and the baseline are committed before the
+flip; without the `fix` the baseline holds a fourth finding,
+`agents-manifest/generated-section-drift`, and the case shows all the same. The scaffold no
+longer writes such an index, so a hollow layer comes from one written by hand.
 
 This held for every code in `drafts_exempt` before; a draft layer joined them on
 2026-12-09, when `phantom-layer/layer-under-construction`, a separate code at info,
@@ -210,16 +215,22 @@ and a doc there with no frontmatter is told to move into a layer folder, the lis
 ends in `docs/./`. With `path = "../out"` that list ends in `docs/../out/`, and a doc under
 `out/` is never loaded, since the walk covers `docs_root` alone.
 
-What it costs depends on the layer. On a fresh repository, either value for `components`,
-`decisions`, `rfcs` or `guides` leaves the output of `check` byte for byte the same; for
-`foundation` or `architecture` the `foundation-readiness/scaffold-placeholder` warning on
-the scaffolded `principles.md` or `overview.md` disappears, and nothing replaces it. A new
-doc shows more: with `[layers.components] path = "."`, `irminsul new component widget`
-writes `docs/widget.md`, which has no layer, so the `boundary/unfilled-scope-section`
-warning it gets under `docs/components/` is gone, the new doc is an `orphans/orphan-doc`
-error, and `docs/components/` is a `phantom-layer/hollow-layer`; with `path = "../out"` it
-writes `out/widget.md`, says `created: docs/../out/widget.md`, and `check` never loads the
-file. Not run: what `irminsul init` or the generated manifest do with such a path. Refusing
+What it costs depends on the layer. Re-run on 2026-12-10 on a fresh repository, with the
+scaffold writing no index into a layer that holds no doc and `orphans` placing a doc
+directly in a layer's folder: `path = "."` for `components`, `decisions` or `rfcs` leaves
+the output of `check` the same as the default path. For `guides` it makes
+`docs/guides/agent-protocol.md` an `orphans/orphan-doc` error, which is in no layer. For
+`foundation` or `architecture` it makes the scaffolded `principles.md` or `overview.md` an
+`orphans/orphan-doc` error and drops its `foundation-readiness/scaffold-placeholder`
+warning. A new doc shows more: with `[layers.components] path = "."`,
+`irminsul new component widget` writes `docs/widget.md`, which has no layer, so the
+`boundary/unfilled-scope-section` warning it gets under `docs/components/` is gone and the
+new doc is an `orphans/orphan-doc` error; no layer is `phantom-layer/hollow-layer`, since
+no index is written. `path = "./parts"` keeps the `./`, so `layer_prefix` gives
+`docs/./parts` and a doc directly in `docs/parts` is in no layer and an
+`orphans/orphan-doc` error. With `path = "../out"` `irminsul new` writes `out/widget.md`,
+says `created: docs/../out/widget.md`, and `check` never loads the file (not re-run).
+Not run: what `irminsul init` or the generated manifest do with such a path. Refusing
 a layer path that normalizes to `.` or holds `..` changes what the configuration accepts,
 so it is the owner's call.
 
@@ -661,6 +672,53 @@ One walk over the body that both read through would close the four. `with_pins_o
 both texts whole through `_with_markers`, so it follows the re-pin in each case, and what
 the re-pin cannot write, as a pin moved by hand on a marker it passes, is a change to an
 implemented RFC.
+
+### `a-code-span-that-wraps-over-a-line-is-read-by-no-hand-reader`
+
+`code_spans` in `src/irminsul/checks/code_spans.py` reads a body line by line, so a span
+whose backticks sit on two lines of one paragraph is read by none of its callers:
+`code-references`, `inventory-drift`, `rfc-structure`, `anchors --suggest` and the
+evidence a draft needs to be queued as shipped, `shipped_draft_evidence` in
+`src/irminsul/listing/review.py`, which `list lifecycle --queue` asks. A body whose first
+line ends in an open backtick after a command and whose second line holds a flag and the
+closing backtick gives `code_spans` no span, so the flag is judged by none of them. `list
+review` is the exception: it reads spans with its own `_SPAN_RE` over the sentences
+`prose_sentences` has already joined, so it reads that span whole, run on 2026-12-10.
+
+`mask_code_spans` in `src/irminsul/fences.py` reads a line too, so a marker inside a span
+that wraps is read as a marker. A body whose first line ends in an open backtick after a
+word and whose second line holds a word, then `<!-- anchor: src/a.py#run -->` and the
+closing backtick, is one code span to markdown-it, and `parse_anchors` still returns
+`src/a.py#run`, run on 2026-12-10. A marker at the start of the second line is an HTML
+block in CommonMark, so it is a real comment and the reading is right. `_claim_decisions`
+in `src/irminsul/context.py` reads `claim:` markers per paragraph through `_CLAIM_REF_RE`
+with no masking at all, so it reads one in a code span of one line and one in a fence as
+well, run on 2026-12-10.
+
+A reader of the paragraph as a whole was written on 2026-12-10 and withdrawn: pairing
+backticks across a paragraph lets a backtick CommonMark reads as plain text hide every
+span after it, where the line reader spoiled only the rest of its line. An escaped
+backtick, an unclosed double backtick, the two paragraphs of a block quote, a setext
+underline, a `***` break, an HTML block and a comment holding one stray backtick each
+showed it, and with `skip_comments=True` the comment case dropped every later span of the
+doc. More hand-written block rules would be the repair of each, which is what the draft
+RFC `a-doc-is-read-through-its-one-parse` is to replace with the parser, so the repair is
+to read code spans from that one parse. It changes what the checks report, so it is the
+owner's call through that RFC.
+
+### `an-indented-code-block-is-read-as-prose-by-the-marker-readers`
+
+A search of `src/irminsul` for "indented" finds no reader that knows an indented code block
+but `prose_file_reference`, and `FenceTracker` in `src/irminsul/fences.py` recognises
+fences alone. A claim marker written in
+an indented block, as `    <!-- claim:some-id -->`, is therefore `claim-provenance/unknown-claim-ref`,
+certain, and an anchor marker in one is a live anchor; a code span in one is read by
+`code_spans` as it is in prose. An indented line is also the continuation of a list item,
+which a reader of lines cannot tell from a block without the paragraph's own start, and no
+reader here has that start. One shared reading of what an indented block is,
+added to `FenceTracker` or beside it, would give all of them the fence's answer; each
+reader is then asked whether an indented example should be exempt. Found on 2026-12-10 while
+masking code spans in `claim-provenance`.
 
 ### `a-re-pin-respaces-a-marker-whose-pin-is-current`
 
@@ -1390,26 +1448,6 @@ were `list review --changed` then; since 2026-11-26 they are `edited` items of
 `list review --written`, which the `derive-facts` Decision has list each sentence the change
 added, so the list keeps them. The plain output could fold text equal to an `init` template into
 one line per file, with JSON unchanged.
-
-### `a-seeded-scaffold-starts-with-two-hollow-layer-warnings`
-
-`irminsul init` writes a draft `INDEX.md` for the components layer and for the RFC layer and
-no doc under either (`src/irminsul/init/scaffolds/docs/components/INDEX.md.j2` and
-`src/irminsul/init/scaffolds/docs/rfcs/INDEX.md.j2`), so a seeded scaffold prints two
-`phantom-layer/hollow-layer` warnings, which `tests/test_seed.py` holds. They fail no run. The
-RFC layer's stays on every pull request until the adopter's first RFC, and its suggestion is
-"add content docs or remove the directory from the nav", for a layer the scaffold itself
-made. Before 2026-12-09 these were two info lines of the retired
-`phantom-layer/layer-under-construction`.
-
-A repair in the scaffold, not built: `init` writes no INDEX for a layer it leaves empty, and
-`irminsul new` writes it with the layer's first doc. Its known cost, measured on a fresh
-scaffold on 2026-12-09: a first component written by hand that no doc links to is
-`orphans/orphan-doc`, an error, once `docs/components/INDEX.md` is gone, and is not with the
-scaffolded INDEX beside it; and the two rows of the scaffolded `docs/README.md` that link
-those INDEX files (`src/irminsul/init/scaffolds/docs/README.md.j2`) are `links/broken-link`
-until the template stops linking them. The owner asked on 2026-12-09 for this as the next
-work after the change that retired the old code.
 
 ### `review-items-carry-no-excerpt`
 

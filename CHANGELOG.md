@@ -6,6 +6,12 @@ Gaps that fresh agents hit while adopting Irminsul in a small brownfield project
 making a feature, a refactor and an RFC-driven change in it.
 
 **Adopting and scaffolding.**
+- `irminsul init` writes `docs/decisions/INDEX.md` and no other `INDEX.md`, since a doc directly
+  in a layer's folder needs none to be placed. The scaffolded `docs/README.md` names the
+  foundation, architecture, components, RFC and guides folders in code spans instead of
+  linking an index. A seeded scaffold reports no `phantom-layer/hollow-layer` warning, where it
+  reported two, on the components and RFC layers. A project scaffolded earlier keeps its index
+  files.
 - A step `irminsul init --topology siblings` prints and the comment of the scaffolded
   `code-pr.yml` said that without that workflow a code change "is judged by nothing"
   until a docs pull request, and the comment of the scaffolded `docs-nightly.yml` that
@@ -59,6 +65,20 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- The suggestion and the explanation of `phantom-layer/hollow-layer` say a layer that does not
+  need its `INDEX.md` can delete it, where they said only to add docs or remove the directory
+  from the nav.
+- `orphans` reports a decision record, or an RFC, in a sub-folder of its layer that nothing
+  places, as it reports any other doc, and no longer counts a doc's own `resolved_by` as
+  placing it; a record that another doc's `resolved_by` names is placed, as before.
+- `orphans` no longer reports a doc that sits directly in the folder a layer names, such as a
+  first `docs/components/widget.md` that nothing links to, whether or not an `INDEX.md` sits
+  beside it; a doc in a sub-folder of a layer is placed as before, by an `INDEX.md` in its
+  folder or a doc that links to it or names it.
+- A `claim:<id>` marker written in a code span is an example, as one in a fenced block
+  already was. `claim-provenance/unknown-claim-ref`, certain, reported
+  `<!-- claim:some-id -->` shown in a doc's prose as a reference to a claim the doc does not
+  declare. A marker in an indented code block is still read as a reference.
 - A base that begins with a dash is not handed to git, which read it as one of its own
   options. `check --diff`, the ref of a `--source-diff`, `--delta-base` and `list review
   --base-ref` exit 2 with a sentence that says why: git would read it as an option, and a ref with such
@@ -167,9 +187,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - `phantom-layer/layer-under-construction` is retired. A layer with only an INDEX is
   `phantom-layer/hollow-layer` whatever the INDEX's status: an error under a stable
   INDEX as before, and under a draft one a warning that fails no run, where it was an
-  info. A fresh scaffold so prints two more warnings, on its components and RFC layers,
-  until each holds a doc. A baseline made while the INDEX is a draft records the
-  finding, and `--delta` counts it as already there, so neither shows the error when
+  info. A fresh scaffold writes no INDEX into a layer it leaves empty, so it reports none.
+  A baseline made while the INDEX is a draft records the finding, and `--delta` counts it as already there, so neither shows the error when
   the INDEX turns stable with its layer still empty; `--no-baseline` and a plain
   `check` without a baseline do.
 - A certain finding that a draft doc is excused fails no run until the doc is stable.

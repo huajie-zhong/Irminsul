@@ -20,7 +20,7 @@ from irminsul.cli import app
 from irminsul.init import command as init_command
 from irminsul.init.command import _posix_join, ci_code_checkout_path, parse_code_repo
 
-from .conftest import cli_output, severities_of
+from .conftest import cli_output, severities_of, write
 
 runner = CliRunner()
 _yaml = YAML(typ="safe")
@@ -463,10 +463,11 @@ def test_siblings_selected_language_activates_schema_leak(tmp_path: Path) -> Non
     result = _init_siblings(repo, "acme/public-code")
     assert result.exit_code == 0, result.stdout
 
-    (repo / "docs" / "components" / "user.md").write_text(
+    write(
+        repo,
+        "docs/components/user.md",
         "---\nid: user\ntitle: User\nstatus: stable\ndescribes: []\n---\n\n# User\n\n"
         "class User(BaseModel):\n",
-        encoding="utf-8",
     )
 
     assert severities_of(repo, "schema-leak/pattern-match") == ["warning"]
