@@ -74,6 +74,7 @@ implements:
   - an-rfc-has-an-owners-part-and-an-agents-part
   - claim-evidence-names-a-part
   - every-warning-hint-has-an-answer
+  - a-layers-folder-places-the-docs-directly-in-it
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -473,3 +474,9 @@ Two limits are deliberate, because each is a wide net on a finding that does not
   <!-- anchor: src/irminsul/checks/render.py#findings_json @sha256:0175029fbb47 -->
   <!-- anchor: tests/test_checks_external_links.py#test_the_summary_says_how_many_results_came_from_the_cache_and_the_oldest @sha256:cde22435a137 -->
   <!-- anchor: tests/test_checks_external_links.py#test_the_json_summary_carries_the_cached_count_and_no_finding_does @sha256:8ca26b89927b -->
+- **a-layers-folder-places-the-docs-directly-in-it#a-doc-directly-in-a-layers-folder-is-placed** — `orphans` SHALL NOT report a doc whose file sits directly in the folder a configured layer names, whether or not an `INDEX.md` sits beside it or a doc links to it. (provenance: code; [RFC](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md))
+  <!-- anchor: src/irminsul/checks/orphans.py#_directly_in_a_layers_folder @sha256:7e27a70fe9dc -->
+  <!-- anchor: tests/test_checks_orphans.py#test_a_first_doc_directly_in_a_layers_folder_is_placed_with_no_index @sha256:7989ad7dd631 -->
+- **a-layers-folder-places-the-docs-directly-in-it#elsewhere-an-index-or-a-link-places-a-doc** — `orphans` SHALL report a doc that does not sit directly in a layer's folder when no `INDEX.md` sits in its folder and no doc links to it or names it in `depends_on`, `implements` or `resolved_by`, including a decision record and a doc whose own `resolved_by` names a doc. (provenance: code; [RFC](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md))
+  <!-- anchor: src/irminsul/checks/orphans.py#OrphansCheck.run @sha256:6fac77caa967 -->
+  <!-- anchor: tests/test_checks_orphans.py#test_a_decision_record_in_a_sub_folder_with_nothing_placing_it_is_an_orphan @sha256:c7981a76bded -->

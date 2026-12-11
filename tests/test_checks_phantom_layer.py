@@ -56,6 +56,16 @@ def test_a_layer_under_construction_fails_no_run_until_its_index_is_stable(
     assert (draft_exit, stable_exit) == (0, 1)
 
 
+def test_the_suggestion_names_deleting_an_index_the_layer_does_not_need(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    [finding, *_] = _findings(fixture_repo("bad-phantom"))
+
+    assert finding.suggestion is not None
+    assert "delete the INDEX.md" in finding.suggestion
+    assert "delete the INDEX.md" in PhantomLayerCheck.explanations[finding.code]
+
+
 def test_finding_has_path(fixture_repo: Callable[[str], Path]) -> None:
     repo = fixture_repo("bad-phantom")
     findings = _findings(repo)

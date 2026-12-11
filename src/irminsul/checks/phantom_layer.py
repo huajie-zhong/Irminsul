@@ -3,8 +3,8 @@
 A hollow directory is navigation rot: an INDEX that promises a section but
 points at nothing. A content doc anywhere beneath the directory, in a subfolder at any
 depth, is content. The code is one a draft is excused: a `status: draft` INDEX marks a
-layer still under construction, the state every freshly scaffolded layer starts in, so the
-pipeline reports the finding there as a warning that fails no run. A hollow layer whose
+layer still under construction, so the pipeline reports the finding there as a warning that
+fails no run. A hollow layer whose
 INDEX claims `stable` asserts a finished section that has no content, and is an error.
 """
 
@@ -25,7 +25,8 @@ class PhantomLayerCheck:
     explanations: ClassVar[dict[str, str]] = {
         CODE_HOLLOW_LAYER: (
             "A directory has only INDEX.md and no content docs, beside it or in any folder "
-            "beneath it. Add content docs or remove the directory from the nav. While the "
+            "beneath it. Add content docs, or delete the INDEX.md if the layer does not need "
+            "one: a doc directly in a layer's folder needs none. While the "
             "INDEX is a draft the layer is still under construction, and this is a warning "
             "that fails no run."
         ),
@@ -65,7 +66,10 @@ class PhantomLayerCheck:
                     severity=Severity.error,
                     message=f"phantom layer: '{rel}' has only INDEX.md and no content docs",
                     path=Path(rel + "/INDEX.md"),
-                    suggestion="add content docs or remove the directory from the nav",
+                    suggestion=(
+                        "add content docs, or delete the INDEX.md if the layer does not need "
+                        "one and unlink it from the docs that name it"
+                    ),
                 )
             )
 
