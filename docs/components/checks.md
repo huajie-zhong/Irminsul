@@ -104,7 +104,7 @@ Checks consume a [DocGraph](docgraph.md) and return `Finding` records with sever
 
 ## What a check declares
 
-Whether a finding blocks follows its class, which each check declares for every code it explains ([Finding classes decide what blocks](../decisions/finding-classes-decide-what-blocks.md)); a test runs every check over the fixture corpus and fails if one emits a severity its class does not allow, and two more cover the two certain sources that corpus does not reach: the `ignore-comment` findings of `apply_ignore_comments`, which is no registered check, and a broken symlink under a source root, which no fixture holds.
+Whether a finding blocks follows its class, which each check declares for every code it explains ([Finding classes decide what blocks](../decisions/finding-classes-decide-what-blocks.md)); a test runs every check over the fixture corpus and fails if one emits a severity its class does not allow, and two more cover the two certain sources that once wrote a warning and that the corpus does not reach: the `ignore-comment` findings of `apply_ignore_comments`, which is no registered check, and a broken symlink under a source root, which no fixture holds.
 <!-- anchor: tests/test_finding_codes.py#test_checks_emit_the_severity_their_class_demands @sha256:4391c295dcba -->
 <!-- anchor: tests/test_finding_codes.py#test_the_ignore_comment_source_emits_every_code_as_an_error @sha256:a914f762a93a -->
 <!-- anchor: tests/test_finding_codes.py#test_a_broken_symlink_is_emitted_as_an_error @sha256:c533147501bb -->
