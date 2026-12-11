@@ -106,32 +106,34 @@ making a feature, a refactor and an RFC-driven change in it.
   down to the next heading of its level or a higher one. A section ended at the next level 2
   heading before, so prose under a following `#` heading no longer counts as its answer, and
   `context` served the first heading whose text was exactly the phrase.
-- A heading inside a block quote or a list item no longer begins or ends a section, for every
-  reader that asks whether a doc has a section or reads one; it is still a link anchor. What
-  changes for a doc whose heading is quoted:
-  - `boundary`: a doc whose only `Scope & Limitations` heading is quoted is
-    `boundary/missing-scope-limitations`, where it had none; a doc whose empty
-    `Scope & Limitations` section is followed by a quoted, filled one is
-    `boundary/unfilled-scope-section`, where the quoted one was judged and nothing was
-    reported; `context`'s scope excerpt is the same section.
-  - `adr-structure`: a record whose `## Decision` is only quoted is
-    `adr-structure/missing-section`, where it was `adr-structure/empty-decision`; another
-    required section that is only quoted is `adr-structure/missing-section`, where it was
-    not reported; a quoted copy of a required heading beside the real one no longer raises
-    `adr-structure/duplicate-section`.
-  - `rfc-structure`: an owner's section that is only quoted is `rfc-structure/missing-section`
-    with the message "is missing a", where the message said "has an empty or placeholder-only";
-    a quoted `## Design detail` or `## Requirements` no longer raises
-    `rfc-structure/section-out-of-order` and no longer starts the agent's part, so a dense
-    paragraph after it is `rfc-structure/dense-paragraph`.
-  - `rfc-follow-through`: a resolved RFC whose `## Resolution` is only quoted is
-    `rfc-follow-through/missing-section`, as is the same blocker of `irminsul change`; a quoted
-    `## Unresolved questions` is no section and raises no `rfc-follow-through/retained-questions`,
-    and a quoted heading inside a real `## Unresolved questions` no longer ends it, so a section
-    that holds only a quoted heading and quoted text is not empty and raises no
-    `rfc-follow-through/retained-questions`, where it did.
-  - `agents-manifest`: a required heading that is only quoted is still
-    `agents-manifest/missing-required-heading`.
+- A heading inside a block quote or a list item is no heading of a section: it begins none
+  and ends none, for every reader that asks whether a doc has a section or reads one, which are
+  `boundary` and `context`'s scope excerpt, `adr-structure`, `rfc-structure`,
+  `rfc-follow-through` and the same blocker of `irminsul change`, and `agents-manifest`. It is
+  still a link anchor. Three things follow, each with the changes it makes for a quoted
+  heading:
+  - A section whose heading is only quoted is missing: `boundary/missing-scope-limitations`,
+    where nothing was reported; `adr-structure/missing-section`, where a quoted `## Decision`
+    was `adr-structure/empty-decision` and another quoted required section was not reported;
+    `rfc-structure/missing-section` with the message "is missing a", where it said "has an
+    empty or placeholder-only"; `rfc-follow-through/missing-section` for a quoted
+    `## Resolution`, where nothing was reported; and
+    `agents-manifest/missing-required-heading`, as before.
+  - A quoted heading is no second copy of a section and has no place in their order, and the
+    agent's part of an RFC begins at no quoted heading: a quoted copy of a required heading no
+    longer raises `adr-structure/duplicate-section`; a quoted owner's heading below
+    `## Design detail`, or a quoted `## Requirements` with no `## Design detail` above it, no
+    longer raises `rfc-structure/section-out-of-order`; a quoted `## Design detail` is none, so
+    an owner's section below it no longer raises that code and a real `## Requirements` with
+    only a quoted one above it now does; and a quoted `## Design detail`, `## Requirements`,
+    `## Tasks` or `## Resolution` no longer starts the agent's part, so a dense paragraph after
+    it can be `rfc-structure/dense-paragraph`.
+  - A quoted heading inside a section is part of that section: a quoted heading inside
+    `## Unresolved questions` no longer ends it, so a section holding only a quoted heading and
+    quoted text is not empty and raises no `rfc-follow-through/retained-questions`, where it
+    did; a quoted `## Unresolved questions` raises none either. Of the `Scope & Limitations`
+    headings, the last one outside a quote is judged, so an empty one followed by a quoted,
+    filled one is `boundary/unfilled-scope-section`, where the quoted one was judged.
   The readers of an RFC's requirements and tasks already read a quoted heading as no heading.
   Link anchors, the line `parent-child/index-too-long` names, the topic search of `context` and
   the part finder read every heading, as before.
