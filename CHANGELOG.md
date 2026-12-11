@@ -594,9 +594,10 @@ making a feature, a refactor and an RFC-driven change in it.
   boolean. The per-task `source_evidence`, `changed_tests` and `review_clue` fields and the
   summary's `with_source_evidence` and `with_changed_tests` counts are gone.
 - The rows of `irminsul list undocumented --all --format json` no longer hold `check` and
-  `severity`. A row is a managed source file no doc claims, not a finding: `check` does not
-  report recorded debt, a file outside a covered directory, or any row when `uniqueness`
-  is off, and reports the others as errors, so `"warning"` was true of no row. A row keeps
+  `severity`. A row is a managed source file no doc claims, not a finding: `check` reports
+  some rows as errors and not others (recorded debt, a file the baseline holds, a file
+  outside a covered directory where the repository has no adoption record, and every row
+  when `uniqueness` is off), so `"warning"` was true of no row. A row keeps
   `message`, `path`, `dir`, `doc_id` and `recorded_debt`; `list undocumented --format json`,
   which prints findings, keeps its keys.
 
