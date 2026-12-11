@@ -591,9 +591,7 @@ class GlobsCheck:
                 Finding(
                     check=self.name,
                     code=_ISSUE_KIND_TO_CODE[issue.kind],
-                    severity=(
-                        Severity.error if issue.kind == "source-root-escape" else Severity.warning
-                    ),
+                    severity=Severity.error,
                     message=issue.message,
                     path=Path(issue.path),
                     data={"source_root": issue.root},

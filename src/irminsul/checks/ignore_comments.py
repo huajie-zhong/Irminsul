@@ -394,7 +394,7 @@ def _finding(comment: _Comment, code: str, message: str, suggestion: str | None 
     return Finding(
         check=CHECK_NAME,
         code=code,
-        severity=Severity.warning,
+        severity=Severity.error,
         message=message,
         path=comment.path,
         doc_id=comment.doc_id,
