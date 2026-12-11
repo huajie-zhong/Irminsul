@@ -6,8 +6,9 @@ carries a marker, and `seed` replaces only the text a marker covers.
 
 A marker at the end of a line covers that line. A marker alone on its line covers that line
 and the block after it, up to the next blank line outside a fence, which is how a prompt
-that is a fenced diagram is marked without writing inside the fence. A marker inside a
-fenced block or a code span is an example of the syntax and covers nothing.
+that is a fenced diagram is marked without writing inside the fence. A marker is read only
+from an HTML comment the parse finds, so one inside a code span or a fenced or indented code
+block is an example of the syntax and covers nothing.
 """
 
 from __future__ import annotations
