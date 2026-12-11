@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import re
+from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, ClassVar
 
@@ -157,9 +158,8 @@ class RfcFollowThroughCheck:
             state = node.frontmatter.rfc_state
             if state is None:
                 continue
-            headings = graph.headings.get(node.id, [])
             if state in RFC_RESOLVED_STATES:
-                out.extend(self._check_resolved(graph, node, state, headings))
+                out.extend(self._check_resolved(graph, node, state))
             out.extend(self.required_update_findings(graph, node))
             if state == RfcStateEnum.draft:
                 out.extend(self._check_draft(graph, node, today))
@@ -204,9 +204,7 @@ class RfcFollowThroughCheck:
             )
         return out
 
-    def _check_resolved(
-        self, graph: DocGraph, node: DocNode, state: RfcStateEnum, headings: list[Heading]
-    ) -> list[Finding]:
+    def _check_resolved(self, graph: DocGraph, node: DocNode, state: RfcStateEnum) -> list[Finding]:
         out: list[Finding] = []
         fm = node.frontmatter
         if fm.status != StatusEnum.stable:
@@ -238,7 +236,7 @@ class RfcFollowThroughCheck:
                     f"add a markdown link to {node.path.as_posix()} in the decision doc body",
                 )
             )
-        if has_heading(headings, "unresolved-questions") and _section_empty(
+        if has_heading(node.layout.section_headings, "unresolved-questions") and _section_empty(
             node.layout, "unresolved-questions"
         ):
             out.append(
@@ -474,7 +472,7 @@ def _rfc_path_re(graph: DocGraph) -> re.Pattern[str]:
     return re.compile(re.escape(prefix) + r"/[^/\s)]+\.md")
 
 
-def has_heading(headings: list[Heading], slug: str) -> bool:
+def has_heading(headings: Sequence[Heading], slug: str) -> bool:
     return any(h.slug == slug for h in headings)
 
 

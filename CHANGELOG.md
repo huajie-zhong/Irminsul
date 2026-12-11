@@ -106,11 +106,29 @@ making a feature, a refactor and an RFC-driven change in it.
   down to the next heading of its level or a higher one. A section ended at the next level 2
   heading before, so prose under a following `#` heading no longer counts as its answer, and
   `context` served the first heading whose text was exactly the phrase.
-- A heading inside a block quote or a list item no longer begins or ends a section; it is
-  still a link anchor. A component doc whose only `Scope & Limitations` heading is quoted is now
-  `boundary/missing-scope-limitations`, and a quoted heading inside a section no longer ends it
-  for `rfc-follow-through`'s reading of an empty section and for `context`'s scope excerpt. The
-  readers of an RFC's requirements and tasks already read a quoted heading as no heading.
+- A heading inside a block quote or a list item no longer begins or ends a section, for every
+  reader that asks whether a doc has a section or reads one; it is still a link anchor. What
+  changes for a doc whose heading is quoted:
+  - `boundary`: a doc whose only `Scope & Limitations` heading is quoted is
+    `boundary/missing-scope-limitations`, where it had none; `context`'s scope excerpt is the
+    same section.
+  - `adr-structure`: a record whose `## Decision` is only quoted is
+    `adr-structure/missing-section`, where it was `adr-structure/empty-decision`; another
+    required section that is only quoted is `adr-structure/missing-section`, where it was
+    not reported.
+  - `rfc-structure`: an owner's section that is only quoted is `rfc-structure/missing-section`
+    with the message "is missing a", where the message said "has an empty or placeholder-only";
+    a quoted `## Design detail` or `## Requirements` no longer raises
+    `rfc-structure/section-out-of-order` and no longer starts the agent's part, so a dense
+    paragraph after it is `rfc-structure/dense-paragraph`.
+  - `rfc-follow-through`: a resolved RFC whose `## Resolution` is only quoted is
+    `rfc-follow-through/missing-section`, as is the same blocker of `irminsul change`; a quoted
+    `## Unresolved questions` is no section and raises no `rfc-follow-through/retained-questions`.
+  - `agents-manifest`: a required heading that is only quoted is still
+    `agents-manifest/missing-required-heading`.
+  The readers of an RFC's requirements and tasks already read a quoted heading as no heading.
+  Link anchors, the line `parent-child/index-too-long` names, the topic search of `context` and
+  the part finder read every heading, as before.
 - `schema-leak` and `duplicate-block` read a body's lines as the parse numbers them, so a line
   ends at a line feed or a carriage return and not at U+2028, U+2029 or U+0085. A finding of
   either is on the line the parse gives it, so an ignore comment answers it in a doc that holds

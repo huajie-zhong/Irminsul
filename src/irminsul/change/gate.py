@@ -129,7 +129,7 @@ def dangling_resolved_by(
 def missing_section(graph: DocGraph, rfc: DocNode, state: RfcStateEnum) -> Issue | None:
     """The scaffolding section a resolved RFC of `state` carries, when it has none of them."""
     sections = TERMINAL_SECTIONS.get(state)
-    headings = graph.headings.get(rfc.id, [])
+    headings = rfc.layout.section_headings
     if sections is None or any(has_heading(headings, slugify(title)) for title in sections):
         return None
     names = " or ".join(f"'## {title}'" for title in reversed(sections))

@@ -137,7 +137,7 @@ class RfcStructureCheck:
         if required is None:
             return []
         out: list[Finding] = []
-        for gap in section_gaps(node, graph.headings.get(node.id, []), required):
+        for gap in section_gaps(node, required):
             if gap.kind == "duplicate":
                 continue
             heading = f"## {gap.section.title}"
@@ -157,7 +157,7 @@ class RfcStructureCheck:
         return out
 
     def _order_findings(self, graph: DocGraph, node: DocNode) -> list[Finding]:
-        headings = [h for h in graph.headings.get(node.id, []) if h.level == 2]
+        headings = [h for h in node.layout.section_headings if h.level == 2]
         design = next((h for h in headings if h.slug == _DESIGN_DETAIL), None)
         if design is None:
             requirements = next((h for h in headings if h.slug == "requirements"), None)
@@ -196,7 +196,7 @@ class RfcStructureCheck:
         agent_start = min(
             (
                 h.line
-                for h in graph.headings.get(node.id, [])
+                for h in node.layout.section_headings
                 if h.level == 2 and h.slug in _AGENT_SLUGS
             ),
             default=None,

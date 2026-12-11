@@ -55,7 +55,7 @@ class AdrStructureCheck:
         for node in graph.nodes.values():
             if not is_decision(node, graph.config):
                 continue
-            for gap in section_gaps(node, graph.headings.get(node.id, []), _REQUIRED_SECTIONS):
+            for gap in section_gaps(node, _REQUIRED_SECTIONS):
                 heading = f"## {gap.section.title}"
                 line = None if gap.line is None else node.file_line(gap.line)
                 if gap.kind == "missing":

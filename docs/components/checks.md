@@ -354,13 +354,13 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._weight_findings @sha256:c4d243b8b73a -->
   <!-- anchor: tests/test_checks_rfc_structure.py#test_no_weight_is_reported @sha256:6238c0676321 -->
 - **an-rfc-has-an-owners-part-and-an-agents-part#an-owners-section-is-required** — `rfc-structure` SHALL report `rfc-structure/missing-section` for each owner's section the RFC's weight requires (Summary and Decisions for `small`; Summary, Problem, How it works, Cost and risk and Decisions for `large`) that is absent, or empty apart from HTML comments and placeholder lines, in an RFC whose `rfc_state` is `draft` or `accepted`. (provenance: code; [RFC](../rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md))
-  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._section_findings @sha256:d2cd32170d74 -->
+  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._section_findings @sha256:d85f612d1f5f -->
   <!-- anchor: tests/test_checks_rfc_structure.py#test_a_large_rfc_needs_all_five_owners_sections @sha256:155f503616df -->
 - **an-rfc-has-an-owners-part-and-an-agents-part#the-owners-part-comes-first** — `rfc-structure` SHALL report `rfc-structure/section-out-of-order` for an owner's section heading below `## Design detail`, and for an RFC that has `## Requirements` but no `## Design detail`. (provenance: code; [RFC](../rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md))
-  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._order_findings @sha256:a254276f44af -->
+  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._order_findings @sha256:d4e6b0f6912a -->
   <!-- anchor: tests/test_checks_rfc_structure.py#test_an_owners_section_below_design_detail_is_out_of_order @sha256:19f411f5348d -->
 - **an-rfc-has-an-owners-part-and-an-agents-part#a-dense-owners-paragraph-is-a-hint** — `rfc-structure` SHALL report `rfc-structure/dense-paragraph`, a hint, for a paragraph of the owner's part that holds four or more code spans, and SHALL NOT report one in the agent's part. (provenance: code; [RFC](../rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md))
-  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._dense_findings @sha256:d7d1dc373494 -->
+  <!-- anchor: src/irminsul/checks/rfc_structure.py#RfcStructureCheck._dense_findings @sha256:a0ca0f0b4bb5 -->
   <!-- anchor: tests/test_checks_rfc_structure.py#test_a_paragraph_of_claim_ids_in_how_it_works_is_a_hint @sha256:590155ad6360 -->
 - **claim-evidence-names-a-part#part-pin-suppresses-drift** — When an evidence entry's current hash equals its pin, keyed by the entry as written, `evidence-drift` SHALL NOT report that entry; otherwise the entry SHALL be judged by the commit-time comparison of its file, unless its part does not resolve, or its file could not be read where the entry needs it read, for a part or for a pinned whole file: such an entry is reported for that and judged for no drift. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
   <!-- anchor: src/irminsul/checks/claim_provenance.py#ClaimProvenanceCheck._scan_evidence_drift @sha256:6c381efef045 -->

@@ -169,6 +169,13 @@ class Layout:
             self.starts[item.end_line - 1] + item.end_column,
         )
 
+    @property
+    def section_headings(self) -> tuple[Heading, ...]:
+        """The headings that begin a section, those at the top level of the body: what a reader
+        that asks whether a doc has a section, or reads one, goes through. `headings` is every
+        heading, a quoted one included, for the readers that want anchors or a place."""
+        return tuple(section.heading for section in self.sections)
+
     def sections_named(self, slug: str, level: int = 2) -> list[Section]:
         """The sections of that level whose heading's rendered text slugs to `slug`, in order."""
         return [s for s in self.sections if s.heading.level == level and s.heading.slug == slug]

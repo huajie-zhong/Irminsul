@@ -20,10 +20,7 @@ def _gaps(tmp_path: Path, body: str) -> list[tuple[str, str, int | None]]:
     write_doc(repo, "docs/rfcs/pick.md", doc_id="pick", body=body)
     graph = load_graph(repo)
     node = graph.nodes["pick"]
-    return [
-        (gap.section.slug, gap.kind, gap.line)
-        for gap in section_gaps(node, graph.headings["pick"], _REQUIRED)
-    ]
+    return [(gap.section.slug, gap.kind, gap.line) for gap in section_gaps(node, _REQUIRED)]
 
 
 def test_each_required_section_present_once_has_no_gap(tmp_path: Path) -> None:
