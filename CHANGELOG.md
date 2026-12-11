@@ -110,7 +110,7 @@ making a feature, a refactor and an RFC-driven change in it.
   and ends none, for every reader that asks whether a doc has a section or reads one. It is
   still a link anchor. The readers whose findings or output change for a quoted heading are
   `boundary` and `context`'s scope excerpt, `adr-structure`, `rfc-structure`,
-  `rfc-follow-through` and the same blocker of `irminsul change`, `agents-manifest`, and
+  `rfc-follow-through` and the same blocker of `irminsul change`, and
   `irminsul change finalize`, which no longer writes a promoted claim under a quoted
   `## Implemented requirements` but appends a section of that name. Three things follow, each
   with the changes it makes for a quoted heading:
