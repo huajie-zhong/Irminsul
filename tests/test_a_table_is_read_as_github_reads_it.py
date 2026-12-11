@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from irminsul import markdown_layout
 from irminsul.anchors import Anchor, pin_of, resolve, without_anchor_pins
 from irminsul.docgraph_index import links_of, parse_markdown, prose_of
 from irminsul.markdown_layout import FileBody, InlineItem, Layout, layout_of
@@ -189,6 +190,24 @@ def test_a_row_that_starts_with_a_character_the_parser_and_python_trim_different
     assert [item.column for item in layout.code_spans] in ([], [3], [3, 9])
 
 
+def test_a_row_whose_split_disagrees_with_an_earlier_cell_places_no_later_cell(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The cell's own text is found where the split puts it, but the cell before it is not what
+    the parser read, so the numbers are off and nothing in the row is placed."""
+    real = markdown_layout.escapedSplit
+
+    def shifted(row: str) -> list[str]:
+        cells = real(row)
+        return [cells[0], " b ", *cells[2:]]
+
+    monkeypatch.setattr(markdown_layout, "escapedSplit", shifted)
+
+    layout = layout_of("| a | b |\n| - | - |\n| `x` | `x` |\n")
+
+    assert layout.code_spans == ()
+
+
 def _doc_repo(tmp_path: Path, body: str) -> Path:
     repo = tmp_path / "table"
     write_config(repo, project_name="table", source_roots=["src"])
@@ -245,11 +264,17 @@ def test_a_re_pin_counts_and_names_only_what_it_wrote(
     marker = "<!-- anchor: src/mod.py#alpha -->"
     repo = _doc_repo(tmp_path, f"{marker}\n\nA second paragraph.\n{marker}\n")
     path = repo / "docs" / "components" / "c.md"
+    second = [n for n, line in enumerate(path.read_text("utf-8").split("\n"), 1) if line == marker][
+        1
+    ]
     _every_marker_at_the_first_one(monkeypatch)
 
     code, output = invoke(repo, "anchors", "--re-pin", "--doc", "c")
 
     assert code == 0, output
     assert "re-pinned 1 anchor(s)" in output
-    assert "not written, another edit covers its place: anchor src/mod.py#alpha on line" in output
+    assert (
+        f"not written, another edit covers its place: anchor src/mod.py#alpha on line {second}\n"
+        in (output)
+    )
     assert path.read_text(encoding="utf-8").count("@sha256:") == 1

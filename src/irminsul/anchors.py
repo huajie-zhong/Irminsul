@@ -357,7 +357,8 @@ def _rewritten(
     text: str, marker: Callable[[Anchor], str | None]
 ) -> tuple[str, list[Anchor], list[Anchor]]:
     """`_with_markers`, with the markers it wrote and the markers it left as written because
-    an earlier edit already covers their place, so no two edits write at one place."""
+    an earlier edit already covers their place, so no two edits write at one place. A skipped
+    marker carries the line of the file it is on, not of the body."""
     if ANCHOR_RE.search(text) is None:
         return text, [], []
     body = file_body(text)
@@ -370,7 +371,7 @@ def _rewritten(
             continue
         start, end = body.offsets(item)
         if edits and start < edits[-1][1]:
-            skipped.append(anchor)
+            skipped.append(replace(anchor, line=body.line + anchor.line))
         else:
             edits.append((start, end, replacement))
             written.append(anchor)

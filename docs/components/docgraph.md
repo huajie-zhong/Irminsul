@@ -113,6 +113,7 @@ The parser records where an inline item stands. `parse_markdown` wraps the parse
 <!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_comment_that_holds_an_escaped_pipe_is_left_out_not_placed_on_other_text @sha256:b673e3d50fb8 -->
 <!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_header_row_over_a_line_of_dashes_is_a_heading_whose_section_is_read @sha256:71de5c06e01b -->
 <!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_row_that_starts_with_a_character_the_parser_and_python_trim_differently_is_never_misplaced @sha256:17476f9f2770 -->
+<!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_row_whose_split_disagrees_with_an_earlier_cell_places_no_later_cell @sha256:1c01476beda8 -->
 <!-- anchor: tests/test_markdown_layout.py#test_every_code_span_the_parse_finds_is_placed_and_no_two_items_share_a_place @sha256:86bb3df3bc8e -->
 
 ## Scope & Limitations

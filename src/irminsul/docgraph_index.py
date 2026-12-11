@@ -121,8 +121,8 @@ _BlockRule = Callable[[StateBlock, int, int, bool], bool]
 
 def _is_setext_underline(state: StateBlock, line: int) -> bool:
     """Whether the line is a setext underline of dashes: only `-` characters, then spaces or
-    tabs. A line indented four spaces never reaches here as a delimiter row, since the table
-    rule refuses one."""
+    tabs. A line indented four spaces is judged here too, before the table rule, which
+    refuses it as a delimiter row all the same."""
     text = state.src[state.bMarks[line] + state.tShift[line] : state.eMarks[line]]
     text = text.rstrip(" \t")
     return text != "" and text.strip("-") == ""
