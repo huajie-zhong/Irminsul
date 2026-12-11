@@ -756,6 +756,9 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- A script that reads `check` or `severity` from the rows of
+  `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`
+  says which rows are recorded debt.
 - Once an accepted RFC's tasks carry checkboxes and the last is ticked, `irminsul check`
   fails on `rfc-follow-through/all-tasks-done` until `irminsul change finalize` has run.
   A task list with no box reports nothing new.
@@ -983,9 +986,6 @@ checkout instead of installing the CLI.
 
 ### Upgrading from 0.3.0
 
-- A script that reads `check` or `severity` from the rows of
-  `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`
-  says which rows are recorded debt.
 Move the CLI and the workflow pin in the same change: 0.4.0 refuses a config that names the
 removed checks, and 0.3.0 refuses one with `[[surface.rules]]`. Python 3.12 or newer, as
 before. Do not repair with `irminsul init --force`, which replaces every scaffold file.
