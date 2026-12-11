@@ -1,8 +1,8 @@
 """CommonMark fenced-code-block state, as the one reader every consumer shares.
 
 A fence is text syntax rather than a doc-graph concern, so this module depends on nothing
-but the standard library, so the anchor parser, the checks and the graph's own section
-reader can all read a fence the same way. A reading written per call site is how a
+but the standard library, so the checks and the graph's own readers of lines can all read
+a fence the same way. A reading written per call site is how a
 four-backtick block quoting a three-backtick example gets read as live prose.
 """
 

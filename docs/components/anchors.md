@@ -227,7 +227,7 @@ the text it wrote. The seal on an implemented [RFC](../GLOSSARY.md#rfc) compares
 <!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:7ad2f810934d -->
 <!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:15798d05f3bc -->
 <!-- anchor: tests/test_cli_anchors.py#test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes @sha256:b3a38f633292 -->
-<!-- anchor: tests/test_checks_claim_anchor.py#test_pins_are_given_in_the_order_the_re_pin_writes_them @sha256:e06495c65ee0 -->
+<!-- anchor: tests/test_checks_claim_anchor.py#test_pins_are_given_in_the_order_the_re_pin_writes_them @sha256:748dc467c488 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_a_marker_takes_the_form_a_re_pin_writes_and_no_other @sha256:b5c82fd5a824 -->
 <!-- anchor: tests/test_checks_claim_anchor.py#test_a_text_that_differs_by_more_than_a_pin_is_not_made_the_other @sha256:eaa2018b8aa3 -->
 <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_re_pin_changes_no_byte_but_the_pins_it_writes @sha256:d23f4489b67a -->

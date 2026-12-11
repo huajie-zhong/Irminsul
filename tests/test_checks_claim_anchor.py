@@ -334,9 +334,9 @@ def test_a_text_whose_markers_stay_comes_back_as_it_was() -> None:
 
 
 def test_pins_are_given_in_the_order_the_re_pin_writes_them(tmp_path: Path) -> None:
-    """The lines end in a lone carriage return. The re-pin rewrites the marker first, which
-    joins the lines by a newline, and its YAML writer reads the frontmatter from those; given
-    the claim's pin first, the writer would read lines the re-pin never handed it."""
+    """The lines end in a lone carriage return, which the rewrite of the marker leaves as it was.
+    The re-pin writes the marker first and its YAML writer then reads the frontmatter of the
+    text that came back, so a text given the pins in that order equals what the re-pin wrote."""
     repo = _repo(tmp_path, "<!-- anchor: src/mod.py#alpha -->")
     text = (
         "---\nid: foo\ntitle: Foo\nstatus: stable\nclaims:\n  - id: runs\n    claim: A runs.\n"

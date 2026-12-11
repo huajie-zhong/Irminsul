@@ -140,9 +140,8 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "An RFC that was implemented at the base of the diff changed. Restore the record "
         "and propose the change in a new RFC. A reference pointed at a doc the same "
         "change renamed is not a change, and neither is a pin, nor what `irminsul anchors --re-pin` "
-        "writes with one: an anchor marker in the spacing it gives one, the frontmatter "
-        "laid out again where a claim's pin changed, and lines joined by a newline where "
-        "it rewrote a marker. Any other edit is."
+        "writes with one: an anchor marker in the spacing it gives one, and the frontmatter "
+        "laid out again where a claim's pin changed. Any other edit is."
     ),
     CODE_IMPLEMENTED_RFC_REMOVED: (
         "An RFC that was implemented at the base of the diff no longer exists, and no "
