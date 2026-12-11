@@ -1138,6 +1138,18 @@ means, in `resolve_owns_tests`, so that every reader names it at once. Either ch
 answers another question, which docs to read when a test changes, and matches a pattern or a
 directory on purpose, so `resolve_owns_tests` does not serve it.
 
+### `a-recorded-test-still-gets-the-ungoverned-test-file-hint`
+
+Run on 2026-12-10 on a repository with `src/widget.py` and `src/test_widget.py`, no doc, and
+`irminsul adoption init` run: the record holds `src/test_widget.py`, and `check` reports
+`test-ownership/ungoverned-test-file` for it, a hint, so `check --fail-on hint` exits 1 with
+nothing a change could answer short of an `owns_tests:` owner or a test root. The
+`unowned-test` finding is excepted by the record (`debt` in `_unowned`,
+`src/irminsul/checks/owned_tests.py`) and `_ungoverned` asks `_must_be_owned` without it.
+Whether the record should except this hint too, as it excepts `unowned-test`, or the hint is
+right to say a recorded test is still governed by no policy, is the owner's call: either
+changes what `test-ownership` reports and what the gate fails on.
+
 ### `a-docs-frontmatter-is-read-from-text-by-three-functions`
 
 Found the same day. `read_frontmatter` in `src/irminsul/frontmatter.py` reads a doc's

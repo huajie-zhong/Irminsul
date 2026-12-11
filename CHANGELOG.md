@@ -60,18 +60,23 @@ making a feature, a refactor and an RFC-driven change in it.
 
 **Findings and messages.**
 - Only an `owns_tests:` entry owns a test file, and `test-ownership`, the adoption record, the
-  adoption seal and the test ranker `context` orders tests with all read one answer to which
-  entries own which files. The seal used to count a `describes:` claim that covers a test-shaped
-  file, such as `parser_test.go` beside `parser.go` under `describes: pkg/parser/*.go`, as owning
-  it, so a change that edited such a recorded test got no `diff-integrity/adoption-debt-touched`,
-  and one that removed the claim got `adoption-exception-revived` for a test nothing owned; it
-  now reports the first and not the second. The
-  ranker no longer says a test is "owned by" a doc whose `owns_tests:` entry is not a test or
-  names no file. The suggestions of `adoption-debt-touched` and
-  `adoption-record/debt-not-at-source-revision` name `owns_tests:` for a test and `describes:`
-  for source, and that of `test-ownership/ungoverned-test-file` no longer says to claim the file
-  with `describes:`. `co-change` still counts a `describes:` claim on a test.
-- A `claim:<id>` marker written in a code span is an example, as one in a fenced block
+  adoption seal, the test ranker `context` orders tests with and the note `context` prints
+  before an edit read one answer to which entries own which files. The seal used to count a
+  `describes:` claim that covers a test-shaped file, such as `parser_test.go` beside
+  `parser.go` under `describes: pkg/parser/*.go`, as owning it. Three outcomes change for such
+  a recorded test: a change that edits it now gets `diff-integrity/adoption-debt-touched`; a
+  change that removes the claim no longer gets `adoption-exception-revived` for a test nothing
+  owned; and the change `adoption init` writes no longer gets
+  `diff-integrity/adoption-debt-already-owned` for it. `context <test>` lists such a recorded
+  test as unmatched, with what editing it costs, beside the doc it names to read, and the
+  RFC change footprint counts a test an `owns_tests:` entry names as a change to the doc that
+  lists it, where it was `unowned-change` when no `describes:` claimed it. The ranker no
+  longer says a test is "owned by" a doc whose `owns_tests:` entry is not a test or names no
+  file. The suggestions of `adoption-debt-touched`, `adoption-record/debt-not-at-source-revision`
+  and the note of `context` name `owns_tests:` for a test and `describes:` for source, and
+  that of `test-ownership/ungoverned-test-file` no longer says to claim the file with
+  `describes:`. `co-change`, the import checks and the other readers that ask which doc to
+  read still count a `describes:` claim on a test.- A `claim:<id>` marker written in a code span is an example, as one in a fenced block
   already was. `claim-provenance/unknown-claim-ref`, certain, reported
   `<!-- claim:some-id -->` shown in a doc's prose as a reference to a claim the doc does not
   declare. A marker in an indented code block is still read as a reference.

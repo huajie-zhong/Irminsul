@@ -28,7 +28,7 @@ claims:
       - src/irminsul/checks/uniqueness.py
       - src/irminsul/checks/owned_tests.py
     pinned:
-      src/irminsul/adoption.py: sha256:0686d7d36958
+      src/irminsul/adoption.py: sha256:96b8c0719e11
       src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
       src/irminsul/checks/owned_tests.py: sha256:c85b5553c856
   - id: adoption-record-only-shrinks
@@ -42,8 +42,8 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/adoption.py: sha256:0686d7d36958
-      src/irminsul/checks/adoption_seal.py: sha256:977f88330970
+      src/irminsul/adoption.py: sha256:96b8c0719e11
+      src/irminsul/checks/adoption_seal.py: sha256:f7ff157b8924
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: adoption-exception-does-not-return
@@ -56,7 +56,7 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:977f88330970
+      src/irminsul/checks/adoption_seal.py: sha256:f7ff157b8924
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: cross-repo-debt-is-pinned
@@ -69,7 +69,7 @@ claims:
       - src/irminsul/checks/uniqueness.py
       - src/irminsul/checks/adoption_record.py
     pinned:
-      src/irminsul/adoption.py: sha256:0686d7d36958
+      src/irminsul/adoption.py: sha256:96b8c0719e11
       src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
       src/irminsul/checks/adoption_record.py: sha256:97a35ebc0753
   - id: adopting-obligations-are-complete
@@ -82,7 +82,7 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:977f88330970
+      src/irminsul/checks/adoption_seal.py: sha256:f7ff157b8924
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: record-validity-is-asked-on-every-path
@@ -123,11 +123,13 @@ there (the module docstring of `src/irminsul/adoption.py` describes the guess).
 document today, by exact path, in the file `paths.adoption` names. A source file is owned by a doc
 that claims it with `describes:`, and a test file only by a doc that names it in
 `owns_tests:`: a `describes:` claim that happens to cover a test-shaped file owns nothing
-here, the way [frontmatter](frontmatter.md) says. `owned_displays` in
-`src/irminsul/adoption.py` is the one answer, read both for what to record and for what
-the seal counts as owned. Only the recorded files are excepted from the finding that says
+here, the way [frontmatter](frontmatter.md) says. `owned_files` in
+`src/irminsul/adoption.py` is the one answer: `owned_displays` reads it for the tree, for
+what to record and for what the seal counts as owned now, and the seal reads it for the
+tree of the merge base. Only the recorded files are excepted from the finding that says
 a file has no owner.
-<!-- anchor: src/irminsul/adoption.py#owned_displays @sha256:6b176d39a418 -->
+<!-- anchor: src/irminsul/adoption.py#owned_files @sha256:a893cf5edc40 -->
+<!-- anchor: src/irminsul/adoption.py#owned_displays @sha256:1a533cf9a92c -->
 <!-- anchor: tests/test_test_ownership_readers.py#test_a_describes_claim_owns_a_test_for_no_reader @sha256:a75b05d9a514 -->
 
 A recorded test that only a `describes:` claim covers is still debt, so a change that edits

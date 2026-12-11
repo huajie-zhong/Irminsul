@@ -205,16 +205,17 @@ def resolve_owns_tests[K](
 ) -> ResolvedOwnership[K]:
     """Which test files `owns_tests:` entries own. Only an entry owns a test file.
 
-    A `describes:` claim never does, even where it covers the file: `co-change` asks which
-    doc to re-read when a file changes, and that is a different question from who is
-    answerable for a test. An entry owns a file when it is the file's exact path, the file
-    is `governed_as_test`, and `exists` finds it. `exists` is the caller's, because a
-    caller asks about a tree at its own ref.
+    A `describes:` claim never does, even where it covers the file. An entry owns a file
+    when it is the file's exact path, the file is `governed_as_test`, and `exists` finds it.
+    `exists` is the caller's, because a caller asks about a tree at its own ref.
 
-    Every reader that asks who owns a test goes through here, so that two of them cannot
-    hold one file to different rules: the `test-ownership` check, the adoption record, the
-    adoption seal on both sides of a change, and the ranker `irminsul context` orders tests
-    with. `K` is whatever names a doc to the caller.
+    Every reader that asks whether a test has an owner goes through here, so that two of
+    them cannot hold one file to different rules: the `test-ownership` check, the adoption
+    record, the adoption seal on both sides of a change, the ranker `irminsul context`
+    orders tests with, and the note `context` prints before an edit to a recorded test. A
+    reader that asks which doc to read or to re-read for a file, as `co-change` does, keeps
+    reading `describes:`: that is a routing question, not an ownership one. `K` is whatever
+    names a doc to the caller.
     """
     owners: dict[str, list[K]] = {}
     rejected: list[RejectedOwnership[K]] = []

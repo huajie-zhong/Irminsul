@@ -12,7 +12,13 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
 
-from irminsul.adoption import AdoptionRecord, managed_walk, owned_displays, parse_record
+from irminsul.adoption import (
+    AdoptionRecord,
+    managed_walk,
+    owned_displays,
+    owned_files,
+    parse_record,
+)
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.judged_change import JudgedChange, finding, frontmatter_of, repo_path
 from irminsul.config import IrminsulConfig, docs_root_prefix
@@ -104,8 +110,8 @@ EXPLANATIONS: Final[Mapping[str, str]] = {
         "This change edits a file the adoption record excepts. The exception covers "
         "pre-existing code nobody has gone back to; editing it means somebody has, so "
         "the same change gives it an owner and the exception retires. Add a source file to "
-        "a doc's `describes:` and a test to a doc's `owns_tests:` — a `describes:` claim "
-        "does not own a test — or write a doc with `irminsul new component`."
+        "a doc's `describes:`, or write a doc for it with `irminsul new component`; add a "
+        "test to a doc's `owns_tests:`, since a `describes:` claim does not own a test."
     ),
 }
 CLASSES: Final[Mapping[str, FindingClass]] = {
@@ -753,9 +759,4 @@ def _owned_at_ref(
         in_test_root=test_displays,
         exists=lambda path: path in managed or (repo_root / path).is_file(),
     )
-    claimed = {
-        display
-        for display in owners(describes, displays)
-        if not governed_as_test(display, config, in_test_root=display in test_displays)
-    }
-    return frozenset(claimed | tests.owners.keys())
+    return owned_files(owners(describes, displays), tests.owners, config, test_displays)
