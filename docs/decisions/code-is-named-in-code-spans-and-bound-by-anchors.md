@@ -183,6 +183,13 @@ paragraphs, which trains a reader to re-pin without reading.
   is on one machine's disk; outside a git repository the disk answers. One listing serves
   `code-references` and claim evidence, and this replaces "or a file on disk outside `.git` and
   dependency directories" in the backticked-path rule above.
+- **In a Markdown file a part marker counts only in a comment** (accepted, not yet
+  implemented). As [A doc's Markdown is read through one CommonMark parse](a-docs-markdown-is-read-through-one-commonmark-parse.md)
+  decides for every marker, `irminsul:part <name>` and `irminsul:end <name>` in a Markdown
+  file are read only from an HTML comment its parse finds, and a bare one in prose is text.
+  This narrows "in any file" in the anchor bullet and "in any text file" in the bullet on
+  claim evidence above, for Markdown; in any other file a marker is read where it stands, as
+  before.
 
 ## Alternatives Considered
 
@@ -313,3 +320,6 @@ paragraphs, which trains a reader to re-pin without reading.
   suggested re-pin could move nothing. The Decision's bullet on parts says so.
 - 2026-11-28: The review queue and the seals read a part, tasks T8 to T10 of that RFC, so
   the Decision no longer says they do not.
+- 2026-12-11: Accepted [A doc is read through its one parse](../rfcs/a-doc-is-read-through-its-one-parse.md)
+  for its part here: in a Markdown file a part marker counts only inside an HTML comment. This
+  repository's Markdown holds no bare one.
