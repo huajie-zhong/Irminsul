@@ -245,19 +245,14 @@ review on 2026-12-09, 3 of 28 items were such summaries, those of `cli.md`,
 `context.md` and `init.md`. A glossary link written into a body does the same, though
 it changes no word: the change that linked the terms queued 25 summaries.
 
-### `four-checks-treat-a-sealed-rfc-by-rules-of-their-own`
+### `three-checks-treat-a-sealed-rfc-by-rules-of-their-own`
 
 `diff-integrity/implemented-rfc-changed` seals an implemented RFC's text, and
 `is_implemented_rfc` in `src/irminsul/docgraph.py` names that state; the `frontmatter`
 check passes over such an RFC for a missing summary, and `glossary-discipline` for an
-unlinked term and in its fix. Other checks decide by rules of their own. Found by the review
-of the RFC's finalizing branch on 2026-12-10:
+unlinked term, in its fix and for a forbidden synonym. Other checks decide by rules of their
+own. Found by the review of the RFC's finalizing branch on 2026-12-10:
 
-- `_forbidden_synonym_findings` in `src/irminsul/checks/glossary.py` reads every doc, so an
-  implemented RFC holding a synonym the glossary forbids is
-  `glossary-discipline/forbidden-synonym`, a certain error whose answer is a fix the seal
-  refuses (run in a probe). A synonym forbidden after the RFC was finalized fails every run,
-  with no answer short of folding the RFC into its record.
 - The fixer of `rfc-follow-through` can plan a status fix or a section stub for an
   implemented RFC (`src/irminsul/checks/rfc_follow_through.py`; read, not run).
 - `rfc-structure` passes over a rejected RFC as well, and judges only a draft or accepted RFC, and its docstring calls a rejected RFC
@@ -266,10 +261,10 @@ of the RFC's finalizing branch on 2026-12-10:
 - `retired-references` passes over every RFC, "frozen historical records"
   (`src/irminsul/checks/retired_references.py:494`), a draft one included.
 
-The first two reach into a sealed RFC, the last two pass over more than one. One rule for
-what a sealed record is, read by each check, would end the four readings;
-passing `forbidden-synonym` over an implemented RFC, as the owner chose for `unlinked-term`,
-closes the dead end. Each changes what a check reports, so it is the owner's call.
+The first reaches into a sealed RFC, the last two pass over more than one. One rule for
+what a sealed record is, read by each check, would end the three readings. Each changes what a
+check reports, so it is the owner's call. A fourth reading, `forbidden-synonym` reading an
+implemented RFC, ended on 2026-12-11 as the owner chose for `unlinked-term`.
 
 ### `the-glossary-fix-waits-in-two-places`
 

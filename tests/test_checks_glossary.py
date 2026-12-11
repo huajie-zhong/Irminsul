@@ -393,6 +393,45 @@ def test_the_fixer_leaves_an_implemented_rfc_alone_whatever_finding_it_is_handed
     assert GlossaryDisciplineCheck().fixes([handed], graph) == []
 
 
+@pytest.mark.parametrize(
+    ("rfc_state", "reported"),
+    [
+        pytest.param("implemented", False, id="implemented"),
+        pytest.param("accepted", True, id="accepted"),
+        pytest.param("draft", True, id="draft"),
+    ],
+)
+def test_an_implemented_rfc_is_not_reported_for_a_synonym_the_glossary_forbids_later(
+    tmp_path: Path, rfc_state: str, reported: bool
+) -> None:
+    """The record is sealed, so the edit that answers the finding is one `diff-integrity`
+    refuses; a draft and an accepted RFC are still edited, and still asked."""
+    repo = _write_repo(
+        tmp_path,
+        glossary=(
+            "# Glossary\n\n## DocGraph\n\n"
+            'match: ["DocGraph"]\nforbidden_synonyms: ["doc system"]\n'
+            "case_sensitive: true\n\nDefinition.\n"
+        ),
+        docs={_WIDGET: "The DocGraph builds a graph."},
+    )
+    write(
+        repo,
+        _LEGACY_RFC,
+        f"---\nid: legacy\ntitle: legacy\nstatus: stable\nrfc_state: {rfc_state}\n"
+        "resolved_by: docs/decisions/legacy.md\n---\n\n# legacy\n\nThe doc system is old.\n",
+    )
+    assert Path(_LEGACY_RFC) in load_graph(repo).by_path, "the RFC did not load"
+
+    reported_paths = [
+        finding.path.as_posix()
+        for finding in _run_glossary(repo)
+        if finding.code == "glossary-discipline/forbidden-synonym"
+    ]
+
+    assert (reported_paths == [_LEGACY_RFC]) is reported
+
+
 def test_unused_declared_term_warns(tmp_path: Path) -> None:
     repo = _write_repo(
         tmp_path,

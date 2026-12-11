@@ -136,6 +136,10 @@ making a feature, a refactor and an RFC-driven change in it.
   Markdown parse: a form they do not recognise is still read as prose, reported and
   linked. An implemented RFC is neither reported nor linked: its record is sealed, a
   link there is `diff-integrity/implemented-rfc-changed`, and no trailer answers that.
+- `glossary-discipline/forbidden-synonym` passes over an implemented RFC, as `unlinked-term`
+  does. A synonym the glossary forbids after an RFC was finalized failed every run, and the
+  edit that answers it is a change to the sealed record, which `diff-integrity` refuses. A draft
+  and an accepted RFC are still reported.
 - `external-links/cached-results` is retired. It was an info finding on every run that
   read a link result from the cache, and nothing answered it but deleting a valid
   cache. The count and the time of the oldest observation are now a line before the
