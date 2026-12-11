@@ -69,7 +69,7 @@ Irminsul gives meaning to six layers, `foundation`, `architecture`, `components`
 path = "modules"
 ```
 
-A layer's `path` is read as the folder it names: `.` segments and doubled slashes are dropped, so `./components/` is `components` and `components/./api` is `components/api`, and `sys/parts` nests. A path left with no folder (`.` or `./`), one with a `..` segment (`../out`, `guides/..`, `a/../b`) and one with a drive letter (`C:/x`) are refused at load with exit 2, by the rule that refuses a `paths.docs_root` of the same shape: a path is a folder under its root, and neither `..` nor a drive letter names one.
+A layer's `path` is read as the folder it names: `.` segments and doubled slashes are dropped, so `./components/` is `components` and `components/./api` is `components/api`, and `sys/parts` nests. A path left with no folder (`.` or `./`), one with a `..` segment (`../out`, `guides/..`, `a/../b`) and one with a drive letter (`C:/x`) are refused at load with exit 2. A `..` segment and a drive letter are refused for `paths.docs_root` too, since neither names a folder under its root; a layer path left with no folder is refused because a layer must name a folder under `docs_root`, while a `docs_root` of `.` is accepted and means the repository root.
 <!-- anchor: tests/test_config.py#test_a_layer_path_is_read_as_the_folder_it_names @sha256:e79a35d4fc09 -->
 <!-- anchor: tests/test_config.py#test_a_layer_path_that_names_no_folder_is_refused @sha256:0f811f61bbb2 -->
 <!-- anchor: tests/test_config.py#test_a_layer_path_that_holds_a_dot_dot_segment_is_refused @sha256:0f2fb0eb17f6 -->

@@ -135,7 +135,7 @@ claims:
       - src/irminsul/checks/base.py#Fix
     pinned:
       src/irminsul/cli.py#fix: sha256:c5e75d8ce40e
-      src/irminsul/fix.py: sha256:d003010d8701
+      src/irminsul/fix.py: sha256:c038b3b8f3e5
       src/irminsul/checks/base.py#Fix: sha256:3764b0c9edcd
   - id: source-deletion-reckoning-available
     state: enabled
