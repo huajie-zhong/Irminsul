@@ -13,7 +13,7 @@ from irminsul.change.transition import plan_transition
 from irminsul.cli import app
 from irminsul.docgraph import DocGraph
 
-from .conftest import load_graph, seed_repo, set_rfc_tasks
+from .conftest import invoke, invoke_json, load_graph, seed_repo, set_rfc_tasks
 
 runner = CliRunner()
 
@@ -37,10 +37,77 @@ def test_change_status_json(repo: Path) -> None:
     assert "mechanically_ready_for" in data
 
 
+_RFC = "0001-accepted-good"
+
+
+@pytest.mark.parametrize("command", ["status", "verify"])
+@pytest.mark.parametrize("base", ["--independent", "--octopus", "-R"])
+def test_a_base_ref_that_begins_with_a_dash_leaves_the_baseline_unknown(
+    repo: Path, command: str, base: str
+) -> None:
+    """`git merge-base --independent HEAD` prints `HEAD`'s id, so the baseline used to read as
+    resolved, with nothing changed."""
+    seed_repo(repo, "init")
+    unknown = invoke_json(repo, "change", command, _RFC, "--base-ref=no-such-ref")
+
+    dashed = invoke_json(repo, "change", command, _RFC, f"--base-ref={base}")
+
+    assert unknown["baseline"] == {"source": "unknown", "ref": "no-such-ref", "changed_paths": None}
+    assert dashed["baseline"] == {**unknown["baseline"], "ref": base}
+    assert dashed["blockers"] == unknown["blockers"]
+
+
+def test_a_base_ref_from_the_environment_that_begins_with_a_dash_leaves_the_baseline_unknown(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seed_repo(repo, "init")
+    monkeypatch.delenv("GITHUB_BASE_REF", raising=False)
+    monkeypatch.setenv("IRMINSUL_BASE_REF", "--independent")
+
+    dashed = invoke_json(repo, "change", "status", _RFC)
+
+    assert dashed["baseline"] == {
+        "source": "unknown",
+        "ref": "--independent",
+        "changed_paths": None,
+    }
+
+
+def test_change_finalize_reads_a_base_ref_that_begins_with_a_dash_as_it_reads_an_unknown_ref(
+    repo: Path,
+) -> None:
+    seed_repo(repo, "init")
+
+    unknown = invoke(repo, "change", "finalize", _RFC, "--base-ref=no-such-ref")
+    dashed = invoke(repo, "change", "finalize", _RFC, "--base-ref=--independent")
+
+    assert dashed[0] == unknown[0]
+    assert dashed[1].replace("--independent", "no-such-ref") == unknown[1]
+
+
 def test_change_status_unknown_id(repo: Path) -> None:
     result = runner.invoke(app, ["change", "status", "nope", "--path", str(repo)])
     assert result.exit_code == 2
     assert "no RFC found" in result.output
+
+
+@pytest.mark.parametrize(
+    "command",
+    [("status",), ("verify",), ("transition", "rejected"), ("finalize",)],
+    ids=lambda command: command[0],
+)
+def test_a_change_command_says_an_rfc_that_does_not_parse_is_not_loaded(
+    repo: Path, command: tuple[str, ...]
+) -> None:
+    rfc = "docs/rfcs/0001-accepted-good.md"
+    (repo / rfc).write_text("---\nid: [bad\n---\n\n# Bad\n", encoding="utf-8")
+    name, *rest = command
+
+    result = runner.invoke(app, ["change", name, rfc, *rest, "--path", str(repo)])
+
+    assert result.exit_code == 2
+    assert f"{rfc} is not loaded: its frontmatter does not parse" in result.output
+    assert "no RFC found" not in result.output
 
 
 def test_change_verify_json(repo: Path) -> None:

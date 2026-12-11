@@ -34,11 +34,13 @@ owns_tests:
   - tests/test_fix_rfc_required_updates.py
   - tests/test_list_review.py
   - tests/test_review_changed_code.py
+  - tests/test_review_rewritten_copy.py
 summary: "`new`, `list`, and `fix` commands, and the agent manifest `fix` rewrites."
 implements:
   - an-rfc-has-an-owners-part-and-an-agents-part
   - a-change-re-asks-the-sentences-that-name-its-code
   - the-change-queue-asks-about-what-the-change-did-not-write
+  - the-review-queue-lists-the-copies-of-a-rewritten-sentence
 inventory:
   - kind: cli
     source: src/irminsul/cli.py
@@ -57,6 +59,15 @@ Scaffolds a new [doc atom](../GLOSSARY.md#doc-atom) from a Jinja template under 
 Nor is the code span that comment shows as an example a name the doc uses: the review queue reads no sentence on a line an HTML comment opens at its start, nor on the lines after it up to and including the one that closes it, and `anchors --suggest` lists no span inside one. A comment opened after prose on a line is read with that line. A comment marker quoted in a code span is prose and opens nothing.
 <!-- anchor: tests/test_list_review.py#test_a_comment_over_several_lines_holds_no_sentence @sha256:fbc3efaeba09 -->
 <!-- anchor: tests/test_binding.py#test_suggest_reads_no_name_in_the_component_scaffolds_comment @sha256:087bb132e3b4 -->
+
+When it has written the doc, `new` rewrites the generated section of [`docs/AGENTS.md`](../AGENTS.md) with the fix `agents-manifest` supplies for a drifted section ([the agent manifest](#the-agent-manifest)), through `refresh_manifest`, so the new doc is in the table and `agents-manifest/generated-section-drift` is not left for `irminsul fix`; it prints `updated: docs/AGENTS.md` after `created:`, and `irminsul new` and each `new <kind>` say so in their `--help`. It rewrites the whole generated section, as `fix` does, so a hand edit inside the markers is replaced, and drift the new doc did not cause is cleared with it. It never creates a manifest: where `fix` would scaffold a missing one, or finds markers that do not parse and gives no fix, `new` writes nothing, and it writes nothing either where `agents-manifest` is not in `checks.enabled`, since `fix` without `--only` runs the enabled checks alone. If the write fails after the doc is written, as for a read-only `docs/AGENTS.md`, `new` exits 1 and says that the doc was written, why the map was not, and that `irminsul fix` brings it up to date; `fixes_of` in `src/irminsul/fix.py` collects the fixes for both commands.
+<!-- anchor: tests/test_cli_new.py#test_new_leaves_the_generated_map_in_step_with_the_docs @sha256:851b382b80b9 -->
+<!-- anchor: tests/test_cli_new.py#test_new_creates_no_generated_map_where_there_is_none @sha256:1a98f4281668 -->
+<!-- anchor: tests/test_cli_new.py#test_new_leaves_a_map_with_no_generated_section_as_it_is @sha256:3b751021a69b -->
+<!-- anchor: tests/test_cli_new.py#test_new_rewrites_the_whole_generated_section_as_fix_does @sha256:c3e3fcabf8f8 -->
+<!-- anchor: tests/test_cli_new.py#test_a_map_that_cannot_be_written_is_said_in_plain_words_after_the_doc_is @sha256:ca3e6b887fc5 -->
+<!-- anchor: tests/test_cli_new.py#test_every_new_help_says_it_also_rewrites_the_generated_map @sha256:eca7c933b90a -->
+<!-- anchor: tests/test_cli_new.py#test_new_leaves_the_map_alone_where_agents_manifest_is_not_enabled @sha256:e9b6abdbccfa -->
 
 ## `irminsul list {undocumented,lifecycle,baseline}`
 
@@ -84,6 +95,39 @@ A change also queues each sentence, in any file the queue reads, whose code span
 <!-- anchor: src/irminsul/listing/review.py#ReviewItem.changed_code @sha256:22030bae5ecf -->
 <!-- anchor: src/irminsul/listing/review.py#_sentences_naming_changed_code @sha256:0c4129753f51 -->
 <!-- anchor: tests/test_review_changed_code.py#test_a_file_renamed_to_a_name_no_reader_reads_removed_its_functions @sha256:e1af4868a184 -->
+
+`--changed` also lists a place elsewhere in the tree that still holds words of a sentence the change rewrote or deleted, as `rewritten-copy`, so the copy of a corrected sentence in a string or a template is asked about as a copy in another doc is. A sentence is gone when its file had it at the base and has it no longer: the old side of each pair in `_Revision.replaced`, and, in a Markdown file, a base sentence the change deleted outright. An ordered list item that only took a new number is not gone. Its words are the runs of word characters in the text, lowercased, with a hyphenated word kept whole. A quote, a comment marker, a line break or the join of two adjacent string literals therefore does not separate a run from its copy, and a link target and an HTML comment that opens and closes on one line are dropped before the text is split; a comment over several lines in a source file is searched. `REWRITTEN_COPY_WORDS`, six, consecutive words of a gone sentence make a run, and a gone sentence of fewer words lists nothing. A run counts when the file the sentence came from no longer has it, so a run the file still holds elsewhere is not asked about. Runs are looked for in the files the queue reads, as the queue reads them, and in the files the walk of `paths.source_roots` returns, a scaffolded template under a source root among them. The walk skips a directory below a source root whose name starts with a dot, so a source root of `.` does not reach `.github/workflows`; a source root that names that directory does. Under `--committed-only` the source files in the repository are the ones `HEAD` tracks, read through `SourceAtCommit` as `HEAD` holds them: an ignored file `HEAD` does not track is not searched, and a tracked file deleted from disk is. A file is read as it stands also under `--committed-only` when it is in a source root outside the repository, which the repository's commits do not hold, or when `git status` does not report it as changed, as with one `git update-index --assume-unchanged` hides. A source file that does not decode as UTF-8 is skipped when the working tree supplies it. One read at `HEAD`, because it has an uncommitted change or is gone from disk, is decoded with the bytes it cannot decode replaced, so it is searched.
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_rewritten_sentence_lists_its_copies_in_a_string_and_in_a_wrapped_comment @sha256:dda93a497905 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_deleted_sentence_lists_its_copy_with_no_new_sentence @sha256:8109b563bac3 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_run_of_words_is_read_past_what_is_not_a_word @sha256:7608f667808c -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_run_of_the_size_is_listed_and_a_shorter_one_is_not @sha256:31327d910cfe -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_run_the_rewritten_sentences_file_still_holds_is_not_counted @sha256:4ee81430b324 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_the_runs_a_rewritten_sentences_file_holds_are_those_the_queue_reads @sha256:db145ad9bc26 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_renumbered_list_item_lists_nothing @sha256:de616ead03fb -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_sentence_moved_within_its_doc_lists_nothing @sha256:fd3531f30f98 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_sentence_deleted_from_a_file_that_is_not_markdown_lists_nothing @sha256:f301fc71837f -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_words_the_queue_does_not_read_in_a_doc_are_not_searched @sha256:5afa873293cf -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_under_committed_only_other_files_are_read_at_head @sha256:08ea2f81049b -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_file_head_does_not_track_is_not_searched_under_committed_only @sha256:10ec333623da -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_tracked_source_file_deleted_from_disk_is_searched_as_head_holds_it @sha256:5ae75e998585 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_source_file_that_is_not_utf_8_is_not_searched @sha256:e2ac2dfb46a2 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_source_file_that_is_not_utf_8_is_not_searched_with_an_uncommitted_change @sha256:79fb3ab0b16e -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_the_walk_skips_a_dot_directory_below_a_source_root_and_not_one_a_root_names @sha256:9148ae92111d -->
+
+Runs within three lines of one another in a file are one place, and one place is one item, kept for the first sentence by doc path and line that reaches it. A place the change touched on one of its lines is not listed, because its author has been there. An RFC, `CHANGELOG.md`, `BACKLOG.md` and a test file outside the source roots are not searched, because the queue does not read them and the source roots do not return them, unless a setting adds one. The item's `sentence` is the place's lines joined with single spaces, and its `rewritten_from` holds the doc, the line of the sentence that replaced the old one, or the line the old one had at the base when the change deleted it, the old sentence, and the new one, which is `null` for a deletion. A change that rewrote no gone sentence of the size reads no source file, and `--written` and a queue without a change do not carry the marker. Whether the place still says what the change corrected or took back is the reader's to judge: the item gives the place, the old sentence and the sentence that replaced it, and a place that only shares the words is left.
+<!-- anchor: tests/test_review_rewritten_copy.py#test_copies_three_lines_apart_are_one_place_and_four_lines_apart_are_two @sha256:d808fae614ec -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_place_two_sentences_reach_is_listed_once_for_the_first_doc @sha256:600d4a92e7ce -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_copy_the_change_also_edited_is_not_listed @sha256:d9c8ade7a8b0 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_place_touched_on_its_first_line_is_not_listed @sha256:a551f1a347a8 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_the_origin_of_a_place_is_the_first_doc_by_path_and_not_by_line @sha256:01751559da8d -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_the_origin_of_a_place_in_one_doc_is_the_sentence_with_the_lower_line @sha256:46f9274eecf8 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_hit_within_the_gap_of_a_places_last_line_joins_it @sha256:d7543e37cb24 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_place_of_one_run_ends_on_the_last_line_of_the_run @sha256:2cbb5197a5ed -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_change_beside_a_place_and_not_in_it_does_not_hide_it @sha256:866e83c111f0 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are @sha256:aea03fc6729a -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_change_that_rewrote_no_long_sentence_reads_no_other_file @sha256:6b1105c9816a -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_neither_the_written_list_nor_the_whole_tree_list_carries_the_marker @sha256:e8b0918a794d -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_plain_output_names_where_the_words_came_from @sha256:d6f909f0a389 -->
 
 Either list says what it compared with, in the header and as `base` in the JSON: `HEAD` when no `--base-ref` is given, which cannot see commits the branch already holds, else the merge base of that ref and `HEAD`. Without a base, when `unread_commits_note` finds `origin/HEAD`'s target, `origin/main` or `origin/master` lacking commits that `HEAD` holds, a `note` names that ref and the `--base-ref` that covers them.
 
@@ -113,7 +157,7 @@ A check that judges the manifest's prose reads it through `without_generated_reg
 ## Implemented requirements
 
 - **an-rfc-has-an-owners-part-and-an-agents-part#new-rfcs-are-written-in-two-parts** — `irminsul new rfc` SHALL write the owner's sections Summary, Problem, How it works, Cost and risk and Decisions, in that order, above `## Design detail`, followed by `## Requirements` and `## Tasks`. (provenance: code; [RFC](../rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md))
-  <!-- anchor: src/irminsul/cli.py#new_rfc @sha256:aced4229a0cc -->
+  <!-- anchor: src/irminsul/cli.py#new_rfc @sha256:b377332bbc27 -->
   <!-- anchor: tests/test_cli_new.py#test_a_new_rfc_is_written_in_two_parts @sha256:7fea3564fc4f -->
   <!-- anchor: tests/test_cli_new.py#test_a_new_small_rfc_is_written_in_two_parts @sha256:8ff92cc63c01 -->
 - **a-change-re-asks-the-sentences-that-name-its-code#change-queues-sentences-naming-its-code** — With a change, `list review` SHALL queue each sentence the change did not write, in a live doc, a decision record's Decision or a guidance file, whose code span names a function or class that the change edited, renamed or deleted, marked `names-changed-code`, and SHALL put that marker on the `edited` item of a sentence the change wrote that names one. A function or class is edited when its lines, its decorators included, differ between the merge base and where the change ends. It SHALL NOT queue a sentence for naming a command, an option, an environment variable or a path that the change touched. Functions and classes are those of the source files a language's reader reads: the RFC paired Python's alone, and [Each language reads its code through one interface](../rfcs/each-language-reads-its-code-through-one-interface.md) widened it. (provenance: code; [RFC](../rfcs/a-change-re-asks-the-sentences-that-name-its-code.md))
@@ -129,10 +173,22 @@ A check that judges the manifest's prose reads it through `without_generated_reg
   <!-- anchor: tests/test_languages_go_reader.py#test_editing_late_fee_queues_the_guide_sentence_that_names_it @sha256:fb87b87862c3 -->
   <!-- anchor: tests/test_languages_rust_reader.py#test_an_edit_to_a_rust_function_queues_the_guide_that_names_it @sha256:8dee1f2e01b6 -->
 - **the-change-queue-asks-about-what-the-change-did-not-write#change-queue-holds-no-written-sentence** — `list review --changed` SHALL queue no `edited` item and no `removed-sentence` item, and SHALL queue every other item as it does without this change. (provenance: code; [RFC](../rfcs/the-change-queue-asks-about-what-the-change-did-not-write.md))
-  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:b50414dc2c60 -->
+  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:efd489fb6674 -->
   <!-- anchor: tests/test_list_review.py#test_a_reworded_sentence_queues_its_docs_summary_and_no_edit @sha256:918a135bffac -->
   <!-- anchor: tests/test_list_review.py#test_a_governing_claim_is_queued_when_only_its_code_changed @sha256:3e2c48d3081e -->
 - **the-change-queue-asks-about-what-the-change-did-not-write#written-sentences-are-their-own-list** — `list review --written` SHALL queue the `edited` and `removed-sentence` items of the change, each as `list review --changed` built it before this change, and SHALL queue nothing else. (provenance: code; [RFC](../rfcs/the-change-queue-asks-about-what-the-change-did-not-write.md))
-  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:b50414dc2c60 -->
+  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:efd489fb6674 -->
   <!-- anchor: tests/test_list_review.py#test_a_reworded_sentence_under_the_flag_is_one_edit_beside_the_one_it_replaced @sha256:0d1c52069390 -->
   <!-- anchor: tests/test_list_review.py#test_a_deleted_sentence_under_the_flag_is_a_removed_sentence @sha256:034e2c315117 -->
+- **the-review-queue-lists-the-copies-of-a-rewritten-sentence#a-place-holding-the-words-that-left-is-listed** — `irminsul list review --changed` SHALL list, as `rewritten-copy`, a place in a doc the queue reads or in a file the walk of the configured source roots returns that holds a run of six words of a sentence the change rewrote or deleted, when the sentence's own file no longer holds that run and the change did not touch the place. (provenance: code; [RFC](../rfcs/the-review-queue-lists-the-copies-of-a-rewritten-sentence.md))
+  <!-- anchor: src/irminsul/listing/review.py#_rewritten_copies @sha256:36596da54f09 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_rewritten_sentence_lists_its_copies_in_a_string_and_in_a_wrapped_comment @sha256:dda93a497905 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_sentence_moved_within_its_doc_lists_nothing @sha256:fd3531f30f98 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_run_the_rewritten_sentences_file_still_holds_is_not_counted @sha256:4ee81430b324 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_copy_the_change_also_edited_is_not_listed @sha256:d9c8ade7a8b0 -->
+- **the-review-queue-lists-the-copies-of-a-rewritten-sentence#the-item-names-the-sentence-it-came-from** — A `rewritten-copy` item SHALL give the file and line of the sentence, its old text, and its new text or that it was deleted, in the plain output and in the JSON output. (provenance: code; [RFC](../rfcs/the-review-queue-lists-the-copies-of-a-rewritten-sentence.md))
+  <!-- anchor: src/irminsul/listing/review.py#RewrittenFrom @sha256:6ea58b36daa0 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_rewritten_sentence_lists_its_copies_in_a_string_and_in_a_wrapped_comment @sha256:dda93a497905 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_deleted_sentence_lists_its_copy_with_no_new_sentence @sha256:8109b563bac3 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_plain_output_names_where_the_words_came_from @sha256:d6f909f0a389 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_plain_output_says_a_sentence_was_deleted @sha256:c605eb3fcd5b -->

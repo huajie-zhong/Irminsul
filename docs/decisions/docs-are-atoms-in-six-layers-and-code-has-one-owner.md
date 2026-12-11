@@ -111,10 +111,13 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   `superseded_by` (delete it), `requires_env` (an `env-vars` inventory entry), an inventory
   entry's `fingerprints` (an anchor) and its `foreign` (an ignore comment on the line that
   names another tool's flag). Both are certain.
-- **Folders own their docs.** A folder's index doc owns every doc beside it, so there is no
-  `children:` list, an INDEX need not list its folder, and `orphans` counts a doc beside an
-  INDEX as owned. The generated agent manifest is the complete list. A parent INDEX keeping a
-  wildcard `describes` beside child docs is `parent-child/wildcard-with-children`, a hint.
+- **Folders own their docs.** A layer's configured folder places the docs directly in it, with
+  an index beside them or without one, and elsewhere a folder's index doc owns every doc beside
+  it, so there is no `children:` list, an INDEX need not list its folder, and `orphans` counts a
+  doc directly in a layer's folder or beside an INDEX as owned. `orphans` exempts no decision record and
+  reads no doc's own `resolved_by`. The generated agent manifest is the complete list. A parent
+  INDEX keeping a wildcard `describes` beside child docs is `parent-child/wildcard-with-children`,
+  a hint.
 - **Replacement is declared once:** the newer doc lists the older in `supersedes`, the older is
   `status: deprecated`, and `supersession` reports either half wrong.
 - **Layers carry the rules.** A layer's `require_tests` and `require_scope_section` decide
@@ -155,7 +158,8 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   prose still names the moved file, read by the review queue's sentence reader, and a
   trailer answers it; this narrows "a file moved to another owner is
   `diff-integrity/owner-changed`" above. `glossary-discipline/unlinked-term` reads the body
-  its fixer links, so every use it reports can be linked.
+  its fixer links, so every use it reports can be linked, and passes over an implemented RFC,
+  which is sealed.
 - A trailer naming the adoption record answers `adoption-record-removed`.
 
 ## Alternatives Considered
@@ -201,3 +205,6 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   a history file, the changelog by default, is read for its links alone.
 - 2026-10-30: A removed adoption record is answered by a trailer naming it, as the trailer step
   implements.
+- 2026-12-10: Accepted [A layer's folder places the docs directly in it](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md):
+  a doc directly in a layer's folder is placed by the folder, the scaffold writes the decisions
+  index alone, and `orphans` exempts no decision record and reads no doc's own `resolved_by`.

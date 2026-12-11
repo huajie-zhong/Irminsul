@@ -7,8 +7,6 @@ find nothing there — a silence indistinguishable from a healthy tree.
 from __future__ import annotations
 
 import json
-import shutil
-import stat
 import subprocess
 from pathlib import Path
 
@@ -16,7 +14,7 @@ from typer.testing import CliRunner
 
 from irminsul.cli import app
 
-from .conftest import commit_all, gate_codes, git_init
+from .conftest import commit_all, gate_codes, git_init, remove_git_dir
 
 runner = CliRunner()
 
@@ -41,20 +39,6 @@ def _repo(root: Path, enabled: str) -> Path:
 
 def _codes(root: Path) -> str:
     return runner.invoke(app, ["check", "--path", str(root)]).output
-
-
-def _remove_git_dir(root: Path) -> None:
-    """Delete `.git` portably.
-
-    `rm -rf` is not a program on Windows outside a Bash shell, and git marks its pack
-    objects read-only, which `shutil.rmtree` cannot unlink without clearing the bit.
-    """
-
-    def _clear_readonly(func, path, _exc):  # type: ignore[no-untyped-def]
-        Path(path).chmod(stat.S_IWRITE)
-        func(path)
-
-    shutil.rmtree(root / ".git", onexc=_clear_readonly)
 
 
 def test_a_shallow_clone_is_an_error_when_a_check_reads_history(tmp_path: Path) -> None:
@@ -88,7 +72,7 @@ def test_a_full_clone_says_nothing_about_history_depth(tmp_path: Path) -> None:
 def test_no_history_is_only_a_hint(tmp_path: Path) -> None:
     root = tmp_path / "loose"
     _repo(root, '["frontmatter", "stale-reaper"]')
-    _remove_git_dir(root)
+    remove_git_dir(root)
 
     result = runner.invoke(app, ["check", "--path", str(root)])
     assert "history-depth/no-history" in result.output
@@ -99,7 +83,7 @@ def test_no_history_offers_its_own_answer_rather_than_disabling_checks(tmp_path:
     """Disabling a check answers this finding with a gate weakening of its own."""
     root = tmp_path / "loose"
     _repo(root, '["frontmatter", "stale-reaper"]')
-    _remove_git_dir(root)
+    remove_git_dir(root)
 
     result = runner.invoke(app, ["check", "--format", "json", "--path", str(root)])
     (finding,) = [
@@ -114,7 +98,7 @@ def test_no_history_offers_its_own_answer_rather_than_disabling_checks(tmp_path:
 def test_nothing_is_reported_when_no_enabled_check_reads_history(tmp_path: Path) -> None:
     root = tmp_path / "quiet"
     _repo(root, '["frontmatter"]')
-    _remove_git_dir(root)
+    remove_git_dir(root)
 
     assert "history-depth" not in _codes(root)
 

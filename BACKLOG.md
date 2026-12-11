@@ -13,33 +13,6 @@ before working it.
 
 ## Enforcement and correctness
 
-### `two-checks-leave-a-draft-out-by-reading-live-docs-only`
-
-The requirement `gate-fails-on-hints` of `every-warning-hint-has-an-answer` says the
-draft exemption is the only place a draft changes which findings are reported. Its
-design names four places where draft leniency was built. Since 2026-12-09 three are
-gone (`certain_severity`, the code `layer-under-construction`, and the draft skip of
-`code-references`), and so is a fifth the design did not name, the draft skip of
-`claim-provenance/evidence-drift`: each is now a code in `drafts_exempt`. Two checks
-still leave a draft doc out by another road: each reads `is_live_doc`
-(`src/irminsul/checks/code_spans.py`), which is stable guidance only.
-`duplicate-block/copied-block`, a hint, compares the blocks of live docs (`_copies` in
-`src/irminsul/checks/duplicate_block.py`), so a block copied into or out of a draft is
-not reported. An inventory entry explained in any doc is searched in live docs
-(`_explained_findings` in `src/irminsul/checks/inventory_drift.py`), so a draft that
-writes a flag our program does not have gets no `inventory-drift/unknown-mention`,
-which is certain, and a draft's explanation of an identity does not count. The draft
-is not let off the wrong flag: the same span is `code-references/unknown-option`
-there, certain and not excused. It loses the second code.
-
-Each is the check's scope, current guidance, which leaves out a deprecated doc and a
-record as well. Reading drafts there and applying `drafts_exempt` would also report a
-stable doc that copies a draft, which nothing reports today. Whether the requirement's
-sentence means these two is the owner's call before the RFC is finalized, and the
-bullet "Draft leniency lives in `drafts_exempt` alone" of
-`docs/decisions/finding-classes-decide-what-blocks.md` keeps its "(accepted, not yet
-implemented)" mark until then.
-
 ### `a-finding-a-draft-is-excused-hides-when-the-doc-turns-stable`
 
 A baseline records a certain finding whatever its severity, and `--delta` and
@@ -47,12 +20,17 @@ A baseline records a certain finding whatever its severity, and `--delta` and
 (`src/irminsul/baseline.py`, `src/irminsul/delta.py`). A finding a draft is excused
 is a warning that fails no run, with the message the error will have. So it is
 recorded while it fails nothing, and hidden when the doc turns stable and it becomes
-an error. Reproduced on 2026-12-09: `irminsul init --fresh`, `irminsul baseline init`
-(4 findings recorded, two `phantom-layer/hollow-layer` and two
-`foundation-readiness/scaffold-placeholder`), then `status: stable` on
-`docs/components/INDEX.md` with nothing added. `irminsul check` exits 0 with the
-error hidden, where `--no-baseline` shows it; without a baseline, `check --delta`
-reports "0 new finding(s)" and exits 0.
+an error. Reproduced on 2026-12-10, in this order: `irminsul init --fresh` in an empty git
+repository; a draft `docs/components/INDEX.md` written by hand, with nothing beside it;
+`irminsul fix`, which regenerates the manifest the new index changed; a commit;
+`irminsul baseline init` (3 findings recorded, one `phantom-layer/hollow-layer` and two
+`foundation-readiness/scaffold-placeholder`) and a second commit; then `status: stable` on
+that index with nothing added. `irminsul check` exits 0 with the error hidden, where
+`--no-baseline` shows it and exits 1; `check --delta` reports "0 new finding(s) vs HEAD (3
+pre-existing suppressed)" and exits 0. The index and the baseline are committed before the
+flip; without the `fix` the baseline holds a fourth finding,
+`agents-manifest/generated-section-drift`, and the case shows all the same. The scaffold no
+longer writes such an index, so a hollow layer comes from one written by hand.
 
 This held for every code in `drafts_exempt` before; a draft layer joined them on
 2026-12-09, when `phantom-layer/layer-under-construction`, a separate code at info,
@@ -71,6 +49,24 @@ before. Nothing reports the flip, which
 ("Nothing reports a stable doc becoming a draft"). A `diff-integrity` finding for a
 doc that was stable at the merge base and is a draft now would be the seal; it is a
 new code, so it takes the owner's word.
+
+### `a-draft-that-names-a-missing-command-is-an-error`
+
+A draft doc is excused `code-references/unknown-symbol`, `unknown-env-var` and
+`unknown-path` (`drafts_exempt` in `src/irminsul/checks/code_references.py`) but not
+`unknown-command`, `unknown-option` or `option-not-on-command`, so a draft guide that
+names a flag the program does not have yet is an error. That is the rule of
+`src/irminsul/checks/base.py` (the docstring of `FindingSource`: "a half-written doc
+may be half-written, but it may not name a command that does not exist") and of the
+decision record `finding-classes-decide-what-blocks.md` ("A draft excuses an unfinished
+doc, not a wrong one"). Excusing the three codes was built on 2026-12-10 and withdrawn
+(`2d5fdf6`): it contradicts that rule, and together with
+`a-stable-doc-turned-draft-clears-its-excused-findings-from-the-gate` it lets a
+published guide whose only error is a renamed command pass `check --diff` once a commit
+turns it draft. Run on 2026-12-10: a stable guide with `` `tool publish` `` as its only
+error, one commit that flips it to `status: draft`, then `check --diff HEAD~1 --fail-on
+hint,time`. It exits 1 on this code and 0 with the three codes excused. Whether a draft
+may describe a command before it is built is the owner's call.
 
 ### `a-flag-found-inside-a-programs-name-is-judged-as-no-programs`
 
@@ -103,18 +99,61 @@ in it. Probed on 2026-12-09:
 The first two are older than checkboxes, and since them they decide a certain
 finding. Each repair changes what a check reports, so it takes the owner's word.
 
-### `a-corrected-sentence-leaves-its-copies-in-strings-and-templates`
+### `the-rewritten-copy-item-lists-copies-of-docs-sentences-in-some-files-only`
 
-A sentence corrected in a doc can have copies the review queue does not read:
-`list review --changed` reads the docs and the guidance files, and a message in a
-Python string or a comment in a scaffolded workflow is in neither. On 2026-12-09 a
-change corrected "a code change is judged by nothing" in
-`docs/guides/private-docs.md` and left the same words in
-`src/irminsul/init/command.py` and in
-`src/irminsul/init/workflows/siblings/for-code-repo/code-pr.yml.j2`, which a reviewer
-found by searching for them. A queue item for a sentence the change removed that
-still stands elsewhere in the tree would have shown both. It is a new kind of item
-in the review queue, so it takes the owner's word.
+`list review --changed` lists a place that holds six consecutive words of a sentence the
+change rewrote or deleted (`REWRITTEN_COPY_WORDS` in `src/irminsul/listing/review.py`).
+The gone sentences are read from the files the queue reads, and the places are looked for
+in those files and in the files of the source roots. Each case below was run. A test in
+`tests/test_review_rewritten_copy.py` holds each, except where the case says otherwise.
+
+These list nothing:
+- A string or a comment corrected in source, whose copy stands in a doc: a changed source
+  file has no gone sentence, so the doc is not asked about
+  (`test_a_string_corrected_in_source_lists_no_doc_that_still_has_its_words`).
+- A clause appended to the end of a sentence: the old sentence's runs are all still in its
+  file, so none counts (`test_a_clause_appended_to_a_sentence_lists_nothing`).
+- An escape inside a Python string literal: `\n` in `"change\nis judged"` is read as the
+  word `nis`, which ends the run (`test_an_escape_inside_a_string_literal_breaks_a_run`).
+- A hyphenated word written apart in the copy: `gate-keeper` is one word and `gate keeper`
+  two (`test_a_hyphenated_word_written_apart_in_the_copy_breaks_a_run`).
+- A copy in an RFC, in `CHANGELOG.md`, in `BACKLOG.md` or in a test file, unless a setting
+  adds the file, such as a source root that covers it or `paths.extra_docs` naming
+  `CHANGELOG.md` (`test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are`
+  holds the case with no such setting).
+- A copy in another doc's frontmatter `summary:`: the queue blanks frontmatter
+  (`test_words_the_queue_does_not_read_in_a_doc_are_not_searched`).
+- A copy in a single-line `<!-- -->` comment in a source file: the comment is dropped
+  before the words are read, where a comment over several lines is not
+  (`test_a_single_line_html_comment_in_a_source_file_is_not_searched`).
+- A doc renamed or moved in the change that rewrites it: the base is read at the new
+  path, where it holds nothing (`test_a_doc_renamed_in_the_change_that_rewrites_it_lists_nothing`).
+- A doc deleted outright (`test_a_doc_deleted_outright_lists_nothing`).
+- A copy under a directory whose name starts with a dot, such as `.github/workflows`:
+  the walk skips it below a source root of `.`, so it is not listed; a source root that names
+  the directory lists it
+  (`test_the_walk_skips_a_dot_directory_below_a_source_root_and_not_one_a_root_names`).
+
+These read text that `HEAD` does not hold, under `--committed-only`:
+- A file with an uncommitted change that does not decode as UTF-8, or one of that kind
+  deleted from disk: it is read at `HEAD` through `SourceAtCommit`, which decodes with the
+  bytes it cannot decode replaced, so it is searched, where the same file in the working
+  tree is skipped
+  (`test_a_source_file_that_is_not_utf_8_is_not_searched_with_an_uncommitted_change`, a
+  strict expected failure). A fix is a strict read in `SourceAtCommit`, which changes how it
+  reads each file it reads at a commit, for `names-changed-code` too.
+- A file `git update-index --assume-unchanged` hides: `git status` does not list it, so it
+  is read from the working tree. A copy that only the working tree holds is listed, and a
+  copy that only `HEAD` holds is not. No test holds this.
+
+A doc under a source root is searched once, as the queue reads it, and not again as
+source: `_searched_texts` skips a path that is one of the queue's files. No test holds
+this.
+
+A place has no size cap. A 2,000-line doc rewritten whole, whose old text stands whole in
+another doc, gives one item of 176,009 characters. No test holds this.
+
+A fix changes what the queue lists, so it takes the owner's word.
 
 ### `a-change-outside-a-components-source-reminds-of-no-rfc`
 
@@ -150,21 +189,6 @@ marked sentence of the body. A reviewer found all three by reading the doc. List
 the marked sentences of every claim whose evidence the change touched would have
 shown them. It changes what the review queue reports,
 so it takes the owner's word.
-
-### `protected-paths-unset-is-not-the-widest-reading`
-
-The requirement `setting-directions` of `every-warning-hint-has-an-answer` seals
-`checks.schema_leak.protected_paths` as weaker "when set or narrowed", on the reasoning
-that unset means every doc in the components layer, so a list can only read less. The
-first half is so and the second is not: `SchemaLeakCheck.run`
-(`src/irminsul/checks/schema_leak.py`) reads an unset list as the components layer
-alone, and a list replaces that, so `["docs/**/*.md"]` reads more. Since 2026-12-09,
-when the direction was built as decided, setting that wider list where none was set is
-the certain `diff-integrity/setting-weakened`, and taking it away again, which narrows
-the check back to the components layer, is reported by nothing, where every change to
-the setting used to be `unreviewed-setting-change`. Two repairs: `any-change`, which
-asks for a trailer either way, or comparing the globs each side stands for, with the
-default written out. Either changes what the requirement decides. The owner's call.
 
 ### `files-dropped-reads-the-working-tree-under-committed-only`
 
@@ -239,22 +263,44 @@ review on 2026-12-09, 3 of 28 items were such summaries, those of `cli.md`,
 `context.md` and `init.md`. A glossary link written into a body does the same, though
 it changes no word: the change that linked the terms queued 25 summaries.
 
-### `the-glossary-fix-waits-in-six-places`
+### `four-checks-treat-a-sealed-rfc-by-rules-of-their-own`
+
+`diff-integrity/implemented-rfc-changed` seals an implemented RFC's text, and
+`is_implemented_rfc` in `src/irminsul/docgraph.py` names that state; the `frontmatter`
+check passes over such an RFC for a missing summary, and `glossary-discipline` for an
+unlinked term and in its fix. Other checks decide by rules of their own. Found by the review
+of the RFC's finalizing branch on 2026-12-10:
+
+- `_forbidden_synonym_findings` in `src/irminsul/checks/glossary.py` reads every doc, so an
+  implemented RFC holding a synonym the glossary forbids is
+  `glossary-discipline/forbidden-synonym`, a certain error whose answer is a fix the seal
+  refuses (run in a probe). A synonym forbidden after the RFC was finalized fails every run,
+  with no answer short of folding the RFC into its record.
+- The fixer of `rfc-follow-through` can plan a status fix or a section stub for an
+  implemented RFC (`src/irminsul/checks/rfc_follow_through.py`; read, not run).
+- `rfc-structure` passes over a rejected RFC as well, and judges only a draft or accepted RFC, and its docstring calls a rejected RFC
+  "a sealed record" (`src/irminsul/checks/rfc_structure.py:11`), though `diff-integrity`
+  seals only an implemented one.
+- `retired-references` passes over every RFC, "frozen historical records"
+  (`src/irminsul/checks/retired_references.py:494`), a draft one included.
+
+The first two reach into a sealed RFC, the last two pass over more than one. One rule for
+what a sealed record is, read by each check, would end the four readings;
+passing `forbidden-synonym` over an implemented RFC, as the owner chose for `unlinked-term`,
+closes the dead end. Each changes what a check reports, so it is the owner's call.
+
+### `the-glossary-fix-waits-in-two-places`
 
 Task T11 of `every-warning-hint-has-an-answer` says to link the remaining glossary terms
 with `irminsul fix --confirm`. On 2026-12-09 that was done in 25 docs, and six findings
-of `glossary-discipline/unlinked-term` were left, each at info. One is in
-`docs/rfcs/an-rfc-has-an-owners-part-and-an-agents-part.md`, an implemented RFC: the link
-would be `diff-integrity/implemented-rfc-changed`, certain, which no trailer answers, so
-the fix cannot be applied there. Three are in `docs/foundation/anti-patterns.md` and
-`docs/foundation/principles.md`, whose prose an agent changes only with the owner's word.
-Two are uses of "specificity", in `docs/rfcs/a-source-file-has-one-claim.md` and in the
-Decision of `docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md`: that
-accepted RFC deletes the glossary entry, so a link written now breaks when it lands.
-For the sealed RFC the choices are that the detector and the fixer both pass over an
-implemented RFC, as `_needs_summary` in `src/irminsul/checks/frontmatter.py` already does
-for a missing summary, or that the seal reads a link as its text, as the seal on a
-decision does. The owner's call; until then the fix stays held for these six.
+of `glossary-discipline/unlinked-term` were left, each at info. Four are closed: the
+detector and the fixer both pass over an implemented RFC, and the owner's word let the
+fix link the three terms in `docs/foundation/anti-patterns.md` and
+`docs/foundation/principles.md`. Two are uses of "specificity", in
+`docs/rfcs/a-source-file-has-one-claim.md` and in the Decision of
+`docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md`: that accepted RFC
+deletes the glossary entry, so a link written now breaks when it lands. Until then the fix
+stays held for those two.
 
 ### `the-glossary-mask-misses-some-markdown`
 
@@ -356,14 +402,6 @@ the change accepts them, or the finding is one of a draft doc's own unfinished-d
 so the sentence holds for its own CI and not for an adopter's that has one. Found on
 2026-12-09, when the same two were left out of a sentence in `README.md`. The sentence is
 foundation prose, so adding the clause is the owner's.
-
-### `the-foundation-says-schema-leak-prevents-schema-sprawl`
-
-`docs/foundation/anti-patterns.md` says Schema Sprawl is "Prevented by" the
-`schema-leak` check. Since task T19 of `every-warning-hint-has-an-answer`
-(2026-12-09) `schema-leak/pattern-match` is a hint: this repository's gate still fails
-on it, because it runs with `--fail-on hint`, and the gate `irminsul init` scaffolds
-only warns. The sentence is foundation prose, so rewording it is the owner's.
 
 ### `a-draft-that-names-another-tools-flag-is-never-review-shipped`
 
@@ -591,6 +629,53 @@ both texts whole through `_with_markers`, so it follows the re-pin in each case,
 the re-pin cannot write, as a pin moved by hand on a marker it passes, is a change to an
 implemented RFC.
 
+### `a-code-span-that-wraps-over-a-line-is-read-by-no-hand-reader`
+
+`code_spans` in `src/irminsul/checks/code_spans.py` reads a body line by line, so a span
+whose backticks sit on two lines of one paragraph is read by none of its callers:
+`code-references`, `inventory-drift`, `rfc-structure`, `anchors --suggest` and the
+evidence a draft needs to be queued as shipped, `shipped_draft_evidence` in
+`src/irminsul/listing/review.py`, which `list lifecycle --queue` asks. A body whose first
+line ends in an open backtick after a command and whose second line holds a flag and the
+closing backtick gives `code_spans` no span, so the flag is judged by none of them. `list
+review` is the exception: it reads spans with its own `_SPAN_RE` over the sentences
+`prose_sentences` has already joined, so it reads that span whole, run on 2026-12-10.
+
+`mask_code_spans` in `src/irminsul/fences.py` reads a line too, so a marker inside a span
+that wraps is read as a marker. A body whose first line ends in an open backtick after a
+word and whose second line holds a word, then `<!-- anchor: src/a.py#run -->` and the
+closing backtick, is one code span to markdown-it, and `parse_anchors` still returns
+`src/a.py#run`, run on 2026-12-10. A marker at the start of the second line is an HTML
+block in CommonMark, so it is a real comment and the reading is right. `_claim_decisions`
+in `src/irminsul/context.py` reads `claim:` markers per paragraph through `_CLAIM_REF_RE`
+with no masking at all, so it reads one in a code span of one line and one in a fence as
+well, run on 2026-12-10.
+
+A reader of the paragraph as a whole was written on 2026-12-10 and withdrawn: pairing
+backticks across a paragraph lets a backtick CommonMark reads as plain text hide every
+span after it, where the line reader spoiled only the rest of its line. An escaped
+backtick, an unclosed double backtick, the two paragraphs of a block quote, a setext
+underline, a `***` break, an HTML block and a comment holding one stray backtick each
+showed it, and with `skip_comments=True` the comment case dropped every later span of the
+doc. More hand-written block rules would be the repair of each, which is what the draft
+RFC `a-doc-is-read-through-its-one-parse` is to replace with the parser, so the repair is
+to read code spans from that one parse. It changes what the checks report, so it is the
+owner's call through that RFC.
+
+### `an-indented-code-block-is-read-as-prose-by-the-marker-readers`
+
+A search of `src/irminsul` for "indented" finds no reader that knows an indented code block
+but `prose_file_reference`, and `FenceTracker` in `src/irminsul/fences.py` recognises
+fences alone. A claim marker written in
+an indented block, as `    <!-- claim:some-id -->`, is therefore `claim-provenance/unknown-claim-ref`,
+certain, and an anchor marker in one is a live anchor; a code span in one is read by
+`code_spans` as it is in prose. An indented line is also the continuation of a list item,
+which a reader of lines cannot tell from a block without the paragraph's own start, and no
+reader here has that start. One shared reading of what an indented block is,
+added to `FenceTracker` or beside it, would give all of them the fence's answer; each
+reader is then asked whether an indented example should be exempt. Found on 2026-12-10 while
+masking code spans in `claim-provenance`.
+
 ### `a-re-pin-respaces-a-marker-whose-pin-is-current`
 
 `repin_text` in `src/irminsul/anchors.py` writes every marker it resolves in its own form,
@@ -730,7 +815,10 @@ once a decision can be edited in place.
 `frontmatter_edit` re-emits keys in canonical order, so the first tool write to a doc authored
 in another order moves keys it did not change: `change finalize` moved `summary:` below
 `describes:` in `docs/components/new-list-regen.md`, and `change transition` did the same in a
-dogfood RFC (2026-10-29). Keep the author's order, or bring every doc into the canonical order
+dogfood RFC (2026-10-29). On 2026-12-10 finalize moved `summary:` in `docs/components/change.md`,
+`docgraph.md` and `frontmatter.md`, and the moved line counts as changed, so `list review
+--changed` no longer queued their `stale-summary` items (`_stale_summaries` in
+`src/irminsul/listing/review.py`): a reorder hides a summary to re-read. Keep the author's order, or bring every doc into the canonical order
 once so later writes change only what they mean to.
 
 ## Agent workflow
@@ -926,7 +1014,7 @@ check is enabled when a record empties, which rests on how `DocGraph` in
 `src/irminsul/docgraph.py` loads a record, and that file is not its evidence either.
 `hints-advise` says a run fails on a hint only when the invocation opts in, and
 `context_report_should_fail` in `src/irminsul/context.py`, which decides the exit of
-`irminsul context`, is not its evidence. `adoption-record-only-shrinks` in
+`irminsul context`, was not its evidence until 2026-12-09. `adoption-record-only-shrinks` in
 `docs/components/adoption-record.md` says a record never gains an entry, which rests also
 on `pass_findings` in `src/irminsul/checks/pipeline.py`, which runs the pass whatever
 `checks.enabled` lists, and on the trailer step in
@@ -944,6 +1032,20 @@ only `baseline-only-shrinks` was asked.
 claim holds: `_base_config_and_baseline` in that module runs before the seal on the same
 `JudgedChange`, whose `sides.renames` is a `dict` and whose `config` is a model that can be
 assigned to, so a line there that changed either would change what the seal reads.
+
+Since 2026-12-09 `baseline-only-shrinks` is such a case, left open by choice. It cites six parts of
+`src/irminsul/checks/diff_integrity.py` and not the tables `_CLASSES` and `_ANSWERS`, which
+hold one row each for `diff-integrity/baseline-grew` among the rows of the pass's other
+codes. A table can be cited whole and a row cannot. Run that day in a scratch worktree:
+with the code made a hint in `_CLASSES`, and again with its row of `_ANSWERS` changed from
+a trailer to a fix, `irminsul check` reported nothing and `irminsul list review --changed`
+listed no item, though the claim's sentence says a baseline that grew fails unless a
+trailer names the baseline file. The review of that change ran both edits under `--diff`,
+which reported `co-change/unreflected-change` on `docs/components/checks.md`, the doc that
+owns the file: a question about that doc, not about the claim. The price of citing the
+tables, over the 9 of the last 80 non-merge commits of `main` at `53b9e0a` that changed the file: the
+whole file asked the claim 9 times, the six parts 2 times, and the six parts with the two
+tables 6 times.
 
 ### `context-after-edit-reads-one-change-through-two-sides`
 
@@ -998,6 +1100,65 @@ back for every file but one missing at the base and present now. Whether the dif
 `unowned_managed_files` is meant has not been checked. One function that takes the entries
 and returns the owned files would serve the four.
 
+A research agent ran the four over a fixture of test-shaped files on 2026-12-09, and its
+output was read. Two differences showed. The one about a test beside the code is
+researched again below the list; the other:
+
+- **An entry written `./tests/test_x.py`, or with a backslash.** Run on Windows, the test
+  was reported as `test-ownership/unowned-test` and no finding named the entry, where a
+  pattern or a directory in its place is reported as `test-ownership/inexact-ownership`. A
+  review read in the code that a backslash entry is `test-ownership/not-a-test` on Linux
+  and macOS, which names it; that was not run.
+
+**A test file beside the code that a doc claims with `describes:`.** Researched on
+2026-12-10 and re-run on a repository with `src/*.py` claimed by one doc, and
+`src/test_widget.py` and `tests/test_root.py` held by the adoption record with no
+`owns_tests:` entry. The check, the record, the ranker and the seal answer differently
+for `src/test_widget.py`. `TestOwnershipCheck.run` builds its
+owners from `owns_tests:` alone (`src/irminsul/checks/owned_tests.py:124`), so the file is
+unowned: the warning `test-ownership/ungoverned-test-file` (`owned_tests.py:242`), or, with no
+adoption record holding it, `unowned-test` where a sibling test is already owned. `unowned_managed_files` holds a test
+by `owns_tests:` alone (`src/irminsul/adoption.py:1133`), so `adoption update` keeps it in
+the record. `Ranker._maintainer` reads `owns_tests:` alone
+(`src/irminsul/ranked_tests.py:247`). The adoption seal starts from every claim,
+`owned = set(graph.claims)` in `_owned_now` (`src/irminsul/checks/adoption_seal.py:668`),
+and `_owned_at_ref` adds `owners(describes, displays)` to the exact entries
+(`adoption_seal.py:754`), so for the seal the file is owned: `check --diff` on a change that
+edits both recorded files is `diff-integrity/adoption-debt-touched` for `tests/test_root.py`
+and not for `src/test_widget.py`. `co-change` counts the `describes:` claim too: an edit
+to `src/test_widget.py` raises `co-change/unreflected-change` on the doc that claims
+`src/*.py`.
+
+No doc decides it. The decision record
+`docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md` (line 134), says
+every managed file it does not name is reportable "apart from the skip list and files
+governed as tests"; `docs/components/frontmatter.md` (line 39) calls `owns_tests:`
+"maintenance ownership of a test implementation file ... enforced by `test-ownership`"; the
+suggestion of `adoption-debt-touched` says `describes:` "(or `owns_tests:` for a test)"
+(`adoption_seal.py:106`). In the code, the docstring of `unowned_managed_files` says "a
+test answers to `owns_tests:` and ordinary source to `describes:`" (`adoption.py:1104`),
+and the `ungoverned-test-file` message the run printed says the file "is exempt from
+describes ownership because its name reads as a test" (`owned_tests.py:266`). Those
+point to `owns_tests:` alone, and the suggestion at
+`adoption_seal.py:653` to add the file to a doc's `describes:` would then send a test's
+author wrong. `docs/components/adoption-record.md` (line 122), "every managed file with no
+owning document today", reads either way. Neither this repository nor any fixture under
+`tests/fixtures/repos` holds such a file (swept 2026-12-10: 38 loaded repositories, none
+with a test-shaped file that `describes:` claims and no `owns_tests:` entry names), so
+either answer changes nothing here.
+
+Two answers. A `describes:` claim owns a test everywhere: the check, the record and the
+ranker change. Or only `owns_tests:` owns a test everywhere: the seal changes. Either
+decides what `test-ownership`, the adoption record and the seal report, so it is the
+owner's call.
+
+Two more places read the same entries. `Ranker._maintainer` in
+`src/irminsul/ranked_tests.py` names, for a test, the first doc by path whose entry is that
+string, and asks neither whether the file is governed as a test nor whether it exists.
+`_declared_test_routes` in `src/irminsul/context.py` answers another question, which docs
+to read when a test changes, and matches a pattern or a directory on purpose. Which doc is
+answerable for a test file is the question the four share, and `_maintainer` asks it too.
+
 ### `a-docs-frontmatter-is-read-from-text-by-three-functions`
 
 Found the same day. `read_frontmatter` in `src/irminsul/frontmatter.py` reads a doc's
@@ -1011,6 +1172,128 @@ base of a change is read by another loader than the one that reads it at the hea
 one loader, and `no`, `yes`, `0123`, `0o17`, `1:30`, `1e3`, a date, `~` and a duplicate key
 load alike through both; with it installed, not checked. A form of `read_frontmatter` that
 returns nothing where it would raise would serve both.
+
+What the silence costs was run on 2026-12-09 by a research agent, and its output was read.
+A doc at the head of a change whose block did not parse was reported as
+`frontmatter/parse-error` in each shape run, so the silence showed at the base. An accepted
+decision record whose block did not parse at the base, repaired in the commit that also
+rewrote its `## Decision`, got no `diff-integrity/decision-rewritten`. Four shapes were
+run: bad YAML, a byte order mark, a blank first line and a block that never closes. The
+control, a block that parses, got the finding. The base of each of the four failed
+`frontmatter/parse-error` in a plain run, so the case arises where that finding was merged
+anyway, for example under a baseline that holds it or a gate that does not run the check.
+
+### `list-undocumented-json-writes-warning-for-each-file`
+
+`irminsul list undocumented --all --format json` writes `"check": "uniqueness"` and
+`"severity": "warning"` on each file, a literal in `src/irminsul/listing/command.py`;
+without `--all` the command prints the check's own findings. The code `check` reports such
+a file under, `uniqueness/undocumented-file`, is certain, so where `check` reports the file
+it is an error: it reports none the adoption record holds and, with no record, none outside
+a covered directory. Reading the level from the code, or dropping the key, changes a
+command's JSON, so it waits for the owner.
+
+### `declared-dependencies-form-a-cycle-and-nothing-says-whether-that-matters`
+
+A research agent counted on 2026-12-09, at commit `7542927`, 21 component docs with 105
+declared `depends_on` edges, eleven of the components in one cycle, and no cycle among
+module-level imports of the source files. A review counted the docs, the edges and the
+cycle again at that commit and got the same three numbers; the imports were not checked
+again. A search of
+`src/irminsul` that day found the field, and the inbound index built from it, read by
+`import-deps`, `new-dependency`, `doc-refs`, `orphans`, `uniqueness`, the `context` packet
+and `refs`, each one edge at a time. The decision record
+`finding-classes-decide-what-blocks` says what the two readers of imports report: a
+`depends_on` entry no import backs, and an import edge a change adds. The module docstring
+of `src/irminsul/checks/new_dependency.py` says why no check declares a forbidden edge: a
+prohibition written before its first exception invites a hidden dependency in place of an
+honest one. A search of `docs/` outside the RFCs for "forbid" and "prohibit" that day found
+that reason in no doc. A rule against a cycle would be such a prohibition. Whether a cycle
+among declared dependencies is worth showing anywhere is the owner's call.
+
+### `the-base-of-a-change-is-resolved-by-three-rules`
+
+Three functions decide where a change starts, and they answer the same input differently.
+`resolve_base` in `src/irminsul/change/report.py` serves `irminsul change status`, `change
+verify` and `context --after-edit`; `resolve_change_range` in
+`src/irminsul/checks/change_range.py` serves `check --diff`; the body of `list_review` in
+`src/irminsul/cli.py` serves `list review`. Found on 2026-12-10 by runs on throwaway
+repositories, each difference read in the code afterwards:
+
+- **A base named by the environment.** With no `--base-ref`, `resolve_base` reads
+  `IRMINSUL_BASE_REF`, then `GITHUB_BASE_REF`. `list review` reads neither and compares
+  with `HEAD`, so in CI `context --after-edit` and `list review --changed` run without a
+  flag judge different changes. `AGENTS.md` tells an agent to give both `--base-ref`.
+- **A base that has no merge base with `HEAD`.** `list_review` computes `merge_base(...)
+  or base_ref`, so it hands git the value as written and lists the difference from it with
+  exit 0, under a header that still says "the merge base of". That is so for a commit that
+  shares no history with `HEAD`, as in a shallow clone whose fetched base holds none of the
+  branch's commits, for a tree, and for a range such as `HEAD~1..HEAD`, which git refuses
+  only under `--committed-only`. For each of the three `resolve_base` answers `unknown`
+  and `check --diff` exits with an error. A value that begins with a dash
+  is not among these cases: `changed_line_numbers` refuses it before git runs.
+  `docs/components/new-list-regen.md` says the list compares with the merge base and does
+  not name the fallback.
+- **An empty value.** `check --diff ""` exits 2 with "--diff was given an empty value";
+  `list review --base-ref ""` compares with `HEAD` and exits 0.
+- **A repository with no commit.** `resolve_base` lists the working tree's files; `list
+  review --changed` lists nothing.
+
+A base the repository holds no object for was a fifth: `list review` printed git's `fatal:`
+line alone, and now adds the repair `check --diff` names. One function for the three would change
+what `list review` reports or its exit code in the cases above, so it waits for the owner.
+
+### `an-import-on-a-cycle-through-function-level-imports-may-stay-in-a-function`
+
+`tests/test_import_structure.py` lets an import stay inside a function when a module it
+loads leads back to its own module, through imports at the top or inside functions. 18 of
+the 70 imports it keeps for that reason (counted at `ed4f3b3`) are on a cycle only through
+other function-level imports and load nothing that start-up or their own module does not
+load already, so each could move to the top alone without closing a cycle, for example
+`checks/change_range.py:58` and `code_references.py:169`; two of them,
+`checks/adoption_record.py:84` and `checks/pipeline.py:401`, are kept in place by tests
+that replace a name. Which of the 70 can move together depends on the order: 45 is the
+smallest set found that must stay inside functions, the best of 40,000 random orders at
+`2e40c48` and of 2,000 at `b05e2af`, and no proven minimum. The three moves of code between modules
+measured with it, which would shorten that set, were not built, by the owner's choice on
+2026-12-10. Tightening the rule changes what the test holds, so it is the owner's call.
+
+### `the-abort-of-change-finalize-is-held-by-no-test`
+
+`change_finalize` in `src/irminsul/cli.py` applies the fixes to an RFC's component docs
+before the fixes to the RFC itself, and when one of the first fails it prints `aborted
+before the lifecycle transition; rfc_state unchanged` and exits 1, so that an RFC is not
+marked implemented over docs the run could not write. The message is in no file under
+`tests/` on 2026-12-10, so no test asserts that branch. A test needs a component fix that
+fails to apply.
+
+### `a-doc-that-does-not-load-is-still-treated-as-absent-elsewhere`
+
+A file named by path that the graph could not load is said to be not loaded, with the
+reason, by the places `docs/components/docgraph.md` lists. A review found the places below,
+which still treat a doc the graph could not load as absent. The first three were run on
+2026-12-10 on a fixture and the fourth was read in the code. Each change would alter what a
+check or a command reports, so they wait for the owner.
+
+- **A reference by id.** A doc whose frontmatter is valid YAML and fails the schema, such
+  as a claim with a `pinned:` key and no value, declares an id that `parse_doc` in
+  `src/irminsul/frontmatter.py` reads and then drops with the rest of the block. A
+  `depends_on` that names it is `doc-refs/unknown-dependency`, and `irminsul anchors --doc
+  <id>` says `no doc with id or path <id>`. Keeping the declared id on the parse failure
+  would let both give the reason.
+- **`orphans` and a folder's `INDEX.md`.** The check collects the folders that hold an
+  `INDEX.md` from the loaded docs, so a folder whose `INDEX.md` does not parse counts as
+  having none, and a doc beside it that nothing links is `orphans/orphan-doc` with the
+  advice to put it in a folder that has one. `phantom-layer` counts a file that failed to
+  parse as present. Where `frontmatter` is in `checks.enabled`, the parse error of the
+  `INDEX.md` is reported in the same run.
+- **The lifecycle queue's kind.** `irminsul list lifecycle --queue` labels a
+  `rfc-follow-through/missing-required-update-path` item `create`, from `_KIND_MAP` in
+  `src/irminsul/listing/command.py`, also where its reason says the required update is
+  not loaded and the work is to repair it.
+- **`parent-child` and an `INDEX.md`'s siblings.** The check counts the docs beside an
+  `INDEX.md` from the loaded docs, so an `INDEX.md` with a wildcard `describes:` whose
+  siblings all fail to load is not `parent-child/wildcard-with-children`.
 
 ### `doc-evidence-pins-the-whole-file`
 
@@ -1030,12 +1313,66 @@ adoption-record claims that cited `src/irminsul/checks/diff_integrity.py` cite, 
 RFC's task T13 on 2026-12-08, the seal's own modules, `adoption_seal.py` and
 `judged_change.py` in that folder, and `diff_integrity.py#DiffIntegrityPass`.
 `baseline-only-shrinks` in `docs/components/baseline.md`, which the migration does not name,
-cites that whole file still, and its pin on it was rewritten by three of the four commits of
+cited that whole file until 2026-12-09, and its pin on it was rewritten by three of the four commits of
 pull request #33, on 2026-11-28 and 2026-11-29, for edits to the seals on claims. The
 second reset hit it again on 2026-10-29: retargeting one link in `checks.md` re-asked that
 claim, and a help-string edit in the `refs` fix re-asked three claims citing `cli.py`. The
 dogfood fix lanes the same night re-pinned the three `cli.py` claims once per lane and again at
 each rebase, about eight re-reads of three unchanged claims.
+
+On 2026-12-09 seven claims were narrowed. Five cited all of
+`src/irminsul/checks/pipeline.py` and cite named parts of it. Of those, `hints-advise` also
+cites parts of `cli.py` and `context.py`, `checks-consume-the-graph` parts of `docgraph.py`,
+and `record-validity-is-asked-on-every-path` parts of `context.py`. The other two are
+`baseline-only-shrinks` and `transition-applies-human-decisions`. The tree went from 38
+whole-file entries and 12 on a part to 28 and 78.
+
+Ten whole-file entries on a file of 300 lines or more are left, nine of them on purpose. Four claims say
+what no code in a module does or that a list is complete, so a new function is what would
+break them and a list of today's functions would not ask about one:
+
+- `context-is-stateless` on `context.py`;
+- `adoption-is-not-a-mode` on `adoption.py`, `checks/uniqueness.py` and
+  `checks/owned_tests.py`;
+- `adoption-record-only-shrinks` on `adoption.py` and `checks/adoption_seal.py`;
+- `adopting-obligations-are-complete` on `checks/adoption_seal.py`.
+
+Two more claims were left whole after a cheaper model proposed parts for them:
+`cross-repo-debt-is-pinned`, for which it proposed 600 of the 1,419 lines of `adoption.py`
+and 74 of the 332 of `checks/uniqueness.py`, and `adoption-exception-does-not-return`, 467
+of the 756 of `checks/adoption_seal.py`. The lists for `adoption.py` and
+`checks/adoption_seal.py` are 42% and 62% of the file, which was judged too much to be
+worth a list that has to be kept complete. The entry on `checks/uniqueness.py` was left
+whole with the claim's other entry, for no reason of its own, and narrowing it is open. The
+proposed lists were not checked against the code.
+
+`record-validity-is-asked-on-every-path` keeps `mcp_server.py` whole. Its sentence is about
+every path that reaches a verdict, an MCP tool can be one, and a tool is registered as a
+nested function of `create_server`. None of the last 80 commits of `main` had changed that
+file, so a list of parts spared no re-read. Its entries for
+`pipeline.py` and `context.py` cite parts, so a new function in either that reached a
+verdict need not ask it: it does when a cited part or `mcp_server.py` calls it, and not
+when only uncited code does, such as `check` in `cli.py`. Of the two tests its paragraph is anchored to, one drives four
+entry points through the passes, and the other names a module that reads the check registry
+or calls a check's `run` itself.
+
+A review of the narrowing on 2026-12-09 edited code that the lists of four claims had left
+out, and each time the claim went unasked:
+
+- `certain-findings-block` had left out `_answers`, `_FIX` and `answer_of`, which decide
+  what an ignore comment or a trailer may answer. They are cited. A script that follows
+  calls inside one file had printed them as reached through `_with_answer`, which adds a
+  clause to a suggestion, and they were set aside with it. What ties them to the sentence
+  is their use in `checks/ignore_comments.py` and `checks/acknowledgement.py`, and the
+  script does not follow a call into another file. `_with_answer` itself stays uncited,
+  though `finish` returns what it returns: the review made it lower every finding with no
+  answer clause to an info, and no claim was asked.
+- `checks-are-deterministic` had left out `finding_sources`, `_classes` and `class_of`,
+  which read a code's class. They are cited.
+- `record-validity-is-asked-on-every-path` had cited four functions of `mcp_server.py` and
+  left out the `check` tool its paragraph names. That file is whole again.
+- `baseline-only-shrinks` leaves out two tables of `checks/diff_integrity.py`, and still
+  does: `a-narrowed-claim-can-leave-out-code-and-nothing-says-so` gives the cost.
 
 ### `confirm-applies-every-held-fix`
 
@@ -1043,7 +1380,7 @@ each rebase, about eight re-reads of three unchanged claims.
 change needed also wrote 60 glossary links into 40 files, stable decision records among them,
 and had to restore `docs` and redo its edits (PR 10c lane, 2026-10-28). On 2026-11-25 a clean
 tree holds 33 such fixes, every one a glossary link for an info finding; since 2026-12-09,
-when the terms were linked, it holds the six of `the-glossary-fix-waits-in-six-places`.
+when the terms were linked, it holds the two of `the-glossary-fix-waits-in-two-places`.
 Let `--confirm` leave info-level fixes alone unless `--only` names their check, or apply
 only the fixes in the files the change touched. The other half of this entry, the held fixes printed one line each, was
 closed on 2026-10-31: `fix` prints one summary line and `--dry-run --confirm` lists them.
@@ -1090,26 +1427,6 @@ were `list review --changed` then; since 2026-11-26 they are `edited` items of
 `list review --written`, which the `derive-facts` Decision has list each sentence the change
 added, so the list keeps them. The plain output could fold text equal to an `init` template into
 one line per file, with JSON unchanged.
-
-### `a-seeded-scaffold-starts-with-two-hollow-layer-warnings`
-
-`irminsul init` writes a draft `INDEX.md` for the components layer and for the RFC layer and
-no doc under either (`src/irminsul/init/scaffolds/docs/components/INDEX.md.j2` and
-`src/irminsul/init/scaffolds/docs/rfcs/INDEX.md.j2`), so a seeded scaffold prints two
-`phantom-layer/hollow-layer` warnings, which `tests/test_seed.py` holds. They fail no run. The
-RFC layer's stays on every pull request until the adopter's first RFC, and its suggestion is
-"add content docs or remove the directory from the nav", for a layer the scaffold itself
-made. Before 2026-12-09 these were two info lines of the retired
-`phantom-layer/layer-under-construction`.
-
-A repair in the scaffold, not built: `init` writes no INDEX for a layer it leaves empty, and
-`irminsul new` writes it with the layer's first doc. Its known cost, measured on a fresh
-scaffold on 2026-12-09: a first component written by hand that no doc links to is
-`orphans/orphan-doc`, an error, once `docs/components/INDEX.md` is gone, and is not with the
-scaffolded INDEX beside it; and the two rows of the scaffolded `docs/README.md` that link
-those INDEX files (`src/irminsul/init/scaffolds/docs/README.md.j2`) are `links/broken-link`
-until the template stops linking them. The owner asked on 2026-12-09 for this as the next
-work after the change that retired the old code.
 
 ### `review-items-carry-no-excerpt`
 

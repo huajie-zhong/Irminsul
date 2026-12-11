@@ -23,6 +23,7 @@ from .conftest import (
     git_init,
     invoke,
     invoke_json,
+    line_of,
     load_graph,
     write,
     write_config,
@@ -131,6 +132,30 @@ def test_a_doc_that_matches_nothing_is_refused(tmp_path: Path, mode: str) -> Non
     assert result.exit_code == 2
     assert "no doc with id or path no-such-doc" in result.output
     assert _pins(repo) == before
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("---\nid: [c\n---\n\n# C\n", "its frontmatter does not parse"),
+        ("# C\n\nNo block.\n", "it has no frontmatter"),
+    ],
+)
+def test_a_doc_the_graph_refused_is_said_to_be_not_loaded(
+    tmp_path: Path, text: str, said: str
+) -> None:
+    """A file that exists is not answered as a mistyped name."""
+    repo = _two_doc_repo(tmp_path)
+    write(repo, "docs/components/c.md", text)
+
+    result = runner.invoke(
+        app, ["anchors", "--re-pin", "--doc", "docs/components/c.md", "--path", str(repo)]
+    )
+
+    assert result.exit_code == 2
+    output = cli_output(result)
+    assert f"docs/components/c.md is not loaded: {said}" in output
+    assert "no doc with id or path" not in output
 
 
 def test_re_pin_all_writes_every_doc(tmp_path: Path) -> None:
@@ -662,12 +687,6 @@ def _stale(repo: Path, *args: str) -> list[dict[str, object]]:
     return rows
 
 
-def _line_of(repo: Path, rel: str, text: str) -> int:
-    """The 1-based line of `rel` holding `text`."""
-    lines = (repo / rel).read_text(encoding="utf-8").splitlines()
-    return next(number for number, line in enumerate(lines, start=1) if text in line)
-
-
 _LOANS_DOC = "docs/components/loans.md"
 
 
@@ -718,7 +737,7 @@ def test_stale_lists_a_component_claims_changed_evidence(tmp_path: Path) -> None
         "--evidence src/loans/policy.py"
     )
     assert row["reported_by"] is None
-    assert row["line"] == _line_of(repo, _LOANS_DOC, "<!-- claim:loans-are-capped -->")
+    assert row["line"] == line_of(repo, _LOANS_DOC, "<!-- claim:loans-are-capped -->")
     assert row["current"] == file_pin(repo / "src/loans/policy.py")
 
 
@@ -773,7 +792,7 @@ def test_stale_lists_a_changed_anchor_with_its_finding(tmp_path: Path) -> None:
     ]
     assert rows[0] == {
         "doc": "docs/components/c.md",
-        "line": _line_of(repo, "docs/components/c.md", "<!-- anchor: src/mod.py#alpha"),
+        "line": line_of(repo, "docs/components/c.md", "<!-- anchor: src/mod.py#alpha"),
         "kind": "anchor",
         "target": "src/mod.py#alpha",
         "claim": None,
@@ -804,7 +823,7 @@ def test_anchors_that_share_a_target_are_each_listed_with_one_re_pin(tmp_path: P
     rows = _stale(repo, "--doc", "d")
 
     assert [(row["target"], row["line"]) for row in rows] == [
-        ("src/other.py#beta", _line_of(repo, "docs/components/d.md", "<!-- anchor:")),
+        ("src/other.py#beta", line_of(repo, "docs/components/d.md", "<!-- anchor:")),
         ("src/other.py#beta", len(doc.read_text(encoding="utf-8").splitlines())),
     ]
     assert rows[0]["re_pin"] == rows[1]["re_pin"]
@@ -817,7 +836,7 @@ def test_only_the_evidence_a_drift_finding_names_is_reported_by_it(tmp_path: Pat
     """Both of a claim's pins are stale, and `evidence-drift` names only the file that changed
     after the doc, so only that row is reported by it."""
     repo = _two_evidence_repo(tmp_path, util_after_doc=False)
-    marker = _line_of(repo, "docs/foundation/rules.md", "<!-- claim:alpha-works -->")
+    marker = line_of(repo, "docs/foundation/rules.md", "<!-- claim:alpha-works -->")
 
     rows = _stale(repo)
 

@@ -26,7 +26,7 @@ Irminsul is built on a specific view of the modern development environment:
 Every fact has exactly one canonical home. All other appearances are references to that home, not copies of it. If you find yourself typing the same definition twice, you've created a future contradiction. Which home is canonical depends on the kind of claim: implementation state answers to code, intent and constraint to authored knowledge, rationale to the record that decided it.
 
 ### 2. Provenance
-Every non-trivial claim in the docs must trace back to one of three sources: **the source code**, **an Architecture Decision Record (ADR)**, or **an external citation**. Floating assertions ("we use eventual consistency because it's simpler") are forbidden — either point to the ADR that decided it, or write that ADR.
+Every non-trivial claim in the docs must trace back to one of three sources: **the source code**, **an [Architecture Decision Record](../GLOSSARY.md#adr) (ADR)**, or **an external citation**. Floating assertions ("we use eventual consistency because it's simpler") are forbidden — either point to the ADR that decided it, or write that ADR.
 
 ### 3. Audience Separation
 Every document is written for one reader in one mental state. The Diataxis framework names four such moments: *learning* (tutorial), *doing* (how-to), *understanding* (explanation), *referring* (reference). A doc that tries to serve two of these serves neither.
@@ -61,7 +61,7 @@ Every fact a doc can state falls into one of two buckets:
 What Irminsul therefore checks:
 
 - **Governance of the non-derivable.** Code is authoritative for the *what* it can be made to prove; it is emphatically not authoritative for *why*, nor for a *what* that only a reader can piece together. The *why* — rationale, invariants, "the CLI is thin because…", design tensions — is exactly what rots silently and what no compiler ever checks. Claim provenance (claims↔evidence) and why-freshness (anchored claims and the review queue) are the real product.
-- **Structure of the doc graph.** Coverage, orphans, layering, uniqueness, glossary. These are facts about the documentation *system*, underivable from any single source file.
+- **Structure of the [doc graph](../GLOSSARY.md#docgraph).** Coverage, orphans, layering, uniqueness, glossary. These are facts about the documentation *system*, underivable from any single source file.
 - **The boundary itself.** A doc names the code it means in code spans, and an `inventory:` entry checks a list it curates against the code, so a derivable fact is linked or derived rather than copied ([Derive facts and leave meaning to the reader](../decisions/derive-facts-and-leave-meaning-to-the-reader.md)). Keeping each fact in its category is arguably Irminsul's highest-leverage role.
 
 ## Read code through the language interface

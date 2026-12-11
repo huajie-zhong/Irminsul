@@ -6,6 +6,12 @@ Gaps that fresh agents hit while adopting Irminsul in a small brownfield project
 making a feature, a refactor and an RFC-driven change in it.
 
 **Adopting and scaffolding.**
+- `irminsul init` writes `docs/decisions/INDEX.md` and no other `INDEX.md`, since a doc directly
+  in a layer's folder needs none to be placed. The scaffolded `docs/README.md` names the
+  foundation, architecture, components, RFC and guides folders in code spans instead of
+  linking an index. A seeded scaffold reports no `phantom-layer/hollow-layer` warning, where it
+  reported two, on the components and RFC layers. A project scaffolded earlier keeps its index
+  files.
 - A step `irminsul init --topology siblings` prints and the comment of the scaffolded
   `code-pr.yml` said that without that workflow a code change "is judged by nothing"
   until a docs pull request, and the comment of the scaffolded `docs-nightly.yml` that
@@ -34,6 +40,15 @@ making a feature, a refactor and an RFC-driven change in it.
   and the three ways to tie a sentence to code, a code span (`Class.method` binds a method), an
   anchor marker that `irminsul anchors --suggest` prints, or a claim. `--from-surface` names every
   file with no surface in one note that says what a surface is.
+- `irminsul new adr`, `component` and `rfc` rewrite the generated section of `docs/AGENTS.md`
+  after writing the doc, with the fix `irminsul fix` applies to it, and print
+  `updated: docs/AGENTS.md`. They used to leave `agents-manifest/generated-section-drift`,
+  an error, until `fix` ran. The whole section is rewritten, as `fix` does, so a hand edit
+  inside the markers is replaced. They create no manifest, and leave one alone whose
+  markers do not parse, or while `agents-manifest` is not in `checks.enabled`. When the
+  write fails, a read-only `docs/AGENTS.md` for one, they exit 1 and say that the doc was
+  written, why the map was not, and that `irminsul fix` repairs it. Each says in its `--help`
+  that it rewrites the section.
 - `frontmatter/missing-frontmatter` carries a suggestion: add a block on line 1 with the `id` the
   filename implies, a `title`, a `status` and a `summary`, and, for a file outside every layer
   folder, move it into its layer after `irminsul refs` shows what links to it.
@@ -59,6 +74,36 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- The suggestion and the explanation of `phantom-layer/hollow-layer` say a layer that does not
+  need its `INDEX.md` can delete it, where they said only to add docs or remove the directory
+  from the nav.
+- `orphans` reports a decision record, or an RFC, in a sub-folder of its layer that nothing
+  places, as it reports any other doc, and no longer counts a doc's own `resolved_by` as
+  placing it; a record that another doc's `resolved_by` names is placed, as before.
+- `orphans` no longer reports a doc that sits directly in the folder a layer names, such as a
+  first `docs/components/widget.md` that nothing links to, whether or not an `INDEX.md` sits
+  beside it; a doc in a sub-folder of a layer is placed as before, by an `INDEX.md` in its
+  folder or a doc that links to it or names it.
+- A `claim:<id>` marker written in a code span is an example, as one in a fenced block
+  already was. `claim-provenance/unknown-claim-ref`, certain, reported
+  `<!-- claim:some-id -->` shown in a doc's prose as a reference to a claim the doc does not
+  declare. A marker in an indented code block is still read as a reference.
+- A base that begins with a dash is not handed to git, which read it as one of its own
+  options. `check --diff`, the ref of a `--source-diff`, `--delta-base` and `list review
+  --base-ref` exit 2 with a sentence that says why: git would read it as an option, and a ref with such
+  a name can be written in full, as `refs/heads/-name`. `context --after-edit`,
+  `change status`, `verify` and `finalize`, the environment variables `IRMINSUL_BASE_REF`
+  and `GITHUB_BASE_REF`, and the MCP tools `context_after_edit` and `change_verify` treat it
+  as they treat an unknown ref and do not print that sentence: the report says the base could
+  not be resolved, or the baseline is unknown. Before, `--base-ref=--output=<path>` made
+  `list review` have git write a file there and exit 0. `--independent`, `--octopus` and
+  `--fork-point` made `check --diff`, `--source-diff` and the `change` commands take
+  `HEAD` as the base, so the branch's commits were left out of the change without an
+  error; `context --after-edit` handed the value to `git worktree add` and reported its
+  change validation as not run, with git's words.
+  `check --delta-base` with `--force`, `--quiet` or `--` ran against `HEAD` and exited 0, and
+  `--lock` left a locked worktree record in `.git/worktrees`; it exits 2 before a worktree is
+  made.
 - `glossary-discipline/unlinked-term` reads the text its fixer writes into. A doc that
   names a term in a heading or in a link's text, and nowhere in its prose, was reported
   though `irminsul fix` had nothing to link there; it is not reported now, and neither is
@@ -71,7 +116,8 @@ making a feature, a refactor and an RFC-driven change in it.
   takes up to three spaces of indent and needs a space, a tab or the end of the line
   after the hashes, so a line that opens `#12` is prose. The patterns are not a
   Markdown parse: a form they do not recognise is still read as prose, reported and
-  linked.
+  linked. An implemented RFC is neither reported nor linked: its record is sealed, a
+  link there is `diff-integrity/implemented-rfc-changed`, and no trailer answers that.
 - `external-links/cached-results` is retired. It was an info finding on every run that
   read a link result from the cache, and nothing answered it but deleting a valid
   cache. The count and the time of the oldest observation are now a line before the
@@ -135,12 +181,14 @@ making a feature, a refactor and an RFC-driven change in it.
   removed in the same change, stays the hint, and so does a source root turned into a
   test root; a test root turned into a source root is `files-dropped`. A root or an
   extra doc that is only respelled, as `./lib/` for `lib`, is no longer reported at all.
-- Four settings have a direction, where each was the hint
+- Three settings have a direction, where each was the hint
   `diff-integrity/unreviewed-setting-change` whichever way it moved.
-  `checks.schema_leak.protected_paths` set or losing an entry,
   `checks.external_links.ttl_hours` or `timeout_seconds` raised, and
   `checks.external_links.cache_path` changed are `diff-integrity/setting-weakened`,
-  certain; the first three moved the other way report nothing.
+  certain; the first two moved the other way report nothing.
+  `checks.schema_leak.protected_paths` has none, since unset reads the components layer
+  alone and a list can read more than that: a change to it stays
+  `unreviewed-setting-change`, answered by a trailer.
 - An ignore comment that a draft doc carries for a hint of `code-references` is no
   longer `ignore-comment/unused`. The check asks a draft its hints too, and the run
   drops them after the ignore comments are read: which hints a draft is not asked is
@@ -148,9 +196,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - `phantom-layer/layer-under-construction` is retired. A layer with only an INDEX is
   `phantom-layer/hollow-layer` whatever the INDEX's status: an error under a stable
   INDEX as before, and under a draft one a warning that fails no run, where it was an
-  info. A fresh scaffold so prints two more warnings, on its components and RFC layers,
-  until each holds a doc. A baseline made while the INDEX is a draft records the
-  finding, and `--delta` counts it as already there, so neither shows the error when
+  info. A fresh scaffold writes no INDEX into a layer it leaves empty, so it reports none.
+  A baseline made while the INDEX is a draft records the finding, and `--delta` counts it as already there, so neither shows the error when
   the INDEX turns stable with its layer still empty; `--no-baseline` and a plain
   `check` without a baseline do.
 - A certain finding that a draft doc is excused fails no run until the doc is stable.
@@ -331,8 +378,38 @@ making a feature, a refactor and an RFC-driven change in it.
   an ignore comment with a reason on the link's line answers it while the RFC is a draft and
   is `ignore-comment/unused` once the RFC is decided. `list lifecycle --queue` still lists
   such a doc once for each RFC it links.
+- `irminsul list review --base-ref <ref>` given a ref the repository holds no object for,
+  such as one not fetched, adds the repair `check --diff` names after git's own line:
+  pass a ref that exists here, or fetch this one first. It does so where `HEAD` names a
+  commit. The exit code stays 2.
+- `irminsul anchors --doc`, `irminsul list review --doc` and the four `irminsul change`
+  commands, given the path of a doc whose frontmatter does not parse or that has none, say
+  that the file is not loaded and why. They said `no doc with id or path`, or `no RFC
+  found`, which reads as a mistyped path for a file that exists. `irminsul context` gives
+  the same reason for such a path where it said `no owning doc found`. So do
+  `rfc-lifecycle/dangling-resolved-by` and `rfc-follow-through/missing-required-update-path`
+  for a `resolved_by` or a required update that names such a file, where they said the doc
+  was not in the graph and advised checking the path or creating the doc; `irminsul
+  explain` says of the two codes that the message gives the reason for such a file.
+- `irminsul explain` says, for each code of `requirement-grammar` about a task's reference,
+  that only `(req: <id>)` or `(component: <id>)` at the end of a task ties it, and that a
+  parenthesis of another kind, such as `(checks)` or `(requirement: x)`, is the task's own
+  text. A task written that way is still accepted and reported by nothing.
 
 **Queries.**
+- `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
+  consecutive words of a sentence the change rewrote or deleted, so the copy of a corrected
+  sentence in a Python string, a `#` comment or a scaffolded template is asked about as a
+  copy in another doc is. The place is in a file the queue reads or in a file of the source
+  roots, and a single-line HTML comment in a source file is dropped before the words are
+  read. The item gives the doc and the line of the sentence that replaced the old one, or
+  the line the old one had when the change deleted it, then the old sentence and the new
+  one, and is a reminder and no finding. A run its own file still holds is not counted, and
+  a place the change touched is not listed. An RFC, `CHANGELOG.md`, `BACKLOG.md` and a test
+  file are not searched unless a setting adds the file, such as a source root that covers
+  it or `paths.extra_docs` naming `CHANGELOG.md`. `--written` and a queue without a change
+  do not carry the marker. Every item of the JSON gains `rewritten_from`, `null` for the
+  other kinds, and `version` stays 2.
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has
   the pinned hash, in every doc or the one `--doc` names, read as `--re-pin` reads it. Each row
   gives the doc and line, the pin and the current hash, `reported_by`, the code of the
@@ -719,6 +796,14 @@ making a feature, a refactor and an RFC-driven change in it.
 - An adopter's managed `AGENTS.md` block keeps its old text, so an adopter changes one sentence in
   it by hand: `without a decision record that names the baseline` becomes
   ``without an `Irminsul-Reviewed` trailer that names the baseline``.
+- A layer's `path` drops its `.` segments and doubled slashes, so `./components` is the folder
+  `components`, where it used to name a folder no doc is in and drop the layer's rules. A path
+  left with no folder (`.`, `./`), holding `..` (`../out`, `guides/..`) or opening with a drive
+  letter no longer loads: the config is refused with exit 2, as a `paths.docs_root` holding
+  `..` is, whose message now says `` must not hold a `..` segment `` where it said `must stay
+  inside the repository`, since `docs/../notes` stays inside. A repository that
+  holds such a path deletes it or names the folder; `diff-integrity` reads `./components` and
+  `components` as one folder, so a respelling reports nothing.
 
 ## v0.4.1
 

@@ -301,6 +301,24 @@ def test_claim_provenance_reports_unknown_claim_ref_in_any_layer(tmp_path: Path)
     assert [finding.code for finding in findings] == [CODE_UNKNOWN_CLAIM_REF]
 
 
+def test_a_claim_marker_written_in_a_code_span_is_an_example_and_not_a_reference(
+    tmp_path: Path,
+) -> None:
+    write_config(tmp_path, source_roots=["src"])
+    write_doc(
+        tmp_path,
+        "docs/components/widget.md",
+        doc_id="widget",
+        body="Write `<!-- claim:some-id -->` to tie a sentence to a claim. <!-- claim:missing -->",
+    )
+
+    findings = ClaimProvenanceCheck().run(load_graph(tmp_path))
+
+    assert [(finding.code, finding.message) for finding in findings] == [
+        (CODE_UNKNOWN_CLAIM_REF, "unknown structured claim reference: 'claim:missing'")
+    ]
+
+
 _DOC = "docs/foundation/enforcement.md"
 
 

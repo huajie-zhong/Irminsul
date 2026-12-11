@@ -6,6 +6,7 @@ import datetime as _dt
 import json
 import os
 import shutil
+import stat
 import subprocess
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
@@ -78,6 +79,15 @@ def replace_text(root: Path, rel: str, old: str, new: str) -> None:
     count = text.count(old)
     assert count == 1, f"{rel} holds {old!r} {count} times, not once"
     path.write_bytes(text.replace(old, new).encode("utf-8"))
+
+
+def line_of(root: Path, rel: str, needle: str) -> int:
+    """The 1-based line of `root/rel` that first holds `needle`; text that is absent fails here."""
+    lines = (root / rel).read_text(encoding="utf-8").splitlines()
+    for number, line in enumerate(lines, start=1):
+        if needle in line:
+            return number
+    raise AssertionError(f"{rel} holds no line with {needle!r}")
 
 
 def config_toml(
@@ -159,6 +169,20 @@ def git_init(root: Path, *, branch: str | None = None) -> None:
     """`git init` at `root`, creating the directory first; `branch` names the initial branch."""
     root.mkdir(parents=True, exist_ok=True)
     git(root, "init", "-q", *(["-b", branch] if branch else []))
+
+
+def remove_git_dir(root: Path) -> None:
+    """Delete `root/.git` without an external `rm`, which Windows lacks outside a Bash shell.
+
+    Git marks its object files read-only, which `shutil.rmtree` on Windows cannot unlink
+    without clearing the bit.
+    """
+
+    def _clear_readonly(func, path, _exc):  # type: ignore[no-untyped-def]
+        Path(path).chmod(stat.S_IWRITE)
+        func(path)
+
+    shutil.rmtree(root / ".git", onexc=_clear_readonly)
 
 
 def commit_all(

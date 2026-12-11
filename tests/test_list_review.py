@@ -172,6 +172,18 @@ def test_doc_filter_takes_an_id_and_refuses_an_unknown_doc(tmp_path: Path) -> No
     assert "no doc with id or path no-such-doc" in result.output
 
 
+def test_doc_filter_says_a_doc_that_does_not_parse_is_not_loaded(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    doc = "docs/components/pipeline.md"
+    write(root, doc, "---\nid: [pipeline\n---\n\n# Pipeline\n")
+
+    result = runner.invoke(app, ["list", "review", "--doc", doc, "--path", str(root)])
+
+    assert result.exit_code == 2
+    assert f"{doc} is not loaded: its frontmatter does not parse" in result.output
+    assert "no doc with id or path" not in result.output
+
+
 def _commit_all_in_the_past(root: Path) -> None:
     git_init(root)
     old = _dt.datetime(2020, 1, 1, tzinfo=_dt.UTC)
@@ -1321,6 +1333,7 @@ def test_every_marker_meaning_is_short() -> None:
         "moved-file",
         "removed-sentence",
         "open-task",
+        "rewritten-copy",
     }
     assert all(len(meaning.split()) <= 35 for meaning in MARKER_MEANINGS.values())
 

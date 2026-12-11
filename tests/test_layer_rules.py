@@ -53,6 +53,14 @@ def test_rules_follow_the_configured_layer_folder(tmp_path: Path) -> None:
     }
 
 
+def test_a_layer_folder_written_with_a_dot_keeps_its_rules(tmp_path: Path) -> None:
+    repo = _repo(tmp_path, '[layers.components]\npath = "./modules"\n')
+    assert _flagged(repo) == {
+        "boundary": {"app.md"},
+        "coverage": {"app.md"},
+    }
+
+
 def test_a_layer_can_turn_a_rule_on(tmp_path: Path) -> None:
     repo = _repo(
         tmp_path,

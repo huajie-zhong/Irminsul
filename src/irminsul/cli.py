@@ -23,10 +23,9 @@ except ImportError:  # typer before it bundled click
     from click.exceptions import NoSuchOption  # type: ignore[assignment]
 
 from irminsul import __version__
-from irminsul.adoption import assess
-from irminsul.anchors import RepinScope
+from irminsul.adoption import assess, record_adoption, retire_adoption
+from irminsul.anchors import RepinScope, repin_doc, stale_pins, unknown_selectors
 from irminsul.checks import (
-    REGISTRY,
     Finding,
     FindingClass,
     FindingSource,
@@ -35,8 +34,12 @@ from irminsul.checks import (
     sort_findings,
     summarize,
 )
-from irminsul.checks.acknowledgement import trailer_block
+from irminsul.checks.acknowledgement import TRAILER_RULE, trailer_block, trailer_form
+from irminsul.checks.base import AnswerKind, did_you_mean
+from irminsul.checks.claim_anchor import ClaimAnchorCheck
+from irminsul.checks.code_spans import code_spans, is_live_doc
 from irminsul.checks.external_links import CacheReads
+from irminsul.checks.globs import external_display_for_path, resolve_display_path
 from irminsul.checks.render import (
     cached_links,
     escape_github_data,
@@ -44,9 +47,11 @@ from irminsul.checks.render import (
     github_annotation,
 )
 from irminsul.config import IrminsulConfig, find_config, load
-from irminsul.docgraph import ChangeRange, DocGraph, build_graph
+from irminsul.docgraph import ChangeRange, DocGraph, build_graph, resolve_doc_target, unloaded_doc
 from irminsul.errors import UserError
-from irminsul.fix import FixResult
+from irminsul.fix import FixResult, apply_fixes, fixes_of
+from irminsul.git.changes import changed_line_numbers, merge_base
+from irminsul.git.reader import GitReader
 from irminsul.init.command import (
     SUPPORTED_LANGUAGES,
     Topology,
@@ -960,8 +965,6 @@ def adoption_init(path: PathOpt = Path(".")) -> None:
 
     Those files alone are excepted from the ownership finding. Refuses when a record exists.
     """
-    from irminsul.adoption import record_adoption
-
     repo_root, config = _load_repo(path)
     adopted = record_adoption(build_graph(repo_root, config), repo_root, config)
     typer.echo(
@@ -989,8 +992,6 @@ def adoption_update(path: PathOpt = Path(".")) -> None:
 
     Exits 1 without writing when a file has no owner and no entry, since the record only shrinks.
     """
-    from irminsul.adoption import retire_adoption
-
     repo_root, config = _load_repo(path)
     name = config.paths.adoption
     result = retire_adoption(build_graph(repo_root, config), repo_root, config)
@@ -1312,8 +1313,6 @@ def explain_command(
         _list_all_codes()
         return
 
-    from irminsul.checks.acknowledgement import TRAILER_RULE, trailer_form
-    from irminsul.checks.base import AnswerKind
     from irminsul.checks.ignore_comments import comment_for
     from irminsul.checks.pipeline import answer_of, class_of, finding_sources
 
@@ -1343,8 +1342,6 @@ def explain_command(
         _explain_check(code, checks[code])
         return
 
-    from irminsul.checks.base import did_you_mean
-
     known = [*checks, *(known_code for cls in checks.values() for known_code in cls.explanations)]
     raise UserError(
         f"unknown code '{code}'{did_you_mean(code, known, limit=2)}\n"
@@ -1370,18 +1367,13 @@ def fix(
     path: PathOpt = Path("."),
 ) -> None:
     """Apply deterministic remediations for fixable findings."""
-    from irminsul.checks.pipeline import run_check, select_checks
-    from irminsul.fix import apply_fixes
+    from irminsul.checks.pipeline import select_checks
 
     repo_root, config = _load_repo(path)
     selected = select_checks(config, only)
     graph = build_graph(repo_root, config)
 
-    fixes: list[Fix] = []
-    for name in selected:
-        maybe_fixes = getattr(REGISTRY[name](), "fixes", None)
-        if maybe_fixes is not None:
-            fixes.extend(maybe_fixes(run_check(REGISTRY[name], graph), graph))
+    fixes = fixes_of(graph, selected)
 
     if not fixes:
         note = "no automatic fixes available"
@@ -1582,7 +1574,6 @@ def anchors_command(
     re-pin only what you re-read. `--stale` lists every pin that no longer matches its
     file, including the claim evidence pins no check asks about, and fails nothing.
     """
-    from irminsul.checks.claim_anchor import ClaimAnchorCheck
     from irminsul.checks.pipeline import run_check
 
     if stale and (re_pin or suggest):
@@ -1599,13 +1590,16 @@ def anchors_command(
 
     wanted: str | None = None
     if doc is not None:
-        from irminsul.docgraph import resolve_doc_target
-
         wanted = resolve_doc_target(graph, doc)
         if wanted is None or Path(wanted) not in graph.by_path:
             # Filtering by a doc that matches nothing suggests or re-pins nothing and exits
             # 0, which reads as success: an empty answer to a typo.
-            raise UserError(f"--doc: no doc with id or path {doc}")
+            unloaded = unloaded_doc(graph, doc)
+            raise UserError(
+                f"--doc: {doc} is {unloaded}"
+                if unloaded
+                else f"--doc: no doc with id or path {doc}"
+            )
 
     if suggest:
         _suggest_anchors(repo_root, config, graph, doc=wanted, fmt=fmt)
@@ -1637,8 +1631,6 @@ def anchors_command(
 def _list_stale(graph: DocGraph, *, doc: str | None, fmt: OutputFormat) -> None:
     """Print `stale_pins`: one row per line and a count, or the JSON report."""
     import json
-
-    from irminsul.anchors import stale_pins
 
     pins = stale_pins(graph, doc)
     if fmt == OutputFormat.json:
@@ -1681,10 +1673,6 @@ def _re_pin(
     A selector that names nothing in the doc is refused before anything is written, so a
     typo in one of several does not leave the rest applied.
     """
-    from irminsul.anchors import repin_doc, unknown_selectors
-    from irminsul.checks.globs import resolve_display_path
-    from irminsul.fix import apply_fixes
-
     if wanted is not None and (scope.selective or scope.evidence):
         node = graph.by_path[Path(wanted)]
         unknown = unknown_selectors(node.body, node.frontmatter.claims, scope)
@@ -1759,7 +1747,6 @@ def _suggest_anchors(
         suggest,
         unbound_names,
     )
-    from irminsul.checks.code_spans import code_spans, is_live_doc
     from irminsul.code_references import CodeResolver
 
     resolver = CodeResolver(graph.source)
@@ -1979,7 +1966,6 @@ def change_transition(
     it, after verification.
     """
     from irminsul.change.transition import plan_transition
-    from irminsul.fix import apply_fixes
 
     repo_root, config = _load_repo(path)
     graph = build_graph(repo_root, config)
@@ -2051,8 +2037,6 @@ def change_finalize(
     work is refused, with or without `--confirm`: commit or stash first.
     """
     from irminsul.change.finalize import parse_binding_flags, plan_finalize, refuse_uncommitted_work
-    from irminsul.fix import apply_fixes
-    from irminsul.git.reader import GitReader
 
     repo_root, config = _load_repo(path)
     refuse_uncommitted_work(GitReader(), repo_root)
@@ -2122,12 +2106,16 @@ def change_finalize(
     raise typer.Exit(code=0)
 
 
-_new_app = typer.Typer(name="new", help="Scaffold a new doc atom.", no_args_is_help=True)
+_new_app = typer.Typer(
+    name="new",
+    help="Scaffold a new doc atom. Also rewrites the generated section of docs/AGENTS.md.",
+    no_args_is_help=True,
+)
 app.add_typer(_new_app)
 
 
 def _write_new_doc(repo_root: Path, config: IrminsulConfig, spec: NewSpec, *, force: bool) -> None:
-    from irminsul.new.command import write_new
+    from irminsul.new.command import refresh_manifest, write_new
 
     try:
         dest = write_new(repo_root, spec, config, force=force)
@@ -2136,6 +2124,18 @@ def _write_new_doc(repo_root: Path, config: IrminsulConfig, spec: NewSpec, *, fo
         raise typer.Exit(1) from e
     rel = dest.relative_to(repo_root).as_posix()
     typer.echo(typer.style(f"created: {rel}", fg="green"))
+    refreshed = refresh_manifest(repo_root, config)
+    for written in refreshed.written:
+        typer.echo(typer.style(f"updated: {written.as_posix()}", fg="green"))
+    if refreshed.failed:
+        for failed_path, exc in refreshed.failed:
+            why = "permission was denied" if isinstance(exc, PermissionError) else str(exc)
+            message = (
+                f"{rel} was written, but {failed_path.as_posix()} was not updated because {why}; "
+                "run `irminsul fix` to bring the map up to date"
+            )
+            typer.echo(typer.style(message, fg="red"), err=True)
+        raise typer.Exit(code=1)
 
 
 @_new_app.command("adr")
@@ -2144,7 +2144,10 @@ def new_adr(
     force: Annotated[bool, typer.Option("--force")] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Scaffold a new Architecture Decision Record."""
+    """Scaffold a new Architecture Decision Record.
+
+    Also rewrites the generated section of docs/AGENTS.md.
+    """
     from irminsul.new.command import NewSpec
 
     repo_root, config = _load_repo(path)
@@ -2188,7 +2191,10 @@ def new_component(
     force: Annotated[bool, typer.Option("--force")] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Scaffold a new component doc."""
+    """Scaffold a new component doc.
+
+    Also rewrites the generated section of docs/AGENTS.md.
+    """
     from irminsul.new.command import (
         NewSpec,
         current_owners,
@@ -2199,7 +2205,6 @@ def new_component(
     )
 
     repo_root, config = _load_repo(path)
-    from irminsul.checks.globs import external_display_for_path, resolve_display_path
 
     roots = config.paths.source_roots
 
@@ -2316,7 +2321,10 @@ def new_rfc(
     ] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Scaffold a new RFC. Run `irminsul check` first to see what the tree fails on."""
+    """Scaffold a new RFC. Run `irminsul check` first to see what the tree fails on.
+
+    Also rewrites the generated section of docs/AGENTS.md.
+    """
     from irminsul.new.command import NewSpec
 
     repo_root, config = _load_repo(path)
@@ -2396,9 +2404,12 @@ def list_review(
         typer.Option(
             "--changed",
             help="What a change may have made stale, in the working tree vs HEAD: the "
-            "sentences in any doc that name a function or class it touched, the "
-            "claims whose evidence it touched, the files it moved, and the summaries of docs "
-            "whose bodies it edited. The sentences it wrote are --written's.",
+            "sentences in the docs the queue reads that name a function or class it touched, "
+            "the claims whose evidence it touched, what an old owner still says of a file it "
+            "moved, the summaries of docs whose bodies it edited, an accepted RFC's open "
+            "tasks, and the places in those docs or the source that still hold a run of "
+            "words of a sentence it rewrote or deleted. The sentences it wrote are "
+            "--written's.",
         ),
     ] = False,
     written: Annotated[
@@ -2422,8 +2433,6 @@ def list_review(
     path: PathOpt = Path("."),
 ) -> None:
     """List the sentences to re-read, each with the code it names, selected by facts."""
-    from irminsul.git.changes import changed_line_numbers, merge_base
-    from irminsul.git.reader import GitReader
     from irminsul.listing.review import list_review as _list_review
     from irminsul.listing.review import unread_commits_note
 

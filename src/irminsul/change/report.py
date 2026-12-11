@@ -22,7 +22,14 @@ from irminsul.change.footprint import Footprint, touched_components
 from irminsul.change.gate import NEXT_STATE, Gate, Issue, declared_docs, gate, step_gate
 from irminsul.checks import Severity, sort_findings
 from irminsul.config import IrminsulConfig
-from irminsul.docgraph import DocGraph, DocNode, build_graph, is_rfc, resolve_doc_target
+from irminsul.docgraph import (
+    DocGraph,
+    DocNode,
+    build_graph,
+    is_rfc,
+    resolve_doc_target,
+    unloaded_doc,
+)
 from irminsul.docgraph_index import TasksSection, global_requirement_id
 from irminsul.errors import UserError
 from irminsul.frontmatter import (
@@ -178,7 +185,8 @@ def find_rfc_node(graph: DocGraph, config: IrminsulConfig, change: str) -> DocNo
     path = resolve_doc_target(graph, change)
     node = graph.by_path.get(Path(path)) if path is not None else None
     if node is None:
-        raise ChangeError(f"no RFC found for '{change}'")
+        unloaded = unloaded_doc(graph, change)
+        raise ChangeError(f"{change} is {unloaded}" if unloaded else f"no RFC found for '{change}'")
     if not is_rfc(node, config):
         raise ChangeError(f"'{change}' resolves to {node.path.as_posix()}, not an RFC")
     if node.frontmatter.rfc_state is None:

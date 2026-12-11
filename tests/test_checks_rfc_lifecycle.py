@@ -248,3 +248,21 @@ def test_a_backslash_resolved_by_names_the_record_on_every_platform(tmp_path: Pa
         dangling_resolved_by(graph, rfc, RfcStateEnum.accepted, rfc.frontmatter.resolved_by) is None
     )
     assert "rfc-lifecycle/dangling-resolved-by" not in {f.code for f in _findings(repo)}
+
+
+def test_a_resolved_by_record_that_does_not_parse_is_said_to_be_not_loaded(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    record = "docs/decisions/0001-record.md"
+    (repo / "docs" / "decisions").mkdir()
+    (repo / record).write_text("---\nid: [bad\n---\n\n# Record\n", encoding="utf-8")
+    (repo / "docs" / "rfcs" / "0001-example.md").write_text(
+        "---\nid: 0001-example\ntitle: Example\nstatus: stable\nrfc_state: accepted\n"
+        f"resolved_by: {record}\n---\n\n# RFC 0001\n\nProposal.\n",
+        encoding="utf-8",
+    )
+
+    [finding] = [f for f in _findings(repo) if f.code == "rfc-lifecycle/dangling-resolved-by"]
+
+    assert f"'{record}', which is not loaded: its frontmatter does not parse" in finding.message
+    assert "no such doc" not in finding.message
+    assert finding.suggestion == "repair that doc so that the graph loads it"

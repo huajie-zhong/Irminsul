@@ -27,6 +27,9 @@ from irminsul.git.changes import (
     changed_since,
     file_at_ref,
     files_at_ref,
+    missing_ref_repair,
+    option_refusal,
+    reads_as_option,
 )
 from irminsul.git.mtime import has_history
 from irminsul.git.reader import GitReader
@@ -55,6 +58,10 @@ def resolve_change_range(
     sources: list[SourceRange] = []
     if source_refs:
         from irminsul.adoption import source_ranges
+
+        for source_ref in source_refs.values():
+            if reads_as_option(source_ref):
+                raise ChangeRangeError(option_refusal(source_ref))
 
         sources, unreadable_roots = source_ranges(
             repo_root, config, source_refs, committed_only=committed_only
@@ -134,9 +141,9 @@ def _diff_failure_reason(git: GitReader, repo_root: Path, base: str) -> str:
             f"no git repository with commit history found at {repo_root}; "
             "co-change needs one to diff against"
         )
+    if reads_as_option(base):
+        return option_refusal(base)
     return (
         f"could not compute `git diff {base}...HEAD`; "
-        f"at least one ref could not be resolved in this repository. Pass a ref that exists "
-        f"here, such as the base commit or `HEAD~1`, or fetch `{base}` first "
-        "(`fetch-depth: 0` in CI)"
+        f"at least one ref could not be resolved in this repository. {missing_ref_repair(base)}"
     )

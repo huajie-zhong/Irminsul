@@ -2,12 +2,6 @@
 id: docgraph
 title: DocGraph
 status: stable
-summary: The in-memory model of the docs tree every check receives, and the one reader of fences and marked regions.
-depends_on:
-  - checks
-  - config
-  - frontmatter
-  - surface
 describes:
   - src/irminsul/docgraph.py
   - src/irminsul/docgraph_index.py
@@ -15,12 +9,20 @@ describes:
   - src/irminsul/marked_region.py
   - src/irminsul/clock.py
   - src/irminsul/source_tree.py
+depends_on:
+  - checks
+  - config
+  - frontmatter
+  - surface
 owns_tests:
   - tests/test_docgraph.py
   - tests/test_docgraph_index.py
   - tests/test_fences.py
   - tests/test_marked_region.py
   - tests/test_source_tree.py
+summary: The in-memory model of the docs tree every check receives, and the one reader of fences and marked regions.
+implements:
+  - every-warning-hint-has-an-answer
 ---
 
 # DocGraph
@@ -29,6 +31,14 @@ The [DocGraph](../GLOSSARY.md#docgraph) is the canonical in-memory representatio
 
 A doc that cannot become a node does not stop the build. `build_graph` records it in a sideband field on `DocGraph` — frontmatter that is not valid YAML or that the schema rejected, no frontmatter at all, or an id another doc already took — and the `frontmatter` check reports it. A doc whose id collided is in `by_path` and absent from `nodes`, so code that iterates `nodes` never sees it. A doc that sets a retired frontmatter key still becomes a node: `DocNode.retired_fields` names the keys it set.
 <!-- anchor: src/irminsul/docgraph.py#DocGraph.by_path @sha256:c06bfb81430b -->
+
+`unloaded_doc` words why a file named by path is not in the graph: its frontmatter does not parse, or it has none. A message that no such doc exists reads as a mistyped path, so these print that reason in its place: `irminsul anchors --doc`, `irminsul list review --doc`, `irminsul change status`, `irminsul change verify`, `irminsul change transition` and `irminsul change finalize` for the [RFC](../GLOSSARY.md#rfc) they are given, `irminsul context` for a path it matches to no doc, and the findings `rfc-lifecycle/dangling-resolved-by` and `rfc-follow-through/missing-required-update-path` for a `resolved_by` or a required update that names such a file. A reference by id still says the id is unknown: the graph keeps no id for a doc it could not load.
+<!-- anchor: tests/test_cli_anchors.py#test_a_doc_the_graph_refused_is_said_to_be_not_loaded @sha256:23126588a836 -->
+<!-- anchor: tests/test_list_review.py#test_doc_filter_says_a_doc_that_does_not_parse_is_not_loaded @sha256:1236d4575027 -->
+<!-- anchor: tests/test_cli_change.py#test_a_change_command_says_an_rfc_that_does_not_parse_is_not_loaded @sha256:fd771fe8a61c -->
+<!-- anchor: tests/test_cli_context.py#test_a_doc_that_does_not_parse_is_said_to_be_not_loaded @sha256:d4df64099e2e -->
+<!-- anchor: tests/test_checks_rfc_lifecycle.py#test_a_resolved_by_record_that_does_not_parse_is_said_to_be_not_loaded @sha256:50149195b487 -->
+<!-- anchor: tests/test_checks_rfc_required_updates.py#test_a_required_update_that_does_not_parse_is_said_to_be_not_loaded @sha256:e0ebd3b87807 -->
 
 `DocNode.body` starts *after* the frontmatter block, but findings point at files. Any check that scans the body must translate through `DocNode.file_line(body_line)` rather than reporting the enumeration index, or its line numbers land inside the frontmatter. The offset is computed once at parse time (`ParsedDoc.body_offset`) because it is not a fixed function of the frontmatter's length — the parser also strips the blank run that follows the closing delimiter.
 
@@ -47,6 +57,9 @@ A check that persists something across runs, such as the `external-links` HTTP c
 
 `graph.source_map` resolves which repository and revision each managed file answers to, from the same walks. Most commands (`list`, `refs`, `new`) never ask, so it is built on first use and cached. It lives on the graph so that there is one answer: see [where an entry is verified](adoption-record.md#where-an-entry-is-verified-decided-once). The adoption record is likewise parsed once, as `graph.adoption_record`, with `graph.adoption_error` holding why an unreadable one is not there.
 
+`is_implemented_rfc` says whether a node is a finalized [RFC](../GLOSSARY.md#rfc), a record whose text `diff-integrity` seals. Two of the checks that would ask such a record for an edit pass it over through this predicate: the `frontmatter` check for a missing summary, and `glossary-discipline` for an unlinked term, in its finding and in its fix. Other checks still reach a sealed RFC or pass over RFCs by rules of their own, which the backlog entry `four-checks-treat-a-sealed-rfc-by-rules-of-their-own` lists.
+<!-- anchor: src/irminsul/docgraph.py#is_implemented_rfc @sha256:877b0f3c8f06 -->
+
 Structured body sections are a graph concern, not a per-check regex ([RFCs have four states, and git history seals decided records](../decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md)): `graph.requirements` holds the parsed `## Requirements` section of every doc that has one, and `graph.tasks` its `## Tasks` items, each with its checkbox when it has one, so the grammar check, transitions, and change reports share one line-accurate parser. Every consumer skips fenced code through one reader, `src/irminsul/fences.py`, which depends only on the standard library so the anchor parser can share it. Its `mask_code_spans` blanks the inline code spans of a line, so a marker written in one is an example for the anchor parser and for the part finder of [anchors](anchors.md#parts-of-a-file) alike. The text between a start and an end marker comment has one reader too, `src/irminsul/marked_region.py`, built on that fence reader, so `init`, `fix`, `agents-manifest`, `list review` and `retired-references` agree on which lines are a region and each words a malformed pair in its own terms. `docgraph_index.py` builds each derived index once, with a pure builder, at the end of `build_graph`. A body's markdown is parsed once (`DocNode.tokens`) and its links are read once (`DocNode.links`), then resolved by one rule, `resolve_href`, which is GitHub's. A heading is anchored by GitHub's rule too: `slugify` drops punctuation and turns each space into a hyphen without collapsing any, so `## Scope & Limitations` is linked as `#scope--limitations`, and `headings_of` numbers a repeated heading `-1`, `-2`. `section_end` says where a heading's section ends, at the next heading of its level or a higher one, for `section_lines` and for that part finder, and `body_lines` splits a body as the parser numbers its lines, at a line feed or a carriage return and nowhere else, with no line after a final line break, so a heading's line indexes them. `prose_of` reads the same tokens for the prose a reader sees, the text and code spans of each paragraph, heading, list item and quote with no code block, comment, raw HTML block or link destination, which is what a [topic search](context.md#what-a-topic-search-reads) matches a body by. The README and the agent guides are not nodes, so `graph.guidance_files` holds each once for the run, with the root of the repository it lives in.
 <!-- anchor: src/irminsul/fences.py#FenceTracker @sha256:311630bbca2e -->
 <!-- anchor: src/irminsul/docgraph.py#DocGraph.requirements @sha256:5449f930ade6 -->
@@ -59,3 +72,16 @@ DocGraph does not check link targets — that is the `links` check's job. The gr
 Checks use the graph as read-only: every check in a run reads the same graph object, and what the graph derives on first use, such as `source`, `claims` and `source_map`, is derived once for all of them, so a check that wrote to it would change what later checks see. Nothing enforces this. `DocGraph` is a mutable dataclass, while `DocNode`, `GuidanceFile` and `ChangeRange` are frozen.
 
 The graph is kept independent of individual checks, so the shared representation does not take on one check's behaviour and a check can be added or removed without the graph changing shape. That is a preference with a reason, not a rule: nothing enforces it and no claim declares it, so a concrete case that needs otherwise is a reason to revisit this paragraph, not to work around it. Say why in the change if you add such an import. `src/irminsul/source_tree.py` is one: it walks with `walk_configured_source_files`, which lives in `checks/globs.py` beside the `globs` check that reports what the walk finds, because a second walker would be a second answer to which files are source. `DocGraph.claims` is the other: it reads `uniqueness.resolve_claims`, the one routine that matches `describes` patterns for ownership, so `uniqueness`, `globs`, both import checks, `diff-integrity` and adoption read one claims table per graph instead of each matching every pattern again.
+
+## Implemented requirements
+
+- **every-warning-hint-has-an-answer#task-checkboxes-parse** — A `## Tasks` item SHALL accept `[ ]`, `[x]` or `[X]` between its bullet and its backticked id, reading the first as an open task and the others as a done one, and its id, text and reference SHALL read as they do without the box. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/docgraph_index.py#_parse_task_bullet @sha256:2986e8c5673f -->
+  <!-- anchor: tests/test_tasks_parser.py#test_a_ticked_box_marks_the_task_done_and_leaves_the_rest_as_written @sha256:24da2fabbf46 -->
+  <!-- anchor: tests/test_tasks_parser.py#test_an_open_box_marks_the_task_open_and_leaves_the_rest_as_written @sha256:f044efe6318f -->
+  <!-- anchor: tests/test_checks_requirement_grammar.py#test_a_box_without_an_id_is_a_task_missing_its_id @sha256:9aed3be730cc -->
+- **every-warning-hint-has-an-answer#old-style-tasks-stay-valid** — A task item with no checkbox SHALL stay valid and count as open; an RFC none of whose tasks has a checkbox SHALL be reported by `change status` as not tracked instead of as zero done, and SHALL NOT raise `rfc-follow-through/all-tasks-done`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/docgraph_index.py#TasksSection.tracked @sha256:58a1708cb8b8 -->
+  <!-- anchor: tests/test_checks_requirement_grammar.py#test_a_task_list_is_silent_whether_or_not_its_items_carry_a_box @sha256:208732335ed0 -->
+  <!-- anchor: tests/test_change_report.py#test_an_implemented_rfc_with_no_checkbox_is_not_tracked_rather_than_zero_done @sha256:3996f3823003 -->
+  <!-- anchor: tests/test_change_report.py#test_a_task_with_no_checkbox_among_ticked_ones_counts_as_open @sha256:f06f87ed1a46 -->

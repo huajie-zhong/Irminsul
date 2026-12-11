@@ -124,7 +124,8 @@ def _make_context_repo(
         ),
         encoding="utf-8",
     )
-    (docs / "core-note.md").write_text(
+    (docs / "notes").mkdir()
+    (docs / "notes" / "core-note.md").write_text(
         "\n".join(
             [
                 "---",
@@ -221,8 +222,8 @@ def _make_topic_repo(tmp_path: Path) -> Path:
 def _add_active_rfc(repo: Path) -> None:
     rfcs = repo / "docs" / "rfcs"
     rfcs.mkdir(parents=True)
-    # A draft RFC still needs an inbound link: being unfinished does not make being
-    # an orphan a lesser finding.
+    # Core links the RFC: `test_context_paths_group_and_surface_active_change` reads that
+    # sentence in core's boundary text.
     core = repo / "docs" / "components" / "core.md"
     core.write_text(
         core.read_text(encoding="utf-8") + "\nSee [retry semantics](../rfcs/0001-retry.md).\n",
@@ -265,11 +266,14 @@ def _link_core(repo: Path) -> None:
     statement about the tree around a doc, not about the doc being unfinished.
     """
     docs = repo / "docs" / "components"
-    note = docs / "core-note.md"
-    note.write_text(note.read_text(encoding="utf-8") + "\nSee [core](core.md).\n", encoding="utf-8")
+    note = docs / "notes" / "core-note.md"
+    note.write_text(
+        note.read_text(encoding="utf-8") + "\nSee [core](../core.md).\n", encoding="utf-8"
+    )
     core = docs / "core.md"
     core.write_text(
-        core.read_text(encoding="utf-8") + "\nSee [the note](core-note.md).\n", encoding="utf-8"
+        core.read_text(encoding="utf-8") + "\nSee [the note](notes/core-note.md).\n",
+        encoding="utf-8",
     )
 
 
@@ -489,7 +493,7 @@ def test_context_paths_group_and_surface_active_change(tmp_path: Path) -> None:
                 "text": (
                     "Does not own the helper.\n\n"
                     "See [retry semantics](../rfcs/0001-retry.md).\n\n"
-                    "See [the note](core-note.md)."
+                    "See [the note](notes/core-note.md)."
                 ),
                 "reason": "What the owning document says this component does not do.",
                 "truncated": False,
@@ -960,6 +964,38 @@ def test_a_missing_path_no_doc_would_own_is_reported_and_not_refused(tmp_path: P
 
     assert result.exit_code == 1
     assert "src/mylib/missing.py: no owning doc found (does not exist)" in result.output
+
+
+def test_a_doc_that_does_not_parse_is_said_to_be_not_loaded(tmp_path: Path) -> None:
+    repo = _make_context_repo(tmp_path)
+    doc = "docs/components/broken.md"
+    (repo / doc).write_text("---\nid: [broken\n---\n\n# Broken\n", encoding="utf-8")
+
+    result = runner.invoke(app, ["context", doc, "--format", "json", "--path", str(repo)])
+
+    [unmatched] = json.loads(result.output)["unmatched"]
+    assert unmatched["path"] == doc
+    assert unmatched["reason"].startswith("not loaded: its frontmatter does not parse")
+
+
+def test_a_doc_that_does_not_parse_and_two_docs_claim_keeps_the_tie_as_its_reason(
+    tmp_path: Path,
+) -> None:
+    repo = _make_context_repo(tmp_path)
+    doc = "docs/components/broken.md"
+    (repo / doc).write_text("---\nid: [broken\n---\n\n# Broken\n", encoding="utf-8")
+    for owner in ("core", "helper"):
+        path = repo / "docs" / "components" / f"{owner}.md"
+        path.write_text(
+            path.read_text(encoding="utf-8").replace("describes:\n", f"describes:\n  - {doc}\n"),
+            encoding="utf-8",
+        )
+
+    result = runner.invoke(app, ["context", doc, "--format", "json", "--path", str(repo)])
+
+    [unmatched] = json.loads(result.output)["unmatched"]
+    assert unmatched["reason"].startswith("ambiguous ownership")
+    assert sorted(candidate["id"] for candidate in unmatched["candidates"]) == ["core", "helper"]
 
 
 def test_a_file_that_does_not_exist_yet_is_answered_with_the_doc_that_would_own_it(

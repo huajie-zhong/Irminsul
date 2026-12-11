@@ -40,6 +40,19 @@ class ChangedPaths:
     """The changed paths the commits do not hold. Empty when only commits are judged."""
 
 
+def reads_as_option(rev: str) -> bool:
+    """Whether git would read `rev` as an option and not as a revision: it begins with a dash."""
+    return rev.startswith("-")
+
+
+def option_refusal(rev: str) -> str:
+    """Why a value that `reads_as_option` is not handed to git as a ref."""
+    return (
+        f"`{rev}` begins with a dash, so git would read it as an option and not as a ref. "
+        "A ref whose name begins with a dash can be written in full, as in `refs/heads/-name`"
+    )
+
+
 def changed_since(
     git: GitReader, repo_root: Path, base: str, *, committed_only: bool = False
 ) -> ChangedPaths | None:
@@ -133,13 +146,12 @@ def changed_line_numbers(
     Compares the working tree with `base_ref`, or with `HEAD` when none is given, so
     staged and unstaged edits both count. An untracked file maps to None: every line
     is new. With `committed_only` the comparison ends at `HEAD` and untracked files are
-    not read.
+    not read. A `base_ref` that `reads_as_option` raises `GitChangesError` before git runs.
     """
+    if base_ref is not None and reads_as_option(base_ref):
+        raise GitChangesError(option_refusal(base_ref))
     prefix = _git_worktree_prefix(git, repo_root)
-    if (
-        base_ref is None
-        and _run_git(git, repo_root, "rev-parse", "--verify", "-q", "HEAD").returncode
-    ):
+    if base_ref is None and not _resolves(git, repo_root, "HEAD"):
         base_ref = _EMPTY_TREE
     result = _run_git(
         git,
@@ -167,7 +179,14 @@ def changed_line_numbers(
         live=not committed_only,
     )
     if result.returncode != 0:
-        raise GitChangesError(_git_error_detail(result, "git diff failed"))
+        detail = _git_error_detail(result, "git diff failed")
+        if (
+            base_ref
+            and _resolves(git, repo_root, "HEAD")
+            and not _holds_object(git, repo_root, base_ref)
+        ):
+            detail = f"{detail}\n{missing_ref_repair(base_ref)}"
+        raise GitChangesError(detail)
 
     changed: dict[str, set[int] | None] = {}
     current: str | None = None
@@ -201,8 +220,26 @@ def changed_line_numbers(
     return changed
 
 
+def missing_ref_repair(base: str) -> str:
+    """What to do about a base this repository holds no object for."""
+    return (
+        f"Pass a ref that exists here, such as the base commit or `HEAD~1`, or fetch `{base}` "
+        "first (`fetch-depth: 0` in CI)"
+    )
+
+
+def _resolves(git: GitReader, repo_root: Path, rev: str) -> bool:
+    return _run_git(git, repo_root, "rev-parse", "--verify", "--quiet", rev).returncode == 0
+
+
+def _holds_object(git: GitReader, repo_root: Path, name: str) -> bool:
+    return _run_git(git, repo_root, "cat-file", "-e", name).returncode == 0
+
+
 def merge_base(git: GitReader, repo_root: Path, first: str, second: str) -> str | None:
-    """The merge base of two refs, or None when they share no history."""
+    """The merge base of two refs, or None when they share no history or either `reads_as_option`."""
+    if reads_as_option(first) or reads_as_option(second):
+        return None
     result = _run_git(git, repo_root, "merge-base", first, second)
     if result.returncode != 0:
         return None
@@ -325,8 +362,11 @@ def has_revision(git: GitReader, repo_root: Path, rev: str) -> bool:
     abbreviation, or anything else git is willing to interpret, and the question here is
     whether a specific recorded commit is present in this history. A shallow clone that
     does not reach it answers False, which is the honest answer — the revision is not in
-    this checkout, so nothing can be read at it.
+    this checkout, so nothing can be read at it. A `rev` that `reads_as_option` is not held:
+    git is not run.
     """
+    if reads_as_option(rev):
+        return False
     return (
         _run_git(git, repo_root, "rev-parse", "--verify", "--quiet", f"{rev}^{{commit}}").returncode
         == 0
@@ -338,8 +378,11 @@ def is_ancestor(git: GitReader, repo_root: Path, candidate: str, of: str) -> boo
 
     False when either is missing from this checkout, which is the honest answer: a commit this
     clone cannot see is a commit it cannot place on a history. Callers that need to tell "not
-    an ancestor" from "not here" ask about presence separately.
+    an ancestor" from "not here" ask about presence separately. False without running git when
+    either one `reads_as_option`.
     """
+    if reads_as_option(candidate) or reads_as_option(of):
+        return False
     return _run_git(git, repo_root, "merge-base", "--is-ancestor", candidate, of).returncode == 0
 
 

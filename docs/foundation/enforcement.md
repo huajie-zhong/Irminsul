@@ -13,12 +13,28 @@ claims:
     evidence:
       - pyproject.toml#project.dependencies
       - pyproject.toml#project.optional-dependencies
-      - src/irminsul/checks/pipeline.py
+      - src/irminsul/checks/pipeline.py#finding_sources
+      - src/irminsul/checks/pipeline.py#_classes
+      - src/irminsul/checks/pipeline.py#class_of
+      - src/irminsul/checks/pipeline.py#effective_class
+      - src/irminsul/checks/pipeline.py#apply_classes
+      - src/irminsul/checks/pipeline.py#run_check
+      - src/irminsul/checks/pipeline.py#finish
+      - src/irminsul/checks/pipeline.py#pass_findings
+      - src/irminsul/checks/pipeline.py#run_checks
       - src/irminsul/checks/base.py#FindingClass
     pinned:
       pyproject.toml#project.dependencies: sha256:fdbc39214086
       pyproject.toml#project.optional-dependencies: sha256:cc4abf973bce
-      src/irminsul/checks/pipeline.py: sha256:609f8054eaae
+      src/irminsul/checks/pipeline.py#finding_sources: sha256:4bd552f7abf7
+      src/irminsul/checks/pipeline.py#_classes: sha256:1d32fc6275ec
+      src/irminsul/checks/pipeline.py#class_of: sha256:1ffa68696f57
+      src/irminsul/checks/pipeline.py#effective_class: sha256:9ea0c0875a44
+      src/irminsul/checks/pipeline.py#apply_classes: sha256:c73d348ca28a
+      src/irminsul/checks/pipeline.py#run_check: sha256:e20a9f7ba209
+      src/irminsul/checks/pipeline.py#finish: sha256:e1a6840f3570
+      src/irminsul/checks/pipeline.py#pass_findings: sha256:7aaa65956453
+      src/irminsul/checks/pipeline.py#run_checks: sha256:a1e49a4586a9
       src/irminsul/checks/base.py#FindingClass: sha256:e38fdecc9394
   - id: certain-findings-block
     state: enabled
@@ -28,22 +44,86 @@ claims:
     evidence:
       - .github/workflows/ci.yml
       - irminsul.toml
-      - src/irminsul/checks/pipeline.py
+      - src/irminsul/checks/pipeline.py#PASSES
+      - src/irminsul/checks/pipeline.py#finding_sources
+      - src/irminsul/checks/pipeline.py#_classes
+      - src/irminsul/checks/pipeline.py#_drafts_exempt
+      - src/irminsul/checks/pipeline.py#class_of
+      - src/irminsul/checks/pipeline.py#_answers
+      - src/irminsul/checks/pipeline.py#_FIX
+      - src/irminsul/checks/pipeline.py#answer_of
+      - src/irminsul/checks/pipeline.py#effective_class
+      - src/irminsul/checks/pipeline.py#apply_classes
+      - src/irminsul/checks/pipeline.py#finish
+      - src/irminsul/checks/pipeline.py#pass_findings
+      - src/irminsul/checks/pipeline.py#RunResult.failing
+      - src/irminsul/checks/pipeline.py#RunResult.failed
+      - src/irminsul/checks/pipeline.py#RunResult.with_baseline
+      - src/irminsul/checks/pipeline.py#failing_findings
+      - src/irminsul/checks/pipeline.py#run_checks
+      - src/irminsul/checks/pipeline.py#select_checks
+      - src/irminsul/checks/pipeline.py#_on_draft
     pinned:
       .github/workflows/ci.yml: sha256:18ef8c6bad1a
       irminsul.toml: sha256:6baea1f3361b
-      src/irminsul/checks/pipeline.py: sha256:609f8054eaae
+      src/irminsul/checks/pipeline.py#PASSES: sha256:74a18356d325
+      src/irminsul/checks/pipeline.py#finding_sources: sha256:4bd552f7abf7
+      src/irminsul/checks/pipeline.py#_classes: sha256:1d32fc6275ec
+      src/irminsul/checks/pipeline.py#_drafts_exempt: sha256:7e7db41d8df4
+      src/irminsul/checks/pipeline.py#class_of: sha256:1ffa68696f57
+      src/irminsul/checks/pipeline.py#_answers: sha256:48be6a3fe2c5
+      src/irminsul/checks/pipeline.py#_FIX: sha256:3d58509d78e2
+      src/irminsul/checks/pipeline.py#answer_of: sha256:2215b944043e
+      src/irminsul/checks/pipeline.py#effective_class: sha256:9ea0c0875a44
+      src/irminsul/checks/pipeline.py#apply_classes: sha256:c73d348ca28a
+      src/irminsul/checks/pipeline.py#finish: sha256:e1a6840f3570
+      src/irminsul/checks/pipeline.py#pass_findings: sha256:7aaa65956453
+      src/irminsul/checks/pipeline.py#RunResult.failing: sha256:907f06321883
+      src/irminsul/checks/pipeline.py#RunResult.failed: sha256:f05842c0c941
+      src/irminsul/checks/pipeline.py#RunResult.with_baseline: sha256:f68130fb28ba
+      src/irminsul/checks/pipeline.py#failing_findings: sha256:b180aa1a4475
+      src/irminsul/checks/pipeline.py#run_checks: sha256:a1e49a4586a9
+      src/irminsul/checks/pipeline.py#select_checks: sha256:6933d38acd95
+      src/irminsul/checks/pipeline.py#_on_draft: sha256:bff3ea5bacdc
   - id: hints-advise
     state: implemented
     kind: advisory_checks
     relation: governs-evidence
     claim: A hint or time finding is never an error — a run fails on one only when the invocation opts in to failing on it, an info-severity hint never fails a run, and a time finding is left out of a run given a diff range.
     evidence:
-      - src/irminsul/checks/pipeline.py
-      - src/irminsul/cli.py
+      - src/irminsul/checks/pipeline.py#finding_sources
+      - src/irminsul/checks/pipeline.py#_classes
+      - src/irminsul/checks/pipeline.py#class_of
+      - src/irminsul/checks/pipeline.py#effective_class
+      - src/irminsul/checks/pipeline.py#apply_classes
+      - src/irminsul/checks/pipeline.py#finish
+      - src/irminsul/checks/pipeline.py#RunResult.failing
+      - src/irminsul/checks/pipeline.py#RunResult.failed
+      - src/irminsul/checks/pipeline.py#failing_findings
+      - src/irminsul/checks/pipeline.py#run_checks
+      - src/irminsul/cli.py#check
+      - src/irminsul/cli.py#_failing_classes
+      - src/irminsul/cli.py#context_command
+      - src/irminsul/context.py#context_report_should_fail
+      - src/irminsul/context.py#_edit_validation
+      - src/irminsul/context.py#_change_validation
     pinned:
-      src/irminsul/checks/pipeline.py: sha256:609f8054eaae
-      src/irminsul/cli.py: sha256:5b3d1832758f
+      src/irminsul/checks/pipeline.py#finding_sources: sha256:4bd552f7abf7
+      src/irminsul/checks/pipeline.py#_classes: sha256:1d32fc6275ec
+      src/irminsul/checks/pipeline.py#class_of: sha256:1ffa68696f57
+      src/irminsul/checks/pipeline.py#effective_class: sha256:9ea0c0875a44
+      src/irminsul/checks/pipeline.py#apply_classes: sha256:c73d348ca28a
+      src/irminsul/checks/pipeline.py#finish: sha256:e1a6840f3570
+      src/irminsul/checks/pipeline.py#RunResult.failing: sha256:907f06321883
+      src/irminsul/checks/pipeline.py#RunResult.failed: sha256:f05842c0c941
+      src/irminsul/checks/pipeline.py#failing_findings: sha256:b180aa1a4475
+      src/irminsul/checks/pipeline.py#run_checks: sha256:a1e49a4586a9
+      src/irminsul/cli.py#check: sha256:a153692c5dd3
+      src/irminsul/cli.py#_failing_classes: sha256:ca7b2d55448b
+      src/irminsul/cli.py#context_command: sha256:a8e21f8d08bc
+      src/irminsul/context.py#context_report_should_fail: sha256:cd440dec457a
+      src/irminsul/context.py#_edit_validation: sha256:414c9eca7d9b
+      src/irminsul/context.py#_change_validation: sha256:57ffaa0d2867
   - id: fix-remediation-available
     state: implemented
     kind: auto_fix
@@ -54,8 +134,8 @@ claims:
       - src/irminsul/fix.py
       - src/irminsul/checks/base.py#Fix
     pinned:
-      src/irminsul/cli.py#fix: sha256:9c143a6c3818
-      src/irminsul/fix.py: sha256:26d9ecc85d69
+      src/irminsul/cli.py#fix: sha256:c5e75d8ce40e
+      src/irminsul/fix.py: sha256:d003010d8701
       src/irminsul/checks/base.py#Fix: sha256:3764b0c9edcd
   - id: source-deletion-reckoning-available
     state: enabled
@@ -67,7 +147,7 @@ claims:
       - src/irminsul/checks/co_change.py
     pinned:
       .github/workflows/ci.yml: sha256:18ef8c6bad1a
-      src/irminsul/checks/co_change.py: sha256:f7dcfc1dc6ef
+      src/irminsul/checks/co_change.py: sha256:f949b4018e56
 ---
 
 # Mechanical Enforcement
@@ -79,7 +159,7 @@ The point of the whole system is that you do not have to remember every rule. Th
 Every check is deterministic, and every finding it reports has one of three [finding classes](../GLOSSARY.md#finding-class): <!-- claim:checks-are-deterministic -->
 
 - **Certain** findings prove the tree breaks a rule, such as a link to a file that does not exist, and fail CI unless a commit trailer of the change accepts them, or the finding is one of a draft doc's own unfinished-doc codes. <!-- claim:certain-findings-block -->
-- **Hint** findings need judgment, such as a doc older than the code it claims, and fail a run only when the invocation opts in with `--fail-on`. <!-- claim:hints-advise -->
+- **Hint** findings need judgment, such as a doc that did not change in the change that edited the code it claims, and fail a run only when the invocation opts in with `--fail-on`. <!-- claim:hints-advise -->
 - **Time** findings come from elapsed time or the outside world, and a run given a diff range leaves them out, so a pull request is never blamed for one. <!-- claim:hints-advise -->
 
 Every finding is computed; what separates the classes is whether the computation proves a rule broken. A certain finding does, so it blocks until a trailer of the change accepts it, a draft doc's own unfinished-doc codes apart. A hint shows only that something may be wrong, and the judgment belongs to the agent or reviewer reading it, because build correctness never depends on model judgment ([Principles](principles.md#goals)). [Finding classes decide what blocks](../decisions/finding-classes-decide-what-blocks.md) records the classes, and `irminsul explain <code>` prints the class of any code. <!-- claim:checks-are-deterministic -->

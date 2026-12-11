@@ -28,8 +28,11 @@ from irminsul.config import (
 from irminsul.frontmatter import (
     DocFrontmatter,
     ParseFailure,
+    RfcStateEnum,
     parse_doc,
 )
+from irminsul.git.mtime import git_root_for, pending_time
+from irminsul.git.reader import GitReader
 
 if TYPE_CHECKING:
     from markdown_it.token import Token
@@ -37,7 +40,6 @@ if TYPE_CHECKING:
     from irminsul.adoption import AdoptionRecord
     from irminsul.checks.uniqueness import Claim
     from irminsul.docgraph_index import Heading, Link, RequirementsSection, TasksSection
-    from irminsul.git.reader import GitReader
     from irminsul.source_map import SourceMap
     from irminsul.source_tree import SourceTree
 
@@ -287,9 +289,6 @@ class DocGraph:
         the base side of `--delta`, asks for itself without discarding what this one read.
         """
         if self._git is None:
-            from irminsul.git.mtime import pending_time
-            from irminsul.git.reader import GitReader
-
             self._git = GitReader(pending=None if self.committed_only else pending_time(self.now))
         return self._git
 
@@ -425,7 +424,6 @@ def read_guidance(repo_root: Path, config: IrminsulConfig) -> list[GuidanceFile]
 def _own_root(repo_root: Path, display: str, absolute: Path) -> str | None:
     if not (display.startswith("../") or Path(display).is_absolute()):
         return ""
-    from irminsul.git.mtime import git_root_for
 
     git_root = git_root_for(absolute)
     if git_root is None:
@@ -475,11 +473,29 @@ def resolve_doc_target(graph: DocGraph, target: str) -> str | None:
     return None
 
 
+def unloaded_doc(graph: DocGraph, target: str) -> str | None:
+    """Why the file `target` names by path is not in the graph, worded to follow "is", or
+    None when it names no file the graph refused. A caller that found no doc says this in
+    place of "no such doc", which sends the reader of a file that exists to look for a typo."""
+    wanted = Path(_spelled_from_root(graph.repo_root, target))
+    for failure in graph.parse_failures:
+        if failure.path == wanted:
+            return f"not loaded: its frontmatter does not parse ({failure.error})"
+    if wanted in graph.missing_frontmatter:
+        return "not loaded: it has no frontmatter"
+    return None
+
+
 def is_rfc(node: DocNode, config: IrminsulConfig | None) -> bool:
     """A proposal record: a doc in the rfcs layer other than the layer's INDEX."""
     return (
         node.path.name != "INDEX.md" and layer_of(config or IrminsulConfig(), node.path) == "rfcs"
     )
+
+
+def is_implemented_rfc(node: DocNode, config: IrminsulConfig | None) -> bool:
+    """A finalized proposal record, which `diff-integrity/implemented-rfc-changed` seals."""
+    return is_rfc(node, config) and node.frontmatter.rfc_state == RfcStateEnum.implemented
 
 
 def is_decision(node: DocNode, config: IrminsulConfig | None) -> bool:

@@ -37,7 +37,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:9db55f1f7631
+      src/irminsul/context.py: sha256:8094e44e8c87
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
 implements:
@@ -56,9 +56,10 @@ The command takes exactly one input mode, and `irminsul context --help` says wha
 <!-- anchor: src/irminsul/context.py#ContextResult.missing_inputs @sha256:244fe8cd607f -->
 <!-- anchor: src/irminsul/context.py#UnmatchedPath.missing @sha256:7f726f922998 -->
 
-A doc path is its own owner, and a test file reaches every doc that lists it in `owns_tests:` or `recommended_tests:`. A source file is owned by the doc whose `describes` glob matches it most specifically, scored by `claims_for`, the routine the `uniqueness` check reads. When two docs tie, the path has no owner: context lists both as candidates under "ambiguous ownership", and `uniqueness` reports the same tie as an error. A path nothing owns still lists the claims whose `evidence` names it, so an agent editing a file no component owns is told which contract binds the change. When the [adoption record](adoption-record.md) excepts such a path, `UnmatchedPath.recorded_debt` says so before the edit: a change that edits it must give it an owning doc in the same change, or `check --diff` fails with `diff-integrity/adoption-debt-touched`. After an edit, the files Irminsul writes and judges itself, which `_tool_files` names from `paths.baseline`, `paths.adoption` and `manifest_rel_path` (the manifest path [`irminsul fix`](new-list-regen.md) regenerates, read from there so the two cannot name different files), the guidance files of `DocGraph.guidance_files` (the README, the agent guides and `paths.extra_docs`), and the files `paths.source_excludes` names, such as the fixture repositories of a test suite, are left out of the unmatched list unless a claim cites one, because no doc is meant to own them.
+A doc path is its own owner, and a test file reaches every doc that lists it in `owns_tests:` or `recommended_tests:`. A doc whose frontmatter does not parse, or that has none, is no node and owns nothing: unless a `describes` glob of another doc claims its file, its path is listed as unmatched, with the reason `unloaded_doc` gives where another path says no owning doc was found. A source file is owned by the doc whose `describes` glob matches it most specifically, scored by `claims_for`, the routine the `uniqueness` check reads. When two docs tie, the path has no owner: context lists both as candidates under "ambiguous ownership", and `uniqueness` reports the same tie as an error. A path nothing owns still lists the claims whose `evidence` names it, so an agent editing a file no component owns is told which contract binds the change. When the [adoption record](adoption-record.md) excepts such a path, `UnmatchedPath.recorded_debt` says so before the edit: a change that edits it must give it an owning doc in the same change, or `check --diff` fails with `diff-integrity/adoption-debt-touched`. After an edit, the files Irminsul writes and judges itself, which `_tool_files` names from `paths.baseline`, `paths.adoption` and `manifest_rel_path` (the manifest path [`irminsul fix`](new-list-regen.md) regenerates, read from there so the two cannot name different files), the guidance files of `DocGraph.guidance_files` (the README, the agent guides and `paths.extra_docs`), and the files `paths.source_excludes` names, such as the fixture repositories of a test suite, are left out of the unmatched list unless a claim cites one, because no doc is meant to own them.
 <!-- anchor: src/irminsul/context.py#UnmatchedPath.recorded_debt @sha256:ba5798ce6f3b -->
 <!-- anchor: tests/test_cli_context.py#test_context_after_edit_leaves_files_the_config_excludes_out_of_unmatched @sha256:e2e0460449ba -->
+<!-- anchor: tests/test_cli_context.py#test_a_doc_that_does_not_parse_is_said_to_be_not_loaded @sha256:d4df64099e2e -->
 
 ## Which tests a source file gets
 
@@ -153,7 +154,7 @@ commit of the change carries the trailer. Once the work is committed, a run give
 `--base-ref` reads the trailer, so a CI step can gate on the exit code: with no trailer, and
 no further uncommitted work in the file, the finding is a new error here too, because a
 commit could have carried it.
-<!-- anchor: src/irminsul/context.py#_awaiting_trailer @sha256:076a76025743 -->
+<!-- anchor: src/irminsul/context.py#_awaiting_trailer @sha256:70a8135de9ad -->
 <!-- anchor: src/irminsul/context.py#ChangeValidation.awaiting_trailer @sha256:f22d1c9532bf -->
 
 The findings an edit reports are the ones this change caused: the comparison above, over
@@ -218,7 +219,7 @@ Content extraction does not rank relationships, estimate tokens, perform semanti
   <!-- anchor: src/irminsul/context.py#_change_range @sha256:f00cafabdda8 -->
   <!-- anchor: tests/test_context_validation_states.py#test_an_uncommitted_edit_to_recorded_debt_fails_with_no_base @sha256:da6599ed4e48 -->
 - **an-edit-with-no-base-is-judged-against-head#a-finding-that-waits-for-the-commits-trailer-does-not-fail** — `context --after-edit` SHALL NOT count as a new error, and SHALL NOT fail on, a certain finding whose code declares the answer `trailer` and that is about a file with uncommitted changes. It SHALL report that finding apart from the errors the change introduced, with the trailer to write, and SHALL say how many such findings wait. `check --diff` SHALL still fail on the finding until a commit of the change carries the trailer. (provenance: code; [RFC](../rfcs/an-edit-with-no-base-is-judged-against-head.md))
-  <!-- anchor: src/irminsul/context.py#_awaiting_trailer @sha256:076a76025743 -->
+  <!-- anchor: src/irminsul/context.py#_awaiting_trailer @sha256:70a8135de9ad -->
   <!-- anchor: tests/test_context_validation_states.py#test_a_finding_the_commits_trailer_answers_does_not_fail_before_the_commit @sha256:c6ab05e586ee -->
 - **a-topic-search-reads-doc-bodies#topic-search-matches-body-prose** — `context --topic` SHALL return a doc whose body prose contains every word of the query, ranked below each doc that matches through its id, title, path, `describes`, tests, tags, `summary` or headings. (provenance: code; [RFC](../rfcs/a-topic-search-reads-doc-bodies.md))
   <!-- anchor: src/irminsul/context.py#_pending_for_topic @sha256:61ec7a8f51b7 -->
@@ -228,7 +229,7 @@ Content extraction does not rank relationships, estimate tokens, perform semanti
   <!-- anchor: tests/test_cli_context.py#test_context_topic_caps_only_the_matches_that_need_the_body @sha256:04ba8d67e9b5 -->
 - **a-change-re-asks-the-sentences-that-name-its-code#packet-names-docs-naming-a-file** — `irminsul context <path>` SHALL list, under `named_by`, each live doc, decision record and guidance file with a sentence whose code span names anything Irminsul resolves to code in that path, other than the path itself, with the number of such sentences, the eight docs with the most in the plain output with a count of the rest, and every doc in the JSON. An option SHALL count only when its sentence names the command that declares it, or one command alone declares it. (provenance: code; [RFC](../rfcs/a-change-re-asks-the-sentences-that-name-its-code.md))
   <!-- anchor: src/irminsul/context.py#_named_by @sha256:06d48241ea4e -->
-  <!-- anchor: src/irminsul/listing/review.py#docs_naming @sha256:ef7598065eb2 -->
+  <!-- anchor: src/irminsul/listing/review.py#docs_naming @sha256:7f253536007f -->
   <!-- anchor: tests/test_cli_context.py#test_a_packet_names_the_docs_that_name_code_in_the_file @sha256:ff7117d60505 -->
   <!-- anchor: tests/test_cli_context.py#test_named_by_counts_a_typescript_export @sha256:1ef8ec6045fc -->
   <!-- anchor: tests/test_cli_context.py#test_the_plain_packet_lists_eight_docs_and_counts_the_rest @sha256:f78856282a79 -->

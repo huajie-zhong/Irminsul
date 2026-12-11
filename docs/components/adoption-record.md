@@ -28,7 +28,7 @@ claims:
       - src/irminsul/checks/uniqueness.py
       - src/irminsul/checks/owned_tests.py
     pinned:
-      src/irminsul/adoption.py: sha256:819326350fe2
+      src/irminsul/adoption.py: sha256:6854bdb1510a
       src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
       src/irminsul/checks/owned_tests.py: sha256:0643881c0a53
   - id: adoption-record-only-shrinks
@@ -42,8 +42,8 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/adoption.py: sha256:819326350fe2
-      src/irminsul/checks/adoption_seal.py: sha256:677c771db90c
+      src/irminsul/adoption.py: sha256:6854bdb1510a
+      src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: adoption-exception-does-not-return
@@ -56,7 +56,7 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:677c771db90c
+      src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: cross-repo-debt-is-pinned
@@ -69,7 +69,7 @@ claims:
       - src/irminsul/checks/uniqueness.py
       - src/irminsul/checks/adoption_record.py
     pinned:
-      src/irminsul/adoption.py: sha256:819326350fe2
+      src/irminsul/adoption.py: sha256:6854bdb1510a
       src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
       src/irminsul/checks/adoption_record.py: sha256:210962a2c53c
   - id: adopting-obligations-are-complete
@@ -82,7 +82,7 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:677c771db90c
+      src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: record-validity-is-asked-on-every-path
@@ -91,12 +91,26 @@ claims:
     relation: governs-evidence
     claim: Every execution path that reaches a verdict runs the pass that validates the adoption record, so a check may delegate reporting an unreadable or unverifiable record only because the calling path guarantees the reporter runs.
     evidence:
-      - src/irminsul/checks/pipeline.py
-      - src/irminsul/context.py
+      - src/irminsul/checks/pipeline.py#PASSES
+      - src/irminsul/checks/pipeline.py#run_check
+      - src/irminsul/checks/pipeline.py#pass_findings
+      - src/irminsul/checks/pipeline.py#run_checks
+      - src/irminsul/context.py#build_context_report
+      - src/irminsul/context.py#context_report_should_fail
+      - src/irminsul/context.py#_run_checks
+      - src/irminsul/context.py#_edit_validation
+      - src/irminsul/context.py#_change_validation
       - src/irminsul/mcp_server.py
     pinned:
-      src/irminsul/checks/pipeline.py: sha256:609f8054eaae
-      src/irminsul/context.py: sha256:9db55f1f7631
+      src/irminsul/checks/pipeline.py#PASSES: sha256:74a18356d325
+      src/irminsul/checks/pipeline.py#run_check: sha256:e20a9f7ba209
+      src/irminsul/checks/pipeline.py#pass_findings: sha256:7aaa65956453
+      src/irminsul/checks/pipeline.py#run_checks: sha256:a1e49a4586a9
+      src/irminsul/context.py#build_context_report: sha256:0a9ef3fd0fab
+      src/irminsul/context.py#context_report_should_fail: sha256:cd440dec457a
+      src/irminsul/context.py#_run_checks: sha256:1c07e6a5decb
+      src/irminsul/context.py#_edit_validation: sha256:414c9eca7d9b
+      src/irminsul/context.py#_change_validation: sha256:57ffaa0d2867
       src/irminsul/mcp_server.py: sha256:a96dc80bc158
 ---
 
@@ -226,6 +240,8 @@ silent only because every path that reaches a verdict — `irminsul check`, `con
 --after-edit`, the MCP `check` tool and the `change` gates — runs the checks through
 `run_checks`, which runs the `adoption-record` pass whatever `checks.enabled` names
 ([checks](checks.md)). <!-- claim:record-validity-is-asked-on-every-path -->
+<!-- anchor: tests/test_adoption_validation_contract.py#test_no_entry_point_can_skip_a_pass @sha256:05934f47e118 -->
+<!-- anchor: tests/test_adoption_validation_contract.py#test_only_known_runners_assemble_a_check_run @sha256:667b058ef902 -->
 
 ## Where an entry is verified, decided once
 

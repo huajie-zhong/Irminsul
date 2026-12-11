@@ -83,6 +83,7 @@ from irminsul.config import (
     LayerName,
     in_layer,
     layer_prefix,
+    normalize_layer_path,
 )
 from irminsul.declared_tests import governed_as_test, is_test_path
 from irminsul.docgraph import DocGraph
@@ -262,9 +263,8 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "A setting that decides how much a check asks was weakened: the check was "
         "switched off through its own `enabled` key, a threshold it fires above was "
         "widened, the glossary it reads was repointed, a declared source was removed "
-        "or given another path or ref, the docs `schema-leak` scans were set or lost an "
-        "entry, or the link cache was moved, kept longer or given a longer request "
-        "timeout. None of these touch `checks.enabled`, so the check stays listed while "
+        "or given another path or ref, or the link cache was moved, kept longer or given "
+        "a longer request timeout. None of these touch `checks.enabled`, so the check stays listed while "
         "asking less. Restore the setting."
     ),
     CODE_RULES_NARROWED: (
@@ -1423,7 +1423,6 @@ _SEALS: Final[dict[str, _Seal]] = {
     "paths.sources.ref": _Seal("any-change", CODE_SETTING_WEAKENED),
     # A trailer names the check it turns off.
     "checks.enabled": _Seal("narrowed", CODE_CHECK_DISABLED, cites_entry=True),
-    "checks.schema_leak.protected_paths": _Seal("set-or-narrowed", CODE_SETTING_WEAKENED),
     "checks.external_links.enabled": _Seal("false", CODE_SETTING_WEAKENED),
     "checks.external_links.timeout_seconds": _Seal("raised", CODE_SETTING_WEAKENED),
     "checks.external_links.cache_path": _Seal(
@@ -1438,7 +1437,9 @@ _SEALS: Final[dict[str, _Seal]] = {
     "languages.enabled": _Seal("narrowed", CODE_SOURCE_EXCLUDED),
     "frameworks.enabled": _Seal("set-or-narrowed", CODE_RULES_NARROWED),
     **{
-        f"layers.{layer}.path": _Seal("any-change", CODE_LAYER_RULE_DISABLED)
+        f"layers.{layer}.path": _Seal(
+            "any-change", CODE_LAYER_RULE_DISABLED, normalize=normalize_layer_path
+        )
         for layer in LAYER_NAMES
     },
     **{

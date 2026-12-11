@@ -4,6 +4,8 @@ title: Architecture overview
 status: stable
 summary: High-level picture of CLI → DocGraph → Checks → CI.
 describes: []
+owns_tests:
+  - tests/test_import_structure.py
 claims:
   - id: checks-consume-the-graph
     state: implemented
@@ -11,15 +13,23 @@ claims:
     relation: governs-evidence
     claim: A check receives the DocGraph built once for the invocation and returns a list of Findings; that signature is the whole interface between the pipeline and a check.
     evidence:
-      - src/irminsul/docgraph.py
+      - src/irminsul/docgraph.py#DocGraph
+      - src/irminsul/docgraph.py#build_graph
       - src/irminsul/checks/base.py#Check
       - src/irminsul/checks/base.py#FindingSource
-      - src/irminsul/checks/pipeline.py
+      - src/irminsul/checks/pipeline.py#run_check
+      - src/irminsul/checks/pipeline.py#pass_findings
+      - src/irminsul/checks/pipeline.py#run_delta
+      - src/irminsul/checks/pipeline.py#run_checks
     pinned:
-      src/irminsul/docgraph.py: sha256:0b14cdab3876
+      src/irminsul/docgraph.py#DocGraph: sha256:8bea5223a48a
+      src/irminsul/docgraph.py#build_graph: sha256:de64a2904264
       src/irminsul/checks/base.py#Check: sha256:92ac33b98d45
       src/irminsul/checks/base.py#FindingSource: sha256:5627116aaf85
-      src/irminsul/checks/pipeline.py: sha256:609f8054eaae
+      src/irminsul/checks/pipeline.py#run_check: sha256:e20a9f7ba209
+      src/irminsul/checks/pipeline.py#pass_findings: sha256:7aaa65956453
+      src/irminsul/checks/pipeline.py#run_delta: sha256:5288f00e3afe
+      src/irminsul/checks/pipeline.py#run_checks: sha256:a1e49a4586a9
   - id: action-adds-no-logic
     state: implemented
     kind: invariant
@@ -56,6 +66,12 @@ The composite Action (`action.yml`) installs the CLI and calls it, holding no lo
 ## Structure
 
 [Layers](layers.md) defines where docs are placed and which rules each layer's docs follow; the generated [manifest](../AGENTS.md) lists every doc with its summary.
+
+## Imports
+
+A module of the package imports the package's other modules at its top. An import stays inside a function for one of three reasons. It is on an import cycle: a module it loads leads back to the module it sits in, through the package's imports at the top of a module or inside a function. It loads a module that neither `import irminsul.cli` nor importing the module it sits in would load, so this import loads that module only when the function runs. Or a test replaces the imported name on the module that defines it, so the import has to run when the function is called. `test_an_import_of_a_package_module_inside_a_function_has_a_reason` in `tests/test_import_structure.py` holds the rule: `_imports_with_no_reason` finds each function-level import of a package module that the first two reasons do not explain, and the test fails on one unless the list of held imports at the top of that file names it with the test that replaces the name. It reads no import of the standard library or of another library.
+<!-- anchor: tests/test_import_structure.py#_imports_with_no_reason @sha256:63e2c119d4bf -->
+<!-- anchor: tests/test_import_structure.py#test_an_import_of_a_package_module_inside_a_function_has_a_reason @sha256:54ac2c0d8150 -->
 
 ## What's not here
 
