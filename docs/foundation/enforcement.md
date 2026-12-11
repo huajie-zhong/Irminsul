@@ -122,8 +122,8 @@ claims:
       src/irminsul/cli.py#_failing_classes: sha256:ca7b2d55448b
       src/irminsul/cli.py#context_command: sha256:a8e21f8d08bc
       src/irminsul/context.py#context_report_should_fail: sha256:cd440dec457a
-      src/irminsul/context.py#_edit_validation: sha256:414c9eca7d9b
-      src/irminsul/context.py#_change_validation: sha256:cd2e5151be27
+      src/irminsul/context.py#_edit_validation: sha256:c27376ba5a42
+      src/irminsul/context.py#_change_validation: sha256:07be84df0189
   - id: fix-remediation-available
     state: implemented
     kind: auto_fix

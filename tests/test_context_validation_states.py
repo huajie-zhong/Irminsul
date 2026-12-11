@@ -736,3 +736,62 @@ def test_a_waiting_finding_does_not_fail_a_change_that_was_not_compared(tmp_path
     assert data["validation"]["change"]["awaiting_trailer"] == 1
     assert data["next_actions"][-1]["command"] == "irminsul check"
     assert code == 1
+
+
+# --- a base that has moved since the branch was cut -----------------------------------
+
+
+def _cut_branch(root: Path) -> None:
+    """`main` holds the seed, and `feature` is cut from it and checked out."""
+    git(root, "branch", "-M", "main")
+    git(root, "checkout", "-q", "-b", "feature")
+
+
+def test_a_finding_the_base_has_since_fixed_is_not_charged_to_the_change(tmp_path: Path) -> None:
+    """`legacy` is on `main` when `feature` is cut, so the branch inherited its finding. `main`
+    then deletes it. The change runs from the merge base, which still holds it, so the edit is
+    not charged for it, as it is not when the merge base is named by its commit."""
+    root = _repo(tmp_path)
+    _broken(root, "legacy")
+    commit_all(root, "inherit a broken doc")
+    _cut_branch(root)
+    git(root, "checkout", "-q", "main")
+    (root / "docs" / "components" / "legacy.md").unlink()
+    commit_all(root, "main deletes the broken doc")
+    git(root, "checkout", "-q", "feature")
+    write(root, "src/core.py", "X = 2\n")
+
+    code, data = _ctx(root, "--after-edit", "--base-ref", "main")
+
+    assert data["validation"]["repository"]["state"] == "failed"
+    assert data["validation"]["change"] == {
+        "state": "passed",
+        "new_errors": 0,
+        "awaiting_trailer": 0,
+        "baseline": "main",
+        "reason": None,
+    }
+    assert code == 0
+    merge_base = git(root, "merge-base", "main", "HEAD")
+    assert _ctx(root, "--after-edit", "--base-ref", merge_base)[0] == 0
+
+
+def test_a_finding_the_base_has_since_gained_does_not_hide_the_changes_own(tmp_path: Path) -> None:
+    """`feature` commits `fresh` with no frontmatter, and `main` later commits the same doc.
+    The branch did not inherit that finding, so it is the change's, though the tip of `main`
+    holds it too."""
+    root = _repo(tmp_path)
+    _cut_branch(root)
+    _broken(root, "fresh")
+    commit_all(root, "feature adds a broken doc")
+    git(root, "checkout", "-q", "main")
+    _broken(root, "fresh")
+    commit_all(root, "main adds the same broken doc")
+    git(root, "checkout", "-q", "feature")
+    write(root, "src/core.py", "X = 2\n")
+
+    code, data = _ctx(root, "--after-edit", "--base-ref", "main")
+
+    change = data["validation"]["change"]
+    assert (change["state"], change["new_errors"], change["baseline"]) == ("failed", 1, "main")
+    assert code == 1

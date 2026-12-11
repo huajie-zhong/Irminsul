@@ -37,7 +37,7 @@ from irminsul.regen.agents_md import manifest_rel_path
 
 if TYPE_CHECKING:
     from irminsul.change.footprint import OpenTasks
-    from irminsul.change.report import ChangeBaseline, ResolvedBase
+    from irminsul.change.report import ResolvedBase
 
 #: `path` packages what to read before editing named files and `topic` finds the docs for a
 #: concept; neither runs a check. `after-edit` maps the change made and is the one mode
@@ -495,7 +495,7 @@ def build_context_report(
     validation: EditValidation | None = None
     findings: list[Finding] | None = None
     if run is not None and base is not None:
-        validation, caused = _edit_validation(graph, run, base.baseline)
+        validation, caused = _edit_validation(graph, run, base)
         findings = run.findings if caused is None else caused
     next_actions = (
         _next_actions(
@@ -1752,12 +1752,12 @@ def _change_range(base: ResolvedBase | None, committed_only: bool) -> ChangeRang
 
 
 def _edit_validation(
-    graph: DocGraph, run: RunResult, baseline: ChangeBaseline
+    graph: DocGraph, run: RunResult, base: ResolvedBase
 ) -> tuple[EditValidation, list[Finding] | None]:
     """The verdicts, and the findings this change caused, which are `None` when the change
     was not compared."""
     warnings = sum(finding.severity.value == "warning" for finding in run.findings)
-    change, caused = _change_validation(graph, run, baseline)
+    change, caused = _change_validation(graph, run, base)
     validation = EditValidation(
         repository=RepositoryValidation(
             state="failed" if run.failed() else "passed",
@@ -1771,14 +1771,16 @@ def _edit_validation(
 
 
 def _change_validation(
-    graph: DocGraph, run: RunResult, baseline: ChangeBaseline
+    graph: DocGraph, run: RunResult, base: ResolvedBase
 ) -> tuple[ChangeValidation, list[Finding] | None]:
     """What this edit introduced, or why that could not be established.
 
     The comparison is `check --delta`'s own, `run_delta`, so "new" means a finding the
     same run at the base did not produce — not a finding whose file the edit happened to
-    touch. It covers every severity, and the passes that judge a change, which the base run
-    does not make, so a finding one of them raised counts as caused. A caused finding that
+    touch. The run is made at the merge base of the base ref and `HEAD`, where the change
+    starts, and not at the ref's tip, which also holds what the base branch did after this
+    one was cut. It covers every severity, and the passes that judge a change, which the base
+    run does not make, so a finding one of them raised counts as caused. A caused finding that
     waits for the trailer of a commit not made yet is counted as that and not as a new error
     (`_awaiting_trailer`). Everything that can go wrong here ends as `not_run` with a reason,
     because the one answer this must never give is a zero it did not measure.
@@ -1786,6 +1788,7 @@ def _change_validation(
     from irminsul.change.report import BaselineSource
     from irminsul.delta import DeltaError
 
+    baseline = base.baseline
     if baseline.source == BaselineSource.committed:
         return (
             ChangeValidation(
@@ -1811,8 +1814,9 @@ def _change_validation(
             None,
         )
     rev = baseline.ref or "HEAD"
+    start = base.since.merge_base if baseline.ref is not None and base.since is not None else rev
     try:
-        delta = run_delta(run, graph, rev, remedy="pass --base-ref <ref> naming the branch point")
+        delta = run_delta(run, graph, start, remedy="pass --base-ref <ref> naming the branch point")
     except DeltaError as exc:
         # With no base, `rev` is HEAD, which already holds whatever this branch committed:
         # every finding would count as pre-existing and the answer would be a zero that

@@ -1870,20 +1870,6 @@ commit; the cause is the missing merge base (found by the review of the change o
 Judging the ref that was tried changes a sentence the commands print, so it is the owner's
 call.
 
-### `context-after-edit-counts-the-change-from-the-tip-of-its-base`
-
-`context --after-edit` finds what a change caused by running `run_delta` at `baseline.ref`,
-the ref as written, in `_change_validation` (`src/irminsul/context.py`), while the range it
-judges starts at the merge base. When the base branch has moved since the branch was cut, the
-two differ. Run on 2026-12-10 in a repository whose `main` had a doc with no frontmatter, from
-which `feature` was cut, after which `main` deleted that doc: with an uncommitted edit to
-`src/core.py` on `feature`, `context --after-edit --base-ref main` exits 1, "failed (1 new
-errors vs main)", for the finding the branch inherited and the edit did not cause, and
-`--base-ref <the merge base commit>` exits 0 with none. The converse, a finding `main` gained
-since, would by the same reading be hidden; that was not run. Whether the comparison should run at `ChangeRange.merge_base`, as the
-range and `list review`'s before side do, changes what the verdict and exit code report, so
-it waits for the owner.
-
 ### `after-edit-in-a-pre-commit-hook-reads-the-commits-index`
 
 Run from a pre-commit hook, `context --after-edit` builds its scratch checkout

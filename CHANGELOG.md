@@ -415,6 +415,13 @@ making a feature, a refactor and an RFC-driven change in it.
   text. A task written that way is still accepted and reported by nothing.
 
 **Queries.**
+- `context --after-edit` counts the findings a change caused by comparing with the merge base
+  of `--base-ref` and `HEAD`, where the change starts, and not with the tip of the base. When
+  the base branch had moved since the branch was cut, a finding the branch inherited and the
+  base then fixed was charged to the edit, and exited 1 with `--base-ref main` where
+  `--base-ref <the merge base commit>` exited 0; and a finding the base then gained hid an
+  identical one the branch had introduced. `check --delta-base` still compares with the
+  revision it is given.
 - Every command that compares a change resolves its base by one rule, `resolve_change_base`,
   and refuses a base it cannot use with one sentence per cause, each with the repair that fits
   it, the same for every command: an empty value, a value that begins with a dash, a range
