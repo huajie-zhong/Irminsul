@@ -20,7 +20,8 @@ tokens by `links_of`. Every reader of a link takes its target, anchor and line f
 and resolves it with `resolve_href`.
 
 Builders are pure: they take only the inputs they read and return new dicts. A body's
-markdown comes from `DocNode.tokens`, parsed once per node through `parse_markdown`.
+markdown comes from `DocNode.tokens`, the tokens of `DocNode.layout`, parsed once per node
+through `parse_with_environment`.
 `docgraph.build_graph` calls them; checks consume the populated fields.
 """
 
@@ -33,9 +34,11 @@ import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 from urllib.parse import unquote, urlparse
 
-from markdown_it import MarkdownIt
+from markdown_it import MarkdownIt, rules_inline
+from markdown_it.rules_inline import StateInline
 from markdown_it.token import Token
 
 from irminsul.docgraph import DocNode, declared_path
@@ -85,15 +88,76 @@ def build_inbound_strong(nodes: dict[str, DocNode]) -> dict[str, set[str]]:
     return inbound
 
 
-_MARKDOWN = MarkdownIt("commonmark")
+_SPAN_KEY = "irminsul-span"
+
+_InlineRule = Callable[[StateInline, bool], bool]
+
+
+def _recording(rule: _InlineRule) -> _InlineRule:
+    """`rule`, noting on each token it pushes the offsets of the source it consumed."""
+
+    def recorded(state: StateInline, silent: bool) -> bool:
+        start = state.pos
+        before = len(state.tokens)
+        matched = rule(state, silent)
+        if matched and not silent:
+            for token in state.tokens[before:]:
+                token.meta.setdefault(_SPAN_KEY, (start, state.pos))
+        return matched
+
+    return recorded
+
+
+def _markdown_parser() -> MarkdownIt:
+    parser = MarkdownIt("commonmark")
+    for name, rule in (
+        ("backticks", rules_inline.backtick),
+        ("html_inline", rules_inline.html_inline),
+        ("link", rules_inline.link),
+        ("image", rules_inline.image),
+        ("autolink", rules_inline.autolink),
+    ):
+        parser.inline.ruler.at(name, _recording(rule))
+    return parser
+
+
+_MARKDOWN = _markdown_parser()
 
 
 _NEWLINE_RE = re.compile(r"\r\n?|\n")
 
 
+def parse_with_environment(text: str) -> tuple[list[Token], dict[str, Any]]:
+    """CommonMark tokens of `text` and the parse's environment, which holds its reference
+    definitions under `references`; every reader of a doc body parses through here.
+
+    An inline token of a code span, a comment, a link or an image carries the offsets of the
+    source it consumed in the content of its block, which `recorded_span` reads."""
+    env: dict[str, Any] = {}
+    return _MARKDOWN.parse(text, env), env
+
+
 def parse_markdown(text: str) -> list[Token]:
-    """CommonMark tokens of `text`; every reader of a doc body parses through here."""
-    return _MARKDOWN.parse(text)
+    """The CommonMark tokens of `text`, for a reader that has no use for the environment."""
+    return parse_with_environment(text)[0]
+
+
+def recorded_span(token: Token) -> tuple[int, int]:
+    """The offsets in its block's content, start and end, of the source an inline token consumed.
+
+    Raises when the parser recorded none, as it does for a token a rule other than the five
+    wrapped ones pushed."""
+    span = token.meta.get(_SPAN_KEY)
+    if span is None:
+        raise ValueError(f"the parser recorded no position for a {token.type} token")
+    return int(span[0]), int(span[1])
+
+
+def line_in_block(block: Token, offset: int) -> int:
+    """The 1-based line of the body that `offset` in the content of the inline token `block`
+    falls on: the block's first line, plus the line breaks that precede the offset."""
+    first = block.map[0] + 1 if block.map else 1
+    return first + block.content.count("\n", 0, offset)
 
 
 @dataclass(frozen=True)
@@ -176,28 +240,24 @@ def _tag_links(markup: str, line: int) -> list[Link]:
 def links_of(tokens: list[Token]) -> list[Link]:
     """Every link in a parsed body, the `href` of an `<a>` tag among them.
 
-    Inline tokens carry only the line their block starts on, so the line of a link is that
-    plus the line breaks that precede it inside the block. A line break inside a code span,
-    where the parser has already turned it into a space, or inside an image's title is not
-    counted, so a link after one reads a line early.
+    A link's line is where the source it consumed starts, from the offset `parse_markdown`
+    recorded for it, so a line break anywhere before it in its block counts, one inside a
+    code span or an image's title included.
     """
     out: list[Link] = []
     for token in tokens:
         if token.type != "inline" or not token.children:
             continue
-        line = token.map[0] + 1 if token.map else 1
         for child in token.children:
-            if child.type in ("softbreak", "hardbreak"):
-                line += 1
-            elif child.type == "link_open":
+            if child.type == "link_open":
                 href = child.attrGet("href")
                 if isinstance(href, str):
                     target, anchor = split_href(href)
+                    line = line_in_block(token, recorded_span(child)[0])
                     out.append(Link(href=href, line=line, target=target, anchor=anchor))
-            elif child.type in ("html_inline", "image"):
-                if child.type == "html_inline":
-                    out.extend(_tag_links(child.content, line))
-                line += child.content.count("\n")
+            elif child.type == "html_inline":
+                line = line_in_block(token, recorded_span(child)[0])
+                out.extend(_tag_links(child.content, line))
     return out
 
 

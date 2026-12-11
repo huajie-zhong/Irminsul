@@ -1,0 +1,357 @@
+== c01_single
+kinds: prose
+span: 1:2-1:5 "x"
+span: 1:8-1:11 "y"
+== c02_double_with_backtick
+kinds: prose
+span: 1:2-1:9 "x`y"
+== c03_two_lines
+kinds: prose prose
+span: 1:2-2:2 "x y"
+== c04_unmatched
+kinds: prose
+== c05_unmatched_double_then_single
+kinds: prose
+== c06_backslash_escaped
+kinds: prose
+== c07_in_link_text
+kinds: prose
+span: 1:1-1:4 "x"
+== c08_in_html_comment
+kinds: html
+comment: 1:0-1:16 "<!-- see `x` -->"
+== c09_table_escaped_pipe
+kinds: prose prose prose
+span: 3:2-3:8 "x\\|y"
+== c10_triple_inline
+kinds: prose
+span: 1:2-1:9 "x"
+== c11_span_holds_marker
+kinds: prose
+span: 1:4-1:29 "<!-- anchor: a.py#f -->"
+== c12_span_with_spaces
+kinds: prose
+span: 1:2-1:9 "`"
+span: 1:16-1:26 "padded"
+== c13_span_after_lone_backtick
+kinds: prose
+span: 1:2-1:7 "b"
+== c14_span_in_list_in_quote
+kinds: prose prose
+span: 1:17-1:20 "x"
+span: 2:8-2:11 "y"
+== c15_span_wrapped_in_quote
+kinds: prose prose
+span: 1:4-2:4 "x y"
+== e01_crlf_fence
+kinds: prose fence-marker fenced-code fence-marker heading
+code-block: 2-4 fenced info="" closed=True
+heading: line 5 level 1 "Heading" slug="heading" anchor="heading" section 6-5
+== e02_crlf_comment
+kinds: html html html prose
+comment: 1:0-3:3 "<!--\nhidden\n-->"
+== e03_lone_cr
+kinds: prose fence-marker fenced-code fence-marker heading
+code-block: 2-4 fenced info="" closed=True
+heading: line 5 level 1 "Heading" slug="heading" anchor="heading" section 6-5
+== e04_u2028_in_prose
+kinds: prose blank heading blank prose
+heading: line 3 level 1 "Heading" slug="heading" anchor="heading" section 4-5
+== e05_formfeed
+kinds: prose blank heading blank prose
+heading: line 3 level 1 "Heading" slug="heading" anchor="heading" section 4-5
+== e06_crlf_span_two_lines
+kinds: prose prose
+span: 1:2-2:2 "x y"
+== f01_backtick
+kinds: prose fence-marker fenced-code fence-marker prose
+code-block: 2-4 fenced info="" closed=True
+== f02_tilde
+kinds: prose fence-marker fenced-code fence-marker prose
+code-block: 2-4 fenced info="" closed=True
+== f03_info_string
+kinds: prose fence-marker fenced-code fence-marker prose
+code-block: 2-4 fenced info="python" closed=True
+== f04_long_open_short_close
+kinds: prose fence-marker fenced-code fenced-code fenced-code fence-marker prose
+code-block: 2-6 fenced info="" closed=True
+== f05_indent_3
+kinds: prose blank fence-marker fenced-code fence-marker blank prose
+code-block: 3-5 fenced info="" closed=True
+== f06_indent_4_unclosed_swallows_heading
+kinds: prose blank indented-code blank heading blank prose
+code-block: 3-3 indented
+heading: line 5 level 1 "Real heading" slug="real-heading" anchor="real-heading" section 6-7
+== f07_in_list_item
+kinds: prose blank fence-marker fenced-code fence-marker blank prose
+code-block: 3-5 fenced info="" closed=True
+== f08_in_blockquote
+kinds: fence-marker fenced-code fence-marker blank prose
+code-block: 1-3 fenced info="" closed=True
+== f09_unclosed_at_eof
+kinds: prose blank fence-marker fenced-code fenced-code fenced-code
+code-block: 3-6 fenced info="" closed=False
+== f10_close_with_info
+kinds: fence-marker fenced-code fenced-code fenced-code fence-marker prose
+code-block: 1-5 fenced info="" closed=True
+== f11_backtick_info_has_backtick
+kinds: prose prose fence-marker fenced-code
+code-block: 3-4 fenced info="" closed=False
+== f12_tilde_inside_backtick
+kinds: fence-marker fenced-code fenced-code fenced-code fence-marker prose
+code-block: 1-5 fenced info="" closed=True
+== f13_close_longer
+kinds: fence-marker fenced-code fence-marker prose
+code-block: 1-3 fenced info="" closed=True
+== f14_close_indented_4
+kinds: fence-marker fenced-code fenced-code fenced-code fence-marker prose
+code-block: 1-5 fenced info="" closed=True
+== f15_tab_indented_fence
+kinds: prose blank indented-code indented-code indented-code blank prose
+code-block: 3-5 indented
+== fm01_plain
+kinds: prose heading heading prose
+heading: line 2 level 2 "id: a" slug="id-a" anchor="id-a" section 4-4
+== fm02_four_dashes
+kinds: prose heading heading prose
+heading: line 2 level 2 "id: a" slug="id-a" anchor="id-a" section 4-4
+== fm03_trailing_space
+kinds: prose heading heading prose
+heading: line 2 level 2 "id: a" slug="id-a" anchor="id-a" section 4-4
+== fm04_bom
+kinds: heading heading heading prose
+heading: line 1 level 2 "\ufeff---\nid: a" slug="----id-a" anchor="----id-a" section 4-4
+== fm05_no_close
+kinds: prose prose prose
+== fm06_thematic_break_first_line
+kinds: prose blank prose blank prose blank prose
+== fm07_indented_delim
+kinds: prose heading heading heading heading heading prose
+heading: line 2 level 2 "id: |\n  x" slug="id--x" anchor="id--x" section 5-4
+heading: line 5 level 2 "y" slug="y" anchor="y" section 7-7
+== h01_atx_levels
+kinds: heading blank heading blank heading blank heading blank heading blank heading blank prose
+heading: line 1 level 1 "h1" slug="h1" anchor="h1" section 2-13
+heading: line 3 level 2 "h2" slug="h2" anchor="h2" section 4-13
+heading: line 5 level 3 "h3" slug="h3" anchor="h3" section 6-13
+heading: line 7 level 4 "h4" slug="h4" anchor="h4" section 8-13
+heading: line 9 level 5 "h5" slug="h5" anchor="h5" section 10-13
+heading: line 11 level 6 "h6" slug="h6" anchor="h6" section 12-13
+== h02_trailing_hashes
+kinds: heading blank prose
+heading: line 1 level 2 "Title" slug="title" anchor="title" section 2-3
+== h03_indent_1_to_3
+kinds: heading blank heading blank heading
+heading: line 1 level 1 "i1" slug="i1" anchor="i1" section 2-5
+heading: line 3 level 2 "i2" slug="i2" anchor="i2" section 4-5
+heading: line 5 level 3 "i3" slug="i3" anchor="i3" section 6-5
+== h04_indent_4
+kinds: prose blank indented-code blank prose
+code-block: 3-3 indented
+== h05_no_space
+kinds: prose blank prose blank prose
+== h06_setext
+kinds: heading heading blank heading heading blank prose
+heading: line 1 level 1 "Title" slug="title" anchor="title" section 3-7
+heading: line 4 level 2 "Sub" slug="sub" anchor="sub" section 6-7
+== h07_thematic_break
+kinds: prose blank prose blank prose blank prose
+== h08_decision_section
+kinds: heading blank heading blank prose blank heading blank prose
+heading: line 1 level 1 "R" slug="r" anchor="r" section 2-9
+heading: line 3 level 2 "Decision" slug="decision" anchor="decision" section 4-6
+heading: line 7 level 2 "Consequences" slug="consequences" anchor="consequences" section 8-9
+== h09_decision_setext
+kinds: heading heading blank heading heading blank prose blank heading blank prose
+heading: line 1 level 1 "R" slug="r" anchor="r" section 3-11
+heading: line 4 level 2 "Decision" slug="decision" anchor="decision" section 6-8
+heading: line 9 level 2 "Consequences" slug="consequences" anchor="consequences" section 10-11
+== h10_decision_indented
+kinds: heading blank heading blank prose blank heading blank prose
+heading: line 1 level 1 "R" slug="r" anchor="r" section 2-9
+heading: line 3 level 2 "Decision" slug="decision" anchor="decision" section 4-6
+heading: line 7 level 2 "Consequences" slug="consequences" anchor="consequences" section 8-9
+== h11_decision_fence_heading
+kinds: heading blank heading blank prose blank fence-marker fenced-code fence-marker blank prose blank heading
+code-block: 7-9 fenced info="" closed=True
+heading: line 1 level 1 "R" slug="r" anchor="r" section 2-13
+heading: line 3 level 2 "Decision" slug="decision" anchor="decision" section 4-12
+heading: line 13 level 2 "Consequences" slug="consequences" anchor="consequences" section 14-13
+== h12_heading_with_code_and_empty
+kinds: heading blank heading blank heading blank prose
+span: 1:3-1:9 "code"
+heading: line 1 level 2 "`code` heading" slug="code-heading" anchor="code-heading" section 2-2
+heading: line 3 level 1 "" slug="" anchor="" section 4-7
+heading: line 5 level 2 "" slug="" anchor="-1" section 6-7
+== h13_heading_in_blockquote_list
+kinds: heading blank heading blank prose
+heading: line 1 level 2 "quoted" slug="quoted" anchor="quoted" section 2-2
+heading: line 3 level 2 "listed" slug="listed" anchor="listed" section 4-5
+== h14_empty_heading_hash_tab
+kinds: heading blank prose
+heading: line 1 level 1 "Tabbed" slug="tabbed" anchor="tabbed" section 2-3
+== h15_decision_in_comment
+kinds: html html html blank heading blank prose
+comment: 1:0-3:3 "<!--\n## Decision\n-->"
+heading: line 5 level 2 "Decision" slug="decision" anchor="decision" section 6-7
+== i01_hash_and_backticks
+kinds: prose blank indented-code indented-code blank prose
+code-block: 3-4 indented
+== i02_after_list
+kinds: prose blank indented-code indented-code blank prose
+code-block: 3-4 indented
+== k01_one_line
+kinds: prose blank html blank prose
+comment: 3:0-3:17 "<!-- one line -->"
+== k02_multi_line
+kinds: prose blank html html html html blank prose
+comment: 3:0-6:3 "<!--\nhidden one\nhidden two\n-->"
+== k03_two_on_a_line
+kinds: prose
+comment: 1:2-1:12 "<!-- a -->"
+comment: 1:15-1:25 "<!-- b -->"
+== k04_in_fence
+kinds: fence-marker fenced-code fenced-code fence-marker prose
+code-block: 1-4 fenced info="" closed=True
+== k05_in_code_span
+kinds: prose
+span: 1:0-1:8 "<!-- x"
+span: 1:27-1:32 "-->"
+== k06_after_prose
+kinds: prose
+comment: 1:6-1:16 "<!-- c -->"
+== k07_unclosed
+kinds: prose blank html html
+comment: 3:0-4:25 "<!-- never closed\nlooks like prose after it"
+== k08_between_paragraphs_no_blank
+kinds: prose html prose
+comment: 2:0-2:10 "<!-- c -->"
+== k09_prose_after_close
+kinds: html html html
+comment: 1:0-3:3 "<!--\nc\n-->"
+== k10_comment_opens_mid_line_multiline
+kinds: prose prose
+comment: 1:14-2:15 "<!-- hidden\nhidden next -->"
+== k11_inline_comment_holding_double_dash
+kinds: prose
+comment: 1:5-1:56 "<!-- irminsul:ignore x reason=\"the --diff flag\" -->"
+== k12_comment_in_tab_indented_list_item
+kinds: prose blank html
+comment: 3:1-3:11 "<!-- c -->"
+== l01_nested_brackets
+kinds: prose
+== l02_title
+kinds: prose
+== l03_angle_target
+kinds: prose
+== l04_reference
+kinds: prose blank definition
+definition: 3-3 "REF" href="x.md" title=""
+== l05_autolink
+kinds: prose
+== l06_image
+kinds: prose
+== l07_parens_in_target
+kinds: prose
+== l08_in_code_span
+kinds: prose
+span: 1:0-1:11 "[a](x.md)"
+== l09_in_fence
+kinds: fence-marker fenced-code fence-marker
+code-block: 1-3 fenced info="" closed=True
+== l10_label_two_lines
+kinds: prose prose
+== l11_in_html_comment
+kinds: html
+comment: 1:0-1:21 "<!-- [a](gone.md) -->"
+== l12_shortcut_reference
+kinds: prose blank definition
+definition: 3-3 "REF" href="y.md" title=""
+== l13_escaped_bracket
+kinds: prose
+== l14_image_description_holds_a_span
+kinds: prose
+span: 1:4-1:7 "x"
+span: 1:23-1:26 "y"
+comment: 1:32-1:42 "<!-- c -->"
+== l15_duplicate_definition
+kinds: definition prose blank prose
+definition: 1-1 "A" href="x.md" title=""
+== m01_claim_plain
+kinds: prose
+comment: 1:5-1:21 "<!-- claim:x -->"
+== m02_claim_in_span
+kinds: prose
+span: 1:5-1:23 "<!-- claim:x -->"
+== m03_claim_in_fence
+kinds: fence-marker fenced-code fence-marker
+code-block: 1-3 fenced info="" closed=True
+== m04_claim_bare_word_in_span
+kinds: prose
+span: 1:4-1:13 "claim:x"
+== m05_anchor_after_span_opens
+kinds: prose
+comment: 1:7-1:30 "<!-- anchor: a.py#f -->"
+== m06_anchor_double_span
+kinds: prose
+span: 1:0-1:33 "x`y <!-- anchor: a.py#f --> z"
+comment: 1:40-1:63 "<!-- anchor: b.py#g -->"
+== m07_ignore_in_double_span
+kinds: prose
+span: 1:0-1:61 "a`b <!-- irminsul:ignore code-references reason=\"r\" --> c"
+== m08_placeholder_in_span
+kinds: prose
+span: 1:0-1:31 "<!-- irminsul:placeholder -->"
+comment: 1:41-1:70 "<!-- irminsul:placeholder -->"
+== m09_region_in_span
+kinds: prose
+span: 1:0-1:42 "<!-- agents-manifest:generated-start -->"
+comment: 1:45-1:83 "<!-- agents-manifest:generated-end -->"
+== m10_part_in_span
+kinds: prose
+span: 1:0-1:19 "irminsul:part foo"
+== m11_marker_in_quote_fence
+kinds: fence-marker fenced-code fence-marker
+code-block: 1-3 fenced info="" closed=True
+== m12_marker_in_indented_code
+kinds: prose blank indented-code indented-code
+code-block: 3-4 indented
+== p01_two_paragraphs
+kinds: prose prose blank prose
+== p02_list_and_quote
+kinds: prose prose prose blank prose blank prose prose
+== p03_table
+kinds: prose prose prose
+== p04_lazy_continuation
+kinds: prose prose
+== p05_html_block
+kinds: html html html blank prose
+== p06_blank_with_spaces
+kinds: prose blank prose
+== s01_escaped_backtick_then_span
+kinds: prose
+span: 1:31-1:37 "real"
+== s02_unclosed_double_backtick_then_span
+kinds: prose
+span: 1:29-1:35 "real"
+== s03_quote_of_two_paragraphs
+kinds: prose prose prose
+span: 3:9-3:15 "real"
+== s04a_heading_underlined_with_equals
+kinds: heading heading blank prose
+span: 4:7-4:13 "real"
+heading: line 1 level 1 "A stray ` in a title" slug="a-stray--in-a-title" anchor="a-stray--in-a-title" section 3-4
+== s04b_heading_underlined_with_dashes
+kinds: heading heading blank prose
+span: 4:7-4:13 "real"
+heading: line 1 level 2 "A stray ` in a title" slug="a-stray--in-a-title" anchor="a-stray--in-a-title" section 3-4
+== s05_thematic_break
+kinds: prose blank prose blank prose
+span: 5:7-5:13 "real"
+== s06_html_block
+kinds: html html html blank prose
+span: 5:7-5:13 "real"
+== s07_multi_line_comment_with_stray_backtick
+kinds: html html html blank prose
+span: 5:7-5:13 "real"
+comment: 1:0-3:3 "<!--\nhold one stray ` backtick\n-->"

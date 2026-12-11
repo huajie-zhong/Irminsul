@@ -75,6 +75,21 @@ def test_guidance_files_check_anchors_into_docs_and_themselves(tmp_path: Path) -
     assert {f.code for f in findings} == {"links/unknown-anchor"}
 
 
+def test_a_broken_link_after_a_wrapped_code_span_is_reported_on_its_own_line(
+    tmp_path: Path,
+) -> None:
+    write_config(tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "AGENTS.md").write_text(
+        "# Agents\n\nRun `irminsul\ncheck` and read\n[the guide](docs/missing.md).\n",
+        encoding="utf-8",
+    )
+
+    findings = [f for f in _run(tmp_path) if f.code == "links/broken-link"]
+
+    assert [(f.path, f.line) for f in findings] == [(Path("AGENTS.md"), 5)]
+
+
 def test_a_links_line_is_where_it_stands_in_the_body() -> None:
     from irminsul.docgraph_index import links_of, parse_markdown
 
@@ -103,6 +118,21 @@ def test_a_links_line_is_where_it_stands_in_the_body() -> None:
         ("https://c.example/", 6),
         ("https://d.example/", 9),
         ("https://e.example/", 15),
+    ]
+
+
+def test_a_line_break_inside_an_inline_item_is_counted_in_the_line_of_a_link_after_it() -> None:
+    from irminsul.docgraph_index import links_of, parse_markdown
+
+    body = (
+        "A `code\nspan` and ![an image](p.png 'a title\n"
+        "over two lines') then [a](https://a.example/)\n"
+        "and <!-- a comment\nover two lines --> [b](https://b.example/)\n"
+    )
+
+    assert [(link.href, link.line) for link in links_of(parse_markdown(body))] == [
+        ("https://a.example/", 3),
+        ("https://b.example/", 5),
     ]
 
 

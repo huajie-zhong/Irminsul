@@ -41,6 +41,7 @@ if TYPE_CHECKING:
     from irminsul.checks.uniqueness import Claim
     from irminsul.declared_tests import ResolvedOwnership
     from irminsul.docgraph_index import Heading, Link, RequirementsSection, TasksSection
+    from irminsul.markdown_layout import Layout
     from irminsul.source_map import SourceMap
     from irminsul.source_tree import SourceTree
 
@@ -69,13 +70,18 @@ class DocNode:
         return body_line + self.body_offset - 1
 
     @cached_property
+    def layout(self) -> Layout:
+        """The body parsed and laid out once for every reader of this node.
+
+        Shared, so a reader must not change it or its tokens."""
+        from irminsul.markdown_layout import layout_of
+
+        return layout_of(self.body)
+
+    @property
     def tokens(self) -> list[Token]:
-        """The body's markdown tokens, parsed once for every reader of this node.
-
-        Shared, so a reader must not change them."""
-        from irminsul.docgraph_index import parse_markdown
-
-        return parse_markdown(self.body)
+        """The body's markdown tokens, the ones of `layout`."""
+        return self.layout.tokens
 
     @cached_property
     def links(self) -> list[Link]:
@@ -102,10 +108,14 @@ class GuidanceFile:
     judged. None when that repository is not a git checkout, which sets no limit."""
 
     @cached_property
-    def tokens(self) -> list[Token]:
-        from irminsul.docgraph_index import parse_markdown
+    def layout(self) -> Layout:
+        from irminsul.markdown_layout import layout_of
 
-        return parse_markdown(self.text or "")
+        return layout_of(self.text or "")
+
+    @property
+    def tokens(self) -> list[Token]:
+        return self.layout.tokens
 
     @cached_property
     def links(self) -> list[Link]:

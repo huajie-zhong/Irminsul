@@ -1,0 +1,7 @@
+para
+
+	```
+	code
+	```
+
+after

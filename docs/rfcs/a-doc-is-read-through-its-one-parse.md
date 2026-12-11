@@ -533,7 +533,7 @@ those of the readers of sentences, `_MARKDOWN_DECORATION_RE` in `checks/sections
 
 ## Tasks
 
-- [ ] `T1` Build the layout from the parse with its environment and with inline positions recorded through the public rule functions, make the probe files fixtures under `tests/fixtures/` with the cases they lack and their positions pinned, take each link's line from its position, raise the floor of `markdown-it-py` to 4.0, and measure the layout's cost. (req: an-inline-item-knows-its-line)
+- [x] `T1` Build the layout from the parse with its environment and with inline positions recorded through the public rule functions, make the probe files fixtures under `tests/fixtures/` with the cases they lack and their positions pinned, take each link's line from its position, raise the floor of `markdown-it-py` to 4.0, and measure the layout's cost. (req: an-inline-item-knows-its-line)
 - [ ] `T2` Read code spans from the layout in `code_spans` and its callers and in the span patterns of the glossary mask, the ignore comments, the placeholders and `retired-references`, and delete those patterns. (req: a-wrapped-code-span-is-one-span)
 - [ ] `T3` Read comments and the seven kinds of marker from the layout, the re-pin included, delete `mask_code_spans`, and turn each case of `the-re-pin-and-the-checks-read-different-markers` into a test. (req: a-marker-is-a-comment-the-parse-found)
 - [ ] `T4` Ask the layout whether a line is code at every call site of `FenceTracker`, let a standalone ignore comment cover every line of the indented code block under it, and delete `FenceTracker` and `CommentTracker`. (req: a-line-is-code-when-commonmark-reads-it-as-code)

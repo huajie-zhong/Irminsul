@@ -1,0 +1,283 @@
+"""What the one Markdown parse of a text says about its lines and its inline items.
+
+`build_layout` reads a parse once: which kind of block each line belongs to, where each code
+span and each comment starts and ends in the source, the reference definitions the parse
+keeps in its environment, and each heading with the lines of its section. A reader of a doc
+asks the layout, held on `DocNode.layout` and `GuidanceFile.layout`, instead of matching a
+pattern against the lines; `layout_of` lays out a text that has neither.
+
+Lines are 1-based and numbered as the parser numbers them (`body_lines`); a column is the
+0-based index into the source line, and an end is exclusive, so `lines[line - 1][column:]`
+begins at an item.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
+from typing import Any, Literal
+
+from markdown_it.token import Token
+
+from irminsul.docgraph_index import (
+    Heading,
+    body_lines,
+    headings_of,
+    parse_with_environment,
+    recorded_span,
+    section_end,
+)
+
+LineKind = Literal[
+    "blank",
+    "prose",
+    "heading",
+    "fence-marker",
+    "fenced-code",
+    "indented-code",
+    "html",
+    "table",
+    "definition",
+]
+"""What a line is: `blank` and `prose` are the lines no block below claims; `fence-marker` is
+the opening or closing line of a fence; `html` a line of an HTML block, which a comment on a
+line of its own is."""
+
+_CODE_KINDS: frozenset[LineKind] = frozenset({"fence-marker", "fenced-code", "indented-code"})
+
+_COMMENT_IN_HTML_RE = re.compile(r"<!--.*?(?:-->|(?=\n?\Z))", re.DOTALL)
+
+
+@dataclass(frozen=True)
+class InlineItem:
+    """A code span or a comment, from its first character to the one after its last."""
+
+    line: int
+    column: int
+    end_line: int
+    end_column: int
+    text: str
+    """A code span's content as CommonMark gives it, a line break read as a space; a comment's
+    source, markers included."""
+
+
+@dataclass(frozen=True)
+class CodeBlock:
+    """A fenced or an indented code block, with every line it takes."""
+
+    first: int
+    last: int
+    """The block's lines, a fence's marker lines included."""
+    fenced: bool
+    info: str
+    """The info string after a fence's opening marker, stripped; empty for an indented block."""
+    closed: bool
+    """Whether a fence ends in a closing marker line, which is then `last`; an indented block
+    is closed."""
+
+
+@dataclass(frozen=True)
+class Definition:
+    """A reference definition, which the parse leaves no token for."""
+
+    label: str
+    """The label as the parser matches it, case folded and with its white space collapsed."""
+    href: str
+    title: str
+    first: int
+    last: int
+
+
+@dataclass(frozen=True)
+class Section:
+    """The lines a heading governs: from the one after it to the line before the next heading
+    of its level or a higher one, or to the end of the body. Empty when `last < first`."""
+
+    heading: Heading
+    first: int
+    last: int
+
+
+@dataclass(frozen=True, eq=False)
+class Layout:
+    tokens: list[Token]
+    """The parse's tokens, shared: a reader must not change them."""
+    lines: tuple[str, ...]
+    kinds: tuple[LineKind, ...]
+    """The kind of each line; `kinds[0]` is line 1."""
+    code_blocks: tuple[CodeBlock, ...]
+    code_spans: tuple[InlineItem, ...]
+    comments: tuple[InlineItem, ...]
+    """In reading order: an HTML comment in a block of its own, or one inside a paragraph or a
+    heading; one that opens with `<!--` and never closes runs to the end of its HTML block."""
+    definitions: tuple[Definition, ...]
+    headings: tuple[Heading, ...]
+    sections: tuple[Section, ...]
+    """One for each heading, in the same order."""
+
+    def kind_of(self, line: int) -> LineKind:
+        if not 1 <= line <= len(self.kinds):
+            raise IndexError(f"line {line} is outside the body's {len(self.kinds)} lines")
+        return self.kinds[line - 1]
+
+    def is_code(self, line: int) -> bool:
+        """Whether CommonMark reads the line as part of a fenced or an indented code block, a
+        fence's marker lines included."""
+        return self.kind_of(line) in _CODE_KINDS
+
+    def code_block_at(self, line: int) -> CodeBlock | None:
+        return next((b for b in self.code_blocks if b.first <= line <= b.last), None)
+
+
+def layout_of(text: str) -> Layout:
+    """Parse `text` and lay it out, for a text no node or guidance file holds."""
+    tokens, env = parse_with_environment(text)
+    return build_layout(text, tokens, env)
+
+
+def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layout:
+    """The layout of `text`, from the `tokens` and the environment `parse_with_environment`
+    returned for it."""
+    lines = tuple(body_lines(text))
+    kinds: list[LineKind] = ["prose" if line.strip() else "blank" for line in lines]
+    code_blocks: list[CodeBlock] = []
+    spans: list[InlineItem] = []
+    comments: list[InlineItem] = []
+    heading_ends: list[int] = []
+
+    def mark(first: int, last: int, kind: LineKind) -> None:
+        for number in range(first, min(last, len(lines)) + 1):
+            kinds[number - 1] = kind
+
+    for token in tokens:
+        if token.map is None:
+            continue
+        first, last = token.map[0] + 1, token.map[1]
+        if token.type == "fence":
+            printed = token.content.count("\n") + (
+                1 if token.content and not token.content.endswith("\n") else 0
+            )
+            closed = first + printed < last
+            mark(first, first, "fence-marker")
+            mark(first + 1, last - 1 if closed else last, "fenced-code")
+            if closed:
+                mark(last, last, "fence-marker")
+            code_blocks.append(CodeBlock(first, last, True, token.info.strip(), closed))
+        elif token.type == "code_block":
+            mark(first, last, "indented-code")
+            code_blocks.append(CodeBlock(first, last, False, "", True))
+        elif token.type == "html_block":
+            mark(first, last, "html")
+            block = _Block(lines, token.map[0], token.content)
+            for match in _COMMENT_IN_HTML_RE.finditer(token.content):
+                comments.append(block.item(match.start(), match.end(), match.group(0)))
+        elif token.type == "heading_open":
+            mark(first, last, "heading")
+            heading_ends.append(last)
+        elif token.type == "table_open":
+            mark(first, last, "table")
+        elif token.type == "inline":
+            block = _Block(lines, token.map[0], token.content)
+            for child, base in _inline_children(token.children or [], 0):
+                if child.type == "code_inline":
+                    start, end = recorded_span(child)
+                    spans.append(block.item(base + start, base + end, child.content))
+                elif child.type == "html_inline" and child.content.startswith("<!--"):
+                    start, end = recorded_span(child)
+                    comments.append(block.item(base + start, base + end, child.content))
+
+    definitions = tuple(_definitions(env, lines, kinds))
+    headings = tuple(headings_of(tokens))
+    listed = list(headings)
+    sections = tuple(
+        Section(heading, end + 1, section_end(listed, position, len(lines)))
+        for position, (heading, end) in enumerate(zip(headings, heading_ends, strict=True))
+    )
+    return Layout(
+        tokens=tokens,
+        lines=lines,
+        kinds=tuple(kinds),
+        code_blocks=tuple(code_blocks),
+        code_spans=tuple(sorted(spans, key=_reading_order)),
+        comments=tuple(sorted(comments, key=_reading_order)),
+        definitions=definitions,
+        headings=headings,
+        sections=sections,
+    )
+
+
+def _reading_order(item: InlineItem) -> tuple[int, int]:
+    return item.line, item.column
+
+
+def _definitions(
+    env: Mapping[str, Any], lines: tuple[str, ...], kinds: list[LineKind]
+) -> list[Definition]:
+    out: list[Definition] = []
+    for label, entry in env.get("references", {}).items():
+        start, end = entry["map"]
+        first, last = start + 1, min(end, len(lines))
+        for number in range(first, last + 1):
+            kinds[number - 1] = "definition"
+        out.append(Definition(label, entry["href"], entry["title"], first, last))
+    return sorted(out, key=lambda definition: definition.first)
+
+
+def _inline_children(children: list[Token], base: int) -> Iterator[tuple[Token, int]]:
+    """Each inline token with the offset to add to its recorded span to get one in the block's
+    content: an image's description is parsed on its own, from just after its `![`."""
+    for child in children:
+        if child.type == "image":
+            yield from _inline_children(child.children or [], base + recorded_span(child)[0] + 2)
+        else:
+            yield child, base
+
+
+@dataclass(frozen=True)
+class _Block:
+    """A leaf block's content, in which an offset is turned into a place in the source."""
+
+    lines: tuple[str, ...]
+    first_line: int
+    """The 0-based line of the source the content starts on."""
+    content: str
+    content_lines: list[str] = field(init=False)
+    tails: dict[int, int] = field(init=False, default_factory=dict)
+    """The column each content line starts at, by its row, found when first asked."""
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "content_lines", self.content.split("\n"))
+
+    def item(self, start: int, end: int, text: str) -> InlineItem:
+        line, column = self._locate(start)
+        if "\n" in self.content[start:end]:
+            end_line, end_column = self._locate(end)
+        else:
+            end_line, end_column = line, column + end - start
+        return InlineItem(line, column, end_line, end_column, text)
+
+    def _locate(self, offset: int) -> tuple[int, int]:
+        """The 1-based line and the column in the source of `offset` in the content.
+
+        A content line is a source line with its container markers and indent taken off the
+        front, so it is a tail of its source line and the column is where the tail starts."""
+        row = self.content.count("\n", 0, offset)
+        in_line = offset - (self.content.rfind("\n", 0, offset) + 1)
+        index = self.first_line + row
+        if row not in self.tails:
+            source = self.lines[index] if index < len(self.lines) else ""
+            self.tails[row] = _tail_start(source, self.content_lines[row])
+        return index + 1, self.tails[row] + in_line
+
+
+def _tail_start(source: str, content_line: str) -> int:
+    """The column of the source line at which `content_line` starts, leading white space
+    aside, which a tab can make differ in length."""
+    text = content_line.rstrip()
+    body = text.lstrip()
+    if not body:
+        return 0
+    end = len(source.rstrip())
+    start = end - len(body) if source[:end].endswith(body) else max(source.find(body), 0)
+    return start - (len(text) - len(body))

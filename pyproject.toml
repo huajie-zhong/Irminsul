@@ -30,7 +30,7 @@ dependencies = [
     "ruamel.yaml>=0.18",
     "gitpython>=3.1",
     "pathspec>=0.12",
-    "markdown-it-py>=3.0",
+    "markdown-it-py>=4.0",
     "jinja2>=3.1",
     "httpx>=0.27",
     # Exact, unlike the ranges above: a pin into TypeScript, Go or Rust hashes the syntax

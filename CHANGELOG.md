@@ -417,6 +417,10 @@ making a feature, a refactor and an RFC-driven change in it.
   that only `(req: <id>)` or `(component: <id>)` at the end of a task ties it, and that a
   parenthesis of another kind, such as `(checks)` or `(requirement: x)`, is the task's own
   text. A task written that way is still accepted and reported by nothing.
+- A link after a code span, an image title or an inline comment that wraps over a line is
+  reported on the line it stands on. Its finding read one line early for each line break
+  inside one: a broken link on line 5, after a code span that opens on line 3 and closes on
+  line 4, was reported on line 4.
 
 **Queries.**
 - `context --after-edit` counts the findings a change caused by comparing with the merge base
@@ -874,6 +878,11 @@ making a feature, a refactor and an RFC-driven change in it.
   inside the repository`, since `docs/../notes` stays inside. A repository that
   holds such a path deletes it or names the folder; `diff-integrity` reads `./components` and
   `components` as one folder, so a respelling reports nothing.
+- Irminsul requires `markdown-it-py` 4.0 or later, up from 3.0, and sets no upper bound: 3.0
+  reads a mid-line comment that holds `--`, such as `Text <!-- the --diff flag --> more`, as
+  text, so whether a marker in it is read would depend on the installed version. Irminsul cannot be
+  installed beside a package that holds the parser below 4.0, such as `myst-parser` before 5;
+  install it in an environment of its own, as `pipx` and `uv tool` do.
 
 ## v0.4.1
 

@@ -24,7 +24,7 @@ claims:
       - src/irminsul/checks/pipeline.py#run_checks
       - src/irminsul/checks/base.py#FindingClass
     pinned:
-      pyproject.toml#project.dependencies: sha256:fdbc39214086
+      pyproject.toml#project.dependencies: sha256:c97b3690ecd0
       pyproject.toml#project.optional-dependencies: sha256:cc4abf973bce
       src/irminsul/checks/pipeline.py#finding_sources: sha256:4bd552f7abf7
       src/irminsul/checks/pipeline.py#_classes: sha256:1d32fc6275ec

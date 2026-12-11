@@ -8,6 +8,7 @@ governs:
   - src/irminsul/docgraph_index.py#parse_markdown
   - src/irminsul/docgraph_index.py#extract_section
   - src/irminsul/fences.py
+  - src/irminsul/markdown_layout.py
   - src/irminsul/marked_region.py
 ---
 

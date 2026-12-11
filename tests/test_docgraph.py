@@ -203,6 +203,30 @@ def test_a_run_parses_each_doc_body_once(
     assert bodies and all(parsed.count(body) == 1 for body in bodies)
 
 
+def test_a_node_and_a_guidance_file_each_hold_one_layout_that_owns_their_tokens(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    from irminsul.docgraph import GuidanceFile
+
+    node = load_graph(fixture_repo("good")).nodes["composer"]
+    guide = GuidanceFile(
+        display="AGENTS.md",
+        absolute=Path("AGENTS.md"),
+        text="# A\n\n`x`\n",
+        unreadable=None,
+        root="",
+    )
+    unread = GuidanceFile(
+        display="gone.md", absolute=Path("gone.md"), text=None, unreadable="no", root=""
+    )
+
+    assert node.layout is node.layout and node.tokens is node.layout.tokens
+    assert node.layout.lines == tuple(node.body.splitlines())
+    assert guide.layout is guide.layout and guide.tokens is guide.layout.tokens
+    assert [span.text for span in guide.layout.code_spans] == ["x"]
+    assert unread.layout.lines == ()
+
+
 def test_a_run_resolves_ownership_claims_once(
     fixture_repo: Callable[[str], Path], monkeypatch: pytest.MonkeyPatch
 ) -> None:

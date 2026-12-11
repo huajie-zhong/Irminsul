@@ -1,0 +1,263 @@
+"""The layout a text's one parse gives: its lines, code spans, comments, headings and sections.
+
+`PROBES` holds small Markdown files, each a text the parser reads in a way a line-by-line
+reader gets wrong, and `GOLDEN` what the layout reads of each, so that a version of
+`markdown-it-py` that reads one differently fails the test of that file. Run this file as a
+script with `--write` to write `GOLDEN` again once the diff is read and right.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+import pytest
+from markdown_it import MarkdownIt
+
+from irminsul.markdown_layout import InlineItem, Layout, build_layout, layout_of
+
+PROBES = Path(__file__).resolve().parent / "fixtures" / "markdown"
+GOLDEN = PROBES / "layout.golden.txt"
+NAMES = sorted(path.stem for path in PROBES.glob("*.md"))
+
+
+def _probe(name: str) -> str:
+    return (PROBES / f"{name}.md").read_bytes().decode("utf-8")
+
+
+def _where(item: InlineItem) -> str:
+    return f"{item.line}:{item.column}-{item.end_line}:{item.end_column}"
+
+
+def _quoted(text: str) -> str:
+    return json.dumps(text)
+
+
+def _render(layout: Layout) -> str:
+    rows = [f"kinds: {' '.join(layout.kinds)}"]
+    for block in layout.code_blocks:
+        what = (
+            f"fenced info={_quoted(block.info)} closed={block.closed}"
+            if block.fenced
+            else "indented"
+        )
+        rows.append(f"code-block: {block.first}-{block.last} {what}")
+    rows += [f"span: {_where(item)} {_quoted(item.text)}" for item in layout.code_spans]
+    rows += [f"comment: {_where(item)} {_quoted(item.text)}" for item in layout.comments]
+    rows += [
+        f"definition: {d.first}-{d.last} {_quoted(d.label)} href={_quoted(d.href)}"
+        f" title={_quoted(d.title)}"
+        for d in layout.definitions
+    ]
+    rows += [
+        f"heading: line {s.heading.line} level {s.heading.level} {_quoted(s.heading.text)}"
+        f" slug={_quoted(s.heading.slug)} anchor={_quoted(s.heading.anchor)}"
+        f" section {s.first}-{s.last}"
+        for s in layout.sections
+    ]
+    return "\n".join(rows)
+
+
+def _golden_text() -> str:
+    return "".join(f"== {name}\n{_render(layout_of(_probe(name)))}\n" for name in NAMES)
+
+
+def _golden() -> dict[str, str]:
+    text = GOLDEN.read_text(encoding="utf-8")
+    parts = re.split(r"^== (.+)\n", text, flags=re.MULTILINE)
+    return {parts[i]: parts[i + 1].rstrip("\n") for i in range(1, len(parts), 2)}
+
+
+def _source_of(layout: Layout, item: InlineItem) -> str:
+    """The source from an item's start to its end, a container's markers taken off the
+    lines after the first."""
+    lines = layout.lines
+    if item.line == item.end_line:
+        return lines[item.line - 1][item.column : item.end_column]
+    middle = [re.sub(r"^[\s>]*", "", line) for line in lines[item.line : item.end_line - 1]]
+    last = re.sub(r"^[\s>]*", "", lines[item.end_line - 1][: item.end_column])
+    return "\n".join([lines[item.line - 1][item.column :], *middle, last])
+
+
+def _words(text: str) -> str:
+    return " ".join(text.split())
+
+
+def test_the_golden_record_holds_every_probe_and_no_other() -> None:
+    assert len(NAMES) >= 100
+    assert list(_golden()) == NAMES
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_the_layout_reads_a_probe_as_pinned(name: str) -> None:
+    """A parser that reads a probe differently fails here, naming the probe. The golden
+    record is the layout of the 3.0 to 4.3 parsers, but for the one probe a 3.0 parser reads
+    as text, `k11_inline_comment_holding_double_dash`."""
+    assert _render(layout_of(_probe(name))) == _golden()[name], (
+        "the layout of this probe changed; if the new reading is right, run"
+        " `py -3.12 tests/test_markdown_layout.py --write` and read the diff"
+    )
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_an_item_the_layout_locates_is_the_source_at_that_place(name: str) -> None:
+    layout = layout_of(_probe(name))
+    for item in layout.code_spans:
+        found = re.fullmatch(r"(`+)(.*)\1", _source_of(layout, item), re.DOTALL)
+        assert found is not None, (name, item)
+        assert _words(found.group(2)) == _words(item.text), (name, item)
+    for item in layout.comments:
+        source = _source_of(layout, item)
+        assert source.startswith("<!--"), (name, item)
+        assert _words(source) == _words(item.text), (name, item)
+
+
+def test_the_probes_hold_every_shape_that_broke_a_reader_of_paragraphs() -> None:
+    """Each shape is followed by a real code span the layout must still find."""
+    for name in (
+        "s01_escaped_backtick_then_span",
+        "s02_unclosed_double_backtick_then_span",
+        "s03_quote_of_two_paragraphs",
+        "s04a_heading_underlined_with_equals",
+        "s04b_heading_underlined_with_dashes",
+        "s05_thematic_break",
+        "s06_html_block",
+        "s07_multi_line_comment_with_stray_backtick",
+    ):
+        assert [item.text for item in layout_of(_probe(name)).code_spans] == ["real"], name
+
+
+def test_an_inline_comment_that_holds_two_dashes_is_a_comment() -> None:
+    layout = layout_of(_probe("k11_inline_comment_holding_double_dash"))
+
+    assert [item.text for item in layout.comments] == [
+        '<!-- irminsul:ignore x reason="the --diff flag" -->'
+    ]
+    assert _where(layout.comments[0]) == "1:5-1:56"
+
+
+def test_a_code_span_across_a_line_break_is_one_span_with_its_text_read_as_one_line() -> None:
+    layout = layout_of("run `irminsul\ncheck --gone` now\n")
+
+    [span] = layout.code_spans
+    assert (_where(span), span.text) == ("1:4-2:13", "irminsul check --gone")
+
+
+def test_a_line_is_of_the_kind_the_block_around_it_gives_it() -> None:
+    text = (
+        "# Title\n"
+        "\n"
+        "Text.\n"
+        "\n"
+        "```python title=x\n"
+        "code\n"
+        "```\n"
+        "\n"
+        "    indented\n"
+        "\n"
+        "<div>\n"
+        "raw\n"
+        "</div>\n"
+        "\n"
+        "[ref]: x.md\n"
+    )
+
+    layout = layout_of(text)
+
+    assert list(layout.kinds) == [
+        "heading",
+        "blank",
+        "prose",
+        "blank",
+        "fence-marker",
+        "fenced-code",
+        "fence-marker",
+        "blank",
+        "indented-code",
+        "blank",
+        "html",
+        "html",
+        "html",
+        "blank",
+        "definition",
+    ]
+    assert [layout.is_code(n) for n in range(1, 16)] == [
+        False, False, False, False, True, True, True, False, True, False, False, False, False,
+        False, False,
+    ]  # fmt: skip
+
+
+def test_a_fence_knows_its_info_string_and_whether_it_closes() -> None:
+    layout = layout_of("```python title=x\ncode\n```\n\n~~~\nnever closed\n")
+
+    closed, unclosed = layout.code_blocks
+    assert (closed.first, closed.last, closed.info, closed.closed) == (1, 3, "python title=x", True)
+    assert (unclosed.first, unclosed.last, unclosed.info, unclosed.closed) == (5, 6, "", False)
+    assert layout.code_block_at(2) is closed
+    assert layout.code_block_at(4) is None
+    assert layout.kind_of(6) == "fenced-code"
+
+
+def test_a_line_outside_the_body_has_no_kind() -> None:
+    layout = layout_of("one\ntwo\n")
+
+    with pytest.raises(IndexError):
+        layout.kind_of(0)
+    with pytest.raises(IndexError):
+        layout.kind_of(3)
+
+
+def test_a_heading_has_the_lines_of_its_section_up_to_the_next_of_its_level_or_higher() -> None:
+    text = "# A\n\n## B\n\ntext\n\n### C\n\nmore\n\n## D\n\nend\n\nTitle\n=====\n\nlast\n"
+
+    sections = layout_of(text).sections
+
+    assert [(s.heading.text, s.heading.level, s.first, s.last) for s in sections] == [
+        ("A", 1, 2, 14),
+        ("B", 2, 4, 10),
+        ("C", 3, 8, 10),
+        ("D", 2, 12, 14),
+        ("Title", 1, 17, 18),
+    ]
+
+
+def test_a_section_of_an_empty_heading_is_empty() -> None:
+    [section] = layout_of("# Only\n").sections
+
+    assert (section.first, section.last) == (2, 1)
+
+
+def test_a_reference_definition_leaves_the_environment_and_its_lines() -> None:
+    layout = layout_of('Intro [rfc].\n\n[RFC]: ../x.md\n  "A title"\n\nAfter.\n')
+
+    [definition] = layout.definitions
+    assert (definition.label, definition.href, definition.title) == ("RFC", "../x.md", "A title")
+    assert (definition.first, definition.last) == (3, 4)
+    assert layout.kinds[2:4] == ("definition", "definition")
+
+
+def test_a_code_span_in_an_image_description_is_located_in_the_source() -> None:
+    layout = layout_of("see ![a `x` b](p.png) and `y`\n")
+
+    assert [(item.column, item.text) for item in layout.code_spans] == [(8, "x"), (26, "y")]
+
+
+def test_a_table_the_parser_reads_gives_its_lines_the_kind_table() -> None:
+    text = "| a | b |\n| - | - |\n| 1 | 2 |\n\nafter\n"
+    parser = MarkdownIt("commonmark").enable("table")
+    env: dict[str, object] = {}
+    tokens = parser.parse(text, env)
+
+    layout = build_layout(text, tokens, env)
+
+    assert layout.kinds == ("table", "table", "table", "blank", "prose")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--write"]:
+        GOLDEN.write_bytes(_golden_text().encode("utf-8"))
+        print(f"wrote {GOLDEN}")
+    else:
+        sys.exit("usage: py -3.12 tests/test_markdown_layout.py --write")
