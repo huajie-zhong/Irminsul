@@ -2,9 +2,10 @@
 
 `build_layout` reads a parse once: which kind of block each line belongs to, where each code
 span and each comment starts and ends in the source, the reference definitions the parse
-keeps in its environment, a repeated label's among them, and each heading with the lines of its section. A reader of a doc
-asks the layout, held on `DocNode.layout` and `GuidanceFile.layout`, instead of matching a
-pattern against the lines; `layout_of` lays out a text that has neither.
+keeps in its environment, a repeated label's among them, and each heading with the lines of
+its section. A reader of a doc asks the layout, held on `DocNode.layout` and
+`GuidanceFile.layout`, instead of matching a pattern against the lines; `layout_of` lays out a
+text that has neither.
 
 Lines are 1-based and numbered as the parser numbers them (`body_lines`); a column is the
 0-based index into the source line, and an end is exclusive, so `lines[line - 1][column:]`
