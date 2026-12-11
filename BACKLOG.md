@@ -1230,12 +1230,35 @@ anyway, for example under a baseline that holds it or a gate that does not run t
 ### `list-undocumented-json-writes-warning-for-each-file`
 
 `irminsul list undocumented --all --format json` writes `"check": "uniqueness"` and
-`"severity": "warning"` on each file, a literal in `src/irminsul/listing/command.py`;
-without `--all` the command prints the check's own findings. The code `check` reports such
-a file under, `uniqueness/undocumented-file`, is certain, so where `check` reports the file
-it is an error: it reports none the adoption record holds and, with no record, none outside
-a covered directory. Reading the level from the code, or dropping the key, changes a
-command's JSON, so it waits for the owner.
+`"severity": "warning"` on each row, literals in `src/irminsul/listing/command.py`. A row is
+not a finding: it is a managed source file no doc claims (`source_ownership`,
+`src/irminsul/checks/uniqueness.py:113`), with the keys `check`, `severity`, `message`,
+`path`, `dir`, `doc_id` and `recorded_debt`. Without `--all` the command prints the check's
+own findings.
+
+`check` reports a row as the certain `uniqueness/undocumented-file`, an error, only where
+`UniquenessCheck.run` does (`src/irminsul/checks/uniqueness.py:219-247`): not a file the
+adoption record holds (line 224), with no record not a file outside a covered directory
+(line 226), and nothing at all when `uniqueness` is not in `checks.enabled`. A run on the
+fixtures on 2026-12-10, at commit `27adeac`, listed each fixture with rows and counted
+those `check --format json` reports under that code. `brownfield` has 6 rows and `check`
+reports 1, so 5 of 6 are not reported. `brownfield-uncovered` has 3 and `check` reports
+none. `bad-uniqueness` has 1 and `check` reports it. `bad-test-ownership` and
+`hard-retired-references` have 1 each and enable no `uniqueness`, so `check` reports
+neither. Of the 12 rows, `check` reports 2. A baseline that holds a file also hides it from
+`check`, which the listing does not read; that part is from the code (`run_check` applies no
+baseline, `run_checks` does), not from a run.
+
+So `"warning"` is untrue where `check` says nothing and, where `check` does report the
+file, differs from its error. A review of a change that wrote `"error"` on each row found
+that untrue for 10 of the 12. Two answers, each of which changes the JSON shape, so the
+choice is the owner's:
+
+- (a) Drop `severity` and `check` from the rows, so a row claims no level. The keys are
+  removed.
+- (b) `"error"` where plain `list undocumented` reports the file and `null` elsewhere. The
+  value becomes nullable, and still differs from `check` where `uniqueness` is off or a
+  baseline holds the file.
 
 ### `declared-dependencies-form-a-cycle-and-nothing-says-whether-that-matters`
 
