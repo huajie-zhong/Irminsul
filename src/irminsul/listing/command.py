@@ -10,8 +10,8 @@ from pathlib import Path, PurePosixPath
 import typer
 
 from irminsul.adoption import recorded_debt
-from irminsul.checks.base import Finding, finding_records
-from irminsul.checks.pipeline import run_check, run_checks
+from irminsul.checks.base import Finding, Severity, finding_records
+from irminsul.checks.pipeline import run_check, run_checks, severity_for
 from irminsul.checks.rfc_follow_through import (
     CODE_MISSING_REQUIRED_UPDATE_PATH,
     CODE_NO_REQUIRED_UPDATES_FIELD,
@@ -108,10 +108,11 @@ def list_undocumented(
     ordered = sorted(groups.items(), key=lambda item: (-len(item[1]), item[0]))
 
     if fmt == "json":
+        severity = severity_for(CODE_UNDOCUMENTED_FILE, Severity.error).value
         data = [
             {
                 "check": "uniqueness",
-                "severity": "warning",
+                "severity": severity,
                 "message": f"source file '{source_file}' has no doc claim",
                 "path": source_file,
                 "dir": directory,

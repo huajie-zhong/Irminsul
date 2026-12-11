@@ -369,6 +369,9 @@ making a feature, a refactor and an RFC-driven change in it.
   explain` says of the two codes that the message gives the reason for such a file.
 
 **Queries.**
+- `irminsul list undocumented --all --format json` gives each file `"severity": "error"`, the
+  severity `check` gives a file of `uniqueness/undocumented-file`, where it wrote `"warning"`
+  on each. No other key and no row changes.
 - `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
   consecutive words of a sentence the change rewrote or deleted, so the copy of a corrected
   sentence in a Python string, a `#` comment or a scaffolded template is asked about as a

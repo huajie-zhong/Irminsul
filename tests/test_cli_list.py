@@ -16,7 +16,16 @@ from irminsul.cli import app
 from irminsul.git.changes import option_refusal
 from irminsul.listing.command import _to_queue_item
 
-from .conftest import cli_output, commit_all, git, git_init, seed_repo, write, write_config
+from .conftest import (
+    cli_output,
+    commit_all,
+    git,
+    git_init,
+    seed_repo,
+    severities_of,
+    write,
+    write_config,
+)
 
 runner = CliRunner()
 
@@ -100,7 +109,6 @@ def test_list_undocumented_all_json_shape() -> None:
     assert all(entry["recorded_debt"] is False for entry in data)
     first = data[0]
     assert first["check"] == "uniqueness"
-    assert first["severity"] == "warning"
     assert first["dir"] == "app/planner"
     assert first["path"].startswith("app/planner/")
     assert {entry["path"] for entry in data} == {
@@ -111,6 +119,18 @@ def test_list_undocumented_all_json_shape() -> None:
         "app/util/num.py",
         "app/core/helper.py",
     }
+
+
+def test_list_undocumented_all_json_gives_each_file_the_severity_check_gives() -> None:
+    reported = severities_of(_BROWNFIELD_FIXTURE, "uniqueness/undocumented-file")
+    result = runner.invoke(
+        app,
+        ["list", "undocumented", "--all", "--format", "json", "--path", str(_BROWNFIELD_FIXTURE)],
+    )
+    assert result.exit_code == 0, result.output
+
+    assert reported == ["error"]
+    assert {entry["severity"] for entry in json.loads(result.output)} == set(reported)
 
 
 def test_list_undocumented_all_cold_start(tmp_path: Path) -> None:
