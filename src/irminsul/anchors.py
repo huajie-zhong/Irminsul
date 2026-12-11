@@ -349,7 +349,9 @@ def _with_markers(text: str, marker: Callable[[Anchor], str | None]) -> str:
     """`text` with each anchor marker of its body replaced by what `marker` gives for it, and
     left as written where that is None. A marker is replaced where the parse found it and
     every character outside the markers stays where it was, a line ending and a U+2028
-    included; what the file's writer then does with the line endings is its own rule."""
+    included; what the file's writer then does with the line endings is its own rule. A marker
+    whose place an earlier edit already covers is left as written, so no two edits write at
+    one place."""
     if ANCHOR_RE.search(text) is None:
         return text
     body = file_body(text)
@@ -358,7 +360,8 @@ def _with_markers(text: str, marker: Callable[[Anchor], str | None]) -> str:
         replacement = marker(anchor)
         if replacement is not None and replacement != anchor.raw:
             start, end = body.offsets(item)
-            edits.append((start, end, replacement))
+            if not edits or edits[-1][1] <= start:
+                edits.append((start, end, replacement))
     for start, end, replacement in reversed(edits):
         text = text[:start] + replacement + text[end:]
     return text

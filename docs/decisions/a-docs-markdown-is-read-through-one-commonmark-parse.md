@@ -17,7 +17,6 @@ governs:
 ## Status
 
 Accepted, 2026-12-11, with [A doc is read through its one parse](../rfcs/a-doc-is-read-through-its-one-parse.md).
-Partly implemented: a decision below that is still marked "not yet implemented" is not built.
 [Finding classes decide what blocks](finding-classes-decide-what-blocks.md)
 records its part, an ignore comment above an indented code block, and
 [Code is named in code spans and bound by anchors](code-is-named-in-code-spans-and-bound-by-anchors.md)
@@ -36,7 +35,7 @@ backtick hid every real span after it in seven shapes of text the parser already
 
 ## Decision
 
-- **A doc is read through its one parse** (accepted, not yet implemented). Code spans, fenced
+- **A doc is read through its one parse.** Code spans, fenced
   and indented code blocks, comments, markers, and headings with their sections are read from
   a layout built once from the parse every doc already has, with each item's line and column,
   under CommonMark with GitHub's tables. No module outside the layout keeps a pattern for a

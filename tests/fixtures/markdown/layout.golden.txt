@@ -22,8 +22,8 @@ kinds: html
 comment: 1:0-1:16 "<!-- see `x` -->"
 comment-span: 1:9-1:12 "x"
 == c09_table_escaped_pipe
-kinds: prose prose prose
-span: 3:2-3:8 "x\\|y"
+kinds: table table table
+span: 3:2-3:8 "x|y"
 == c10_triple_inline
 kinds: prose
 span: 1:2-1:9 "x"
@@ -347,7 +347,7 @@ kinds: prose prose blank prose
 == p02_list_and_quote
 kinds: prose prose prose blank prose blank prose prose
 == p03_table
-kinds: prose prose prose
+kinds: table table table
 == p04_lazy_continuation
 kinds: prose prose
 == p05_html_block
@@ -384,3 +384,75 @@ span: 5:7-5:13 "real"
 kinds: html html html blank prose
 span: 5:7-5:13 "real"
 comment: 1:0-3:3 "<!--\nhold one stray ` backtick\n-->"
+== t01_two_equal_spans_in_a_row
+kinds: table table table
+span: 3:2-3:5 "x"
+span: 3:8-3:11 "x"
+== t02_two_equal_comments_in_a_row
+kinds: table table table
+comment: 3:2-3:12 "<!-- c -->"
+comment: 3:15-3:25 "<!-- c -->"
+== t03_escaped_pipe_before_a_span
+kinds: table table table
+span: 3:11-3:14 "x"
+== t04_comment_holding_an_escaped_pipe
+kinds: table table table
+span: 3:20-3:23 "x"
+== t05_unescaped_pipe_in_a_span_splits_the_cell
+kinds: table table table
+span: 3:10-3:13 "x"
+== t06_no_outer_pipes
+kinds: table table table
+span: 3:0-3:3 "x"
+span: 3:6-3:9 "y"
+== t07_alignment_colons
+kinds: table table table
+span: 3:2-3:5 "l"
+span: 3:8-3:11 "m"
+span: 3:14-3:17 "r"
+== t08_crlf_table
+kinds: table table table
+span: 3:2-3:5 "x"
+span: 3:8-3:11 "x"
+== t09_table_in_a_list_item
+kinds: prose blank table table table
+span: 5:4-5:7 "x"
+span: 5:10-5:13 "x"
+== t10_table_in_a_quote
+kinds: table table table
+span: 3:4-3:7 "x"
+span: 3:10-3:13 "x"
+== t11_table_in_a_list_item_in_a_quote
+kinds: table table table
+span: 3:6-3:9 "x"
+span: 3:12-3:15 "x"
+== t12_table_after_a_paragraph_line
+kinds: prose table table table
+span: 4:2-4:5 "x"
+span: 4:8-4:11 "x"
+== t13_more_and_fewer_cells_than_the_header
+kinds: table table table table
+span: 3:2-3:5 "x"
+span: 3:8-3:11 "y"
+span: 4:2-4:5 "w"
+== t14_indented_table
+kinds: table table table
+span: 3:4-3:7 "x"
+span: 3:10-3:13 "x"
+== t15_tabs_around_cells
+kinds: table table table
+span: 3:2-3:5 "x"
+span: 3:8-3:11 "x"
+== t16_image_description_in_a_cell
+kinds: table table table
+span: 3:6-3:9 "x"
+span: 3:24-3:27 "x"
+== t17_span_in_the_header_row
+kinds: table table table
+span: 1:2-1:5 "x"
+span: 1:8-1:11 "x"
+== t18_span_after_the_table_and_before_it
+kinds: prose blank table table table blank prose
+span: 1:0-1:8 "before"
+span: 5:2-5:5 "x"
+span: 7:0-7:7 "after"

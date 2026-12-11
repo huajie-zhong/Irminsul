@@ -192,6 +192,22 @@ making a feature, a refactor and an RFC-driven change in it.
   so a required heading's case no longer matters.
 - `glossary-discipline/unlinked-term` no longer reports or links a term that stands in an
   underlined heading, or in a heading inside a blockquote or a list item.
+- A GitHub table is read as a table, so each cell is prose of its own and the row of dashes
+  under the header is none. The topic search of `context` matches a doc's body by that prose,
+  so a phrase written across two cells of a row is no exact phrase of the doc, though each of
+  its terms is still found there. On this repository `paths.test_roots test directories`, which
+  the config doc's table holds across two cells, ranks that doc third, where it ranked it
+  first; no top five changed in 35 other queries (20 headings, 12 words of cells and 3
+  phrases of two cells), and the findings, the review queue, the sentences and the glossary's
+  mask of the docs are the same as before. A code span or a comment in a cell is
+  located by the cell's number in its row, not by searching the row for its text, so two equal
+  ones in one row are two places for the readers of code names, the glossary's mask, the
+  readers of markers and the re-pin. A code span in a cell that holds `\|` reads it as `|`, as
+  GitHub does, and a comment in a cell that holds one is left out of the layout, so no marker
+  in it is read and the re-pin writes nothing there. A pipe inside backticks that is not
+  escaped ends the cell, so it ends the span: write `\|`.
+- `irminsul anchors --re-pin` leaves as written a marker whose place an earlier edit of the
+  same run already covers, so two edits never write at one place.
 - Only an `owns_tests:` entry owns a test file, and `test-ownership`, the adoption record, the
   adoption seal, the test ranker `context` orders tests with and the note `context` prints
   before an edit read one answer to which entries own which files. The seal used to count a

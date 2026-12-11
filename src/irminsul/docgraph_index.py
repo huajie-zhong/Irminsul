@@ -37,7 +37,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote, urlparse
 
-from markdown_it import MarkdownIt, rules_inline
+from markdown_it import MarkdownIt, rules_block, rules_inline
+from markdown_it.rules_block import StateBlock
 from markdown_it.rules_inline import StateInline
 from markdown_it.token import Token
 
@@ -113,8 +114,35 @@ def _recording(rule: _InlineRule, own: str) -> _InlineRule:
     return recorded
 
 
+_ROW_KEY = "irminsul-row"
+
+_BlockRule = Callable[[StateBlock, int, int, bool], bool]
+
+
+def _recording_rows(rule: _BlockRule) -> _BlockRule:
+    """The table rule, noting on each row's `tr_open` token the column of the source line at
+    which the row's text starts, once a container's markers and the row's indent are past."""
+
+    def recorded(state: StateBlock, start: int, end: int, silent: bool) -> bool:
+        before = len(state.tokens)
+        matched = rule(state, start, end, silent)
+        if matched and not silent:
+            for token in state.tokens[before:]:
+                if token.type == "tr_open" and token.map:
+                    line = token.map[0]
+                    first = state.bMarks[line] + state.tShift[line]
+                    token.meta[_ROW_KEY] = first - (state.src.rfind("\n", 0, first) + 1)
+        return matched
+
+    return recorded
+
+
 def _markdown_parser() -> MarkdownIt:
-    parser = MarkdownIt("commonmark")
+    parser = MarkdownIt("commonmark").enable("table")
+    # `at` clears the chains a rule may interrupt, so the table rule's own are given again.
+    parser.block.ruler.at(
+        "table", _recording_rows(rules_block.table), {"alt": ["paragraph", "reference"]}
+    )
     for name, rule, own in (
         ("backticks", rules_inline.backtick, "code_inline"),
         ("html_inline", rules_inline.html_inline, "html_inline"),
@@ -136,8 +164,10 @@ def parse_with_environment(text: str) -> tuple[list[Token], dict[str, Any]]:
     """CommonMark tokens of `text` and the parse's environment, which holds its reference
     definitions under `references`; every reader of a doc body parses through here.
 
-    The inline token of a code span, a comment, a link's opening or an image carries the offsets
-    of the source it consumed in the content of its block, which `recorded_span` reads."""
+    The parser reads GitHub's tables, each cell an inline token of its own. The inline token of
+    a code span, a comment, a link's opening or an image carries the offsets of the source it
+    consumed in the content of its block, which `recorded_span` reads, and the `tr_open` token
+    of a table row the column its text starts at, which `recorded_row_column` reads."""
     env: dict[str, Any] = {}
     return _MARKDOWN.parse(text, env), env
 
@@ -156,6 +186,15 @@ def recorded_span(token: Token) -> tuple[int, int]:
     if span is None:
         raise ValueError(f"the parser recorded no position for a {token.type} token")
     return int(span[0]), int(span[1])
+
+
+def recorded_row_column(row: Token) -> int:
+    """The column of the source line at which the text of a table row, the `tr_open` token
+    `row`, starts: what follows a container's markers and the row's indent."""
+    column = row.meta.get(_ROW_KEY)
+    if column is None:
+        raise ValueError(f"the parser recorded no position for a {row.type} token")
+    return int(column)
 
 
 def line_in_block(block: Token, offset: int) -> int:

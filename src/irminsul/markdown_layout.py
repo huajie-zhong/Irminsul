@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 from typing import Any, Literal
 
+from markdown_it.rules_block.table import escapedSplit
 from markdown_it.token import Token
 
 from irminsul.docgraph_index import (
@@ -33,6 +34,7 @@ from irminsul.docgraph_index import (
     line_in_block,
     line_starts,
     parse_with_environment,
+    recorded_row_column,
     recorded_span,
     section_end,
 )
@@ -288,7 +290,15 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
         for number in range(first, min(last, len(lines)) + 1):
             kinds[number - 1] = kind
 
+    row: Token | None = None
+    next_cell = 0
+    cell: int | None = None
+
     for token in tokens:
+        if token.type == "tr_open":
+            row, next_cell = token, 0
+        elif token.type in ("th_open", "td_open"):
+            cell, next_cell = next_cell, next_cell + 1
         if token.map is None:
             continue
         first, last = token.map[0] + 1, token.map[1]
@@ -326,18 +336,24 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
         elif token.type == "table_open":
             mark(first, last, "table")
         elif token.type == "inline":
-            block = _Block(lines, token)
+            if cell is None or row is None:
+                owner: _Block | None = _Block(lines, token)
+            else:
+                owner = _cell_block(lines, row, cell, token)
+                cell = None
+            if owner is None:
+                continue
             for child, base in _inline_children(token.children or [], 0):
                 if child.type == "code_inline":
                     start, end = recorded_span(child)
-                    spans.append(block.item(base + start, base + end, child.content))
+                    spans.append(owner.item(base + start, base + end, child.content))
                 elif child.type == "html_inline" and child.content.startswith("<!--"):
                     start, end = recorded_span(child)
-                    comment = block.item(base + start, base + end, child.content)
-                    if not block.placed or not _is_there(lines, comment):
+                    comment = owner.item(base + start, base + end, child.content)
+                    if not owner.placed or not _is_there(lines, comment):
                         continue
                     comments.append(comment)
-                    found, fenced = _read_comment(block, base + start, child.content)
+                    found, fenced = _read_comment(owner, base + start, child.content)
                     comment_spans.extend(found)
                     comment_fenced.extend(fenced)
 
@@ -466,6 +482,9 @@ class _Block:
     lines: tuple[str, ...]
     token: Token
     """An inline or HTML block token, whose `content` the offsets are in."""
+    column_of: Callable[[int], int] | None = None
+    """For a table cell, the column of the source line at which an offset of the content
+    stands, which a `\\|` makes later than the content alone would."""
     first_line: int = field(init=False)
     content_lines: list[str] = field(init=False)
     tails: dict[int, int] = field(init=False, default_factory=dict)
@@ -483,14 +502,18 @@ class _Block:
         The parser strips a block's content as a whole, and Python's strip takes a line of
         white space CommonMark keeps, as a no-break space or a form feed, so the items of such
         a block are placed on the wrong lines. Nothing here repairs that; a reader of
-        comments skips the block."""
+        comments skips the block. A table cell is placed by the row's own split."""
+        if self.column_of is not None:
+            return True
         first = self.content_lines[0].strip()
         source = self.lines[self.first_line] if self.first_line < len(self.lines) else ""
-        return first in source.replace("\0", "\ufffd")
+        return first in _as_parsed(source)
 
     def item(self, start: int, end: int, text: str) -> InlineItem:
         line, column = self._locate(start)
-        if "\n" in self.token.content[start:end]:
+        if self.column_of is not None:
+            end_line, end_column = line, self.column_of(end)
+        elif "\n" in self.token.content[start:end]:
             end_line, end_column = self._locate(end)
         else:
             end_line, end_column = line, column + end - start
@@ -502,6 +525,8 @@ class _Block:
         A content line is a source line with its container markers and indent taken off the
         front, so it is a tail of its source line and the column is where the tail starts."""
         line = line_in_block(self.token, offset)
+        if self.column_of is not None:
+            return line, self.column_of(offset)
         row = line - 1 - self.first_line
         in_line = offset - (self.token.content.rfind("\n", 0, offset) + 1)
         if row not in self.tails:
@@ -510,20 +535,57 @@ class _Block:
         return line, self.tails[row] + in_line
 
 
+def _as_parsed(source: str) -> str:
+    """A source line as the parser reads it: it replaces a NUL with U+FFFD before anything else."""
+    return source.replace("\0", "\ufffd")
+
+
+def _cell_block(lines: tuple[str, ...], row: Token, index: int, cell: Token) -> _Block | None:
+    """The block of the table cell `index` of `row`, whose inline token is `cell`, or None
+    when its place in the source cannot be told.
+
+    The row's text is split into cells by the parser's own function, `escapedSplit`, so the
+    cell is found by its number and a text that stands in two cells is not mistaken for the
+    first. That split reads `\\|` as `|` and the parser then trims each cell, so an offset in
+    the cell's content is the column of its cell plus the pipes escaped before it. A row whose
+    split does not give the cell's content back is left unplaced."""
+    assert cell.map is not None
+    if cell.map[0] >= len(lines):
+        return None
+    source = _as_parsed(lines[cell.map[0]])
+    at = recorded_row_column(row)
+    text = source[at:]
+    cells = escapedSplit(text.strip())
+    index += 1 if cells and cells[0] == "" else 0
+    if index >= len(cells):
+        return None
+    raw = cells[index]
+    lead = raw.find(cell.content) if cell.content else 0
+    if lead < 0 or raw[:lead].strip() or raw[lead + len(cell.content) :].strip():
+        return None
+    cell_start = at + len(text) - len(text.lstrip())
+    cell_start += sum(len(held) + held.count("|") + 1 for held in cells[:index])
+
+    def column_of(offset: int) -> int:
+        inside = lead + offset
+        return cell_start + inside + raw.count("|", 0, inside)
+
+    return _Block(lines, cell, column_of)
+
+
 def _tail_start(source: str, content_line: str) -> int:
     """The column of the source line at which `content_line` starts, leading white space
     aside, which a tab can make differ in length.
 
     The parser replaces a NUL with U+FFFD before it reads, so the source is compared with that
     done to it. A content line that is no tail of its source is found by searching for it,
-    which serves an ATX heading whose closing `#` sequence the content leaves off. Where a
-    text stands twice in a source line, as two equal cells of a table row would, the search
-    finds the first."""
+    which serves an ATX heading whose closing `#` sequence the content leaves off. A table
+    cell is not found this way, since a text can stand twice in a row: `_cell_block` places it."""
     text = content_line.rstrip()
     body = text.lstrip()
     if not body:
         return 0
-    source = source.replace("\0", "\ufffd")
+    source = _as_parsed(source)
     end = len(source.rstrip())
     start = end - len(body) if source[:end].endswith(body) else max(source.find(body), 0)
     return start - (len(text) - len(body))

@@ -546,6 +546,36 @@ def test_a_term_inside_a_wrapped_or_a_double_backtick_span_is_not_prose(tmp_path
     assert not any(finding.severity == Severity.info for finding in _run_glossary(repo))
 
 
+def test_a_term_inside_each_of_two_equal_spans_of_a_table_row_is_not_prose(tmp_path: Path) -> None:
+    repo = _write_repo(
+        tmp_path,
+        glossary=(
+            '# Glossary\n\n## DocGraph\n\nmatch: ["DocGraph"]\ncase_sensitive: true\n\n'
+            "Definition.\n"
+        ),
+        docs={"docs/components/widget.md": ("| a | b |\n| - | - |\n| `DocGraph` | `DocGraph` |\n")},
+    )
+    assert not any(finding.severity == Severity.info for finding in _run_glossary(repo))
+
+
+def test_a_term_in_a_table_cell_is_prose_and_is_linked_in_its_own_cell(tmp_path: Path) -> None:
+    repo = _write_repo(
+        tmp_path,
+        glossary=(
+            '# Glossary\n\n## DocGraph\n\nmatch: ["DocGraph"]\ncase_sensitive: true\n\n'
+            "Definition.\n"
+        ),
+        docs={
+            "docs/components/widget.md": (
+                "| a | b |\n| - | - |\n| `DocGraph` | the DocGraph here |\n"
+            )
+        },
+    )
+    [finding] = [f for f in _run_glossary(repo) if f.severity == Severity.info]
+
+    assert finding.line == 11
+
+
 def test_a_glossary_with_frontmatter_has_its_entries_on_their_own_lines(tmp_path: Path) -> None:
     repo = _write_repo(
         tmp_path,

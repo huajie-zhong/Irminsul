@@ -11,12 +11,13 @@ from __future__ import annotations
 import json
 import re
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from markdown_it import MarkdownIt
+from markdown_it.token import Token
 
-from irminsul.markdown_layout import InlineItem, Layout, build_layout, file_body, layout_of
+from irminsul.markdown_layout import InlineItem, Layout, file_body, layout_of
 
 PROBES = Path(__file__).resolve().parent / "fixtures" / "markdown"
 GOLDEN = PROBES / "layout.golden.txt"
@@ -86,6 +87,11 @@ def _words(text: str) -> str:
     return " ".join(text.split())
 
 
+def _cell_text(layout: Layout, item: InlineItem, source: str) -> str:
+    """What a cell of a table reads of its source: a `\\|` is a `|`, as GitHub reads it."""
+    return source.replace("\\|", "|") if layout.kind_of(item.line) == "table" else source
+
+
 def test_the_golden_record_holds_every_probe_and_no_other() -> None:
     assert len(NAMES) >= 100
     assert list(_golden()) == NAMES
@@ -116,7 +122,8 @@ def _the_known_miss(name: str) -> object:
 def test_an_item_the_layout_locates_is_the_source_at_that_place(name: str) -> None:
     layout = layout_of(_probe(name))
     for item in layout.code_spans:
-        found = re.fullmatch(r"(`+)(.*)\1", _source_of(layout, item), re.DOTALL)
+        source = _cell_text(layout, item, _source_of(layout, item))
+        found = re.fullmatch(r"(`+)(.*)\1", source, re.DOTALL)
         assert found is not None, (name, item)
         assert _words(found.group(2)) == _words(item.text), (name, item)
     for item in layout.comments:
@@ -127,6 +134,24 @@ def test_an_item_the_layout_locates_is_the_source_at_that_place(name: str) -> No
         found = re.fullmatch(r"(`+)(.*)\1", _source_of(layout, item), re.DOTALL)
         assert found is not None, (name, item)
         assert _words(found.group(2)) == _words(item.text), (name, item)
+
+
+def _code_inlines_in(tokens: list[Token]) -> int:
+    return sum(
+        (token.type == "code_inline") + _code_inlines_in(token.children or []) for token in tokens
+    )
+
+
+@pytest.mark.parametrize("name", NAMES)
+def test_every_code_span_the_parse_finds_is_placed_and_no_two_items_share_a_place(
+    name: str,
+) -> None:
+    layout = layout_of(_probe(name))
+    places = sorted(layout.offsets(item) for item in (*layout.code_spans, *layout.comments))
+
+    assert len(layout.code_spans) == _code_inlines_in(layout.tokens), name
+    for (_, earlier_end), (later_start, _) in pairwise(places):
+        assert earlier_end <= later_start, name
 
 
 def test_the_probes_hold_every_shape_that_broke_a_reader_of_paragraphs() -> None:
@@ -384,12 +409,7 @@ def test_a_code_span_in_an_image_description_is_located_in_the_source() -> None:
 
 
 def test_a_table_the_parser_reads_gives_its_lines_the_kind_table() -> None:
-    text = "| a | b |\n| - | - |\n| 1 | 2 |\n\nafter\n"
-    parser = MarkdownIt("commonmark").enable("table")
-    env: dict[str, object] = {}
-    tokens = parser.parse(text, env)
-
-    layout = build_layout(text, tokens, env)
+    layout = layout_of("| a | b |\n| - | - |\n| 1 | 2 |\n\nafter\n")
 
     assert layout.kinds == ("table", "table", "table", "blank", "prose")
 

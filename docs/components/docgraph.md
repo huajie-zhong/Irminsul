@@ -18,6 +18,7 @@ owns_tests:
   - tests/test_docgraph.py
   - tests/test_docgraph_index.py
   - tests/test_a_line_is_code_when_commonmark_reads_it_as_code.py
+  - tests/test_a_table_is_read_as_github_reads_it.py
   - tests/test_headings_are_read_from_the_parse.py
   - tests/test_markdown_layout.py
   - tests/test_marked_region.py
@@ -75,7 +76,7 @@ A body is also laid out once from that one parse, so a reader can ask what the p
 <!-- anchor: tests/test_no_reader_compiles_its_own_markdown_pattern.py#test_a_pattern_that_matches_anything_is_passed_over @sha256:eec5e5f170fc -->
 <!-- anchor: tests/test_a_line_is_code_when_commonmark_reads_it_as_code.py#test_an_indented_fence_hides_no_sentence_after_it @sha256:321396efeaf9 -->
 <!-- anchor: tests/test_a_line_is_code_when_commonmark_reads_it_as_code.py#test_an_indented_fence_ends_no_paragraph_and_hides_no_section @sha256:3255a789ead3 -->
-<!-- anchor: src/irminsul/markdown_layout.py#build_layout @sha256:bdc97b39db73 -->
+<!-- anchor: src/irminsul/markdown_layout.py#build_layout @sha256:e8fda901bff5 -->
 <!-- anchor: tests/test_docgraph.py#test_a_node_and_a_guidance_file_each_hold_one_layout_that_owns_their_tokens @sha256:20c5a44b2477 -->
 <!-- anchor: tests/test_markdown_layout.py#test_a_line_is_of_the_kind_the_block_around_it_gives_it @sha256:c5392c0f578f -->
 <!-- anchor: tests/test_markdown_layout.py#test_a_fence_knows_its_info_string_and_whether_it_closes @sha256:a0244ab670ad -->
@@ -99,12 +100,18 @@ A body is also laid out once from that one parse, so a reader can ask what the p
 <!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_a_quoted_requirements_heading_needs_no_design_detail @sha256:8027d990bae3 -->
 <!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_a_quoted_manifest_heading_is_no_required_section @sha256:f67fb45e592b -->
 
-The parser records where an inline item stands. `parse_markdown` wraps the parser's five inline rules, `backtick`, `html_inline`, `link`, `image` and `autolink`, through the public rule functions of `markdown_it.rules_inline`, so the token each rule makes, the code span, the inline tag or comment, the opening of a link and the image, notes the offsets of the source it consumed, which the parser does not otherwise keep; the text before it and the rest of a link carry none, and asking for theirs raises. The layout turns an offset into a line and a column through where the block's content sits in the source, since a quote marker or a list indent comes before it, and a link's line is read from the same offsets, so `links_of` counts a line break inside a code span, an image's title or a comment that comes before it. A test pins what the layout reads of each of the probe files under `tests/fixtures/markdown/`, small texts the parser reads in a way a line-by-line reader gets wrong, and fails by that file's name when a version of `markdown-it-py` reads one differently; another asserts that the source at every located span, comment and span inside a comment is that item, bar the one probe whose miss is recorded under Scope & Limitations. `markdown-it-py` is required at 4.0 or later because 3.0 reads a mid-line comment that holds `--` as text.
+The parser records where an inline item stands. `parse_markdown` wraps the parser's five inline rules, `backtick`, `html_inline`, `link`, `image` and `autolink`, through the public rule functions of `markdown_it.rules_inline`, so the token each rule makes, the code span, the inline tag or comment, the opening of a link and the image, notes the offsets of the source it consumed, which the parser does not otherwise keep; the text before it and the rest of a link carry none, and asking for theirs raises. The layout turns an offset into a line and a column through where the block's content sits in the source, since a quote marker or a list indent comes before it, and a link's line is read from the same offsets, so `links_of` counts a line break inside a code span, an image's title or a comment that comes before it. The parser reads GitHub's tables too, so a cell is an inline token of its own: each column of a table's header gives a cell to every row, a cell past them is dropped and a missing one is empty, `prose_of` gives the text of each cell and nothing for the row of dashes, and `links_of` takes a link in a cell at its row. `parse_markdown` wraps the table rule as it wraps the inline ones, through `markdown_it.rules_block.table`, to note on each row's `tr_open` token the column of its source line at which the row's text starts, which `recorded_row_column` reads. The layout finds a cell's items from that column and the parser's own split of the row, `escapedSplit` of that module, by the cell's number and not by its text, so two equal spans or two equal comments in one row are at two places. The split reads `\|` as `|`, which costs a column in the source: a span that holds one ends a column later than its text, and a comment that holds one is left out of the layout, as one whose place holds other text is. A cell whose split does not give back the content the parser read for it is left unplaced, with its items. A test pins what the layout reads of each of the probe files under `tests/fixtures/markdown/`, small texts the parser reads in a way a line-by-line reader gets wrong, and fails by that file's name when a version of `markdown-it-py` reads one differently; another asserts that the source at every located span, comment and span inside a comment is that item, bar the one probe whose miss is recorded under Scope & Limitations. `markdown-it-py` is required at 4.0 or later because 3.0 reads a mid-line comment that holds `--` as text.
 <!-- anchor: tests/test_markdown_layout.py#test_the_layout_reads_a_probe_as_pinned @sha256:e12693c43a39 -->
 <!-- anchor: tests/test_markdown_layout.py#test_the_parser_records_a_position_only_for_the_token_a_rule_makes @sha256:c730f815df1c -->
-<!-- anchor: tests/test_markdown_layout.py#test_an_item_the_layout_locates_is_the_source_at_that_place @sha256:f88a36bbae27 -->
+<!-- anchor: tests/test_markdown_layout.py#test_an_item_the_layout_locates_is_the_source_at_that_place @sha256:456012beac03 -->
 <!-- anchor: tests/test_markdown_layout.py#test_an_inline_comment_that_holds_two_dashes_is_a_comment @sha256:c72f2cf2f3ec -->
 <!-- anchor: tests/test_checks_links.py#test_a_broken_link_after_a_wrapped_code_span_is_reported_on_its_own_line @sha256:428a1077c415 -->
+<!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_each_cell_of_a_table_is_prose_of_its_own_and_the_row_of_dashes_is_none @sha256:c14b637ce5ef -->
+<!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_link_in_a_cell_is_reported_on_its_row @sha256:454ed9565047 -->
+<!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_two_equal_spans_of_one_row_are_each_at_their_own_place @sha256:cba00a57c238 -->
+<!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_two_equal_comments_of_one_row_are_each_at_their_own_place @sha256:05253783aeef -->
+<!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_comment_that_holds_an_escaped_pipe_is_left_out_not_placed_on_other_text @sha256:b673e3d50fb8 -->
+<!-- anchor: tests/test_markdown_layout.py#test_every_code_span_the_parse_finds_is_placed_and_no_two_items_share_a_place @sha256:86bb3df3bc8e -->
 
 ## Scope & Limitations
 
