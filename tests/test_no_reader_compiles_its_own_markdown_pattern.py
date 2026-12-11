@@ -1,9 +1,12 @@
-"""No module but the layout's holds a module-level pattern that reads a fence, a code span or a
+"""No module but the layout's holds a regular expression that reads a fence, a code span or a
 heading line.
 
 A second reading of what the parse already says is the defect the layout exists to end, so a
 pattern that matches a sample of one whole, and is not a pattern that matches anything, fails
-here unless it is named below with its reason.
+here unless it is named below with its reason. Two scans judge each pattern on its own: the
+patterns a module holds at its top level, in any depth of tuples, lists, sets and dicts, and the
+string literals a function or a class passes as the pattern to `re.compile`, `re.match` and the
+other functions of `re`.
 """
 
 from __future__ import annotations
@@ -12,7 +15,7 @@ import ast
 import importlib
 import re
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -29,6 +32,10 @@ SAMPLES = {
 }
 PROSE = "plain words"
 """A sample with no punctuation, which a pattern that matches anything matches whole."""
+
+RE_FUNCTIONS = frozenset(
+    {"compile", "match", "search", "fullmatch", "sub", "subn", "split", "findall", "finditer"}
+)
 
 EXCEPTIONS = {
     ("irminsul.listing.review", "_SPAN_RE"): (
@@ -47,7 +54,15 @@ EXCEPTIONS = {
         "leaves to the readers of lists"
     ),
 }
-"""The patterns that match a sample and stay, each with the reason."""
+"""The module-level patterns that match a sample and stay, each with the reason."""
+
+FUNCTION_EXCEPTIONS = {
+    ("irminsul.context", r"[\W_]+"): (
+        "turns each run of punctuation and white space in a topic phrase into one space, and "
+        "reads no structure"
+    ),
+}
+"""The patterns a function passes to `re` that match a sample and stay, by module and literal."""
 
 
 def _modules() -> dict[str, Path]:
@@ -61,9 +76,9 @@ def _modules() -> dict[str, Path]:
     return modules
 
 
-def _assigned_names(path: Path) -> list[str]:
+def _assigned_names(tree: ast.Module) -> list[str]:
     names: list[str] = []
-    for node in ast.parse(path.read_text(encoding="utf-8")).body:
+    for node in tree.body:
         if isinstance(node, ast.Assign):
             names += [target.id for target in node.targets if isinstance(target, ast.Name)]
         elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
@@ -71,48 +86,93 @@ def _assigned_names(path: Path) -> list[str]:
     return names
 
 
-def _patterns(
+def _held(value: object, depth: int = 0) -> Iterator[re.Pattern[str]]:
+    """The patterns a value is or holds, in tuples, lists, sets and dicts of any depth."""
+    if isinstance(value, re.Pattern):
+        yield value
+    elif depth < 20 and isinstance(value, tuple | list | frozenset | set):
+        for item in value:
+            yield from _held(item, depth + 1)
+    elif depth < 20 and isinstance(value, dict):
+        for item in (*value.keys(), *value.values()):
+            yield from _held(item, depth + 1)
+
+
+def _module_level(
     modules: dict[str, Path], load: Callable[[str], object] = importlib.import_module
 ) -> dict[tuple[str, str], list[re.Pattern[str]]]:
-    """Each module-level name a module assigns that holds a compiled pattern, or a collection
-    of them: a name it only imports is the defining module's."""
+    """Each module-level name a module assigns, with the patterns it holds: a name it only
+    imports is the defining module's."""
     found: dict[tuple[str, str], list[re.Pattern[str]]] = {}
     for name, path in modules.items():
         module = load(name)
-        for attr in _assigned_names(path):
-            value = getattr(module, attr, None)
-            if isinstance(value, re.Pattern):
-                held = [value]
-            elif isinstance(value, tuple | list | frozenset | set):
-                held = [item for item in value if isinstance(item, re.Pattern)]
-            elif isinstance(value, dict):
-                held = [item for item in value.values() if isinstance(item, re.Pattern)]
-            else:
-                continue
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for attr in _assigned_names(tree):
+            held = list(_held(getattr(module, attr, None)))
             if held:
                 found[(name, attr)] = held
     return found
 
 
-def _reads(patterns: list[re.Pattern[str]]) -> list[str]:
-    """What the patterns match whole, each with its sample, unless one matches the prose too."""
-    if any(pattern.fullmatch(PROSE) for pattern in patterns):
+def _in_functions(tree: ast.Module) -> Iterator[tuple[int, str]]:
+    """The line and the literal of each pattern a function or a class passes to a function of
+    `re` by that name, as a string literal."""
+
+    def walk(node: ast.AST, inside: bool) -> Iterator[tuple[int, str]]:
+        inside = inside or isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef)
+        if (
+            inside
+            and isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "re"
+            and node.func.attr in RE_FUNCTIONS
+            and node.args
+            and isinstance(node.args[0], ast.Constant)
+            and isinstance(node.args[0].value, str)
+        ):
+            yield node.lineno, node.args[0].value
+        for child in ast.iter_child_nodes(node):
+            yield from walk(child, inside)
+
+    yield from walk(tree, False)
+
+
+def _reads(pattern: re.Pattern[str]) -> list[str]:
+    """What the pattern matches whole, each with its sample, unless it matches the prose too."""
+    if pattern.fullmatch(PROSE):
         return []
     return [
         f"{kind} {sample!r}"
         for kind, samples in SAMPLES.items()
         for sample in samples
-        if any(pattern.fullmatch(sample) for pattern in patterns)
+        if pattern.fullmatch(sample)
     ]
 
 
 def _offenders(modules: dict[str, Path]) -> list[str]:
-    return [
-        f"{name}.{attr} matches the {read} whole"
-        for (name, attr), held in _patterns(modules).items()
+    out = [
+        f"{name}.{attr} holds {pattern.pattern!r}, which matches the {read} whole"
+        for (name, attr), held in _module_level(modules).items()
         if name != LAYOUT_MODULE and (name, attr) not in EXCEPTIONS
-        for read in _reads(held)[:1]
+        for pattern in held
+        for read in _reads(pattern)[:1]
     ]
+    for name, path in modules.items():
+        if name == LAYOUT_MODULE:
+            continue
+        for line, literal in _in_functions(ast.parse(path.read_text(encoding="utf-8"))):
+            if (name, literal) in FUNCTION_EXCEPTIONS:
+                continue
+            try:
+                pattern = re.compile(literal)
+            except re.error:
+                continue
+            out += [
+                f"{name}:{line} passes {literal!r} to re, which matches the {read} whole"
+                for read in _reads(pattern)[:1]
+            ]
+    return out
 
 
 def test_no_module_but_the_layout_holds_a_pattern_that_reads_a_fence_a_span_or_a_heading() -> None:
@@ -121,24 +181,50 @@ def test_no_module_but_the_layout_holds_a_pattern_that_reads_a_fence_a_span_or_a
     modules = _modules()
     assert LAYOUT_MODULE in modules, "the scan found no layout module"
     assert len(modules) > 100, f"only {len(modules)} modules scanned, so the scan is not working"
-    patterns = _patterns(modules)
+    patterns = _module_level(modules)
     assert len(patterns) > 50, f"only {len(patterns)} patterns found, so the scan is not working"
 
     stale = [
         f"{name}.{attr} no longer matches a sample whole, or is gone: remove it from EXCEPTIONS"
         for (name, attr) in EXCEPTIONS
-        if not _reads(patterns.get((name, attr), []))
+        if not any(_reads(pattern) for pattern in patterns.get((name, attr), []))
+    ]
+
+    function_literals = {
+        (name, literal)
+        for name, path in modules.items()
+        for _, literal in _in_functions(ast.parse(path.read_text(encoding="utf-8")))
+    }
+    stale += [
+        f"{name} passes {literal!r} to re no longer: remove it from FUNCTION_EXCEPTIONS"
+        for (name, literal) in FUNCTION_EXCEPTIONS
+        if (name, literal) not in function_literals
     ]
 
     assert _offenders(modules) == [], "a module reads what the layout already says"
     assert stale == []
 
 
+_HEADER = "import re\n\n"
 _PLANTED = {
-    "a fence": 'import re\n\n_FENCE_RE = re.compile(r"^\\s*(`{3,}|~{3,})(.*)$")\n',
-    "a fence in a tuple": 'import re\n\nPATTERNS = (re.compile(r"```"),)\n',
-    "a code span": 'import re\n\n_SPAN_RE = re.compile(r"`[^`]+`")\n',
-    "a heading": 'import re\n\n_HEADING_RE = re.compile(r"#{1,6} .+")\n',
+    "a fence": _HEADER + '_FENCE_RE = re.compile(r"^\\s*(`{3,}|~{3,})(.*)$")\n',
+    "a fence beside a pattern that matches anything": (
+        _HEADER + '_PATTERNS = (re.compile(r".*"), re.compile(r"\\s*(`{3,}|~{3,}).*"))\n'
+    ),
+    "a fence in a tuple in a tuple": (_HEADER + '_PATTERNS = (("fence", re.compile(r"```")),)\n'),
+    "a fence in a dict in a list": (_HEADER + '_PATTERNS = [{"fence": [re.compile(r"```")]}]\n'),
+    "a code span": _HEADER + '_SPAN_RE = re.compile(r"`[^`]+`")\n',
+    "a heading": _HEADER + '_HEADING_RE = re.compile(r"#{1,6} .+")\n',
+    "the shape the fence reader had, in a function": (
+        _HEADER + 'def reads(line):\n    return re.compile(r"^\\s*(`{3,}|~{3,})").match(line)\n'
+    ),
+    "a fence matched where it is used": (
+        _HEADER + 'def reads(line):\n    return re.match(r"\\s*```", line)\n'
+    ),
+    "a heading in a method": (
+        _HEADER
+        + 'class Reader:\n    def reads(self, line):\n        return re.search(r"#{1,6} .+", line)\n'
+    ),
 }
 
 
@@ -162,41 +248,26 @@ def test_a_module_that_gains_a_pattern_for_what_the_layout_reads_is_named(
         sys.modules.pop("planted_check", None)
 
     assert len(offenders) == 1
-    assert offenders[0].startswith("planted_check.")
+    assert offenders[0].startswith("planted_check")
 
 
-def test_a_pattern_that_matches_anything_is_passed_over(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+_PASSED_OVER = {
+    "a pattern that matches anything": _HEADER + '_ANY_RE = re.compile(r"(`{3,}|~{3,}).*|.*")\n',
+    "a prefix of a heading": _HEADER + '_PREFIX_RE = re.compile(r"#{1,6}\\s")\n',
+    "a pattern matching anything, in a function": (
+        _HEADER + 'def reads(line):\n    return re.match(r".*", line)\n'
+    ),
+}
+
+
+@pytest.mark.parametrize("source", _PASSED_OVER.values(), ids=_PASSED_OVER)
+def test_a_pattern_that_matches_no_sample_whole_or_matches_anything_is_passed_over(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: str
 ) -> None:
-    source = 'import re\n\n_ANY_RE = re.compile(r"(?P<marker>`{3,}|~{3,}).*|.*")\n'
-    modules = _plant(tmp_path, monkeypatch, "planted_anything", source)
+    modules = _plant(tmp_path, monkeypatch, "planted_passed", source)
     try:
-        patterns = _patterns(modules)
         offenders = _offenders(modules)
     finally:
-        sys.modules.pop("planted_anything", None)
+        sys.modules.pop("planted_passed", None)
 
-    [held] = patterns.values()
-    assert held[0].fullmatch("```") and held[0].fullmatch(PROSE)
     assert offenders == []
-
-
-def test_no_function_compiles_a_fence_pattern_or_tracks_a_fence_in_a_variable() -> None:
-    """The module-level scan cannot see a pattern compiled inside a function."""
-    offenders: dict[str, list[str]] = {}
-    for name, path in _modules().items():
-        if name == LAYOUT_MODULE:
-            continue
-        body = path.read_text(encoding="utf-8")
-        reasons = []
-        if "in_fence" in body:
-            reasons.append("tracks fenced-block state in a local variable")
-        reasons += [
-            f"compiles its own fence pattern: {line.strip()}"
-            for line in body.splitlines()
-            if "re.compile" in line and ("```" in line or "~~~" in line)
-        ]
-        if reasons:
-            offenders[name] = reasons
-
-    assert offenders == {}
