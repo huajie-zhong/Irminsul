@@ -169,8 +169,10 @@ An explained inventory entry of a kind with a mention pattern, as `cli-options`,
 <!-- anchor: tests/test_a_line_is_code_when_commonmark_reads_it_as_code.py#test_an_indented_code_block_is_read_as_an_unlabelled_fence_is @sha256:14716621799d -->
 <!-- anchor: tests/test_a_line_is_code_when_commonmark_reads_it_as_code.py#test_a_comment_above_an_indented_code_block_covers_every_line_of_it @sha256:328e6531338c -->
 
-`adr-structure` and `rfc-structure` each name the sections their record requires and read them through `section_gaps` in `src/irminsul/checks/sections.py`, which reports a required level-2 section that is absent, repeated, or, when the list says it must be substantive, empty apart from comments and marked prompts. A heading is read as CommonMark reads it, so a section may be underlined with `===` or `---`, and its substance is cut from the lines under that heading. `adr-structure` requires substance of `## Decision` alone, so a record may leave the other four to the template's comments; `rfc-structure` requires it of every owner's section its weight asks for, and does not report a repeated one.
+`adr-structure` and `rfc-structure` each name the sections their record requires and read them through `section_gaps` in `src/irminsul/checks/sections.py`, which reports a required level-2 section that is absent, repeated, or, when the list says it must be substantive, empty apart from comments and marked prompts. A heading is read as CommonMark reads it, so a section may be underlined with `===` or `---`, and its substance is cut from the lines under that heading, a fenced or an indented code block left out: a required section that holds only one is empty, `adr-structure/empty-decision` for the Decision and `rfc-structure/missing-section` for an owner's section. `adr-structure` requires substance of `## Decision` alone, so a record may leave the other four to the template's comments; `rfc-structure` requires it of every owner's section its weight asks for, and does not report a repeated one.
 <!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_a_decision_under_an_underlined_heading_is_read @sha256:157e2476759e -->
+<!-- anchor: tests/test_checks_adr_structure.py#test_a_decision_holding_only_a_code_block_is_empty @sha256:f22bc8c3c0df -->
+<!-- anchor: tests/test_checks_rfc_structure.py#test_an_owners_section_holding_only_a_code_block_is_empty @sha256:ad9ada646663 -->
 
 ## What a run consists of
 
@@ -469,7 +471,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_private_docs_siblings.py#test_a_code_change_in_the_other_repository_asks_the_doc_that_claims_it @sha256:357cf5b41157 -->
   <!-- anchor: tests/test_private_docs_siblings.py#test_a_trailer_on_a_commit_of_the_code_repository_answers_its_change @sha256:b887d6663d7a -->
 - **every-warning-hint-has-an-answer#fenced-lines-ignorable** — A standalone ignore comment directly above a fenced block SHALL cover every line of that block, and an `ignore-start` and `ignore-end` pair SHALL cover the fenced lines between them; a comment written inside a fence SHALL NOT be read. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
-  <!-- anchor: src/irminsul/checks/ignore_comments.py#_scan @sha256:f85e051ae10e -->
+  <!-- anchor: src/irminsul/checks/ignore_comments.py#_scan @sha256:d88765a14e66 -->
   <!-- anchor: tests/test_ignore_comments.py#test_a_comment_above_a_fence_covers_its_lines @sha256:3aebf53bfbdf -->
   <!-- anchor: tests/test_ignore_comments.py#test_a_block_around_a_fence_covers_its_lines @sha256:17db37188c8e -->
   <!-- anchor: tests/test_ignore_comments.py#test_a_comment_inside_a_fence_covers_nothing_and_is_not_reported @sha256:ca8afbb6485a -->
@@ -490,7 +492,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_narrowing_that_leaves_files_on_disk_is_files_dropped_under_the_settings_name @sha256:b598f3f88b7a -->
 - **every-warning-hint-has-an-answer#meaning-codes-are-hints** — A flag in a code span that no program name precedes SHALL be reported as `inventory-drift/unattributed-mention`, a hint declared `line`, while a flag in a span that invokes this project's program SHALL stay `inventory-drift/unknown-mention`, certain; and `schema-leak/pattern-match` SHALL be a hint declared `line`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
   <!-- anchor: src/irminsul/checks/inventory_drift.py#InventoryDriftCheck._explained_findings @sha256:1d568c3ecc13 -->
-  <!-- anchor: src/irminsul/checks/schema_leak.py#SchemaLeakCheck @sha256:55555a153850 -->
+  <!-- anchor: src/irminsul/checks/schema_leak.py#SchemaLeakCheck @sha256:cbbd1e7a5999 -->
   <!-- anchor: tests/test_checks_inventory_drift.py#test_an_ignore_comment_above_a_bare_flag_of_another_tool_answers_it @sha256:7822fe297150 -->
   <!-- anchor: tests/test_checks_inventory_drift.py#test_a_wrong_flag_of_ours_is_not_hidden_behind_the_same_flag_written_alone @sha256:bd699f98cdaa -->
   <!-- anchor: tests/test_checks_schema_leak.py#test_an_ignore_comment_above_the_fence_answers_a_users_model @sha256:b7a6eee013a9 -->

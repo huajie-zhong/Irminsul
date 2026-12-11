@@ -603,10 +603,27 @@ line 1 where it stands on line 2, and `links_of` puts the link on line 1. Each s
 before the content moves the items one row more. `links_of` read the
 same line on `main` before the layout, run on 2026-12-11 on `main` and on the branch of the
 layout. A plain space is no case, since that line is blank and the block starts after it. The
-repair is not built: the row would have to be found from what the strip removed. The consequence the layout draws for a comment is that a comment in such a block is dropped from Layout.comments, since the text at its found place is not its own: an anchor, claim, ignore or part marker there is not read, the re-pin writes nothing at it, and the glossary's mask and the other readers that cut comments out read its text as prose. Code spans and links of the block are still placed one row early. The probe
-`p07_nbsp_first_line_of_a_paragraph` pins today's reading, and
-`test_an_item_the_layout_locates_is_the_source_at_that_place` is expected to fail for it until
-then.
+repair is not built: the row would have to be found from what the strip removed. The
+consequence the layout draws for a comment is that a comment in such a block is dropped from
+`Layout.comments`, since the text at its found place is not its own: an anchor, claim, ignore
+or part marker there is not read, the re-pin writes nothing at it, and the glossary's mask and
+the other readers that cut comments out read its text as prose. Code spans and links of the
+block are still placed one row early. The probe `p07_nbsp_first_line_of_a_paragraph` pins
+today's reading, and `test_an_item_the_layout_locates_is_the_source_at_that_place` is expected
+to fail for it until then.
+
+### `seed-splits-off-the-frontmatter-with-a-splitter-of-its-own`
+
+`_split_frontmatter` in `src/irminsul/seed/command.py` splits a doc's frontmatter from its body
+with `str.splitlines` and joins the body's lines back with a line feed, beside
+`split_frontmatter` in `src/irminsul/frontmatter_edit.py`, which keeps each line's own ending.
+`splitlines` also breaks a line at U+2028, U+2029, a form feed, a vertical tab, `\x1c` to
+`\x1e` and NEL, where the parse does not. So for a doc with frontmatter, `fill_placeholders`
+turns such a character into a line break, while for a doc without frontmatter `_sections`
+keeps it inside its line. Found on 2026-12-11 by the slice of
+`a-doc-is-read-through-its-one-parse` that moved `seed`'s code lines onto the layout. The
+repair is for `seed` to use the shared splitter, whose result has another shape, so it is a
+small fix of its own.
 
 ### `a-re-pin-respaces-a-marker-whose-pin-is-current`
 

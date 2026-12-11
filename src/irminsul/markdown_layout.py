@@ -55,7 +55,6 @@ LineKind = Literal[
 the opening or closing line of a fence; `html` a line of an HTML block, which a comment on a
 line of its own is."""
 
-_FENCED_KINDS: frozenset[LineKind] = frozenset({"fence-marker", "fenced-code"})
 _CODE_KINDS: frozenset[LineKind] = frozenset({"fence-marker", "fenced-code", "indented-code"})
 
 _COMMENT_IN_HTML_RE = re.compile(r"<!--.*?(?:-->|(?=\n?\Z))", re.DOTALL)
@@ -158,10 +157,6 @@ class Layout:
         """Whether CommonMark reads the line as part of a fenced or an indented code block, a
         fence's marker lines included."""
         return self.kind_of(line) in _CODE_KINDS
-
-    def is_fenced(self, line: int) -> bool:
-        """Whether the line belongs to a fenced block, its marker lines included."""
-        return self.kind_of(line) in _FENCED_KINDS
 
     def code_block_at(self, line: int) -> CodeBlock | None:
         return next((b for b in self.code_blocks if b.first <= line <= b.last), None)

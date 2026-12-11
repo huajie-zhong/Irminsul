@@ -13,10 +13,13 @@ from irminsul.checks.duplicate_block import (
     CODE_REPEATED_BLOCK,
     DuplicateBlockCheck,
 )
-from irminsul.docgraph_index import parse_requirements
+from irminsul.config import IrminsulConfig
+from irminsul.docgraph_index import extract_section, parse_requirements
+from irminsul.init.placeholders import placeholder_lines
+from irminsul.listing.review import _decision_prose, _reviewed_text
 from irminsul.markdown_layout import layout_of
 from irminsul.seed.command import _sections
-from irminsul.sentences import prose_sentences
+from irminsul.sentences import body_of, prose_sentences
 
 from .conftest import check_findings, run_check, write, write_config
 
@@ -34,6 +37,87 @@ def test_three_backticks_indented_four_spaces_hide_no_requirement(lead: str) -> 
 
     assert section is not None
     assert [requirement.req_id for requirement in section.requirements] == ["real"]
+
+
+def test_a_section_holds_no_line_of_an_indented_code_block() -> None:
+    body = (
+        "# RFC\n\n## Requirements\n\nkept\n\n    code line\n\n    ### Requirement: Shown\n"
+        "    ID: shown\n\nalso kept\n\n### Requirement: Real\nID: real\nProvenance: code\n\n"
+        "It SHALL happen.\n\n#### Scenario: Real\n- **WHEN** x\n- **THEN** y\n"
+    )
+    layout = layout_of(body)
+
+    section = extract_section(layout, "requirements")
+    parsed = parse_requirements(layout)
+
+    assert section is not None
+    assert [text for _, text in section.lines if text.strip()][:2] == ["kept", "also kept"]
+    assert parsed is not None
+    assert [requirement.req_id for requirement in parsed.requirements] == ["real"]
+
+
+def test_a_placeholder_marker_covers_an_indented_block_as_it_covers_a_fenced_one() -> None:
+    indented = layout_of("<!-- irminsul:placeholder -->\n    one\n\n    two\n\nafter\n")
+    fenced = layout_of("<!-- irminsul:placeholder -->\n```\none\n\ntwo\n```\n\nafter\n")
+
+    assert placeholder_lines(indented) == [1, 2, 3, 4]
+    assert placeholder_lines(fenced) == [1, 2, 3, 4, 5, 6]
+
+
+_SEPARATORS = [chr(0x2028), chr(0x2029), "\f", "\v", "\x1c", "\x1d", "\x1e", "\x85"]
+
+
+@pytest.mark.parametrize("separator", _SEPARATORS, ids=[hex(ord(s)) for s in _SEPARATORS])
+def test_a_character_the_parse_does_not_break_a_line_at_numbers_the_sentences_as_it_does(
+    separator: str,
+) -> None:
+    body = f"First half.{separator}Second.\n\nThird one.\n"
+    framed = f"---\nid: x\ntitle: X\nstatus: stable\n---\n\n{body}"
+
+    assert [(a, b, s) for a, b, s in prose_sentences(body_of(body))] == [
+        (1, 1, "First half."),
+        (1, 1, "Second."),
+        (3, 3, "Third one."),
+    ]
+    assert [(a, b, s) for a, b, s in prose_sentences(body_of(framed))] == [
+        (7, 7, "First half."),
+        (7, 7, "Second."),
+        (9, 9, "Third one."),
+    ]
+
+
+@pytest.mark.parametrize("separator", _SEPARATORS, ids=[hex(ord(s)) for s in _SEPARATORS])
+def test_a_paragraph_of_seed_keeps_a_character_the_parse_does_not_break_a_line_at(
+    separator: str,
+) -> None:
+    preamble, sections = _sections(f"Intro{separator}line.\n\n## Next\n\nText.\n")
+
+    assert preamble == [[f"Intro{separator}line."]]
+    assert sections == [("## Next", [["Text."]])]
+
+
+def test_a_guidance_file_is_numbered_as_a_doc_is() -> None:
+    body = f"# Title\n\nFirst half.{chr(0x2028)}Second.\n\nThird one.\n"
+
+    as_doc = prose_sentences(body_of(body))
+    as_guidance = prose_sentences(
+        _reviewed_text(body, "README.md", {"README.md"}, IrminsulConfig())
+    )
+
+    assert as_doc == [(3, 3, "First half."), (3, 3, "Second."), (5, 5, "Third one.")]
+    assert as_guidance == as_doc
+
+
+def test_the_decision_the_queue_reads_leaves_out_an_indented_code_block() -> None:
+    body = "## Decision\n\nWe pick it.\n\n    use_the_thing = True\n\n## Next\n\nOther.\n"
+
+    assert prose_sentences(_decision_prose(body)) == [(3, 3, "We pick it.")]
+
+
+def test_a_frontmatter_ending_at_a_carriage_return_blanks_as_many_lines() -> None:
+    text = "---\r\nid: x\r\n---\r\n\r\nOne sentence here.\r\n"
+
+    assert prose_sentences(body_of(text)) == [(5, 5, "One sentence here.")]
 
 
 def test_an_indented_fence_hides_no_sentence_after_it() -> None:

@@ -111,6 +111,26 @@ def test_a_marked_placeholder_in_an_owners_section_is_empty(tmp_path: Path) -> N
     assert _codes(_findings(tmp_path)) == ["rfc-structure/missing-section"]
 
 
+@pytest.mark.parametrize(
+    "code",
+    ["    use_the_thing = True\n", "```\nuse_the_thing = True\n```\n"],
+    ids=["indented", "fenced"],
+)
+def test_an_owners_section_holding_only_a_code_block_is_empty(tmp_path: Path, code: str) -> None:
+    write_config(tmp_path)
+    write(
+        tmp_path,
+        "docs/rfcs/coded.md",
+        "---\nid: coded\ntitle: Coded\nstatus: draft\ndescribes: []\nrfc_state: draft\n"
+        "affects: []\nweight: small\n---\n\n# Coded\n\n## Summary\n\nSays it.\n\n"
+        f"## Decisions\n\n{code}\n## Design detail\n\nNames.\n",
+    )
+
+    assert [f.message for f in _findings(tmp_path)] == [
+        "RFC has an empty or placeholder-only '## Decisions' section its small weight requires"
+    ]
+
+
 @pytest.mark.parametrize("doc_id", ["implemented-old-layout", "rejected-old-layout"])
 def test_a_resolved_rfc_in_the_old_layout_is_not_judged(repo: Path, doc_id: str) -> None:
     assert by_doc(_findings(repo), doc_id) == []

@@ -35,7 +35,7 @@ from irminsul.docgraph import (
     resolve_doc_target,
     unloaded_doc,
 )
-from irminsul.docgraph_index import extract_section
+from irminsul.docgraph_index import body_lines, extract_section
 from irminsul.errors import UserError
 from irminsul.evidence import EvidenceReader, Sides
 from irminsul.git.blame import LineTimes
@@ -222,10 +222,10 @@ def _review_sentences(
 
 def _guidance_prose(display: str, text: str, config: IrminsulConfig) -> str:
     """A guidance file's prose: the manifest's generated table and the glossary's metadata
-    lines blanked, keeping line numbers."""
+    lines blanked, keeping line numbers as the parse numbers them."""
     if display == f"{docs_root_prefix(config)}/AGENTS.md":
         text = without_generated_region(text)
-    return "\n".join("" if _GLOSSARY_META_RE.match(line) else line for line in text.splitlines())
+    return "\n".join("" if _GLOSSARY_META_RE.match(line) else line for line in body_lines(text))
 
 
 def _decision_prose(body: str) -> str:

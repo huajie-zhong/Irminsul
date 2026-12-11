@@ -353,8 +353,6 @@ def _scan(
                 if comment is not None:
                     comment.lines.add(file_line)
             coverable.add(file_line)
-            if number == code_block.last:
-                above_block = None
             continue
         coverable.add(file_line)
         if pending is not None and line.strip() and number > pending_after:

@@ -91,20 +91,38 @@ making a feature, a refactor and an RFC-driven change in it.
   a code span that wraps now covers nothing, where `foundation-readiness` and `seed` took it for
   a marker; one at the end of a line, or alone on its line above a block, covers what it did.
 - A line is code when CommonMark reads it as a fenced or an indented code block, for the
-  glossary's mask, `schema-leak`, `duplicate-block`, `seed`, the review queue's sentences and the
-  ignore-comment scan, where a pattern for a fence read it. A line of three backticks indented
+  glossary's mask, `schema-leak`, `duplicate-block`, `seed`, the review queue's sentences, the
+  ignore-comment scan, the cut of `## Requirements` and `## Tasks` and the placeholder marker,
+  where a pattern for a fence, or a test for a fenced line only, read it. A line of three
+  backticks indented
   four spaces that opens no block, as after a paragraph, no longer hides what follows it from
   them, nor ends a paragraph; the lines of an indented block are no sentence, no repeated block
   and no use of a glossary term to link, and a fence inside a block quote is code to the
   glossary's mask and to the sentences too. `schema-leak` reads an indented block as it reads
-  an unlabelled fence, so its lines are still scanned. A standalone
-  ignore comment directly above an indented code block covers every line of it, where it
-  covered the first line only; a comment written inside a fence in a quote is part of the
-  example, as one in any fence is. The agent protocol `irminsul init` scaffolds says so for a
-  new project.
-  The sentences of a file that holds U+2028 are numbered as the parse numbers lines, one fewer
-  after that character than before. The sentences, blocks and paragraphs read of this
-  repository's docs, `README.md`, `AGENTS.md` and `CHANGELOG.md` are the same as before.
+  an unlabelled fence, so its lines are still scanned. A standalone ignore comment directly
+  above an indented code block covers every line of it, where it covered the first line only,
+  and a placeholder marker alone above one covers the whole block, a blank line inside it
+  included, as it covers a fenced block. The agent protocol `irminsul init` scaffolds
+  says so for a new project. The sentences, blocks and paragraphs read of this repository's
+  docs, `README.md`, `AGENTS.md` and `CHANGELOG.md` are the same as before.
+- The text of a section that `extract_section` cuts leaves out an indented code block as it
+  leaves out a fenced one. So a required section that holds only one is empty to the two codes
+  that judge a required section by that text: a decision record's `## Decision` is
+  `adr-structure/empty-decision`, and an RFC's owner's section is
+  `rfc-structure/missing-section`, worded "has an empty or placeholder-only". The requirements
+  and tasks read under `## Requirements` and `## Tasks` leave an indented block out, and the
+  review queue's Decision does too, so a line of one is no sentence there. Two readers of a
+  section's lines still count a code block as content, as before:
+  `rfc-follow-through/retained-questions` for an empty `## Unresolved questions`, and
+  `boundary`'s judgement of the Scope & Limitations section.
+- The review queue and `leftovers` number a sentence's lines as the parse does, in a doc, a
+  README or an agent guide, with frontmatter or without: a line ends at a line feed or a
+  carriage return, and at no other
+  character. A line that holds U+2028, U+2029, a form feed, a vertical tab, `\x1c`, `\x1d`,
+  `\x1e` or NEL (U+0085) used to count as two, so every sentence after it was numbered one
+  higher for each such character; the same text is no longer split there into two lines of a
+  paragraph of `seed`, which keeps the character inside its line, though `seed`'s own split of
+  a doc's frontmatter still makes it a line break in a doc that has frontmatter.
 - A marker is an HTML comment the parse of a Markdown file finds, by every reader of one: an
   anchor, a claim marker, an ignore comment, a part marker and the start and end of a generated
   region. One shown in a code span, in a fenced or an indented code block, or in the
