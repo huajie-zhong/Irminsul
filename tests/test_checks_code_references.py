@@ -633,3 +633,15 @@ def test_a_fenced_block_inside_a_comment_is_read_line_by_line(tmp_path: Path) ->
     body = "Prose.\n\n<!--\nRun it:\n\n```bash\ntool check --gone\n```\n-->\n"
 
     assert _found(_repo(tmp_path, body)) == [("unknown-option", "--gone", "error")]
+
+
+def test_a_fenced_line_in_a_quote_is_the_code_line_itself(tmp_path: Path) -> None:
+    body = "> ```bash\n> tool check --gone\n> ```\n"
+
+    assert _found(_repo(tmp_path, body)) == [("unknown-option", "--gone", "error")]
+
+
+def test_a_fenced_line_in_a_comment_in_a_quote_is_the_code_line_itself(tmp_path: Path) -> None:
+    body = "> <!--\n> ```bash\n> tool check --gone\n> ```\n> -->\n"
+
+    assert _found(_repo(tmp_path, body)) == [("unknown-option", "--gone", "error")]

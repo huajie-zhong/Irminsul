@@ -83,9 +83,10 @@ making a feature, a refactor and an RFC-driven change in it.
   between two stray backticks is no span. A span fenced by two backticks around a single one is
   one span for the glossary, which no longer reports or links a term inside it. A comment in a
   code span that wraps is no ignore comment. A code name inside an HTML comment is still read
-  by `code-references` and `inventory-drift`: each line of the comment is read from its first
-  non-space character, as CommonMark reads the lines of a document, so a span on an indented
-  line is found and the lines of a fenced block in a comment are read one by one.
+  by `code-references` and `inventory-drift`: each line of the comment is cut from its first
+  non-space character and the lines are then parsed as Markdown, so a span on an indented line
+  is found and the lines of a fenced block in a comment are read one by one. A line of a fenced
+  block in a block quote, in a comment or not, is read without the quote's marker.
 - A placeholder marker is an HTML comment the parse finds, so one in an indented code block or in
   a code span that wraps now covers nothing, where `foundation-readiness` and `seed` took it for
   a marker; one at the end of a line, or alone on its line above a block, covers what it did.
@@ -105,10 +106,16 @@ making a feature, a refactor and an RFC-driven change in it.
   down to the next heading of its level or a higher one. A section ended at the next level 2
   heading before, so prose under a following `#` heading no longer counts as its answer, and
   `context` served the first heading whose text was exactly the phrase.
-- A heading inside a block quote or a list item begins no section and ends none, as before; it
-  is still a link anchor. A glossary file's frontmatter is no longer read as an entry. A
-  `schema-leak` or `duplicate-block` finding is on the line the parse numbers, so an ignore
-  comment answers it in a doc that holds U+2028.
+- A heading inside a block quote or a list item no longer begins or ends a section; it is
+  still a link anchor. A component doc whose only `Scope & Limitations` heading is quoted is now
+  `boundary/missing-scope-limitations`, and a quoted heading inside a section no longer ends it
+  for `rfc-follow-through`'s reading of an empty section and for `context`'s scope excerpt. The
+  readers of an RFC's requirements and tasks already read a quoted heading as no heading.
+- `schema-leak` and `duplicate-block` read a body's lines as the parse numbers them, so a line
+  ends at a line feed or a carriage return and not at U+2028, U+2029 or U+0085. A finding of
+  either is on the line the parse gives it, so an ignore comment answers it in a doc that holds
+  such a character, and `duplicate-block` no longer splits a block at one: a paragraph with the
+  character before a list marker or a `#` is one block, not two.
 - `agents-manifest/missing-required-heading` names a heading by its rendered text,
   so a required heading's case no longer matters.
 - `glossary-discipline/unlinked-term` no longer reports or links a term that stands in an

@@ -221,10 +221,12 @@ limit as a rule the tool checks is the misreading the excerpt exists to prevent.
 The section and the first block are cut at the headings the parse reads, so a section
 underlined with `---` is found, and its excerpt starts after the underline. The section is
 the one `boundary` judges: the last heading of any level whose text holds the phrase, down
-to the next heading of its level or a higher one.
+to the next heading of its level or a higher one. A heading inside a block quote or a list
+item is no section, so a doc whose only such heading is quoted has none.
 <!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_the_boundary_excerpt_of_an_underlined_heading_leaves_out_its_underline @sha256:9f85f4856a84 -->
 <!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_the_boundary_excerpt_takes_a_scope_heading_of_any_level @sha256:ef1142573b99 -->
 <!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_the_boundary_excerpt_is_the_last_of_two_scope_sections @sha256:f4328af95e65 -->
+<!-- anchor: tests/test_checks_boundary.py#test_a_scope_heading_inside_a_quote_is_no_section_of_the_doc @sha256:ecc594482487 -->
 
 ## Scope & Limitations
 

@@ -123,12 +123,17 @@ class Layout:
     whatever block that is, a `<script>` included; one that never closes runs to the end of its
     HTML block."""
     comment_spans: tuple[InlineItem, ...]
-    """The code spans of the text inside each comment. Each line of that text is read from its
-    first non-space character, as a document of its own, and the spans it finds are located in
-    the source from the comment's start. None of them is in `code_spans`."""
+    """The code spans of the text inside each comment. Each line of that text is cut from its
+    first non-space character, and the lines are then parsed together, so a span that wraps
+    over a line break is one span; the spans found are located in the source from the
+    comment's start. None of them is in `code_spans`."""
     comment_fenced: tuple[InlineItem, ...]
     """The lines of a fenced block inside a comment, read the same way, one item at the first
-    non-space character of each line the block holds, its marker lines left out."""
+    non-space character of each line the block holds, its marker lines left out. The item's
+    text is the code line itself."""
+    fenced_text: dict[int, str]
+    """The code line itself of each line of a fenced block, by line number: what the block
+    holds, with the container's markers and the fence's indent taken off."""
     definitions: tuple[Definition, ...]
     headings: tuple[Heading, ...]
     """Every heading, one inside a block quote or a list item included: the anchors a link
@@ -226,6 +231,7 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
     comments: list[InlineItem] = []
     comment_spans: list[InlineItem] = []
     comment_fenced: list[InlineItem] = []
+    fenced_text: dict[int, str] = {}
     heading_ends: list[tuple[int, bool]] = []
 
     def mark(first: int, last: int, kind: LineKind) -> None:
@@ -246,6 +252,10 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
             if closed:
                 mark(last, last, "fence-marker")
             code_blocks.append(CodeBlock(first, last, True, token.info.strip(), closed))
+            held = token.content.split("\n")
+            for offset, code_line in enumerate(held[:-1] if token.content.endswith("\n") else held):
+                if token.content:
+                    fenced_text[first + 1 + offset] = code_line
         elif token.type == "code_block":
             mark(first, last, "indented-code")
             code_blocks.append(CodeBlock(first, last, False, "", True))
@@ -296,6 +306,7 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
         comments=tuple(sorted(comments, key=_reading_order)),
         comment_spans=tuple(sorted(comment_spans, key=_reading_order)),
         comment_fenced=tuple(sorted(comment_fenced, key=_reading_order)),
+        fenced_text=fenced_text,
         definitions=definitions,
         headings=headings,
         sections=sections,
@@ -332,7 +343,7 @@ def _read_comment(
         for item in layout.code_spans
     ]
     fenced = [
-        block.item(at(number, 0), at(number, 0), "")
+        block.item(at(number, 0), at(number, 0), layout.fenced_text.get(number, ""))
         for number, kind in enumerate(layout.kinds, start=1)
         if kind == "fenced-code"
     ]

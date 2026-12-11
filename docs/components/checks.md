@@ -323,13 +323,19 @@ Two limits are deliberate, because each is a wide net on a finding that does not
 
 `code-references` judges a code span in a doc's `summary:` at that doc, by that doc's rules: a live doc's summary is read and a decision record's or RFC's is not, as their bodies are not. A summary is asked only the certain codes, because its line is frontmatter, where no ignore comment reaches, so a hint there would have no answer. It skips the generated table in `docs/AGENTS.md`, which repeats every summary and which `irminsul fix` rewrites, so a finding there could only name a sentence that lives, and can only be answered, in another doc.
 
-A code span is read as CommonMark reads it, from the doc's layout, by `code-references`, `inventory-drift`, `rfc-structure` and `irminsul anchors --suggest`, and a summary and the manifest with its generated table taken out are laid out as texts of their own. So a span that wraps over a line break is one span, judged on the line it opens on, and the text between two stray backticks is no span. A code name inside an HTML comment is still read by `code-references` and `inventory-drift`: each line of the comment is read from its first non-space character, as CommonMark reads the lines of a document, so a span is found on an indented line and a fenced block gives its lines, and `anchors --suggest` leaves them out, since what a scaffold's guiding comment shows is not something the doc names.
+A code span is read as CommonMark reads it, from the doc's layout, by `code-references`, `inventory-drift`, `rfc-structure` and `irminsul anchors --suggest`, and a summary and the manifest with its generated table taken out are laid out as texts of their own. So a span that wraps over a line break is one span, judged on the line it opens on, and the text between two stray backticks is no span. A code name inside an HTML comment is still read by `code-references` and `inventory-drift`: each line of the comment is cut from its first non-space character and the lines are then parsed as Markdown, so a span is found on an indented line and a fenced block gives its lines, each without the marker of a quote it stands in, and `anchors --suggest` leaves them out, since what a scaffold's guiding comment shows is not something the doc names.
 <!-- anchor: tests/test_checks_inventory_drift.py#test_a_command_across_two_lines_is_one_span_judged_on_the_line_it_opens_on @sha256:0bafed83e2a1 -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_code_name_inside_a_comment_is_still_checked @sha256:d240b8237211 -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_span_after_the_manifests_generated_region_keeps_its_line @sha256:5f63e1da826d -->
 <!-- anchor: tests/test_checks_code_references.py#test_names_in_the_indented_lines_of_a_comment_are_checked @sha256:aacc488d274e -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_fenced_block_inside_a_comment_is_read_line_by_line @sha256:0885468dc26e -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_fenced_line_in_a_quote_is_the_code_line_itself @sha256:2b26a50a3a68 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_fenced_line_in_a_comment_in_a_quote_is_the_code_line_itself @sha256:a4bc2c1f462a -->
 <!-- anchor: tests/test_checks_inventory_drift.py#test_a_span_inside_a_comment_is_judged_like_one_outside_it @sha256:593719485bd6 -->
+
+`schema-leak` and `duplicate-block` read a body's lines as the parse numbers them, so a line ends at a line feed or a carriage return and not at U+2028, U+2029 or U+0085. A finding of either is on the line the parse gives it, which is where an ignore comment looks, and `duplicate-block` no longer splits a block at such a character: a paragraph that holds one before a list marker or a `#` is one block.
+<!-- anchor: tests/test_checks_doc_structure.py#test_a_line_separator_before_a_list_marker_does_not_split_a_block @sha256:e574a62ea306 -->
+<!-- anchor: tests/test_checks_schema_leak.py#test_an_ignore_comment_answers_a_model_after_a_line_separator_in_the_doc @sha256:26d78fc6a002 -->
 
 ## Implemented requirements
 

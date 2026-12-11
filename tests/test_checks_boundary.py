@@ -138,3 +138,9 @@ def test_the_last_of_two_scope_sections_is_the_one_judged(tmp_path: Path) -> Non
 
     assert _scope_codes(tmp_path / "a", empty_last) == ["boundary/unfilled-scope-section"]
     assert _scope_codes(tmp_path / "b", answered_last) == []
+
+
+def test_a_scope_heading_inside_a_quote_is_no_section_of_the_doc(tmp_path: Path) -> None:
+    body = "> ## Scope & Limitations\n> It keeps no state.\n"
+
+    assert _scope_codes(tmp_path, body) == ["boundary/missing-scope-limitations"]

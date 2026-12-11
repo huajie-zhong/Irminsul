@@ -151,3 +151,14 @@ def test_an_ignore_comment_answers_a_copy_after_a_line_separator(tmp_path: Path)
     write(tmp_path, "docs/guides/b.md", body)
 
     assert check_findings(tmp_path) == []
+
+
+def test_a_line_separator_before_a_list_marker_does_not_split_a_block(tmp_path: Path) -> None:
+    """The parse reads U+2028 as a character of the line, so `- item` after one is not an item
+    and the block it stands in is not the item repeated below."""
+    write_config(tmp_path, enabled=["duplicate-block"])
+    item = "Source discovery walks every configured root and skips paths the ignore list names."
+    front = "---\nid: g\ntitle: G\nstatus: stable\nsummary: A guide.\n---\n\n# G\n\n"
+    write(tmp_path, "docs/guides/g.md", f"{front}Intro.\u2028- {item}\n\n- {item}\n")
+
+    assert check_findings(tmp_path) == []
