@@ -413,7 +413,12 @@ def extract_section(
             line = layout.lines[lineno - 1]
             if layout.is_fenced(lineno):
                 continue
-            if skip_comments and line.strip() and not layout.without_comments(lineno).strip():
+            if (
+                skip_comments
+                and lineno in layout.commented_lines
+                and line.strip()
+                and not layout.without_comments(lineno).strip()
+            ):
                 continue
             lines.append((lineno, line))
     return SectionBody(line=named[0].heading.line, lines=tuple(lines))

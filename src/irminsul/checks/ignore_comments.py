@@ -4,7 +4,8 @@ A doc waives the findings of a hint or time code that declares `line` as its ans
 by the code or by its check, with an HTML comment:
 
 - `<!-- irminsul:ignore code-references reason="..." -->` covers its own line, or the next
-  non-blank line when the comment stands alone, and every line of a fenced block when that
+  non-blank line after its last when the comment stands alone, that is when nothing but comments
+  is on its line, and every line of a fenced block when that
   line opens one;
 - `<!-- irminsul:ignore-start code-references/unknown-symbol reason="..." -->` through the matching
   `irminsul:ignore-end` covers every line between them, fenced lines included.

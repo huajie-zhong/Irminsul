@@ -96,11 +96,23 @@ making a feature, a refactor and an RFC-driven change in it.
   raises `claim-provenance/unknown-claim-ref` or reads as an anchor, and `claim:<id>` written
   in prose outside a comment is no reference to `claim-provenance`, `context` or the stale
   list. `irminsul:part` written bare in the prose of a Markdown file is no part marker.
-- `irminsul anchors --re-pin` writes each anchor marker where the parse finds it and changes no
-  other byte of the file, so a marker in the frontmatter is no longer pinned, which in a plain
-  value broke the file, a fence opened in the frontmatter no longer hides the body's markers
-  from it, a marker written after a code span that opens one is rewritten, and a line
-  separator in a value, or the line endings of a file with mixed ones, stay as they were.
+- `irminsul anchors --re-pin` writes each anchor marker where the parse finds it and leaves
+  every character outside the markers it rewrites where it was, so a marker in the frontmatter
+  is no longer pinned, which in a plain value broke the file, a fence opened in the
+  frontmatter no longer hides the body's markers from it, a marker written after a code span
+  that opens one is rewritten, and a line separator in a value stays. The file is then written
+  with the line ending most of its lines had, as every fix writes one: a CRLF file with one
+  LF line gains a carriage return there, an LF file with one CRLF line loses it, and a
+  carriage return beside line feeds stays a character of the text.
+- An anchor or a claim marker written over several lines is read, and the re-pin writes an
+  anchor marker of that kind back on one line. An ignore comment written over two lines is
+  read as well, and a standalone one covers the line after its last. One beside a code span is
+  trailing and covers its own line only, where it stood alone before; one beside another
+  comment stands alone, where it did not.
+- A comment in a paragraph or a heading that opens with a line holding only a no-break space, a
+  form feed, U+3000 or U+2028 is left out of the layout, since the parse places it a line
+  early: no marker in it is read and the re-pin writes nothing there. A code span or a link of
+  such a block is still placed a line early, as BACKLOG.md records.
 - A comment is cut out by the parse where a line pattern did it: `boundary`, the section checks,
   the excerpt `context` prints, the glossary's mask and `retired-references` ignore the text a
   comment covers, wrapped over lines or not. A `<!--` that never closes in a paragraph is text,
@@ -831,6 +843,11 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- The hash of a Markdown file that a file-level anchor or a claim's evidence names, and a heading's
+  section of one, now keeps an anchor marker it shows in a code span, a code block or its
+  frontmatter, pin included, where it read as the words that spell it, so a pin on such a file
+  asks once, and a claim that cites one is asked again once; irminsul anchors --stale lists
+  each and a re-pin of it answers. No file of this repository is among them.
 - A script that reads `check` or `severity` from the rows of
   `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`
   says which rows are recorded debt.

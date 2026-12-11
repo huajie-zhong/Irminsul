@@ -649,11 +649,18 @@ def _without_comments(
 
     `shift` is how many lines of the file come before the first line of the layout, so a
     frontmatter's lines, which hold no comment, are left as they are."""
-    out: list[tuple[int, str]] = []
-    for number, text in lines:
-        inside = 1 <= number - shift <= len(layout.lines)
-        out.append((number, layout.without_comments(number - shift) if text and inside else text))
-    return tuple(out)
+    if not layout.comments:
+        return lines
+    commented = layout.commented_lines
+    return tuple(
+        (
+            number,
+            layout.without_comments(number - shift)
+            if text and number - shift in commented
+            else text,
+        )
+        for number, text in lines
+    )
 
 
 def _visible_markdown_line(

@@ -1643,7 +1643,11 @@ def _first_substantive_block(layout: Layout) -> tuple[str | None, str] | None:
     content: list[str] = []
     for number, raw_line in enumerate(layout.lines, start=1):
         stripped = raw_line.strip()
-        if stripped and not layout.without_comments(number).strip():
+        if (
+            stripped
+            and number in layout.commented_lines
+            and not layout.without_comments(number).strip()
+        ):
             continue
         found = layout.heading_at(number)
         if found is not None:

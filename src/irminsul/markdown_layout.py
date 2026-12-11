@@ -12,7 +12,8 @@ Lines are 1-based and numbered as the parser numbers them (`body_lines`); a colu
 begins at an item. That holds unless a block opens with lines holding only white space that
 Python strips and CommonMark does not count as blank, such as a no-break space or a form feed:
 the parser strips a block's content as a whole, so every item of that block reads one line
-early for each such line.
+early for each such line. A comment of such a block is left out of comments, and so is any
+comment whose text is not the source at its place.
 """
 
 from __future__ import annotations
@@ -192,6 +193,11 @@ class Layout:
         return "\n".join([rows[0][item.column :], *rows[1:-1], rows[-1][: item.end_column]])
 
     @cached_property
+    def commented_lines(self) -> frozenset[int]:
+        """The numbers of the lines a comment covers some of."""
+        return frozenset(self._comment_cuts)
+
+    @cached_property
     def _comment_cuts(self) -> dict[int, list[tuple[int, int]]]:
         cuts: dict[int, list[tuple[int, int]]] = {}
         for item in self.comments:
@@ -290,7 +296,10 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
             mark(first, last, "html")
             block = _Block(lines, token)
             for match in _COMMENT_IN_HTML_RE.finditer(token.content):
-                comments.append(block.item(match.start(), match.end(), match.group(0)))
+                comment = block.item(match.start(), match.end(), match.group(0))
+                if not block.placed or not _is_there(lines, comment):
+                    continue
+                comments.append(comment)
                 found, fenced = _read_comment(block, match.start(), match.group(0))
                 comment_spans.extend(found)
                 comment_fenced.extend(fenced)
@@ -307,7 +316,10 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
                     spans.append(block.item(base + start, base + end, child.content))
                 elif child.type == "html_inline" and child.content.startswith("<!--"):
                     start, end = recorded_span(child)
-                    comments.append(block.item(base + start, base + end, child.content))
+                    comment = block.item(base + start, base + end, child.content)
+                    if not block.placed or not _is_there(lines, comment):
+                        continue
+                    comments.append(comment)
                     found, fenced = _read_comment(block, base + start, child.content)
                     comment_spans.extend(found)
                     comment_fenced.extend(fenced)
@@ -344,6 +356,28 @@ def _cut(text: str, cuts: list[tuple[int, int]]) -> str:
     for first, last in reversed(cuts):
         text = text[:first] + text[last:]
     return text
+
+
+def _is_there(lines: tuple[str, ...], item: InlineItem) -> bool:
+    """Whether the source at an item's place is its own text, a container's marker or indent
+    at the front of a later line aside. A comment that is not is dropped from the layout, so
+    no reader reads it and the re-pin never writes at a place that holds something else."""
+    if item.end_line > len(lines):
+        return False
+    rows = item.text.split("\n")
+    if len(rows) != item.end_line - item.line + 1:
+        return False
+    if len(rows) == 1:
+        return lines[item.line - 1][item.column : item.end_column] == item.text
+    first, last = lines[item.line - 1], lines[item.end_line - 1][: item.end_column]
+    return (
+        first[item.column :] == rows[0]
+        and last.endswith(rows[-1])
+        and all(
+            lines[item.line + number - 1].endswith(row)
+            for number, row in enumerate(rows[1:-1], start=1)
+        )
+    )
 
 
 def _reading_order(item: InlineItem) -> tuple[int, int]:
@@ -423,6 +457,18 @@ class _Block:
         assert self.token.map is not None
         object.__setattr__(self, "first_line", self.token.map[0])
         object.__setattr__(self, "content_lines", self.token.content.split("\n"))
+
+    @property
+    def placed(self) -> bool:
+        """Whether the block's first content line stands on the first line of the block.
+
+        The parser strips a block's content as a whole, and Python's strip takes a line of
+        white space CommonMark keeps, as a no-break space or a form feed, so the items of such
+        a block are placed on the wrong lines. Nothing here repairs that; a reader of
+        comments skips the block."""
+        first = self.content_lines[0].strip()
+        source = self.lines[self.first_line] if self.first_line < len(self.lines) else ""
+        return first in source.replace("\0", "\ufffd")
 
     def item(self, start: int, end: int, text: str) -> InlineItem:
         line, column = self._locate(start)

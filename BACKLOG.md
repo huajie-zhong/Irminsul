@@ -588,7 +588,7 @@ line 1 where it stands on line 2, and `links_of` puts the link on line 1. Each s
 before the content moves the items one row more. `links_of` read the
 same line on `main` before the layout, run on 2026-12-11 on `main` and on the branch of the
 layout. A plain space is no case, since that line is blank and the block starts after it. The
-repair is not built: the row would have to be found from what the strip removed. The probe
+repair is not built: the row would have to be found from what the strip removed. The consequence the layout draws for a comment is that a comment in such a block is dropped from Layout.comments, since the text at its found place is not its own: an anchor, claim, ignore or part marker there is not read, the re-pin writes nothing at it, and the glossary's mask and the other readers that cut comments out read its text as prose. Code spans and links of the block are still placed one row early. The probe
 `p07_nbsp_first_line_of_a_paragraph` pins today's reading, and
 `test_an_item_the_layout_locates_is_the_source_at_that_place` is expected to fail for it until
 then.

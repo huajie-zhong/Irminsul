@@ -348,7 +348,8 @@ def _format_marker(anchor: Anchor, digest: str | None) -> str:
 def _with_markers(text: str, marker: Callable[[Anchor], str | None]) -> str:
     """`text` with each anchor marker of its body replaced by what `marker` gives for it, and
     left as written where that is None. A marker is replaced where the parse found it and
-    every other byte of the text stays as it was, a line ending and a U+2028 included."""
+    every character outside the markers stays where it was, a line ending and a U+2028
+    included; what the file's writer then does with the line endings is its own rule."""
     if ANCHOR_RE.search(text) is None:
         return text
     body = file_body(text)
@@ -375,7 +376,7 @@ def with_pins_of(text: str, other: str) -> str:
 
     Each marker `other` holds in the re-pin's own form is written as `other` holds it, since
     the re-pin gives every marker it resolves that form, moved pin or not; any other marker
-    is left as written, and so is every other byte of the text. Each claim then takes the
+    is left as written, and so is every character of the text outside the markers. Each claim then takes the
     `pinned` map `other` holds for its id, through the writer the re-pin uses, which writes
     the whole frontmatter back where a map changed. Markers come first because the re-pin
     writes them first, and its writer lays the frontmatter out from the lines it is handed.
@@ -467,7 +468,7 @@ def repin_text(
 
     Returns (new_text, an `anchor <target>` label for each marker updated). Anchors whose
     target is missing are left untouched so the check still reports them, and so is every
-    byte of the text outside the markers it rewrites.
+    character of the text outside the markers it rewrites.
     """
     updated: list[str] = []
 

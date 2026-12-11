@@ -33,6 +33,7 @@ from irminsul.languages.reader import CodeReading, unmarked
 from irminsul.markdown_layout import file_body
 
 _MARKER_RE = re.compile(r"(?<![\w$])irminsul:(?P<kind>part|end)[ \t]+(?P<name>\S+)")
+_MARKER_WORD = "irminsul:"
 _COMMENT_END_RE = re.compile(r"(?:-->|\*/|#\})$")
 _SEGMENT_RE = re.compile(r'"([^"]*)"|([^."]+)')
 _MARKDOWN = (".md",)
@@ -120,13 +121,16 @@ def _markers(suffix: str, text: str) -> list[tuple[str, str, int]]:
     `text.splitlines()`.
     """
     found: list[tuple[str, str, int]] = []
+    if _MARKER_WORD not in text:
+        return found
     if suffix in _MARKDOWN:
         body = file_body(text)
         for item in body.layout.comments:
             found += _written(body.layout.source_of(item), body.line + item.line - 1)
         return found
     for index, line in enumerate(text.splitlines()):
-        found += _written(line, index)
+        if _MARKER_WORD in line:
+            found += _written(line, index)
     return found
 
 
