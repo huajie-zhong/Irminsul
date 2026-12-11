@@ -28,6 +28,7 @@ implements:
   - a-sentence-about-behaviour-is-anchored-to-the-test-that-asserts
   - a-pin-that-no-longer-matches-its-file-is-listed
   - claim-evidence-names-a-part
+  - a-doc-is-read-through-its-one-parse
 ---
 
 # Anchored prose claims
@@ -409,3 +410,10 @@ test file was read. Nothing measures how much of a function its tests guard.
   <!-- anchor: tests/test_binding.py#test_a_symbol_in_a_file_no_reader_reads_is_unsupported_without_markers @sha256:837deb964faf -->
   <!-- anchor: tests/test_binding.py#test_a_file_level_anchor_on_a_file_no_reader_reads_keeps_its_hash @sha256:18dd96d25f8a -->
   <!-- anchor: tests/test_binding.py#test_suggest_offers_the_file_where_no_finder_reads_the_name @sha256:89b218eef49d -->
+- **a-doc-is-read-through-its-one-parse#a-marker-is-a-comment-the-parse-found** — Every reader of markers, the re-pin included, SHALL read a marker only from an HTML comment that the parse of a Markdown file finds, of its body when the file is a doc. A claim reference written bare in prose is no marker. (provenance: code; [RFC](../rfcs/a-doc-is-read-through-its-one-parse.md))
+  <!-- anchor: src/irminsul/anchors.py#_anchor_markers @sha256:25e2e31344a3 -->
+  <!-- anchor: src/irminsul/anchors.py#claim_markers @sha256:ddff44b4154f -->
+  <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_claim_marker_in_an_indented_code_block_is_an_example @sha256:8b6b0345881a -->
+  <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_an_anchor_in_a_fence_inside_a_quote_is_an_example @sha256:fd34808e5d14 -->
+  <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_an_anchor_in_the_frontmatter_is_not_pinned_by_a_re_pin @sha256:5ad54451a6df -->
+  <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_bare_claim_reference_in_prose_is_no_marker @sha256:deb37fd34fe5 -->

@@ -3,7 +3,7 @@ id: a-doc-is-read-through-its-one-parse
 title: "A doc is read through its one parse"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - docgraph
   - checks

@@ -27,6 +27,7 @@ owns_tests:
 summary: The in-memory model of the docs tree every check receives, the layout of each body that its readers ask for code, spans, comments and sections, and the one reader of marked regions.
 implements:
   - every-warning-hint-has-an-answer
+  - a-doc-is-read-through-its-one-parse
 ---
 
 # DocGraph
@@ -138,3 +139,21 @@ The graph is kept independent of individual checks, so the shared representation
   <!-- anchor: tests/test_checks_requirement_grammar.py#test_a_task_list_is_silent_whether_or_not_its_items_carry_a_box @sha256:208732335ed0 -->
   <!-- anchor: tests/test_change_report.py#test_an_implemented_rfc_with_no_checkbox_is_not_tracked_rather_than_zero_done @sha256:3996f3823003 -->
   <!-- anchor: tests/test_change_report.py#test_a_task_with_no_checkbox_among_ticked_ones_counts_as_open @sha256:f06f87ed1a46 -->
+- **a-doc-is-read-through-its-one-parse#an-inline-item-knows-its-line** — A finding about a code span, a comment or a link SHALL carry the line of the file the item starts on. (provenance: code; [RFC](../rfcs/a-doc-is-read-through-its-one-parse.md))
+  <!-- anchor: src/irminsul/docgraph_index.py#links_of @sha256:e6164a789d91 -->
+  <!-- anchor: tests/test_checks_links.py#test_a_broken_link_after_a_wrapped_code_span_is_reported_on_its_own_line @sha256:428a1077c415 -->
+- **a-doc-is-read-through-its-one-parse#a-line-is-code-when-commonmark-reads-it-as-code** — Each reader that skips code and that T4 moves SHALL skip the lines CommonMark reads as a fenced or an indented code block, and no other line; the three readers of paragraphs are among them. A standalone ignore comment directly above an indented code block covers every line of it. (provenance: code; [RFC](../rfcs/a-doc-is-read-through-its-one-parse.md))
+  <!-- anchor: src/irminsul/markdown_layout.py#Layout.is_code @sha256:c84e5f6f9f31 -->
+  <!-- anchor: tests/test_a_line_is_code_when_commonmark_reads_it_as_code.py#test_three_backticks_indented_four_spaces_hide_no_requirement @sha256:25b30f0f7f5d -->
+  <!-- anchor: tests/test_a_line_is_code_when_commonmark_reads_it_as_code.py#test_a_comment_above_an_indented_code_block_covers_every_line_of_it @sha256:328e6531338c -->
+- **a-doc-is-read-through-its-one-parse#a-heading-is-what-the-parse-says** — For each reader of sections that T5 moves, a section SHALL begin at a heading CommonMark recognises, named by the slug of its rendered text, and end at the next heading of its level or a higher one. `append_section`, which looks for a heading over raw lines, is not among them. (provenance: code; [RFC](../rfcs/a-doc-is-read-through-its-one-parse.md))
+  <!-- anchor: src/irminsul/docgraph_index.py#extract_section @sha256:de7d6786c909 -->
+  <!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_a_decision_under_an_underlined_heading_is_read @sha256:157e2476759e -->
+  <!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_items_under_a_tasks_heading_with_a_comment_are_read @sha256:e33272e792c8 -->
+- **a-doc-is-read-through-its-one-parse#a-table-is-read-as-github-reads-it** — The parse SHALL read a GitHub table as a table, so each cell is prose of its own and the row of dashes under the header is no prose. (provenance: code; [RFC](../rfcs/a-doc-is-read-through-its-one-parse.md))
+  <!-- anchor: src/irminsul/docgraph_index.py#_markdown_parser @sha256:58d51914c2b3 -->
+  <!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_each_cell_of_a_table_is_prose_of_its_own_and_the_row_of_dashes_is_none @sha256:c14b637ce5ef -->
+- **a-doc-is-read-through-its-one-parse#no-reader-compiles-its-own-markdown-pattern** — A test SHALL fail when a module-level regular expression outside the layout's module matches, whole, a sample fence line, a sample code span or a sample heading line and does not match, whole, a sample of plain prose, apart from the patterns the test names with their reason: those of the readers of sentences, `_MARKDOWN_DECORATION_RE` in `checks/sections.py` and `_TASK_ID_RE` in `docgraph_index.py`. (provenance: code; [RFC](../rfcs/a-doc-is-read-through-its-one-parse.md))
+  <!-- anchor: tests/test_no_reader_compiles_its_own_markdown_pattern.py#test_no_module_but_the_layout_holds_a_pattern_that_reads_a_fence_a_span_or_a_heading @sha256:447c9c010fdc -->
+  <!-- anchor: tests/test_no_reader_compiles_its_own_markdown_pattern.py#test_a_module_that_gains_a_pattern_for_what_the_layout_reads_is_named @sha256:9798be4e99bc -->
+  <!-- anchor: tests/test_no_reader_compiles_its_own_markdown_pattern.py#test_a_pattern_that_matches_no_sample_whole_or_matches_anything_is_passed_over @sha256:acb66015dc06 -->

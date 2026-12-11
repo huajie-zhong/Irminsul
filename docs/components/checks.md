@@ -75,6 +75,7 @@ implements:
   - claim-evidence-names-a-part
   - every-warning-hint-has-an-answer
   - a-layers-folder-places-the-docs-directly-in-it
+  - a-doc-is-read-through-its-one-parse
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -507,3 +508,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
 - **a-layers-folder-places-the-docs-directly-in-it#elsewhere-an-index-or-a-link-places-a-doc** — `orphans` SHALL report a doc that does not sit directly in a layer's folder when no `INDEX.md` sits in its folder and no doc links to it or names it in `depends_on`, `implements` or `resolved_by`, including a decision record and a doc whose own `resolved_by` names a doc. (provenance: code; [RFC](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md))
   <!-- anchor: src/irminsul/checks/orphans.py#OrphansCheck.run @sha256:6fac77caa967 -->
   <!-- anchor: tests/test_checks_orphans.py#test_a_decision_record_in_a_sub_folder_with_nothing_placing_it_is_an_orphan @sha256:c7981a76bded -->
+- **a-doc-is-read-through-its-one-parse#a-wrapped-code-span-is-one-span** — Each reader of code spans that T2 moves SHALL report a span that crosses a line break as one span, with the text CommonMark gives it, and SHALL report no span outside a comment that CommonMark does not. The review queue's readers of sentences are not among them, and the spans read from a comment's text are CommonMark's reading of that text. (provenance: code; [RFC](../rfcs/a-doc-is-read-through-its-one-parse.md))
+  <!-- anchor: src/irminsul/checks/code_spans.py#code_spans @sha256:7c660f903663 -->
+  <!-- anchor: tests/test_checks_inventory_drift.py#test_a_command_across_two_lines_is_one_span_judged_on_the_line_it_opens_on @sha256:0bafed83e2a1 -->
+  <!-- anchor: tests/test_checks_code_references.py#test_a_code_name_inside_a_comment_is_still_checked @sha256:d240b8237211 -->
