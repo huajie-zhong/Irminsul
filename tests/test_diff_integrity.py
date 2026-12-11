@@ -2612,6 +2612,38 @@ def test_retargeting_an_anchor_of_an_accepted_decision_is_a_rewrite(tmp_path: Pa
     assert "diff-integrity/decision-rewritten" in check_codes(root, "--diff", base)
 
 
+def test_an_anchor_line_above_a_rule_does_not_hide_a_rewrite_of_the_decision(
+    tmp_path: Path,
+) -> None:
+    """Left out of the words, the anchor line would read as a heading its rule underlines, and
+    the section would end there; the section is cut from the record as written."""
+    root = _repo(tmp_path)
+    decided = _ADR.replace(
+        "Use A.", "Use A.\n<!-- anchor: src/a.py#run @sha256:000000000000 -->\n---\nThen B."
+    )
+    write(root, "docs/decisions/0001-choice.md", decided)
+    base = commit_all(root, "adr")
+    write(root, "docs/decisions/0001-choice.md", decided.replace("Then B.", "Then C."))
+    commit_all(root, "change the decision")
+
+    assert "diff-integrity/decision-rewritten" in check_codes(root, "--diff", base)
+
+
+def test_an_anchor_on_the_decision_heading_does_not_hide_a_rewrite_of_the_decision(
+    tmp_path: Path,
+) -> None:
+    root = _repo(tmp_path)
+    decided = _ADR.replace(
+        "## Decision\n", "## Decision <!-- anchor: src/a.py#run @sha256:000000000000 -->\n"
+    )
+    write(root, "docs/decisions/0001-choice.md", decided)
+    base = commit_all(root, "adr")
+    write(root, "docs/decisions/0001-choice.md", decided.replace("Use A.", "Use B."))
+    commit_all(root, "change the decision")
+
+    assert "diff-integrity/decision-rewritten" in check_codes(root, "--diff", base)
+
+
 def _suggestion(root: Path, base: str, code: str) -> str:
     findings = [f for f in check_findings(root, "--diff", base) if f["code"] == code]
     assert len(findings) == 1

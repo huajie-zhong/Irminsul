@@ -1701,8 +1701,8 @@ def _entries(text: str | None) -> set[tuple[str, str, str]]:
     }
 
 
-def _decision(text: str) -> str | None:
-    """The words of the `## Decision` section of a record's text, from the heading to the next
+def _decision_text(text: str) -> str | None:
+    """The `## Decision` section of a record's text as written, from the heading to the next
     heading of level 1 or 2, or None when it has none."""
     try:
         body = split_frontmatter(_normalized(text))[1]
@@ -1712,12 +1712,19 @@ def _decision(text: str) -> str | None:
     named = layout.sections_named(_DECISION_SLUG)
     if not named:
         return None
-    return " ".join("\n".join(layout.lines[named[0].first - 1 : named[0].last]).split())
+    return "\n".join(layout.lines[named[0].first - 1 : named[0].last])
+
+
+def _decision(text: str) -> str | None:
+    """The words of the `## Decision` section of a record's text, or None when it has none."""
+    section = _decision_text(text)
+    return None if section is None else " ".join(section.split())
 
 
 def _decision_wording(text: str | None) -> str | None:
-    """The `## Decision` section with each inline link reduced to its text, without
-    code-span backticks, and with each anchor's pin left out.
+    """The `## Decision` section, cut from the record as written and then with each inline
+    link reduced to its text, without code-span backticks, and with each anchor's pin left
+    out; unpinning after the cut keeps the words it writes from changing how the record reads.
 
     Linking a phrase to the record that now governs it is how a later record qualifies
     an accepted one without rewriting it, and it changes no word of the decision; linking
@@ -1726,10 +1733,11 @@ def _decision_wording(text: str | None) -> str | None:
     to say which version of the code was re-read, so moving one rewrites nothing, while
     what the anchor names still counts.
     """
-    decision = _decision(without_anchor_pins(text)) if text is not None else None
-    if decision is None:
+    section = _decision_text(text) if text is not None else None
+    if section is None:
         return None
-    return _INLINE_LINK_RE.sub(r"\1", decision).replace("`", "")
+    words = " ".join(without_anchor_pins(section).split())
+    return _INLINE_LINK_RE.sub(r"\1", words).replace("`", "")
 
 
 _EXCERPT_BEFORE: Final = 4
