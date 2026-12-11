@@ -8,12 +8,12 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any, Literal
 
 from irminsul.checks.agents_manifest import AgentsManifestCheck
-from irminsul.checks.pipeline import run_check, select_checks
+from irminsul.checks.pipeline import select_checks
 from irminsul.checks.uniqueness import most_specific_claims
 from irminsul.config import IrminsulConfig, layer_dir
 from irminsul.docgraph import build_graph
 from irminsul.errors import UserError
-from irminsul.fix import FixResult, apply_fixes
+from irminsul.fix import FixResult, apply_fixes, fixes_of
 from irminsul.templating import environment
 
 if TYPE_CHECKING:
@@ -178,8 +178,5 @@ def refresh_manifest(repo_root: Path, config: IrminsulConfig) -> FixResult:
     if AgentsManifestCheck.name not in select_checks(config):
         return FixResult()
     graph = build_graph(repo_root, config)
-    check = AgentsManifestCheck()
-    fixes = [
-        fix for fix in check.fixes(run_check(AgentsManifestCheck, graph), graph) if not fix.creates
-    ]
+    fixes = [fix for fix in fixes_of(graph, [AgentsManifestCheck.name]) if not fix.creates]
     return apply_fixes(repo_root, fixes, dry_run=False)

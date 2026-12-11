@@ -26,7 +26,6 @@ from irminsul import __version__
 from irminsul.adoption import assess, record_adoption, retire_adoption
 from irminsul.anchors import RepinScope, repin_doc, stale_pins, unknown_selectors
 from irminsul.checks import (
-    REGISTRY,
     Finding,
     FindingClass,
     FindingSource,
@@ -50,7 +49,7 @@ from irminsul.checks.render import (
 from irminsul.config import IrminsulConfig, find_config, load
 from irminsul.docgraph import ChangeRange, DocGraph, build_graph, resolve_doc_target, unloaded_doc
 from irminsul.errors import UserError
-from irminsul.fix import FixResult, apply_fixes
+from irminsul.fix import FixResult, apply_fixes, fixes_of
 from irminsul.git.changes import changed_line_numbers, merge_base
 from irminsul.git.reader import GitReader
 from irminsul.init.command import (
@@ -1368,17 +1367,13 @@ def fix(
     path: PathOpt = Path("."),
 ) -> None:
     """Apply deterministic remediations for fixable findings."""
-    from irminsul.checks.pipeline import run_check, select_checks
+    from irminsul.checks.pipeline import select_checks
 
     repo_root, config = _load_repo(path)
     selected = select_checks(config, only)
     graph = build_graph(repo_root, config)
 
-    fixes: list[Fix] = []
-    for name in selected:
-        maybe_fixes = getattr(REGISTRY[name](), "fixes", None)
-        if maybe_fixes is not None:
-            fixes.extend(maybe_fixes(run_check(REGISTRY[name], graph), graph))
+    fixes = fixes_of(graph, selected)
 
     if not fixes:
         note = "no automatic fixes available"
@@ -2111,7 +2106,11 @@ def change_finalize(
     raise typer.Exit(code=0)
 
 
-_new_app = typer.Typer(name="new", help="Scaffold a new doc atom.", no_args_is_help=True)
+_new_app = typer.Typer(
+    name="new",
+    help="Scaffold a new doc atom. Also rewrites the generated section of docs/AGENTS.md.",
+    no_args_is_help=True,
+)
 app.add_typer(_new_app)
 
 
@@ -2130,7 +2129,14 @@ def _write_new_doc(repo_root: Path, config: IrminsulConfig, spec: NewSpec, *, fo
         typer.echo(typer.style(f"updated: {written.as_posix()}", fg="green"))
     if refreshed.errors:
         for error in refreshed.errors:
-            typer.echo(typer.style(error, fg="red"), err=True)
+            where, _, rest = error.partition(": ")
+            kind, _, detail = rest.partition(": ")
+            why = "permission was denied" if kind == "PermissionError" else detail or rest
+            message = (
+                f"{rel} was written, but {where} was not updated because {why}; "
+                "run `irminsul fix` to bring the map up to date"
+            )
+            typer.echo(typer.style(message, fg="red"), err=True)
         raise typer.Exit(code=1)
 
 
@@ -2140,7 +2146,7 @@ def new_adr(
     force: Annotated[bool, typer.Option("--force")] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Scaffold a new Architecture Decision Record."""
+    """Scaffold a new Architecture Decision Record.\n\n    Also rewrites the generated section of docs/AGENTS.md.\n"""
     from irminsul.new.command import NewSpec
 
     repo_root, config = _load_repo(path)
@@ -2184,7 +2190,7 @@ def new_component(
     force: Annotated[bool, typer.Option("--force")] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Scaffold a new component doc."""
+    """Scaffold a new component doc.\n\n    Also rewrites the generated section of docs/AGENTS.md.\n"""
     from irminsul.new.command import (
         NewSpec,
         current_owners,
@@ -2311,7 +2317,7 @@ def new_rfc(
     ] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Scaffold a new RFC. Run `irminsul check` first to see what the tree fails on."""
+    """Scaffold a new RFC. Run `irminsul check` first to see what the tree fails on.\n\n    Also rewrites the generated section of docs/AGENTS.md.\n"""
     from irminsul.new.command import NewSpec
 
     repo_root, config = _load_repo(path)

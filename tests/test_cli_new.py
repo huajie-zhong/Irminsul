@@ -882,3 +882,51 @@ def test_new_leaves_the_map_alone_where_agents_manifest_is_not_enabled(tmp_path:
     assert result.exit_code == 0, result.output
     assert manifest.read_text(encoding="utf-8") == _STALE_MANIFEST
     assert "AGENTS.md" not in result.output
+
+
+def test_new_rewrites_the_whole_generated_section_as_fix_does(tmp_path: Path) -> None:
+    """A hand edit inside the markers is replaced, and drift the new doc did not cause is
+    cleared with it."""
+    repo = _fresh_scaffold(tmp_path)
+    manifest = repo / "docs" / "AGENTS.md"
+    text = manifest.read_text(encoding="utf-8")
+    manifest.write_text(text.replace("| ID | Doc | Summary |", "| HAND | EDIT | HERE |"), "utf-8")
+    assert _DRIFT in check_codes(repo)
+
+    result = runner.invoke(app, ["new", "adr", "Pick a store", "--path", str(repo)])
+
+    assert result.exit_code == 0, result.output
+    assert "HAND" not in manifest.read_text(encoding="utf-8")
+    assert _DRIFT not in check_codes(repo)
+
+
+def test_a_map_that_cannot_be_written_is_said_in_plain_words_after_the_doc_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = _fresh_scaffold(tmp_path)
+
+    def refuse(path: Path, text: str) -> None:
+        raise PermissionError(f"denied: {path}")
+
+    monkeypatch.setattr("irminsul.fix.write_atomic", refuse)
+
+    result = runner.invoke(app, ["new", "component", "Widget", "--path", str(repo)])
+
+    assert result.exit_code == 1
+    assert (repo / "docs" / "components" / "widget.md").is_file()
+    said = " ".join(unstyle(result.output).split())
+    assert "created: docs/components/widget.md" in said
+    assert (
+        "docs/components/widget.md was written, but docs/AGENTS.md was not updated because "
+        "permission was denied; run `irminsul fix` to bring the map up to date"
+    ) in said
+    assert "Traceback" not in said and "PermissionError" not in said
+
+
+@pytest.mark.parametrize("command", [["new"], ["new", "adr"], ["new", "component"], ["new", "rfc"]])
+def test_every_new_help_says_it_also_rewrites_the_generated_map(command: list[str]) -> None:
+    result = runner.invoke(app, [*command, "--help"])
+
+    assert result.exit_code == 0, result.output
+    said = " ".join(unstyle(result.output).split())
+    assert "rewrites the generated section of docs/AGENTS.md" in said

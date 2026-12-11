@@ -37,8 +37,12 @@ making a feature, a refactor and an RFC-driven change in it.
 - `irminsul new adr`, `component` and `rfc` rewrite the generated section of `docs/AGENTS.md`
   after writing the doc, with the fix `irminsul fix` applies to it, and print
   `updated: docs/AGENTS.md`. They used to leave `agents-manifest/generated-section-drift`,
-  an error, until `fix` ran. They create no manifest, and leave one alone whose markers do
-  not parse, or while `agents-manifest` is not in `checks.enabled`.
+  an error, until `fix` ran. The whole section is rewritten, as `fix` does, so a hand edit
+  inside the markers is replaced. They create no manifest, and leave one alone whose
+  markers do not parse, or while `agents-manifest` is not in `checks.enabled`. When the
+  write fails, a read-only `docs/AGENTS.md` for one, they exit 1 and say that the doc was
+  written, why the map was not, and that `irminsul fix` repairs it. Each says in its `--help`
+  that it rewrites the section.
 - `frontmatter/missing-frontmatter` carries a suggestion: add a block on line 1 with the `id` the
   filename implies, a `title`, a `status` and a `summary`, and, for a file outside every layer
   folder, move it into its layer after `irminsul refs` shows what links to it.
