@@ -648,6 +648,21 @@ RFC `a-doc-is-read-through-its-one-parse` is to replace with the parser, so the 
 to read code spans from that one parse. It changes what the checks report, so it is the
 owner's call through that RFC.
 
+### `a-block-whose-first-line-holds-only-a-no-break-space`
+
+markdown-it-py strips a paragraph's or a setext heading's content with Python's `str.strip`,
+which removes a no-break space (U+00A0) or a form feed, while CommonMark counts neither as
+white space and keeps the line. For a body of a line holding one no-break space and a second
+line ``see `x` [l](a.md)``, the block starts on line 1 and its content starts at `see`, which
+is on line 2, so each item in the block reads one row early: the layout puts the code span on
+line 1 where it stands on line 2, and `links_of` puts the link on line 1. `links_of` read the
+same line on `main` before the layout, run on 2026-12-11 on `main` and on the branch of the
+layout. A plain space is no case, since that line is blank and the block starts after it. The
+repair is not built: the row would have to be found from what the strip removed. The probe
+`p07_nbsp_first_line_of_a_paragraph` pins today's reading, and
+`test_an_item_the_layout_locates_is_the_source_at_that_place` is expected to fail for it until
+then.
+
 ### `an-indented-code-block-is-read-as-prose-by-the-marker-readers`
 
 A search of `src/irminsul` for "indented" finds no reader that knows an indented code block

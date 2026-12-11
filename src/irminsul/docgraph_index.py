@@ -93,8 +93,10 @@ _SPAN_KEY = "irminsul-span"
 _InlineRule = Callable[[StateInline, bool], bool]
 
 
-def _recording(rule: _InlineRule) -> _InlineRule:
-    """`rule`, noting on each token it pushes the offsets of the source it consumed."""
+def _recording(rule: _InlineRule, own: str) -> _InlineRule:
+    """`rule`, noting on the token of type `own` that it pushes the offsets of the source it
+    consumed. The other tokens it pushes are not its own: the text flushed before it, and for a
+    link the tokens of its label, which another rule or no rule located."""
 
     def recorded(state: StateInline, silent: bool) -> bool:
         start = state.pos
@@ -102,7 +104,8 @@ def _recording(rule: _InlineRule) -> _InlineRule:
         matched = rule(state, silent)
         if matched and not silent:
             for token in state.tokens[before:]:
-                token.meta.setdefault(_SPAN_KEY, (start, state.pos))
+                if token.type == own:
+                    token.meta.setdefault(_SPAN_KEY, (start, state.pos))
         return matched
 
     return recorded
@@ -110,14 +113,14 @@ def _recording(rule: _InlineRule) -> _InlineRule:
 
 def _markdown_parser() -> MarkdownIt:
     parser = MarkdownIt("commonmark")
-    for name, rule in (
-        ("backticks", rules_inline.backtick),
-        ("html_inline", rules_inline.html_inline),
-        ("link", rules_inline.link),
-        ("image", rules_inline.image),
-        ("autolink", rules_inline.autolink),
+    for name, rule, own in (
+        ("backticks", rules_inline.backtick, "code_inline"),
+        ("html_inline", rules_inline.html_inline, "html_inline"),
+        ("link", rules_inline.link, "link_open"),
+        ("image", rules_inline.image, "image"),
+        ("autolink", rules_inline.autolink, "link_open"),
     ):
-        parser.inline.ruler.at(name, _recording(rule))
+        parser.inline.ruler.at(name, _recording(rule, own))
     return parser
 
 
@@ -131,8 +134,8 @@ def parse_with_environment(text: str) -> tuple[list[Token], dict[str, Any]]:
     """CommonMark tokens of `text` and the parse's environment, which holds its reference
     definitions under `references`; every reader of a doc body parses through here.
 
-    An inline token of a code span, a comment, a link or an image carries the offsets of the
-    source it consumed in the content of its block, which `recorded_span` reads."""
+    The inline token of a code span, a comment, a link's opening or an image carries the offsets
+    of the source it consumed in the content of its block, which `recorded_span` reads."""
     env: dict[str, Any] = {}
     return _MARKDOWN.parse(text, env), env
 
@@ -145,8 +148,8 @@ def parse_markdown(text: str) -> list[Token]:
 def recorded_span(token: Token) -> tuple[int, int]:
     """The offsets in its block's content, start and end, of the source an inline token consumed.
 
-    Raises when the parser recorded none, as it does for a token a rule other than the five
-    wrapped ones pushed."""
+    Raises for a token that is not one of those the five wrapped rules record: a code span, a
+    comment or other inline tag, a link's opening, or an image."""
     span = token.meta.get(_SPAN_KEY)
     if span is None:
         raise ValueError(f"the parser recorded no position for a {token.type} token")

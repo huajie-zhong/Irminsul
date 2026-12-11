@@ -43,6 +43,10 @@ span: 2:8-2:11 "y"
 == c15_span_wrapped_in_quote
 kinds: prose prose
 span: 1:4-2:4 "x y"
+== c16_nul_before_a_span_in_a_quote
+kinds: prose
+span: 1:5-1:8 "x"
+span: 1:13-1:16 "y"
 == e01_crlf_fence
 kinds: prose fence-marker fenced-code fence-marker heading
 code-block: 2-4 fenced info="" closed=True
@@ -194,6 +198,10 @@ heading: line 1 level 1 "Tabbed" slug="tabbed" anchor="tabbed" section 2-3
 kinds: html html html blank heading blank prose
 comment: 1:0-3:3 "<!--\n## Decision\n-->"
 heading: line 5 level 2 "Decision" slug="decision" anchor="decision" section 6-7
+== h16_atx_closing_sequence_after_a_span
+kinds: heading
+span: 1:5-1:8 "x"
+heading: line 1 level 2 "a `x`" slug="a-x" anchor="a-x" section 2-1
 == i01_hash_and_backticks
 kinds: prose blank indented-code indented-code blank prose
 code-block: 3-4 indented
@@ -275,8 +283,9 @@ span: 1:4-1:7 "x"
 span: 1:23-1:26 "y"
 comment: 1:32-1:42 "<!-- c -->"
 == l15_duplicate_definition
-kinds: definition prose blank prose
+kinds: definition definition blank prose
 definition: 1-1 "A" href="x.md" title=""
+definition: 2-2 "A" href="y.md" title="" duplicate
 == m01_claim_plain
 kinds: prose
 comment: 1:5-1:21 "<!-- claim:x -->"
@@ -328,6 +337,9 @@ kinds: prose prose
 kinds: html html html blank prose
 == p06_blank_with_spaces
 kinds: prose blank prose
+== p07_nbsp_first_line_of_a_paragraph
+kinds: blank prose
+span: 1:4-1:7 "x"
 == s01_escaped_backtick_then_span
 kinds: prose
 span: 1:31-1:37 "real"

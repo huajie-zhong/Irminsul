@@ -128,11 +128,19 @@ def test_a_line_break_inside_an_inline_item_is_counted_in_the_line_of_a_link_aft
         "A `code\nspan` and ![an image](p.png 'a title\n"
         "over two lines') then [a](https://a.example/)\n"
         "and <!-- a comment\nover two lines --> [b](https://b.example/)\n"
+        "[t](x.md 'a title\nover two lines') [c](https://c.example/)\n"
+        "[d][r\nr] [e](https://e.example/)\n"
+        "\n"
+        "[r r]: https://r.example/\n"
     )
 
     assert [(link.href, link.line) for link in links_of(parse_markdown(body))] == [
         ("https://a.example/", 3),
         ("https://b.example/", 5),
+        ("x.md", 6),
+        ("https://c.example/", 7),
+        ("https://r.example/", 8),
+        ("https://e.example/", 9),
     ]
 
 

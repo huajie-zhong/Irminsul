@@ -2,13 +2,15 @@
 
 `build_layout` reads a parse once: which kind of block each line belongs to, where each code
 span and each comment starts and ends in the source, the reference definitions the parse
-keeps in its environment, and each heading with the lines of its section. A reader of a doc
+keeps in its environment, a repeated label's among them, and each heading with the lines of its section. A reader of a doc
 asks the layout, held on `DocNode.layout` and `GuidanceFile.layout`, instead of matching a
 pattern against the lines; `layout_of` lays out a text that has neither.
 
 Lines are 1-based and numbered as the parser numbers them (`body_lines`); a column is the
 0-based index into the source line, and an end is exclusive, so `lines[line - 1][column:]`
-begins at an item.
+begins at an item. That holds unless the block's first line holds only white space that
+CommonMark keeps and Python strips, such as a no-break space or a form feed: the parser strips
+a paragraph's content as a whole, so every item of that block reads one line early.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from irminsul.docgraph_index import (
     Heading,
     body_lines,
     headings_of,
+    line_in_block,
     parse_with_environment,
     recorded_span,
     section_end,
@@ -87,6 +90,8 @@ class Definition:
     title: str
     first: int
     last: int
+    duplicate: bool = False
+    """Whether an earlier definition has the label, which a reference then follows."""
 
 
 @dataclass(frozen=True)
@@ -109,8 +114,9 @@ class Layout:
     code_blocks: tuple[CodeBlock, ...]
     code_spans: tuple[InlineItem, ...]
     comments: tuple[InlineItem, ...]
-    """In reading order: an HTML comment in a block of its own, or one inside a paragraph or a
-    heading; one that opens with `<!--` and never closes runs to the end of its HTML block."""
+    """In reading order: one inside a paragraph or a heading, or any `<!--` inside an HTML block,
+    whatever block that is, a `<script>` included; one that never closes runs to the end of its
+    HTML block."""
     definitions: tuple[Definition, ...]
     headings: tuple[Heading, ...]
     sections: tuple[Section, ...]
@@ -169,7 +175,7 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
             code_blocks.append(CodeBlock(first, last, False, "", True))
         elif token.type == "html_block":
             mark(first, last, "html")
-            block = _Block(lines, token.map[0], token.content)
+            block = _Block(lines, token)
             for match in _COMMENT_IN_HTML_RE.finditer(token.content):
                 comments.append(block.item(match.start(), match.end(), match.group(0)))
         elif token.type == "heading_open":
@@ -178,7 +184,7 @@ def build_layout(text: str, tokens: list[Token], env: Mapping[str, Any]) -> Layo
         elif token.type == "table_open":
             mark(first, last, "table")
         elif token.type == "inline":
-            block = _Block(lines, token.map[0], token.content)
+            block = _Block(lines, token)
             for child, base in _inline_children(token.children or [], 0):
                 if child.type == "code_inline":
                     start, end = recorded_span(child)
@@ -215,12 +221,14 @@ def _definitions(
     env: Mapping[str, Any], lines: tuple[str, ...], kinds: list[LineKind]
 ) -> list[Definition]:
     out: list[Definition] = []
-    for label, entry in env.get("references", {}).items():
+    entries = [(label, entry, False) for label, entry in env.get("references", {}).items()]
+    entries += [(entry["label"], entry, True) for entry in env.get("duplicate_refs", [])]
+    for label, entry, duplicate in entries:
         start, end = entry["map"]
         first, last = start + 1, min(end, len(lines))
         for number in range(first, last + 1):
             kinds[number - 1] = "definition"
-        out.append(Definition(label, entry["href"], entry["title"], first, last))
+        out.append(Definition(label, entry["href"], entry["title"], first, last, duplicate))
     return sorted(out, key=lambda definition: definition.first)
 
 
@@ -239,19 +247,21 @@ class _Block:
     """A leaf block's content, in which an offset is turned into a place in the source."""
 
     lines: tuple[str, ...]
-    first_line: int
-    """The 0-based line of the source the content starts on."""
-    content: str
+    token: Token
+    """An inline or HTML block token, whose `content` the offsets are in."""
+    first_line: int = field(init=False)
     content_lines: list[str] = field(init=False)
     tails: dict[int, int] = field(init=False, default_factory=dict)
     """The column each content line starts at, by its row, found when first asked."""
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "content_lines", self.content.split("\n"))
+        assert self.token.map is not None
+        object.__setattr__(self, "first_line", self.token.map[0])
+        object.__setattr__(self, "content_lines", self.token.content.split("\n"))
 
     def item(self, start: int, end: int, text: str) -> InlineItem:
         line, column = self._locate(start)
-        if "\n" in self.content[start:end]:
+        if "\n" in self.token.content[start:end]:
             end_line, end_column = self._locate(end)
         else:
             end_line, end_column = line, column + end - start
@@ -262,22 +272,29 @@ class _Block:
 
         A content line is a source line with its container markers and indent taken off the
         front, so it is a tail of its source line and the column is where the tail starts."""
-        row = self.content.count("\n", 0, offset)
-        in_line = offset - (self.content.rfind("\n", 0, offset) + 1)
-        index = self.first_line + row
+        line = line_in_block(self.token, offset)
+        row = line - 1 - self.first_line
+        in_line = offset - (self.token.content.rfind("\n", 0, offset) + 1)
         if row not in self.tails:
-            source = self.lines[index] if index < len(self.lines) else ""
+            source = self.lines[line - 1] if line <= len(self.lines) else ""
             self.tails[row] = _tail_start(source, self.content_lines[row])
-        return index + 1, self.tails[row] + in_line
+        return line, self.tails[row] + in_line
 
 
 def _tail_start(source: str, content_line: str) -> int:
     """The column of the source line at which `content_line` starts, leading white space
-    aside, which a tab can make differ in length."""
+    aside, which a tab can make differ in length.
+
+    The parser replaces a NUL with U+FFFD before it reads, so the source is compared with that
+    done to it. A content line that is no tail of its source is found by searching for it,
+    which serves an ATX heading whose closing `#` sequence the content leaves off. Where a
+    text stands twice in a source line, as two equal cells of a table row would, the search
+    finds the first."""
     text = content_line.rstrip()
     body = text.lstrip()
     if not body:
         return 0
+    source = source.replace("\0", "\ufffd")
     end = len(source.rstrip())
     start = end - len(body) if source[:end].endswith(body) else max(source.find(body), 0)
     return start - (len(text) - len(body))
