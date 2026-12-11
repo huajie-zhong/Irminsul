@@ -2,7 +2,7 @@
 id: git
 title: Git helpers
 status: stable
-summary: Git helpers for changed paths, commit times, and blame.
+summary: Git helpers for the base a change starts from, the paths it changed, commit times, and blame.
 depends_on:
   - user-errors
 describes:
@@ -34,9 +34,11 @@ instant, and every reader of history returns to commits alone.
 <!-- anchor: src/irminsul/docgraph.py#DocGraph.committed_only @sha256:f2bca604de9b -->
 
 `changes.py` holds `changed_since`, the one answer to what changed since a base ref
-([A change is judged from its merge base to the working tree](../decisions/a-change-is-judged-from-its-merge-base-to-the-working-tree.md)).
-`check --diff`, `--source-diff`, `context --after-edit`, `change status` and `verify` all
-ask it, so the commands that judge a change agree. The rest of the module answers questions
+([A change is judged from its merge base to the working tree](../decisions/a-change-is-judged-from-its-merge-base-to-the-working-tree.md)),
+and `resolve_change_base`, the one rule for which base that is. `check --diff`, the refs
+of a `--source-diff`, `context --after-edit`, `change status`, `verify` and `finalize`, the
+MCP tools that wrap them, and `list review` all ask the rule, so the commands that compare a
+change agree on where it starts. The rest of the module answers questions
 at a ref (a file's content, whether it exists, every tracked path, a merge base, renames,
 trailers, the commits before it that changed a file) and lists the working tree's staged,
 unstaged and untracked files. For a command
@@ -48,17 +50,47 @@ path prefixes to print, keeps paths relative to the git root and asks for one hu
 git settings changes nothing it reads. It also drops the tab git puts after a file name that
 holds a space. `renamed_paths` keeps paths relative to the git root in the same way.
 
-`changed_line_numbers` reports a failed diff with what git printed, or `git diff failed`
-when it printed nothing. Where a base was given, `HEAD` resolves, and `git cat-file -e`
-finds no object under the base as written, it adds on a
-line of its own the repair `missing_ref_repair` words, which `check --diff` names too: pass
-a ref that exists here, or fetch this one first. So `list review --base-ref` given a ref
-this checkout does not hold, or an id a shallow clone lacks, says what to do about it
-after git's `fatal:` line.
-<!-- anchor: tests/test_cli_list.py#test_a_base_ref_the_repository_holds_no_object_for_gets_the_repair_after_gits_words @sha256:855c9d76cab7 -->
-<!-- anchor: tests/test_cli_list.py#test_a_base_ref_git_cannot_diff_for_another_reason_gets_gits_words_alone @sha256:86dae0b5310a -->
-<!-- anchor: tests/test_cli_list.py#test_a_base_ref_where_head_names_no_commit_gets_gits_words_alone @sha256:a653febde07d -->
+`resolve_change_base` answers a `ChangeBase` or a `RefusedBase`. A base it is given is read as
+written. With none it reads `IRMINSUL_BASE_REF` and then `GITHUB_BASE_REF`, the first that is
+set and not blank, as written and then as `origin/<name>`, so a job that names its base once
+is read the same by `list review`, `context --after-edit` and the `change` commands, while
+`check --diff` takes its base as its value and reads no variable; with neither, the base is
+the uncommitted work against `HEAD`. A `ChangeBase` holds the ref that resolved, which of the
+three named it (`BaseOrigin`), the merge base of that ref and `HEAD`, and `changed_since`'s
+answer from it. A base is refused, one sentence per cause, each with the repair that fits
+it, which `base_refusal` words and every command prints alike:
+
+- an empty value: pass a ref or omit it;
+- a value that begins with a dash: `option_refusal`'s sentence;
+- a range such as `HEAD~1..HEAD` or `trunk...HEAD`: a change starts from one commit, so name it;
+- a repository with no commit: there is no history to measure against;
+- a value git resolves to nothing, an unknown name or a full id no object has: pass a ref that
+  exists here or fetch it first (`missing_ref_repair`);
+- a tree or a blob, such as a file read at `HEAD`: name the commit the change starts from;
+- a commit that shares none with `HEAD`, as a shallow clone's `origin/trunk` does when it was fetched
+  with a depth of one: there is no merge base, so fetch the full history (`fetch-depth: 0` in CI)
+  or name a base this branch was cut from.
+
+A base that resolves in a project below its git root gives no changed paths, because
+`changed_since` answers for a project that is its own git root alone; `check --diff` and
+`context --after-edit` there print the sentence for a repository with no commit, that there
+is no history to measure a change against, though `list review --base-ref`, which needs only
+a merge base, reads the same history. When git fails to list the paths in a project that is
+its own root, `unmeasured_reason` says that git failed.
+
+Each command shows a refusal its documented way: `check --diff`, the ref of a
+`--source-diff` and `list review` exit 2 with the sentence, and a `--source-diff` refusal also
+names the source repository it could not read; `context --after-edit` puts it as
+the reason its change validation was not run, and `change status`, `verify` and the MCP tools
+put it in the `unknown-baseline` blocker, after the words that say no implementation evidence
+can be derived. A `list review` header names a merge base only for a base that resolved.
+<!-- anchor: tests/test_git_changed_since.py#test_every_command_that_compares_a_change_resolves_a_base_the_same_way @sha256:5e9135e74f2f -->
+<!-- anchor: tests/test_cli_list.py#test_a_base_ref_that_names_no_commit_is_refused_with_the_sentence_check_diff_prints @sha256:cecbd2e0cdca -->
+<!-- anchor: tests/test_cli_list.py#test_a_base_ref_with_no_shared_history_is_refused_and_no_merge_base_is_named @sha256:f9f249dcb281 -->
+<!-- anchor: tests/test_cli_list.py#test_a_base_ref_where_head_names_no_commit_is_refused_for_having_no_history @sha256:ce31a7dd06be -->
 <!-- anchor: tests/test_cli_list.py#test_a_base_ref_unknown_to_a_repository_rooted_above_the_project_gets_the_repair @sha256:100f8e4485d8 -->
+<!-- anchor: tests/test_cli_cochange.py#test_cochange_empty_diff_ref_exits_2 @sha256:4d989f08f195 -->
+<!-- anchor: tests/test_git_changed_since.py#test_a_base_the_environment_names_resolves_as_origin_slash_the_name_when_only_that_exists @sha256:56dee0e6bfba -->
 
 A value that begins with a dash is not handed to git as a ref, because git reads it as an
 option: `git diff --output=<path>` writes a file there, and `git merge-base --independent`
@@ -67,22 +99,20 @@ prints the id of `HEAD`, which reads as a merge base with nothing changed.
 says why and that a ref with such a name can be written in full, as `refs/heads/-name`.
 A bare `-` is refused as well, though `git worktree add` would read it as the branch
 checked out before, which `@{-1}` names.
-`merge_base` returns None for it without running git, so `changed_since` reads it as a ref
-that does not resolve. `changed_line_numbers` raises `GitChangesError` with that sentence
-before it runs git and offers no repair, because fetching the ref would not help, and
-`has_revision` and `is_ancestor` answer False without running git. `check --diff`, the ref
-of a `--source-diff`, `--delta-base` and `list review --base-ref` print the sentence.
-`context --after-edit` and the `change` commands, which ask `changed_since`, report the base
-as one that could not be resolved, as they do for an unknown ref, and do not print it. The
-other helpers here take `HEAD`, a commit id git printed, a recorded revision that
-`has_revision` held, or a base that `changed_since` or `changed_line_numbers` accepted
-earlier in the same command: `list review` hands its `--base-ref` on to `file_at_ref`,
-`tracked_paths_at_ref` and `renamed_paths` when it has no merge base with `HEAD`.
+`merge_base` returns None for it without running git, and `resolve_change_base` refuses it
+with that sentence before it asks git anything, so `check --diff`, the ref of a
+`--source-diff`, `list review --base-ref`, `context --after-edit`, the `change` commands and
+the MCP tools print it, the last three as the reason or blocker of their report, and
+`--delta-base` prints it from its own check. `changed_line_numbers` raises `GitChangesError` with that sentence before it
+runs git, and `has_revision` and `is_ancestor` answer False without running git. The other
+helpers here take `HEAD`, a commit id git printed, a recorded revision that `has_revision`
+held, or a base that `resolve_change_base` resolved: `list review` hands its merge base to
+`changed_line_numbers`, `file_at_ref`, `tracked_paths_at_ref` and `renamed_paths`.
 `resolve_ref` puts `refs/` before a declared ref, so none of them is asked about a value
 that begins with a dash.
-<!-- anchor: tests/test_cli_change.py#test_a_base_ref_that_begins_with_a_dash_leaves_the_baseline_unknown @sha256:04335002ea3d -->
-<!-- anchor: tests/test_context_validation_states.py#test_a_base_that_begins_with_a_dash_is_unresolved_and_no_base_is_checked_out @sha256:d3e4f667ee7c -->
-<!-- anchor: tests/test_mcp_server.py#test_the_change_tools_read_a_base_that_begins_with_a_dash_as_an_unknown_ref @sha256:76f0a53e1532 -->
+<!-- anchor: tests/test_cli_change.py#test_a_base_ref_that_begins_with_a_dash_leaves_the_baseline_unknown @sha256:ae0010f9a228 -->
+<!-- anchor: tests/test_context_validation_states.py#test_a_base_that_begins_with_a_dash_is_unresolved_and_no_base_is_checked_out @sha256:9626ed885c93 -->
+<!-- anchor: tests/test_mcp_server.py#test_the_change_tools_read_a_base_that_begins_with_a_dash_as_an_unknown_ref @sha256:2ec261e08112 -->
 <!-- anchor: tests/test_git_changed_since.py#test_has_revision_does_not_ask_git_about_a_value_it_would_read_as_an_option @sha256:b7923b8c6cf2 -->
 <!-- anchor: tests/test_git_changed_since.py#test_is_ancestor_does_not_ask_git_about_a_value_it_would_read_as_an_option @sha256:c02cef4b6aa7 -->
 <!-- anchor: tests/test_git_changed_since.py#test_merge_base_does_not_hand_git_a_value_it_would_read_as_an_option @sha256:91522e9fa1d9 -->

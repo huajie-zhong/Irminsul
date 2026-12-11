@@ -48,7 +48,6 @@ class CoChangePass:
     """
 
     name: ClassVar[str] = CHECK_NAME
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_UNREFLECTED_CHANGE: (
             "A source file this doc claims via `describes` changed in the diff, but "

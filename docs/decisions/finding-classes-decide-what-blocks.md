@@ -185,3 +185,4 @@ status that excused every error would make one word of frontmatter the cheapest 
 - 2026-10-30: The answer bullet is implemented, and the three co-change acknowledgement codes retire to `acknowledgement/*`.
 - 2026-10-30: A trailer of the change accepts a certain finding whose code declares `trailer`, which then reports at info, so a certain code is no longer always an error. The Certain and draft bullets say so.
 - 2026-11-25: `context --after-edit` does not fail on a certain finding that waits for the commit's trailer, as [An edit with no base is judged against HEAD](../rfcs/an-edit-with-no-base-is-judged-against-head.md) decides. The Certain bullet names that exception.
+- 2026-12-11: The owner confirmed the draft bullet: a draft is not excused `code-references/unknown-command`, `unknown-option` or `option-not-on-command`, so a plan that names a command or flag not built yet belongs in an [RFC](../GLOSSARY.md#rfc).

@@ -50,24 +50,6 @@ before. Nothing reports the flip, which
 doc that was stable at the merge base and is a draft now would be the seal; it is a
 new code, so it takes the owner's word.
 
-### `a-draft-that-names-a-missing-command-is-an-error`
-
-A draft doc is excused `code-references/unknown-symbol`, `unknown-env-var` and
-`unknown-path` (`drafts_exempt` in `src/irminsul/checks/code_references.py`) but not
-`unknown-command`, `unknown-option` or `option-not-on-command`, so a draft guide that
-names a flag the program does not have yet is an error. That is the rule of
-`src/irminsul/checks/base.py` (the docstring of `FindingSource`: "a half-written doc
-may be half-written, but it may not name a command that does not exist") and of the
-decision record `finding-classes-decide-what-blocks.md` ("A draft excuses an unfinished
-doc, not a wrong one"). Excusing the three codes was built on 2026-12-10 and withdrawn
-(`2d5fdf6`): it contradicts that rule, and together with
-`a-stable-doc-turned-draft-clears-its-excused-findings-from-the-gate` it lets a
-published guide whose only error is a renamed command pass `check --diff` once a commit
-turns it draft. Run on 2026-12-10: a stable guide with `` `tool publish` `` as its only
-error, one commit that flips it to `status: draft`, then `check --diff HEAD~1 --fail-on
-hint,time`. It exits 1 on this code and 0 with the three codes excused. Whether a draft
-may describe a command before it is built is the owner's call.
-
 ### `a-flag-found-inside-a-programs-name-is-judged-as-no-programs`
 
 `_explained_findings` in `src/irminsul/checks/inventory_drift.py` leaves a flag of
@@ -190,6 +172,15 @@ the marked sentences of every claim whose evidence the change touched would have
 shown them. It changes what the review queue reports,
 so it takes the owner's word.
 
+### `a-drive-letter-without-a-slash-is-not-refused`
+
+`Paths._inside_the_repository` and the layer-path check in `src/irminsul/config.py` refuse a
+path whose second and third characters are `:/`, so `C:/x` is refused, but `C:x` loads for
+`paths.docs_root` and for a layer's `path` (found by a review on 2026-12-11). On Windows,
+`PureWindowsPath("C:/repo") / "D:x"` is `D:x`, so `docs_root = "D:x"` would walk a folder
+outside the repository. Refusing every drive letter changes what the configuration accepts,
+so it is the owner's call.
+
 ### `files-dropped-reads-the-working-tree-under-committed-only`
 
 `diff-integrity/files-dropped` finds the files a removed source root or test root
@@ -263,19 +254,14 @@ review on 2026-12-09, 3 of 28 items were such summaries, those of `cli.md`,
 `context.md` and `init.md`. A glossary link written into a body does the same, though
 it changes no word: the change that linked the terms queued 25 summaries.
 
-### `four-checks-treat-a-sealed-rfc-by-rules-of-their-own`
+### `three-checks-treat-a-sealed-rfc-by-rules-of-their-own`
 
 `diff-integrity/implemented-rfc-changed` seals an implemented RFC's text, and
 `is_implemented_rfc` in `src/irminsul/docgraph.py` names that state; the `frontmatter`
 check passes over such an RFC for a missing summary, and `glossary-discipline` for an
-unlinked term and in its fix. Other checks decide by rules of their own. Found by the review
-of the RFC's finalizing branch on 2026-12-10:
+unlinked term, in its fix and for a forbidden synonym. Other checks decide by rules of their
+own. Found by the review of the RFC's finalizing branch on 2026-12-10:
 
-- `_forbidden_synonym_findings` in `src/irminsul/checks/glossary.py` reads every doc, so an
-  implemented RFC holding a synonym the glossary forbids is
-  `glossary-discipline/forbidden-synonym`, a certain error whose answer is a fix the seal
-  refuses (run in a probe). A synonym forbidden after the RFC was finalized fails every run,
-  with no answer short of folding the RFC into its record.
 - The fixer of `rfc-follow-through` can plan a status fix or a section stub for an
   implemented RFC (`src/irminsul/checks/rfc_follow_through.py`; read, not run).
 - `rfc-structure` passes over a rejected RFC as well, and judges only a draft or accepted RFC, and its docstring calls a rejected RFC
@@ -284,10 +270,10 @@ of the RFC's finalizing branch on 2026-12-10:
 - `retired-references` passes over every RFC, "frozen historical records"
   (`src/irminsul/checks/retired_references.py:494`), a draft one included.
 
-The first two reach into a sealed RFC, the last two pass over more than one. One rule for
-what a sealed record is, read by each check, would end the four readings;
-passing `forbidden-synonym` over an implemented RFC, as the owner chose for `unlinked-term`,
-closes the dead end. Each changes what a check reports, so it is the owner's call.
+The first reaches into a sealed RFC, the last two pass over more than one. One rule for
+what a sealed record is, read by each check, would end the three readings. Each changes what a
+check reports, so it is the owner's call. A fourth reading, `forbidden-synonym` reading an
+implemented RFC, ended on 2026-12-11 as the owner chose for `unlinked-term`.
 
 ### `the-glossary-fix-waits-in-two-places`
 
@@ -895,8 +881,8 @@ change the grammar of an entry.
 ### `context-after-edit-below-a-git-root-cannot-resolve-a-base`
 
 Reported by the reviewer of pull request #31 on 2026-11-28 and not rerun: in a project
-that sits below its git root, `irminsul context --after-edit --base-ref <commit>` says the
-base ref could not be resolved and asks about nothing, while `irminsul list review
+that sits below its git root, `irminsul context --after-edit --base-ref <commit>` says no git
+repository with commit history was found and asks about nothing, while `irminsul list review
 --changed --base-ref <commit>` works there. Main behaves the same.
 
 ### `list-review-changed-misses-a-claim-on-a-deleted-or-renamed-file`
@@ -1084,80 +1070,54 @@ own check's prefix for the checks in `REGISTRY` and not for the passes. Within
 `diff-integrity`, `joined` in `src/irminsul/checks/judged_change.py` refuses a code two of
 its seals declare. Holding every finding source to its prefix would close the rest.
 
-### `which-tests-have-an-owner-is-worked-out-in-four-places`
+### `an-owns-tests-entry-spelled-unlike-the-walk-owns-nothing-and-is-not-named`
 
-Found on 2026-11-29 while measuring the adoption record's functions. Whether an
-`owns_tests:` entry gives a test file an owner is decided by three conditions, an exact
-path, `governed_as_test`, and a file that is walked or exists, in `TestOwnershipCheck.run`
-in `src/irminsul/checks/owned_tests.py` and again in `_owned_now` in
-`src/irminsul/checks/adoption_seal.py`, whose comment says why it repeats them.
-`_owned_at_ref` in the same file applies the first two to the docs of another commit and
-says it is "Validated exactly as `_owned_now` validates it", without the third.
-`unowned_managed_files` in `src/irminsul/adoption.py` applies the first alone and asks
-`governed_as_test` of each walked file. `_owned_at_ref`'s result is used once, in
-`_adoption_seal`, intersected with the files present now, which puts the third condition
-back for every file but one missing at the base and present now. Whether the difference in
-`unowned_managed_files` is meant has not been checked. One function that takes the entries
-and returns the owned files would serve the four.
+Left by the change that made `resolve_owns_tests` in `src/irminsul/declared_tests.py` the one
+answer to which `owns_tests:` entries own which test files. An entry written `./tests/test_x.py`
+or `tests\test_x.py` owns nothing in any reader now, as in the check, the record, the seal and
+the ranker before, because the file is looked up under the spelling the walk gives it. Run on
+Windows with the test in a declared test root, `check` reported `test-ownership/unowned-test`
+for the test and no finding for the entry: `classify_test_reference` keeps the entry as it is
+written, the file is found on disk and `governed_as_test` accepts the spelling, so none of the
+three conditions fails and the entry is filed under a key no display equals. A pattern or a
+directory in the same place is `test-ownership/inexact-ownership`. A backslash entry is said to
+be `test-ownership/not-a-test` on Linux and macOS, which was read in the code and not run.
 
-A research agent ran the four over a fixture of test-shaped files on 2026-12-09, and its
-output was read. Two differences showed. The one about a test beside the code is
-researched again below the list; the other:
+The repair is to give such an entry a fault of its own, or to read it as the spelling it
+means, in `resolve_owns_tests`, so that every reader names it at once. Either changes what
+`test-ownership` reports, so it is the owner's call.
 
-- **An entry written `./tests/test_x.py`, or with a backslash.** Run on Windows, the test
-  was reported as `test-ownership/unowned-test` and no finding named the entry, where a
-  pattern or a directory in its place is reported as `test-ownership/inexact-ownership`. A
-  review read in the code that a backslash entry is `test-ownership/not-a-test` on Linux
-  and macOS, which names it; that was not run.
+`_declared_test_routes` in `src/irminsul/context.py` also reads `owns_tests:` entries. It
+answers another question, which docs to read when a test changes, and matches a pattern or a
+directory on purpose, so `resolve_owns_tests` does not serve it.
 
-**A test file beside the code that a doc claims with `describes:`.** Researched on
-2026-12-10 and re-run on a repository with `src/*.py` claimed by one doc, and
-`src/test_widget.py` and `tests/test_root.py` held by the adoption record with no
-`owns_tests:` entry. The check, the record, the ranker and the seal answer differently
-for `src/test_widget.py`. `TestOwnershipCheck.run` builds its
-owners from `owns_tests:` alone (`src/irminsul/checks/owned_tests.py:124`), so the file is
-unowned: the warning `test-ownership/ungoverned-test-file` (`owned_tests.py:242`), or, with no
-adoption record holding it, `unowned-test` where a sibling test is already owned. `unowned_managed_files` holds a test
-by `owns_tests:` alone (`src/irminsul/adoption.py:1133`), so `adoption update` keeps it in
-the record. `Ranker._maintainer` reads `owns_tests:` alone
-(`src/irminsul/ranked_tests.py:247`). The adoption seal starts from every claim,
-`owned = set(graph.claims)` in `_owned_now` (`src/irminsul/checks/adoption_seal.py:668`),
-and `_owned_at_ref` adds `owners(describes, displays)` to the exact entries
-(`adoption_seal.py:754`), so for the seal the file is owned: `check --diff` on a change that
-edits both recorded files is `diff-integrity/adoption-debt-touched` for `tests/test_root.py`
-and not for `src/test_widget.py`. `co-change` counts the `describes:` claim too: an edit
-to `src/test_widget.py` raises `co-change/unreflected-change` on the doc that claims
-`src/*.py`.
+### `context-gives-a-recorded-test-no-useful-next-step-in-two-cases`
 
-No doc decides it. The decision record
-`docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md` (line 134), says
-every managed file it does not name is reportable "apart from the skip list and files
-governed as tests"; `docs/components/frontmatter.md` (line 39) calls `owns_tests:`
-"maintenance ownership of a test implementation file ... enforced by `test-ownership`"; the
-suggestion of `adoption-debt-touched` says `describes:` "(or `owns_tests:` for a test)"
-(`adoption_seal.py:106`). In the code, the docstring of `unowned_managed_files` says "a
-test answers to `owns_tests:` and ordinary source to `describes:`" (`adoption.py:1104`),
-and the `ungoverned-test-file` message the run printed says the file "is exempt from
-describes ownership because its name reads as a test" (`owned_tests.py:266`). Those
-point to `owns_tests:` alone, and the suggestion at
-`adoption_seal.py:653` to add the file to a doc's `describes:` would then send a test's
-author wrong. `docs/components/adoption-record.md` (line 122), "every managed file with no
-owning document today", reads either way. Neither this repository nor any fixture under
-`tests/fixtures/repos` holds such a file (swept 2026-12-10: 38 loaded repositories, none
-with a test-shaped file that `describes:` claims and no `owns_tests:` entry names), so
-either answer changes nothing here.
+Found by the review of the test-ownership change on 2026-12-10. `irminsul context` now
+warns before an edit to a recorded test that no `owns_tests:` entry names, but not in two
+cases. A tie: two docs claim `src/*.py`, the adoption record holds `src/test_x.py`, and no
+entry names it; `context src/test_x.py` prints "ambiguous ownership" with no note, since
+the note is withheld whenever there are candidates (`src/irminsul/context.py`, the code
+that builds `UnmatchedPath.recorded_debt`), and its docstring's "owned as far as
+`diff-integrity` is concerned" is no longer true of a test, yet `check --diff` on an edit
+fails `diff-integrity/adoption-debt-touched` (the repository already fails
+`uniqueness/duplicate-claim` there, so it is rare). And the next action an unmatched test
+brings is `irminsul list undocumented --all`, which never lists a test and printed
+"(none)" in a Go repository (`_has_unowned_source` in `src/irminsul/context.py`); the same
+happened on `main` for a colocated test no doc claims. Each changes what `context` prints,
+so it is the owner's call.
 
-Two answers. A `describes:` claim owns a test everywhere: the check, the record and the
-ranker change. Or only `owns_tests:` owns a test everywhere: the seal changes. Either
-decides what `test-ownership`, the adoption record and the seal report, so it is the
-owner's call.
+### `a-recorded-test-still-gets-the-ungoverned-test-file-hint`
 
-Two more places read the same entries. `Ranker._maintainer` in
-`src/irminsul/ranked_tests.py` names, for a test, the first doc by path whose entry is that
-string, and asks neither whether the file is governed as a test nor whether it exists.
-`_declared_test_routes` in `src/irminsul/context.py` answers another question, which docs
-to read when a test changes, and matches a pattern or a directory on purpose. Which doc is
-answerable for a test file is the question the four share, and `_maintainer` asks it too.
+Run on 2026-12-10 on a repository with `src/widget.py` and `src/test_widget.py`, no doc, and
+`irminsul adoption init` run: the record holds `src/test_widget.py`, and `check` reports
+`test-ownership/ungoverned-test-file` for it, a hint, so `check --fail-on hint` exits 1 with
+nothing a change could answer short of an `owns_tests:` owner or a test root. The
+`unowned-test` finding is excepted by the record (`debt` in `_unowned`,
+`src/irminsul/checks/owned_tests.py`) and `_ungoverned` asks `_must_be_owned` without it.
+Whether the record should except this hint too, as it excepts `unowned-test`, or the hint is
+right to say a recorded test is still governed by no policy, is the owner's call: either
+changes what `test-ownership` reports and what the gate fails on.
 
 ### `a-docs-frontmatter-is-read-from-text-by-three-functions`
 
@@ -1183,16 +1143,6 @@ control, a block that parses, got the finding. The base of each of the four fail
 `frontmatter/parse-error` in a plain run, so the case arises where that finding was merged
 anyway, for example under a baseline that holds it or a gate that does not run the check.
 
-### `list-undocumented-json-writes-warning-for-each-file`
-
-`irminsul list undocumented --all --format json` writes `"check": "uniqueness"` and
-`"severity": "warning"` on each file, a literal in `src/irminsul/listing/command.py`;
-without `--all` the command prints the check's own findings. The code `check` reports such
-a file under, `uniqueness/undocumented-file`, is certain, so where `check` reports the file
-it is an error: it reports none the adoption record holds and, with no record, none outside
-a covered directory. Reading the level from the code, or dropping the key, changes a
-command's JSON, so it waits for the owner.
-
 ### `declared-dependencies-form-a-cycle-and-nothing-says-whether-that-matters`
 
 A research agent counted on 2026-12-09, at commit `7542927`, 21 component docs with 105
@@ -1211,37 +1161,15 @@ honest one. A search of `docs/` outside the RFCs for "forbid" and "prohibit" tha
 that reason in no doc. A rule against a cycle would be such a prohibition. Whether a cycle
 among declared dependencies is worth showing anywhere is the owner's call.
 
-### `the-base-of-a-change-is-resolved-by-three-rules`
+### `a-repository-with-no-commit-is-read-as-two-different-changes`
 
-Three functions decide where a change starts, and they answer the same input differently.
-`resolve_base` in `src/irminsul/change/report.py` serves `irminsul change status`, `change
-verify` and `context --after-edit`; `resolve_change_range` in
-`src/irminsul/checks/change_range.py` serves `check --diff`; the body of `list_review` in
-`src/irminsul/cli.py` serves `list review`. Found on 2026-12-10 by runs on throwaway
-repositories, each difference read in the code afterwards:
-
-- **A base named by the environment.** With no `--base-ref`, `resolve_base` reads
-  `IRMINSUL_BASE_REF`, then `GITHUB_BASE_REF`. `list review` reads neither and compares
-  with `HEAD`, so in CI `context --after-edit` and `list review --changed` run without a
-  flag judge different changes. `AGENTS.md` tells an agent to give both `--base-ref`.
-- **A base that has no merge base with `HEAD`.** `list_review` computes `merge_base(...)
-  or base_ref`, so it hands git the value as written and lists the difference from it with
-  exit 0, under a header that still says "the merge base of". That is so for a commit that
-  shares no history with `HEAD`, as in a shallow clone whose fetched base holds none of the
-  branch's commits, for a tree, and for a range such as `HEAD~1..HEAD`, which git refuses
-  only under `--committed-only`. For each of the three `resolve_base` answers `unknown`
-  and `check --diff` exits with an error. A value that begins with a dash
-  is not among these cases: `changed_line_numbers` refuses it before git runs.
-  `docs/components/new-list-regen.md` says the list compares with the merge base and does
-  not name the fallback.
-- **An empty value.** `check --diff ""` exits 2 with "--diff was given an empty value";
-  `list review --base-ref ""` compares with `HEAD` and exits 0.
-- **A repository with no commit.** `resolve_base` lists the working tree's files; `list
-  review --changed` lists nothing.
-
-A base the repository holds no object for was a fifth: `list review` printed git's `fatal:`
-line alone, and now adds the repair `check --diff` names. One function for the three would change
-what `list review` reports or its exit code in the cases above, so it waits for the owner.
+With no base and no commit, `resolve_base` (`src/irminsul/change/report.py`) lists the working
+tree's files as the change, so `context --after-edit` names every file as changed, while
+`irminsul list review --changed` compares with `HEAD`, which names no commit, and prints `0
+items`. Run on 2026-12-10 in a repository holding the `soft-change-binding` fixture after
+`git init` and no commit. Which of the two reads a first commit's change is the owner's call;
+the rule for a base that is given or named by the environment is one for every command, and
+this is the one case with no base left on two rules.
 
 ### `an-import-on-a-cycle-through-function-level-imports-may-stay-in-a-function`
 
@@ -1868,16 +1796,32 @@ for the compared case.
 
 ### `a-failed-diff-always-blames-a-ref`
 
-`resolve_change_range` (`src/irminsul/checks/change_range.py`) raises `ChangeRangeError`
-whenever `changed_since` returns None, and `_diff_failure_reason` then says "at least one ref could
-not be resolved in this repository" for every repository that has a commit, whatever made git
-fail (read on 2026-11-27). A reviewer's full test run on a loaded machine failed once that day
-with this message, in
+Until 2026-12-10 `resolve_change_range` said "at least one ref could not be resolved in this
+repository" for every repository that has a commit, whatever made git fail (read on
+2026-11-27). A reviewer's full test run on a loaded machine failed once that day with this
+message, in
 `tests/test_acknowledgement.py::test_a_reviewed_typo_fix_in_a_decision_is_info_under_its_own_code`,
 whose base is the commit the test itself made a moment before. The test passed five times
 alone and in the next full run, and the failure was not reproduced, so what failed is not
-known; the message sent its reader to a ref that existed. Carrying git's own error text in the
-message would say what failed, and finding why git failed there comes first.
+known. `base_refusal` (`src/irminsul/git/changes.py`) now tells the causes apart by what git
+says of the value, and a base that exists and whose merge base git cannot compute is the one
+cause it blames on the history ("share no commit"); a `git merge-base` that fails for another
+reason on a base that exists would still read so, and `git diff` failing after a merge base
+resolved reads as "git could not list the paths", with no word of git's own error. Carrying
+git's error text in both messages would say what failed, and finding why git failed there
+comes first.
+
+### `a-base-named-by-the-environment-is-judged-by-its-name-alone`
+
+When `GITHUB_BASE_REF` or `IRMINSUL_BASE_REF` names a base, `resolve_change_base` in
+`src/irminsul/git/changes.py` also tries `origin/<name>`, but a refusal judges the name as
+written. In a shallow clone where `origin/trunk` was fetched with a depth of one,
+`GITHUB_BASE_REF=trunk` prints that `trunk` is not a ref or a commit this repository holds and
+to fetch it, while `--base-ref origin/trunk` in the same clone prints that it and HEAD share no
+commit; the cause is the missing merge base (found by the review of the change on
+2026-12-10). The repair the first sentence gives, `fetch-depth: 0` in CI, still works.
+Judging the ref that was tried changes a sentence the commands print, so it is the owner's
+call.
 
 ### `after-edit-in-a-pre-commit-hook-reads-the-commits-index`
 

@@ -183,7 +183,6 @@ class FindingSource(Protocol):
     """
 
     name: ClassVar[str]
-    default_severity: ClassVar[Severity]
     #: Every code this source can emit, mapped to a one-to-two-sentence
     #: explanation of what the finding kind means and how to fix it. Keyed by
     #: the full `<check-name>/<kind-slug>` code. Read by `irminsul explain`.

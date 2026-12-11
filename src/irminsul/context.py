@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import posixpath
 import re
-from collections.abc import Callable, Collection, Iterable
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Literal
@@ -37,7 +37,7 @@ from irminsul.regen.agents_md import manifest_rel_path
 
 if TYPE_CHECKING:
     from irminsul.change.footprint import OpenTasks
-    from irminsul.change.report import ChangeBaseline, ResolvedBase
+    from irminsul.change.report import ResolvedBase
 
 #: `path` packages what to read before editing named files and `topic` finds the docs for a
 #: concept; neither runs a check. `after-edit` maps the change made and is the one mode
@@ -495,7 +495,7 @@ def build_context_report(
     validation: EditValidation | None = None
     findings: list[Finding] | None = None
     if run is not None and base is not None:
-        validation, caused = _edit_validation(graph, run, base.baseline)
+        validation, caused = _edit_validation(graph, run, base)
         findings = run.findings if caused is None else caused
     next_actions = (
         _next_actions(
@@ -737,7 +737,7 @@ def _pending_for_path(
         return [
             _PendingResult(node=owner, inputs=(display,), source_claims=(), missing=missing)
             for owner in routed
-        ], []
+        ], _routed_test_without_owner(graph, display, routed, missing=not exists)
 
     ownership = _ownership_for_source_path(resolve_claims(graph, [display]).get(display, []))
     if ownership.node is not None:
@@ -748,7 +748,7 @@ def _pending_for_path(
                 source_claims=(ownership.pattern,) if ownership.pattern else (),
                 missing=missing,
             )
-        ], []
+        ], _routed_test_without_owner(graph, display, [ownership.node], missing=not exists)
 
     return [], [
         _unmatched(graph, display, ownership, _governing_claims(graph, display), missing=not exists)
@@ -784,12 +784,50 @@ def _recorded_debt_note(graph: DocGraph, display: str) -> str | None:
     debt = recorded_debt(graph)
     if debt is None or graph.config is None or display not in debt:
         return None
+    needs, remedy = (
+        ("an owner", "add it to a doc's `owns_tests:`")
+        if _is_test(graph, display)
+        else ("an owning doc", "add it to a doc's `describes:`, or run `irminsul new component`")
+    )
     return (
         f"recorded as pre-existing ownership debt in {graph.config.paths.adoption}; a change "
-        "that edits it must give it an owning doc in the same change (add it to a doc's "
-        "`describes:`, or `owns_tests:` for a test, or run `irminsul new component`), or "
+        f"that edits it must give it {needs} in the same change ({remedy}), or "
         "`check --diff` fails with `diff-integrity/adoption-debt-touched`"
     )
+
+
+def _is_test(graph: DocGraph, display: str) -> bool:
+    assert graph.config is not None
+    return governed_as_test(
+        display, graph.config, in_test_root=display in graph.source.test_displays
+    )
+
+
+def _routed_test_without_owner(
+    graph: DocGraph, display: str, readers: Sequence[DocNode], *, missing: bool
+) -> list[UnmatchedPath]:
+    """A recorded test that a doc is read for and no `owns_tests:` entry names.
+
+    A path packet routes a test to the docs that list it or whose `describes:` claims it,
+    because that answers which doc to read. It does not answer who owns the test, which
+    `DocGraph.test_owners` does, so a recorded test it does not name is listed as unowned,
+    with what editing it costs, beside the doc to read.
+    """
+    if graph.config is None or display in graph.test_owners.owners or not _is_test(graph, display):
+        return []
+    note = _recorded_debt_note(graph, display)
+    if note is None:
+        return []
+    return [
+        UnmatchedPath(
+            path=display,
+            reason="no `owns_tests:` entry names it, so no doc owns the test",
+            candidates=[_doc_ref(node) for node in readers],
+            governed_by=_governing_claims(graph, display),
+            recorded_debt=note,
+            missing=missing,
+        )
+    ]
 
 
 def _pending_for_topic(graph: DocGraph, topic: str) -> list[_PendingResult]:
@@ -1714,12 +1752,12 @@ def _change_range(base: ResolvedBase | None, committed_only: bool) -> ChangeRang
 
 
 def _edit_validation(
-    graph: DocGraph, run: RunResult, baseline: ChangeBaseline
+    graph: DocGraph, run: RunResult, base: ResolvedBase
 ) -> tuple[EditValidation, list[Finding] | None]:
     """The verdicts, and the findings this change caused, which are `None` when the change
     was not compared."""
     warnings = sum(finding.severity.value == "warning" for finding in run.findings)
-    change, caused = _change_validation(graph, run, baseline)
+    change, caused = _change_validation(graph, run, base)
     validation = EditValidation(
         repository=RepositoryValidation(
             state="failed" if run.failed() else "passed",
@@ -1733,21 +1771,24 @@ def _edit_validation(
 
 
 def _change_validation(
-    graph: DocGraph, run: RunResult, baseline: ChangeBaseline
+    graph: DocGraph, run: RunResult, base: ResolvedBase
 ) -> tuple[ChangeValidation, list[Finding] | None]:
     """What this edit introduced, or why that could not be established.
 
     The comparison is `check --delta`'s own, `run_delta`, so "new" means a finding the
     same run at the base did not produce — not a finding whose file the edit happened to
-    touch. It covers every severity, and the passes that judge a change, which the base run
-    does not make, so a finding one of them raised counts as caused. A caused finding that
+    touch. The run is made at the merge base of the base ref and `HEAD`, where the change
+    starts, and not at the ref's tip, which also holds what the base branch did after this
+    one was cut. It covers every severity, and the passes that judge a change, which the base
+    run does not make, so a finding one of them raised counts as caused. A caused finding that
     waits for the trailer of a commit not made yet is counted as that and not as a new error
     (`_awaiting_trailer`). Everything that can go wrong here ends as `not_run` with a reason,
     because the one answer this must never give is a zero it did not measure.
     """
     from irminsul.change.report import BaselineSource
-    from irminsul.delta import DeltaError
+    from irminsul.delta import DeltaError, UnchangedTreeError
 
+    baseline = base.baseline
     if baseline.source == BaselineSource.committed:
         return (
             ChangeValidation(
@@ -1766,23 +1807,36 @@ def _change_validation(
             ChangeValidation(
                 state="not_run",
                 baseline=baseline.ref,
-                reason=(
-                    f"base ref {baseline.ref!r} could not be resolved; pass --base-ref <ref> "
-                    "naming a ref this repository has"
-                    if baseline.ref is not None
-                    else "no diff baseline could be resolved; pass --base-ref <ref> or set "
-                    "IRMINSUL_BASE_REF"
-                ),
+                reason=baseline.reason
+                or "no diff baseline could be resolved; pass --base-ref <ref> or set "
+                "IRMINSUL_BASE_REF",
             ),
             None,
         )
     rev = baseline.ref or "HEAD"
+    remedy = "pass --base-ref <ref> naming the branch point"
+    if baseline.ref is None:
+        start = rev
+    elif base.since is None:
+        return (
+            ChangeValidation(
+                state="not_run",
+                baseline=rev,
+                reason=f"the merge base of `{rev}` and HEAD is not known, so there is no start "
+                "to compare the change with",
+            ),
+            None,
+        )
+    else:
+        start = base.since.merge_base
     try:
-        delta = run_delta(run, graph, rev, remedy="pass --base-ref <ref> naming the branch point")
+        delta = run_delta(run, graph, start, remedy=remedy)
     except DeltaError as exc:
         # With no base, `rev` is HEAD, which already holds whatever this branch committed:
         # every finding would count as pre-existing and the answer would be a zero that
         # measured nothing.
+        if isinstance(exc, UnchangedTreeError):
+            exc = UnchangedTreeError(_start_label(graph, rev, start), remedy)
         return (
             ChangeValidation(
                 state="not_run",
@@ -1804,6 +1858,20 @@ def _change_validation(
         ),
         delta.new,
     )
+
+
+def _start_label(graph: DocGraph, ref: str, merge_base: str) -> str:
+    """How a refusal names the commit a change is compared with: the ref when that is its tip,
+    and otherwise the merge base, with the ref it was found from, so a reader is never handed a
+    bare commit id for a base they named as a branch."""
+    tip = (
+        graph.git.text(graph.repo_root, "rev-parse", f"{ref}^{{commit}}")
+        if graph.repo_root
+        else None
+    )
+    if ref == merge_base or (tip is not None and tip.strip() == merge_base):
+        return ref
+    return f"the merge base of `{ref}` and HEAD (`{merge_base[:7]}`)"
 
 
 def _awaiting_trailer(findings: list[Finding], change: ChangeRange | None) -> list[Finding]:

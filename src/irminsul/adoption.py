@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -39,12 +39,14 @@ from typing import TYPE_CHECKING, Final
 from irminsul.atomic import write_atomic
 from irminsul.errors import UserError
 from irminsul.git.changes import (
-    changed_since,
+    RefusedBase,
     has_revision,
     head_revision,
     merge_base,
+    resolve_change_base,
     resolve_ref,
     tracked_paths_at_ref,
+    unmeasured_reason,
 )
 from irminsul.git.mtime import git_root_for, history_state
 from irminsul.git.reader import GitReader
@@ -1029,8 +1031,9 @@ def source_ranges(
     refs: Mapping[str | None, str],
     *,
     committed_only: bool = False,
-) -> tuple[list[SourceRange], list[str]]:
-    """The range of each source repository that `refs` gives a base, and the roots it failed on.
+) -> tuple[list[SourceRange], dict[str, str]]:
+    """The range of each source repository that `refs` gives a base, and the roots it failed on,
+    each with the sentence that says why.
 
     The docs repository's own diff cannot see this. `source_roots` reach into another
     repository with its own history, so a pull request there produces no docs-repo diff at
@@ -1058,7 +1061,7 @@ def source_ranges(
     from irminsul.source_tree import SourceTree
 
     git = GitReader()
-    failed: set[str] = set()
+    failed: dict[str, str] = {}
     asked: dict[tuple[Path, str], list[SourceBoundary]] = {}
     resolution = build_source_map(SourceTree(repo_root, config), AdoptionRecord())
     boundaries = cross_repo_source_boundaries(repo_root, config)
@@ -1070,14 +1073,24 @@ def source_ranges(
         if base_ref is None:
             continue
         if boundary.git_root is None:
-            failed.add(boundary.root)
+            failed[boundary.root] = "no git repository holds it"
             continue
         asked.setdefault((boundary.git_root, base_ref), []).append(boundary)
     ranges: list[SourceRange] = []
     for (git_root, base_ref), roots in asked.items():
-        since = changed_since(git, git_root, base_ref, committed_only=committed_only)
+        resolved = resolve_change_base(
+            git, git_root, base_ref, env={}, committed_only=committed_only
+        )
+        if isinstance(resolved, RefusedBase):
+            where = f"the source repository at {git_root}: "
+            failed.update((boundary.root, where + resolved.reason) for boundary in roots)
+            continue
+        since = resolved.since
         if since is None:
-            failed.update(boundary.root for boundary in roots)
+            reason = f"the source repository at {git_root}: " + unmeasured_reason(
+                git, git_root, base_ref
+            )
+            failed.update((boundary.root, reason) for boundary in roots)
             continue
         prefixes = tuple(boundary.prefix for boundary in roots)
         ranges.append(
@@ -1089,7 +1102,7 @@ def source_ranges(
                 source_displays(prefixes, since.uncommitted),
             )
         )
-    return ranges, [boundary.root for boundary in boundaries if boundary.root in failed]
+    return ranges, {b.root: failed[b.root] for b in boundaries if b.root in failed}
 
 
 def unowned_managed_files(graph: DocGraph) -> list[str]:
@@ -1106,38 +1119,72 @@ def unowned_managed_files(graph: DocGraph) -> list[str]:
     here never moves a file between them.
     """
     from irminsul.checks.uniqueness import omitted_from_source_ownership
-    from irminsul.declared_tests import classify_test_reference, governed_as_test
+    from irminsul.declared_tests import governed_as_test
 
     if graph.config is None or graph.repo_root is None:
         return []
-    config, root = graph.config, graph.repo_root
+    config = graph.config
 
-    walked = list(graph.source.files)
-    displays = {display for _, display in walked}
+    displays = {display for _, display in graph.source.files}
     # Which displays a declared test root produced, read off the walk rather than matched
     # against the root's spelling — the two differ in the siblings layout, where a display is
     # relative to the root that produced it.
     in_test_root = graph.source.test_displays
     displays |= in_test_root
 
-    claimed = set(graph.claims)
-    owned_tests: set[str] = set()
-    for node in graph.nodes.values():
-        for entry in node.frontmatter.owns_tests:
-            reference = classify_test_reference(entry, root)
-            if reference.is_exact:
-                owned_tests.add(reference.raw)
+    owned = owned_displays(graph)
+    return [
+        display
+        for display in sorted(displays)
+        if display not in owned
+        and (
+            governed_as_test(display, config, in_test_root=display in in_test_root)
+            or not omitted_from_source_ownership(display, config)
+        )
+    ]
 
-    out: list[str] = []
-    for display in sorted(displays):
-        if governed_as_test(display, config, in_test_root=display in in_test_root):
-            if display not in owned_tests:
-                out.append(display)
-            continue
-        if display in claimed or omitted_from_source_ownership(display, config):
-            continue
-        out.append(display)
-    return out
+
+def owned_displays(graph: DocGraph) -> frozenset[str]:
+    """Every managed file some doc owns: a test through `owns_tests:`, ordinary source
+    through `describes:`.
+
+    A `describes:` claim that covers a test-shaped file owns nothing here, whatever else it
+    does, so the adoption record and the adoption seal answer for a test as `test-ownership`
+    does. `DocGraph.test_owners` is the one reading of `owns_tests:`, and it counts an entry
+    only where the ownership rule accepts it: `owns_tests: [src/b.py]` on an ordinary recorded
+    source file would otherwise buy its way out of touch-to-own, and `test-ownership`, the
+    only check that rejects such an entry as `not-a-test`, is one a repository may leave
+    out of `checks.enabled`.
+    """
+    if graph.config is None or graph.repo_root is None:
+        return frozenset()
+    return owned_files(
+        graph.claims, graph.test_owners.owners, graph.config, graph.source.test_displays
+    )
+
+
+def owned_files(
+    claimed: Iterable[str],
+    owned_tests: Iterable[str],
+    config: IrminsulConfig,
+    in_test_root: Container[str],
+) -> frozenset[str]:
+    """The files a `describes:` claim owns, leaving out every one governed as a test, and the
+    tests an `owns_tests:` entry owns.
+
+    The one place the two rules meet, for a tree read as a graph and for the base of a
+    change, where the claims and the entries are read off the blobs.
+    """
+    from irminsul.declared_tests import governed_as_test
+
+    return frozenset(
+        {
+            display
+            for display in claimed
+            if not governed_as_test(display, config, in_test_root=display in in_test_root)
+        }
+        | set(owned_tests)
+    )
 
 
 def _unowned_in_a_whole_tree(graph: DocGraph, repo_root: Path, config: IrminsulConfig) -> list[str]:
@@ -1400,6 +1447,8 @@ __all__ = [
     "load_record",
     "managed_walk",
     "missing_configured_roots",
+    "owned_displays",
+    "owned_files",
     "parse_record",
     "pin_source_revisions",
     "record_adoption",

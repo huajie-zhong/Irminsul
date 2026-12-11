@@ -24,7 +24,6 @@ _RETIRED = frozenset({StatusEnum.deprecated, StatusEnum.removed})
 
 class SupersessionCheck:
     name: ClassVar[str] = "supersession"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_UNKNOWN_SUPERSEDES: (
             "A `supersedes` entry references a doc id that does not exist. Fix the id."

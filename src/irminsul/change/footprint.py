@@ -1,9 +1,11 @@
 """Derived change footprint: changed paths resolved to owning components.
 
 The footprint is recomputed from a diff and the graph on every call — it is
-never stored on the RFC. Ownership resolution reuses `resolve_claims`, the same
-primitive behind `uniqueness` and `context --after-edit`, so "which component owns
-this changed file" has exactly one answer everywhere.
+never stored on the RFC. A changed source file belongs to the doc `resolve_claims`
+names, the primitive behind `uniqueness` and `context --after-edit`. A changed test in
+the source walk that an `owns_tests:` entry names belongs to the doc that lists it, and one that only a `describes:` claim covers
+belongs to that doc: which component a change touched is a routing question, and a claim
+answers it.
 """
 
 from __future__ import annotations
@@ -27,9 +29,12 @@ class Footprint:
 
     changed_paths: tuple[str, ...]
     touched: dict[str, tuple[str, ...]] = field(default_factory=dict)
-    """Component doc id -> changed source files it owns (most-specific claim)."""
+    """Component doc id -> changed source files it owns: a test an `owns_tests:` entry names,
+    else the most-specific claim. A file is one of the source walk, or a configured source
+    path no longer on disk."""
     unowned_source: tuple[str, ...] = ()
-    """Changed source files no doc claims; finalization blocks on each as `unowned-change`."""
+    """Changed source files no `owns_tests:` entry names and no doc claims, of the same two
+    kinds as `touched`; finalization blocks on each as `unowned-change`."""
     changed_docs: tuple[str, ...] = ()
     changed_tests: dict[str, tuple[str, ...]] = field(default_factory=dict)
     """Component doc id -> changed files its recommended tests name.
@@ -63,13 +68,16 @@ def touched_components(graph: DocGraph, changed_paths: frozenset[str]) -> Footpr
 
     touched: dict[str, list[str]] = {}
     unowned: list[str] = []
+    test_owners = graph.test_owners.owners
     for _, display in changed_source:
-        owners = most_specific_claims(claims_by_file.get(display, []))
-        if not owners:
+        owner_ids = [node.id for node in test_owners.get(display, [])] or [
+            node.id for node, _, _ in most_specific_claims(claims_by_file.get(display, []))
+        ]
+        if not owner_ids:
             unowned.append(display)
             continue
-        for node, _, _ in owners:
-            touched.setdefault(node.id, []).append(display)
+        for owner_id in owner_ids:
+            touched.setdefault(owner_id, []).append(display)
 
     docs_root = docs_root_prefix(config)
     changed_docs = sorted(

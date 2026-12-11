@@ -7,14 +7,18 @@ even when the config root sits below the git root. `changed_since`, the range fr
 merge base to the working tree, is answered only for a project that is its own git
 root: below it, it returns None and the local mode falls back to
 `working_tree_changed_paths`. `changed_since` is the one answer to which paths changed
-since a base ref, so every command that judges a change agrees about them.
+since a base ref, so every command that judges a change agrees about them, and
+`resolve_change_base` is the one answer to which base that is.
 """
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
+from collections.abc import Mapping
 from dataclasses import dataclass
+from enum import StrEnum
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -91,6 +95,141 @@ def changed_since(
     return ChangedPaths(base_commit, changed, dirty & changed)
 
 
+class BaseOrigin(StrEnum):
+    """Where a base ref came from: the command's flag, or the CI variable that named it."""
+
+    flag = "flag"
+    irminsul_base_ref = "IRMINSUL_BASE_REF"
+    github_base_ref = "GITHUB_BASE_REF"
+    none = "none"
+
+
+_CI_BASE_ENV_VARS = (BaseOrigin.irminsul_base_ref, BaseOrigin.github_base_ref)
+
+
+@dataclass(frozen=True)
+class ChangeBase:
+    """A base the repository holds: where the change starts."""
+
+    ref: str | None
+    """The ref as written, or as the CI variable named it, with `origin/` before it when only
+    that resolved. None when no base was named, so the change is the uncommitted work."""
+    origin: BaseOrigin
+    merge_base: str | None
+    """The merge base of `ref` and `HEAD`. With no base, the commit `HEAD` names, which is
+    `since`'s, so None where there is no `since` to say."""
+    since: ChangedPaths | None
+    """What changed from `merge_base`. None when no base was named and nothing is judged
+    (`committed_only`) or the project has no history of its own, and where the base resolves
+    but the project is below its git root, whose paths git reads from the root."""
+
+
+@dataclass(frozen=True)
+class RefusedBase:
+    """A base no command may compare a change with, and the one sentence that says why."""
+
+    ref: str
+    origin: BaseOrigin
+    reason: str
+
+
+def resolve_change_base(
+    git: GitReader,
+    repo_root: Path,
+    base: str | None,
+    *,
+    env: Mapping[str, str] | None = None,
+    committed_only: bool = False,
+) -> ChangeBase | RefusedBase:
+    """The one rule for where a change starts, which every command that compares a change asks.
+
+    A `base` given is read as written. With none, `IRMINSUL_BASE_REF` and then
+    `GITHUB_BASE_REF` name it, the first that is set and not blank, tried as written and then
+    as `origin/<name>`; with neither the base is `None` and the change is the uncommitted work
+    against `HEAD`. A base is refused when it is empty, begins with a dash, is a range, is
+    unknown to the repository, is no commit, or shares no history with `HEAD`; `base_refusal`
+    says which. The change runs from the merge base, to the working tree, or to `HEAD` under `committed_only`.
+    """
+    if base is not None:
+        return _resolve_named(git, repo_root, base, BaseOrigin.flag, (base,), committed_only)
+    environ = os.environ if env is None else env
+    for origin in _CI_BASE_ENV_VARS:
+        named = environ.get(origin.value, "").strip()
+        if named:
+            candidates = (named,) if reads_as_option(named) else (named, f"origin/{named}")
+            return _resolve_named(git, repo_root, named, origin, candidates, committed_only)
+    since = None if committed_only else changed_since(git, repo_root, "HEAD")
+    return ChangeBase(None, BaseOrigin.none, since.merge_base if since else None, since)
+
+
+def _resolve_named(
+    git: GitReader,
+    repo_root: Path,
+    given: str,
+    origin: BaseOrigin,
+    candidates: tuple[str, ...],
+    committed_only: bool,
+) -> ChangeBase | RefusedBase:
+    if given.strip() and not reads_as_option(given):
+        for candidate in candidates:
+            commit = merge_base(git, repo_root, candidate, "HEAD")
+            if commit is not None:
+                since = changed_since(git, repo_root, candidate, committed_only=committed_only)
+                return ChangeBase(candidate, origin, commit, since)
+    return RefusedBase(given, origin, base_refusal(git, repo_root, given))
+
+
+def base_refusal(git: GitReader, repo_root: Path, base: str) -> str:
+    """Why `base` is no base: one sentence per cause, with the repair that fits it, which every
+    command prints for that cause.
+
+    The causes are told apart by what git says of the value: an empty one, one that begins
+    with a dash, a range, a repository with no commit, a value that resolves to nothing, to a
+    tree or a blob, or to a commit that shares no history with `HEAD`.
+    """
+    if not base.strip():
+        return "a base ref was given an empty value; pass a git ref or omit it"
+    if reads_as_option(base):
+        return option_refusal(base)
+    if ".." in base:
+        return (
+            f"`{base}` is a range, which names two commits, and a change starts from one: "
+            "name the commit it starts from, such as `origin/main`"
+        )
+    if head_revision(git, repo_root) is None:
+        return no_history_reason(repo_root)
+    if has_revision(git, repo_root, base):
+        return (
+            f"`{base}` and HEAD share no commit, so there is no merge base to measure the "
+            "change from. In a shallow clone, fetch the full history (`fetch-depth: 0` in CI); "
+            "otherwise name a base that this branch was cut from"
+        )
+    if _holds_object(git, repo_root, base):
+        return (
+            f"`{base}` names a tree or a blob and not a commit: name the commit the change "
+            "starts from, such as `origin/main`"
+        )
+    return f"`{base}` is not a ref or a commit this repository holds. {missing_ref_repair(base)}"
+
+
+def unmeasured_reason(git: GitReader, repo_root: Path, base: str) -> str:
+    """Why a base the repository holds still gives no changed paths: the project is no git root
+    of its own, which `changed_since` answers for alone, or git failed to list them."""
+    if not has_history(git, repo_root):
+        return no_history_reason(repo_root)
+    return (
+        f"git could not list the paths that changed between the merge base of `{base}` and "
+        "HEAD and the working tree: `git diff` or `git ls-files` failed"
+    )
+
+
+def no_history_reason(repo_root: Path) -> str:
+    return (
+        f"no git repository with commit history found at {repo_root}; "
+        "there is no history to measure a change against"
+    )
+
+
 def _nul_names(output: str) -> frozenset[str]:
     return frozenset(name for name in output.split("\0") if name)
 
@@ -146,7 +285,9 @@ def changed_line_numbers(
     Compares the working tree with `base_ref`, or with `HEAD` when none is given, so
     staged and unstaged edits both count. An untracked file maps to None: every line
     is new. With `committed_only` the comparison ends at `HEAD` and untracked files are
-    not read. A `base_ref` that `reads_as_option` raises `GitChangesError` before git runs.
+    not read. The `base_ref` is one `resolve_change_base` resolved, so no repair for a ref
+    the repository lacks is worded here; one that `reads_as_option` raises `GitChangesError`
+    before git runs.
     """
     if base_ref is not None and reads_as_option(base_ref):
         raise GitChangesError(option_refusal(base_ref))
@@ -179,14 +320,7 @@ def changed_line_numbers(
         live=not committed_only,
     )
     if result.returncode != 0:
-        detail = _git_error_detail(result, "git diff failed")
-        if (
-            base_ref
-            and _resolves(git, repo_root, "HEAD")
-            and not _holds_object(git, repo_root, base_ref)
-        ):
-            detail = f"{detail}\n{missing_ref_repair(base_ref)}"
-        raise GitChangesError(detail)
+        raise GitChangesError(_git_error_detail(result, "git diff failed"))
 
     changed: dict[str, set[int] | None] = {}
     current: str | None = None
@@ -233,6 +367,8 @@ def _resolves(git: GitReader, repo_root: Path, rev: str) -> bool:
 
 
 def _holds_object(git: GitReader, repo_root: Path, name: str) -> bool:
+    """Whether git finds an object under `name`: a full id that no object has resolves to
+    itself for `rev-parse`, and not for this."""
     return _run_git(git, repo_root, "cat-file", "-e", name).returncode == 0
 
 

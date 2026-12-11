@@ -27,7 +27,6 @@ CODE_UNKNOWN_DEPENDENCY = "doc-refs/unknown-dependency"
 
 class DocRefsCheck:
     name: ClassVar[str] = "doc-refs"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_UNKNOWN_DEPENDENCY: (
             "A `depends_on` entry names a doc id that does not exist in the graph. Fix "

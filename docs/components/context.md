@@ -37,7 +37,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:8094e44e8c87
+      src/irminsul/context.py: sha256:9b1da9f0b18f
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
 implements:
@@ -56,15 +56,19 @@ The command takes exactly one input mode, and `irminsul context --help` says wha
 <!-- anchor: src/irminsul/context.py#ContextResult.missing_inputs @sha256:244fe8cd607f -->
 <!-- anchor: src/irminsul/context.py#UnmatchedPath.missing @sha256:7f726f922998 -->
 
-A doc path is its own owner, and a test file reaches every doc that lists it in `owns_tests:` or `recommended_tests:`. A doc whose frontmatter does not parse, or that has none, is no node and owns nothing: unless a `describes` glob of another doc claims its file, its path is listed as unmatched, with the reason `unloaded_doc` gives where another path says no owning doc was found. A source file is owned by the doc whose `describes` glob matches it most specifically, scored by `claims_for`, the routine the `uniqueness` check reads. When two docs tie, the path has no owner: context lists both as candidates under "ambiguous ownership", and `uniqueness` reports the same tie as an error. A path nothing owns still lists the claims whose `evidence` names it, so an agent editing a file no component owns is told which contract binds the change. When the [adoption record](adoption-record.md) excepts such a path, `UnmatchedPath.recorded_debt` says so before the edit: a change that edits it must give it an owning doc in the same change, or `check --diff` fails with `diff-integrity/adoption-debt-touched`. After an edit, the files Irminsul writes and judges itself, which `_tool_files` names from `paths.baseline`, `paths.adoption` and `manifest_rel_path` (the manifest path [`irminsul fix`](new-list-regen.md) regenerates, read from there so the two cannot name different files), the guidance files of `DocGraph.guidance_files` (the README, the agent guides and `paths.extra_docs`), and the files `paths.source_excludes` names, such as the fixture repositories of a test suite, are left out of the unmatched list unless a claim cites one, because no doc is meant to own them.
+A doc path is its own owner, and a test file reaches every doc that lists it in `owns_tests:` or `recommended_tests:`. A doc whose frontmatter does not parse, or that has none, is no node and owns nothing: unless a `describes` glob of another doc claims its file, its path is listed as unmatched, with the reason `unloaded_doc` gives where another path says no owning doc was found. A source file is owned by the doc whose `describes` glob matches it most specifically, scored by `claims_for`, the routine the `uniqueness` check reads. When two docs tie, the path has no owner: context lists both as candidates under "ambiguous ownership", and `uniqueness` reports the same tie as an error. A path nothing owns still lists the claims whose `evidence` names it, so an agent editing a file no component owns is told which contract binds the change. When the [adoption record](adoption-record.md) excepts such a path, `UnmatchedPath.recorded_debt` says so before the edit: a change that edits it must give it an owner in the same change (`describes:` for source, `owns_tests:` for a test), or `check --diff` fails with `diff-integrity/adoption-debt-touched`. A test is the exception to "a path nothing owns is unmatched": a doc whose `describes:` claims it, whose `owns_tests:` pattern or directory reaches it, or whose `recommended_tests:` lists it is still the owner a packet names to read, because that answers which doc to read, but when the record excepts such a test and no `owns_tests:` entry names it, `graph.test_owners` says nobody owns it, so it is also listed as unmatched with the note. After an edit, the files Irminsul writes and judges itself, which `_tool_files` names from `paths.baseline`, `paths.adoption` and `manifest_rel_path` (the manifest path [`irminsul fix`](new-list-regen.md) regenerates, read from there so the two cannot name different files), the guidance files of `DocGraph.guidance_files` (the README, the agent guides and `paths.extra_docs`), and the files `paths.source_excludes` names, such as the fixture repositories of a test suite, are left out of the unmatched list unless a claim cites one, because no doc is meant to own them.
 <!-- anchor: src/irminsul/context.py#UnmatchedPath.recorded_debt @sha256:ba5798ce6f3b -->
+<!-- anchor: tests/test_test_ownership_readers.py#test_context_warns_before_an_edit_to_a_recorded_test_only_describes_claims @sha256:7ab44de3ae56 -->
+<!-- anchor: tests/test_test_ownership_readers.py#test_context_names_describes_in_the_warning_for_a_recorded_source_file @sha256:b6264e20d26c -->
 <!-- anchor: tests/test_cli_context.py#test_context_after_edit_leaves_files_the_config_excludes_out_of_unmatched @sha256:e2e0460449ba -->
 <!-- anchor: tests/test_cli_context.py#test_a_doc_that_does_not_parse_is_said_to_be_not_loaded @sha256:d4df64099e2e -->
 
 ## Which tests a source file gets
 
-A flat list of an owner's tests buries the one that exercises the file in hand, so for a source path the packet adds every test in `paths.test_roots` that imports the file, whichever doc owns it, and `Ranker.rank` orders them by evidence: tests that import the file, then tests by how many commits changed both, then the rest alphabetically. `ContextResult.test_reasons` keeps why each is named. A test file's imports, and the files each may load, are read by the [reader](languages.md#readers) of its language, which is why this component depends on `languages`. An import is a direct import of the module, so a test that reaches it through a package re-export is not an importer. `Ranker.importers` is that reading on its own, and [`irminsul anchors --suggest --doc`](anchors.md#offering-the-test-that-asserts-a-sentence) asks it which test files to search for the tests that name a function, so the packet and the suggestion agree on which tests import a file.
+A flat list of an owner's tests buries the one that exercises the file in hand, so for a source path the packet adds every test in `paths.test_roots` that imports the file, whichever doc owns it, and `Ranker.rank` orders them by evidence: tests that import the file, then tests by how many commits changed both, then the rest alphabetically. `ContextResult.test_reasons` keeps why each is named. A test file's imports, and the files each may load, are read by the [reader](languages.md#readers) of its language, which is why this component depends on `languages`. An import is a direct import of the module, so a test that reaches it through a package re-export is not an importer. `Ranker.importers` is that reading on its own, and [`irminsul anchors --suggest --doc`](anchors.md#offering-the-test-that-asserts-a-sentence) asks it which test files to search for the tests that name a function, so the packet and the suggestion agree on which tests import a file. A test another doc owns says so in its reasons, as `owned by` that doc, and the doc it names is the one `graph.test_owners` gives, the first by path where two list the file, so an `owns_tests:` entry that names no test or no file names nobody.
 <!-- anchor: src/irminsul/ranked_tests.py#Ranker.rank @sha256:80ecdd726c83 -->
+<!-- anchor: tests/test_test_ownership_readers.py#test_the_ranker_names_no_owner_for_an_entry_that_owns_nothing @sha256:7fb45f71735e -->
+<!-- anchor: tests/test_test_ownership_readers.py#test_the_ranker_names_the_first_doc_by_path_among_the_owners @sha256:a016a3d3e403 -->
 <!-- anchor: src/irminsul/context.py#ContextResult.test_reasons @sha256:d4d118e24f76 -->
 
 ## What a topic search reads
@@ -175,16 +179,30 @@ With no base given, the uncommitted work is the change and `HEAD` its base. `_ch
 puts on the graph the range `check --diff HEAD` judges, so the passes that judge a change
 (`CHANGE_PASSES`) run before the first commit: an edit to a file the adoption record
 excepts fails here, as it does under `--base-ref HEAD`. The run names the base it used.
-`ChangeValidation.baseline` is `HEAD` then and the given ref otherwise, and the plain
-output prints it in the verdict and in the heading of the findings. `HEAD` holds whatever
-the branch already committed, so that work is judged only when `--base-ref` names the
-branch point. A clean tree with no base has no change, and neither has `--committed-only`
-with no base, which reads nothing uncommitted: the graph gets no range, those passes
-report nothing, and the verdict is `not_run` with its reason. A run that judges a change
+`ChangeValidation.baseline` is `HEAD` then and the ref that resolved otherwise, which is
+`origin/trunk` where `GITHUB_BASE_REF=trunk` found only that, and never replaced by the
+merge-base commit;
+the plain output prints it in the verdict and in the heading of the findings. `HEAD` holds
+whatever the branch already committed, so that work is judged only when `--base-ref` names
+the branch point. With a base given, the comparison `check --delta` makes is run at the merge
+base of that ref and `HEAD`, where the change starts, and not at the ref's tip, whether the
+base is a flag or `IRMINSUL_BASE_REF` or `GITHUB_BASE_REF`. So a finding the base branch has
+fixed since this branch was cut is inherited and not caused, and one the base branch has
+gained since does not hide an identical finding the change introduced. When the tree at that
+merge base is the one the change already holds, the verdict is `not_run`, and its reason names
+the merge base together with the ref it was found from, or the ref alone when the merge base
+is the ref's tip, and never a bare commit id the user did not write. A clean tree with no base has no change, and
+neither has `--committed-only` with no base, which reads nothing uncommitted: the graph gets
+no range, those passes report nothing, and the verdict is `not_run` with its reason. A base
+that `resolve_change_base` refuses, as `check --diff` does, leaves the verdict `not_run` with
+the sentence that says why as its reason ([Git helpers](git.md)). A run that judges a change
 leaves out the findings elapsed time caused, so those show after an edit only when no
 change was judged.
 <!-- anchor: src/irminsul/context.py#_change_range @sha256:f00cafabdda8 -->
 <!-- anchor: src/irminsul/context.py#ChangeValidation.baseline @sha256:585832c6aa9e -->
+<!-- anchor: tests/test_context_validation_states.py#test_a_finding_the_base_has_since_fixed_is_not_charged_to_the_change @sha256:c2ad1b41a55f -->
+<!-- anchor: tests/test_context_validation_states.py#test_a_finding_the_base_has_since_gained_does_not_hide_the_changes_own @sha256:b64f625b3c0d -->
+<!-- anchor: tests/test_context_validation_states.py#test_a_clean_branch_names_its_merge_base_and_the_ref_it_was_found_from @sha256:d7a121b3371a -->
 <!-- anchor: src/irminsul/checks/pipeline.py#CHANGE_PASSES @sha256:14a5db692c54 -->
 
 ## Content excerpts

@@ -35,7 +35,6 @@ class HistoryDepthPass:
     """The checkout must hold enough git history for the checks that read it."""
 
     name: ClassVar[str] = CHECK_NAME
-    default_severity: ClassVar[Severity] = Severity.error
     explanations: ClassVar[dict[str, str]] = {
         CODE_SHALLOW_CLONE: (
             "The repository is a shallow clone, so the checks that read commit history "

@@ -83,4 +83,4 @@ def test_source_walk_issues_become_glob_findings(
 
     by_code = {finding.code: finding for finding in findings}
     assert by_code["globs/source-root-escape"].severity == Severity.error
-    assert by_code["globs/broken-symlink"].severity == Severity.warning
+    assert by_code["globs/broken-symlink"].severity == Severity.error

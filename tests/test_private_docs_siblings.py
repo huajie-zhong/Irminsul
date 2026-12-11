@@ -591,7 +591,7 @@ def test_one_repository_holding_two_roots_is_one_range_that_spells_the_files_of_
 
     ranges, failed = source_ranges(docs, load(docs / "irminsul.toml"), {None: base})
 
-    assert failed == []
+    assert failed == {}
     assert [(sorted(r.prefixes), sorted(r.changed)) for r in ranges] == [
         (["src", "tests"], ["core.py", "helper.py"])
     ]

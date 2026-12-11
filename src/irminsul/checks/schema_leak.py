@@ -46,7 +46,6 @@ CODE_PATTERN_MATCH = "schema-leak/pattern-match"
 
 class SchemaLeakCheck:
     name: ClassVar[str] = "schema-leak"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_PATTERN_MATCH: (
             "A line of a protected doc, in its prose or in a code block, matches a type/schema "

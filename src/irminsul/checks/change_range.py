@@ -24,14 +24,14 @@ from irminsul.errors import UserError
 from irminsul.git.changes import (
     ChangedPaths,
     GitChangesError,
-    changed_since,
+    RefusedBase,
     file_at_ref,
     files_at_ref,
-    missing_ref_repair,
     option_refusal,
     reads_as_option,
+    resolve_change_base,
+    unmeasured_reason,
 )
-from irminsul.git.mtime import has_history
 from irminsul.git.reader import GitReader
 
 
@@ -52,9 +52,12 @@ def resolve_change_range(
     under `committed_only`, plus each sibling source repository's own range when
     `source_refs` names one."""
     git = GitReader()
-    since = changed_since(git, repo_root, base, committed_only=committed_only)
+    resolved = resolve_change_base(git, repo_root, base, env={}, committed_only=committed_only)
+    if isinstance(resolved, RefusedBase):
+        raise ChangeRangeError(resolved.reason)
+    since = resolved.since
     if since is None:
-        raise ChangeRangeError(_diff_failure_reason(git, repo_root, base))
+        raise ChangeRangeError(unmeasured_reason(git, repo_root, base))
     sources: list[SourceRange] = []
     if source_refs:
         from irminsul.adoption import source_ranges
@@ -63,13 +66,13 @@ def resolve_change_range(
             if reads_as_option(source_ref):
                 raise ChangeRangeError(option_refusal(source_ref))
 
-        sources, unreadable_roots = source_ranges(
+        sources, unreadable = source_ranges(
             repo_root, config, source_refs, committed_only=committed_only
         )
-        if unreadable_roots:
+        if unreadable:
             raise ChangeRangeError(
                 "could not read a source change set for "
-                + ", ".join(repr(root) for root in unreadable_roots)
+                + ", ".join(f"{root!r} ({reason})" for root, reason in unreadable.items())
                 + ". A gate that reads an empty change set passes "
                 "everything, so this exits rather than reporting a clean run; check the "
                 "checkout has that ref and full history."
@@ -133,17 +136,3 @@ def after_paths(git: GitReader, repo_root: Path, head: str | None, directory: st
     if listing is None:
         return []
     return sorted({path for path in listing.split("\0") if path and (repo_root / path).is_file()})
-
-
-def _diff_failure_reason(git: GitReader, repo_root: Path, base: str) -> str:
-    if not has_history(git, repo_root):
-        return (
-            f"no git repository with commit history found at {repo_root}; "
-            "co-change needs one to diff against"
-        )
-    if reads_as_option(base):
-        return option_refusal(base)
-    return (
-        f"could not compute `git diff {base}...HEAD`; "
-        f"at least one ref could not be resolved in this repository. {missing_ref_repair(base)}"
-    )

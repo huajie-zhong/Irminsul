@@ -28,7 +28,6 @@ CODE_EMPTY_DECISION = "adr-structure/empty-decision"
 
 class AdrStructureCheck:
     name: ClassVar[str] = "adr-structure"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_MISSING_SECTION: (
             "An ADR is missing one of its required sections (Status, Context, Decision, "

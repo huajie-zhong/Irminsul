@@ -50,7 +50,7 @@ from irminsul.config import IrminsulConfig, find_config, load
 from irminsul.docgraph import ChangeRange, DocGraph, build_graph, resolve_doc_target, unloaded_doc
 from irminsul.errors import UserError
 from irminsul.fix import FixResult, apply_fixes, fixes_of
-from irminsul.git.changes import changed_line_numbers, merge_base
+from irminsul.git.changes import RefusedBase, changed_line_numbers, resolve_change_base
 from irminsul.git.reader import GitReader
 from irminsul.init.command import (
     SUPPORTED_LANGUAGES,
@@ -806,9 +806,6 @@ def check(
     repo_root, config = _load_repo(path)
     # An unregistered --only name exits 2 here, before any graph is built.
     select_checks(config, only)
-
-    if diff is not None and not diff.strip():
-        raise UserError("--diff was given an empty value; pass a git ref or omit the flag")
 
     change: ChangeRange | None = None
     if diff is not None:
@@ -2403,7 +2400,7 @@ def list_review(
         bool,
         typer.Option(
             "--changed",
-            help="What a change may have made stale, in the working tree vs HEAD: the "
+            help="What a change may have made stale, from its base to the working tree: the "
             "sentences in the docs the queue reads that name a function or class it touched, "
             "the claims whose evidence it touched, what an old owner still says of a file it "
             "moved, the summaries of docs whose bodies it edited, an accepted RFC's open "
@@ -2426,7 +2423,9 @@ def list_review(
         typer.Option(
             "--base-ref",
             help="With --changed or --written, or alone as --changed, for the changes since "
-            "the merge base of this git ref and HEAD.",
+            "the merge base of this git ref and HEAD, to the working tree. Defaults to "
+            "IRMINSUL_BASE_REF or GITHUB_BASE_REF, then to HEAD. A ref that is empty, a range, "
+            "no commit, unknown here or without a merge base with HEAD exits 2.",
         ),
     ] = None,
     committed_only: CommittedOnlyOpt = False,
@@ -2446,21 +2445,30 @@ def list_review(
     git = GitReader()
     changed_lines = None
     since: str | None = None
+    compared_with: str | None = None
     note: str | None = None
-    names_change = changed or written
-    if base_ref is not None:
-        since = merge_base(git, repo_root, base_ref, "HEAD") or base_ref
-        changed_lines = changed_line_numbers(git, repo_root, since, committed_only=committed_only)
-    elif names_change and committed_only:
-        typer.echo(
-            "--committed-only without --base-ref ends the change where it starts, so no "
-            "change is judged and nothing uncommitted is read",
-            err=True,
-        )
-        changed_lines = {}
-    elif names_change:
-        changed_lines = changed_line_numbers(git, repo_root)
-        note = unread_commits_note(git, repo_root)
+    if changed or written or base_ref is not None:
+        resolved = resolve_change_base(git, repo_root, base_ref, committed_only=committed_only)
+        if isinstance(resolved, RefusedBase):
+            raise UserError(resolved.reason)
+        if resolved.ref is not None:
+            since = resolved.merge_base
+            compared_with = resolved.ref
+            changed_lines = changed_line_numbers(
+                git, repo_root, since, committed_only=committed_only
+            )
+        elif committed_only:
+            typer.echo(
+                "--committed-only without a base ends the change where it starts, so no "
+                "change is judged and nothing uncommitted is read",
+                err=True,
+            )
+            changed_lines = {}
+            compared_with = "HEAD"
+        else:
+            changed_lines = changed_line_numbers(git, repo_root)
+            compared_with = "HEAD"
+            note = unread_commits_note(git, repo_root)
     _list_review(
         repo_root,
         config,
@@ -2470,7 +2478,7 @@ def list_review(
         changed=changed_lines,
         base_ref=since or "HEAD",
         committed_only=committed_only,
-        compared_with=(base_ref or "HEAD") if changed_lines is not None else None,
+        compared_with=compared_with,
         note=note,
         listed="written" if written else "changed",
     )

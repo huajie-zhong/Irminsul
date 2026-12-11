@@ -24,7 +24,6 @@ CODE_IMPLEMENTED_WITHOUT_EVIDENCE = "rfc-lifecycle/implemented-without-evidence"
 
 class RfcLifecycleCheck:
     name: ClassVar[str] = "rfc-lifecycle"
-    default_severity: ClassVar[Severity] = Severity.error
     explanations: ClassVar[dict[str, str]] = {
         CODE_MISSING_RFC_STATE: (
             "An RFC has no `rfc_state`. Declare `rfc_state: draft|accepted|implemented|rejected` "

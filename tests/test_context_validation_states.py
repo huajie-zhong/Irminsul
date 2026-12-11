@@ -15,6 +15,7 @@ import pytest
 from typer.testing import CliRunner
 
 from irminsul.cli import app
+from irminsul.git.changes import option_refusal
 
 from .conftest import commit_all, config_toml, git, git_init, write
 
@@ -226,13 +227,16 @@ def test_an_unresolvable_base_ref_is_named_in_the_reason(
     plain = _plain(root, "--after-edit", "--base-ref", "no-such-rev")[1]
 
     reason = data["validation"]["change"]["reason"]
-    assert "'no-such-rev' could not be resolved" in reason
+    assert "`no-such-rev` is not a ref or a commit this repository holds" in reason
     assert "no diff baseline" not in reason
     assert f"reason: {reason}" in plain
 
     monkeypatch.setenv("IRMINSUL_BASE_REF", "no-such-ci-ref")
     _, from_env = _ctx(root, "--after-edit")
-    assert "'no-such-ci-ref' could not be resolved" in from_env["validation"]["change"]["reason"]
+    assert (
+        "`no-such-ci-ref` is not a ref or a commit this repository holds"
+        in from_env["validation"]["change"]["reason"]
+    )
 
 
 @pytest.mark.parametrize("given", ["--base-ref", "IRMINSUL_BASE_REF", "GITHUB_BASE_REF"])
@@ -263,7 +267,8 @@ def test_a_base_that_begins_with_a_dash_is_unresolved_and_no_base_is_checked_out
 
     assert dashed["state"] == "not_run"
     assert dashed["baseline"] == base
-    assert dashed["reason"] == unknown["reason"].replace("no-such-rev", base)
+    assert dashed["reason"] == option_refusal(base)
+    assert unknown["reason"] != dashed["reason"]
 
 
 def test_after_edit_without_git_refuses_rather_than_reporting(tmp_path: Path) -> None:
@@ -731,3 +736,106 @@ def test_a_waiting_finding_does_not_fail_a_change_that_was_not_compared(tmp_path
     assert data["validation"]["change"]["awaiting_trailer"] == 1
     assert data["next_actions"][-1]["command"] == "irminsul check"
     assert code == 1
+
+
+# --- a base that has moved since the branch was cut -----------------------------------
+
+
+def _cut_branch(root: Path) -> None:
+    """`main` holds the seed, and `feature` is cut from it and checked out."""
+    git(root, "branch", "-M", "main")
+    git(root, "checkout", "-q", "-b", "feature")
+
+
+def test_a_finding_the_base_has_since_fixed_is_not_charged_to_the_change(tmp_path: Path) -> None:
+    """`legacy` is on `main` when `feature` is cut, so the branch inherited its finding. `main`
+    then deletes it. The change runs from the merge base, which still holds it, so the edit is
+    not charged for it, as it is not when the merge base is named by its commit."""
+    root = _repo(tmp_path)
+    _broken(root, "legacy")
+    commit_all(root, "inherit a broken doc")
+    _cut_branch(root)
+    git(root, "checkout", "-q", "main")
+    (root / "docs" / "components" / "legacy.md").unlink()
+    commit_all(root, "main deletes the broken doc")
+    git(root, "checkout", "-q", "feature")
+    write(root, "src/core.py", "X = 2\n")
+
+    code, data = _ctx(root, "--after-edit", "--base-ref", "main")
+
+    assert data["validation"]["repository"]["state"] == "failed"
+    assert data["validation"]["change"] == {
+        "state": "passed",
+        "new_errors": 0,
+        "awaiting_trailer": 0,
+        "baseline": "main",
+        "reason": None,
+    }
+    assert code == 0
+    merge_base = git(root, "merge-base", "main", "HEAD")
+    assert _ctx(root, "--after-edit", "--base-ref", merge_base)[0] == 0
+
+
+def test_a_finding_the_base_has_since_gained_does_not_hide_the_changes_own(tmp_path: Path) -> None:
+    """`feature` commits `fresh` with no frontmatter, and `main` later commits the same doc.
+    The branch did not inherit that finding, so it is the change's, though the tip of `main`
+    holds it too."""
+    root = _repo(tmp_path)
+    _cut_branch(root)
+    _broken(root, "fresh")
+    commit_all(root, "feature adds a broken doc")
+    git(root, "checkout", "-q", "main")
+    _broken(root, "fresh")
+    commit_all(root, "main adds the same broken doc")
+    git(root, "checkout", "-q", "feature")
+    write(root, "src/core.py", "X = 2\n")
+
+    code, data = _ctx(root, "--after-edit", "--base-ref", "main")
+
+    change = data["validation"]["change"]
+    assert (change["state"], change["new_errors"], change["baseline"]) == ("failed", 1, "main")
+    assert code == 1
+
+
+def test_a_clean_branch_names_its_merge_base_and_the_ref_it_was_found_from(tmp_path: Path) -> None:
+    """`feature` has no commit of its own and `main` has moved on, so the tree the change
+    starts from is the tree it holds. The refusal names that commit as the merge base of the
+    ref the user wrote, not as a bare id, and the verdict still says `main`."""
+    root = _repo(tmp_path)
+    _cut_branch(root)
+    merge_base = git(root, "rev-parse", "HEAD")
+    git(root, "checkout", "-q", "main")
+    write(root, "docs/components/other.md", "# other\n")
+    commit_all(root, "main moves on")
+    git(root, "checkout", "-q", "feature")
+
+    code, data = _ctx(root, "--after-edit", "--base-ref", "main")
+
+    change = data["validation"]["change"]
+    assert (change["state"], change["baseline"]) == ("not_run", "main")
+    assert change["reason"].startswith(
+        f"the tree the checks read is identical to the merge base of `main` and HEAD "
+        f"(`{merge_base[:7]}`), so there is nothing to compare"
+    )
+    assert merge_base not in change["reason"]
+    assert code == 0
+
+
+def test_a_clean_branch_whose_base_is_its_tip_names_the_ref_alone(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    _cut_branch(root)
+
+    _, data = _ctx(root, "--after-edit", "--base-ref", "main")
+
+    assert data["validation"]["change"]["reason"].startswith(
+        "the tree the checks read is identical to main, so there is nothing to compare"
+    )
+
+
+def test_on_a_clean_tree_no_base_gives_the_report_that_naming_head_gives(tmp_path: Path) -> None:
+    root = _debt_repo(tmp_path)
+    commit_all(root, "edit recorded debt")
+
+    assert _ctx(root, "--after-edit") == _ctx(root, "--after-edit", "--base-ref", "HEAD")
+    assert _plain(root, "--after-edit") == _plain(root, "--after-edit", "--base-ref", "HEAD")
+    assert "identical to HEAD" in _ctx(root, "--after-edit")[1]["validation"]["change"]["reason"]

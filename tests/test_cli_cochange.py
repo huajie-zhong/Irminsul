@@ -136,8 +136,7 @@ def test_cochange_empty_diff_ref_exits_2(tmp_path: Path) -> None:
     for blank in ("", "   "):
         result = runner.invoke(app, ["check", "--diff", blank, "--path", str(repo_root)])
         assert result.exit_code == 2
-        assert "--diff" in result.output
-        assert "empty value" in result.output
+        assert "a base ref was given an empty value; pass a git ref or omit it" in result.output
 
 
 def test_cochange_no_git_repository_message_distinguishes_from_bad_ref(tmp_path: Path) -> None:
@@ -579,7 +578,7 @@ def test_cochange_unresolvable_base_says_what_to_pass_instead(tmp_path: Path) ->
 
     output = " ".join(cli_output(result).split())
     assert result.exit_code == 2
-    assert "could not compute `git diff origin/main...HEAD`" in output
+    assert "`origin/main` is not a ref or a commit this repository holds" in output
     assert "Pass a ref that exists here, such as the base commit or `HEAD~1`" in output
     assert "fetch `origin/main` first (`fetch-depth: 0` in CI)" in output
 

@@ -59,7 +59,6 @@ class IgnoreCommentFilter:
     """
 
     name: ClassVar[str] = CHECK_NAME
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_CERTAIN_FINDING: (
             "An ignore comment names a certain finding code, or a check whose every code is "
@@ -394,7 +393,7 @@ def _finding(comment: _Comment, code: str, message: str, suggestion: str | None 
     return Finding(
         check=CHECK_NAME,
         code=code,
-        severity=Severity.warning,
+        severity=Severity.error,
         message=message,
         path=comment.path,
         doc_id=comment.doc_id,

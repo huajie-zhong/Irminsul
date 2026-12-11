@@ -33,7 +33,6 @@ CODE_INDEX_TOO_LONG = "parent-child/index-too-long"
 
 class ParentChildCheck:
     name: ClassVar[str] = "parent-child"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_WILDCARD_WITH_CHILDREN: (
             "A parent INDEX has on-disk sibling docs but still declares a wildcard "

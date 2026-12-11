@@ -22,10 +22,10 @@ claims:
       - src/irminsul/checks/pipeline.py#run_delta
       - src/irminsul/checks/pipeline.py#run_checks
     pinned:
-      src/irminsul/docgraph.py#DocGraph: sha256:8bea5223a48a
+      src/irminsul/docgraph.py#DocGraph: sha256:f9d31ce15c80
       src/irminsul/docgraph.py#build_graph: sha256:de64a2904264
       src/irminsul/checks/base.py#Check: sha256:92ac33b98d45
-      src/irminsul/checks/base.py#FindingSource: sha256:5627116aaf85
+      src/irminsul/checks/base.py#FindingSource: sha256:27e41c468616
       src/irminsul/checks/pipeline.py#run_check: sha256:e20a9f7ba209
       src/irminsul/checks/pipeline.py#pass_findings: sha256:7aaa65956453
       src/irminsul/checks/pipeline.py#run_delta: sha256:5288f00e3afe
@@ -40,7 +40,7 @@ claims:
       - src/irminsul/cli.py#check
     pinned:
       action.yml: sha256:565555652eab
-      src/irminsul/cli.py#check: sha256:a153692c5dd3
+      src/irminsul/cli.py#check: sha256:73e666caf89d
 ---
 
 # Architecture overview

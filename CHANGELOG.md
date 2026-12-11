@@ -74,6 +74,24 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- Only an `owns_tests:` entry owns a test file, and `test-ownership`, the adoption record, the
+  adoption seal, the test ranker `context` orders tests with and the note `context` prints
+  before an edit read one answer to which entries own which files. The seal used to count a
+  `describes:` claim that covers a test-shaped file, such as `parser_test.go` beside
+  `parser.go` under `describes: pkg/parser/*.go`, as owning it. Three outcomes change for such
+  a recorded test: a change that edits it now gets `diff-integrity/adoption-debt-touched`; a
+  change that removes the claim no longer gets `adoption-exception-revived` for a test nothing
+  owned; and the change `adoption init` writes no longer gets
+  `diff-integrity/adoption-debt-already-owned` for it. `context <test>` lists such a recorded
+  test as unmatched, with what editing it costs, beside the doc it names to read, and the
+  RFC change footprint counts a test an `owns_tests:` entry names as a change to the doc that
+  lists it, where it was `unowned-change` when no `describes:` claimed it. The ranker no
+  longer says a test is "owned by" a doc whose `owns_tests:` entry is not a test or names no
+  file. The suggestions of `adoption-debt-touched`, `adoption-record/debt-not-at-source-revision`
+  and the note of `context` name `owns_tests:` for a test and `describes:` for source, and
+  that of `test-ownership/ungoverned-test-file` no longer says to claim the file with
+  `describes:`. `co-change`, the import checks and the other readers that ask which doc to
+  read still count a `describes:` claim on a test.
 - The suggestion and the explanation of `phantom-layer/hollow-layer` say a layer that does not
   need its `INDEX.md` can delete it, where they said only to add docs or remove the directory
   from the nav.
@@ -118,6 +136,10 @@ making a feature, a refactor and an RFC-driven change in it.
   Markdown parse: a form they do not recognise is still read as prose, reported and
   linked. An implemented RFC is neither reported nor linked: its record is sealed, a
   link there is `diff-integrity/implemented-rfc-changed`, and no trailer answers that.
+- `glossary-discipline/forbidden-synonym` passes over an implemented RFC, as `unlinked-term`
+  does. A synonym the glossary forbids after an RFC was finalized failed every run, and the
+  edit that answers it is a change to the sealed record, which `diff-integrity` refuses. A draft
+  and an accepted RFC are still reported.
 - `external-links/cached-results` is retired. It was an info finding on every run that
   read a link result from the cache, and nothing answered it but deleting a valid
   cache. The count and the time of the oldest observation are now a line before the
@@ -397,6 +419,44 @@ making a feature, a refactor and an RFC-driven change in it.
   text. A task written that way is still accepted and reported by nothing.
 
 **Queries.**
+- `context --after-edit` counts the findings a change caused by comparing with the merge base
+  of `--base-ref` and `HEAD`, where the change starts, and not with the tip of the base. When
+  the base branch had moved since the branch was cut, a finding the branch inherited and the
+  base then fixed was charged to the edit, and exited 1 with `--base-ref main` where
+  `--base-ref <the merge base commit>` exited 0; and a finding the base then gained hid an
+  identical one the branch had introduced. This holds for a base named by `--base-ref`, by
+  `IRMINSUL_BASE_REF` or by `GITHUB_BASE_REF`, and for the MCP tool `context_after_edit`.
+  Which runs end as not run moves both ways: a base ahead of `HEAD` on a clean tree was judged
+  against the base's tip, and failed on what that tip had fixed, and is now not run, because the merge base holds the tree the change holds, and a base whose
+  tip holds `HEAD`'s tree while its merge base does not was not run and is now judged. The
+  reason of a run that ends so names the merge base with the ref it was found from, as "the
+  merge base of `main` and HEAD (`dc82b6f`)", or the ref alone when that is its tip. `check --delta-base` still compares with the revision
+  it is given.
+- Every command that compares a change resolves its base by one rule, `resolve_change_base`,
+  and refuses a base it cannot use with one sentence per cause, each with the repair that fits
+  it, the same for every command: an empty value, a value that begins with a dash, a range
+  such as `HEAD~1..HEAD`, a repository with no commit, a ref or full id the repository holds
+  no object for (fetch it), a tree or a blob (name a commit), and a commit that shares no
+  history with `HEAD` (fetch the full history, `fetch-depth: 0` in CI). `check --diff` used
+  one sentence, "could not compute `git diff X...HEAD`; at least one ref could not be
+  resolved", for every cause that git's merge base could not answer, and its sentences for an
+  empty value and for no history no longer name `--diff` or `co-change`.
+- `irminsul list review` with `--changed`, `--written` or `--base-ref` now reads
+  `IRMINSUL_BASE_REF` and then `GITHUB_BASE_REF` when no `--base-ref` is given, as `context
+  --after-edit` and the `change` commands do, where it compared with `HEAD`. So in a shallow
+  pull-request checkout with `GITHUB_BASE_REF` set, `list review --changed` with no flag now
+  exits 2 where it printed a list. It exits 2, as `check --diff` does, for a base that shares
+  no history with `HEAD`, which it listed under a header that still named a merge base, for
+  an empty value, which it read as `HEAD`, and for a range or a tree, which it listed with
+  exit 0. A ref git cannot name, a blob and a missing id,
+  which already exited 2, print the sentence of their cause and no longer git's `fatal:` line.
+  Its `--committed-only` message without a base now says "without a base", and its `--help`
+  names the two variables.
+- `context --after-edit`, `change status`, `change verify` and the MCP tools now say why a
+  base was not used: the sentence is the reason of the change validation, or follows the
+  `unknown-baseline` blocker's words, where each said only that the base could not be
+  resolved. A base that begins with a dash gets the sentence about the dash there too. A
+  `--source-diff` ref that cannot be read names the source repository and the sentence.
 - `irminsul list review --changed` lists, as `rewritten-copy`, a place that still holds six
   consecutive words of a sentence the change rewrote or deleted, so the copy of a corrected
   sentence in a Python string, a `#` comment or a scaffolded template is asked about as a
@@ -546,6 +606,13 @@ making a feature, a refactor and an RFC-driven change in it.
   `evidence`, and one `semantic_review` clue says what to check. `evidence_measured` is a top-level
   boolean. The per-task `source_evidence`, `changed_tests` and `review_clue` fields and the
   summary's `with_source_evidence` and `with_changed_tests` counts are gone.
+- The rows of `irminsul list undocumented --all --format json` no longer hold `check` and
+  `severity`. A row is a managed source file no doc claims, not a finding: `check` reports
+  some rows as errors and not others (recorded debt, a file the baseline holds, a file
+  outside a covered directory where the repository has no adoption record, and every row
+  when `uniqueness` is off), so `"warning"` was true of no row. A row keeps
+  `message`, `path`, `dir`, `doc_id` and `recorded_debt`; `list undocumented --format json`,
+  which prints findings, keeps its keys.
 
 **Reading code.**
 - In Python a call of `importlib.import_module` on a string literal that names a module in
@@ -703,6 +770,9 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- A script that reads `check` or `severity` from the rows of
+  `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`
+  says which rows are recorded debt.
 - Once an accepted RFC's tasks carry checkboxes and the last is ticked, `irminsul check`
   fails on `rfc-follow-through/all-tasks-done` until `irminsul change finalize` has run.
   A task list with no box reports nothing new.

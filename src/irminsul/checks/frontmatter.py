@@ -97,7 +97,6 @@ def _retired_replacement(field: str) -> tuple[str, str, bool]:
 
 class FrontmatterCheck:
     name: ClassVar[str] = "frontmatter"
-    default_severity: ClassVar[Severity] = Severity.error
     explanations: ClassVar[dict[str, str]] = {
         CODE_PARSE_ERROR: (
             "The doc's frontmatter could not be read: the YAML is invalid or repeats a "

@@ -540,6 +540,10 @@ def test_a_source_range_that_cannot_be_read_exits_rather_than_passing(
 
     assert exit_code == 2
     assert "could not read a source change set" in output
+    assert "the source repository at" in " ".join(output.split())
+    assert "`origin/nope` is not a ref or a commit this repository holds" in " ".join(
+        output.split()
+    )
 
 
 @pytest.mark.parametrize("spelling", ["{ref}", "engine={ref}"], ids=["bare", "named"])
@@ -657,6 +661,12 @@ def test_a_new_cross_repo_test_cannot_be_recorded_as_debt(tmp_path: Path) -> Non
     codes = _codes(docs)
 
     assert "adoption-record/debt-not-at-source-revision test_new.py" in codes
+    [found] = [
+        f
+        for f in check_findings(docs)
+        if f["code"] == "adoption-record/debt-not-at-source-revision" and f["path"] == "test_new.py"
+    ]
+    assert "owns_tests" in found["suggestion"] and "describes" not in found["suggestion"]
 
 
 # ------------------------------------------- an absent checkout is the quietest state there is

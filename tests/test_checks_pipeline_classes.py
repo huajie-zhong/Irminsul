@@ -91,6 +91,34 @@ def test_the_severity_a_check_picks_for_a_certain_finding_is_never_the_last_word
 
 
 @pytest.mark.parametrize(
+    ("code", "picked", "reported"),
+    [
+        ("duplicate-block/copied-block", Severity.error, Severity.warning),
+        ("duplicate-block/copied-block", Severity.warning, Severity.warning),
+        ("glossary-discipline/unlinked-term", Severity.info, Severity.info),
+        ("nothing-declares/this-code", Severity.warning, Severity.warning),
+        ("nothing-declares/this-code", Severity.error, Severity.error),
+    ],
+)
+def test_a_hint_written_as_an_error_is_reported_as_a_warning_and_an_unknown_code_as_written(
+    tmp_path: Path, code: str, picked: Severity, reported: Severity
+) -> None:
+    graph = load_graph(_repo(tmp_path, "stable", _UNFINISHED))
+    finding = Finding(
+        check=code.split("/")[0],
+        code=code,
+        severity=picked,
+        message="planted",
+        path=Path("docs/components/w.md"),
+        doc_id="w",
+    )
+
+    (classed,) = apply_classes([finding], graph)
+
+    assert classed.severity is reported
+
+
+@pytest.mark.parametrize(
     ("status", "code", "reported"),
     [
         ("draft", "code-references/unknown-symbol", False),

@@ -13,6 +13,9 @@ The rules, and the reasons they are shaped this way:
 - **Ownership entries are exact paths.** A directory or a glob would claim files nobody
   chose, including ones added later, and "who maintains this" is a decision somebody
   makes rather than a pattern that happens to match.
+- **Only an entry owns a test.** A `describes:` claim that covers a test-shaped file does
+  not, so `declared_tests.resolve_owns_tests` answers for this check and for every other
+  reader of who owns a test, and they cannot hold one file to different rules.
 - **A declared test tree is closed; an undeclared one is adopted progressively.** Under
   `paths.test_roots` every test file needs an owner, because declaring the root is the act
   of agreeing to that. Elsewhere — test-shaped files the ordinary source walk happens to
@@ -35,7 +38,7 @@ from typing import ClassVar
 from irminsul.adoption import recorded_debt
 from irminsul.checks.base import Answer, CheckFlag, Finding, FindingClass, Severity
 from irminsul.config import CONFIG_FILENAME
-from irminsul.declared_tests import classify_test_reference, governed_as_test, is_test_path
+from irminsul.declared_tests import OwnsTestsFault, governed_as_test, is_test_path
 from irminsul.docgraph import DocGraph, DocNode
 
 CODE_UNOWNED_TEST = "test-ownership/unowned-test"
@@ -46,10 +49,15 @@ CODE_OWNED_TEST_MISSING = "test-ownership/owned-test-missing"
 CODE_MISSING_TEST_ROOT = "test-ownership/missing-test-root"
 CODE_UNGOVERNED_TEST_FILE = "test-ownership/ungoverned-test-file"
 
+_CODE_OF_FAULT: dict[OwnsTestsFault, str] = {
+    "inexact": CODE_INEXACT_OWNERSHIP,
+    "not-a-test": CODE_NOT_A_TEST,
+    "missing": CODE_OWNED_TEST_MISSING,
+}
+
 
 class TestOwnershipCheck:
     name: ClassVar[str] = "test-ownership"
-    default_severity: ClassVar[Severity] = Severity.error
     flags: ClassVar[frozenset[CheckFlag]] = frozenset({CheckFlag.consults_adoption_record})
     explanations: ClassVar[dict[str, str]] = {
         CODE_UNOWNED_TEST: (
@@ -88,8 +96,8 @@ class TestOwnershipCheck:
             "test, but no test policy governs it: it sits outside every declared "
             "`paths.test_roots`, nothing owns it, and no sibling test is owned either. So "
             "nothing checks who maintains it. Name its tree in `paths.test_roots`, give it "
-            "an `owns_tests:` owner, or — if it is not a test — rename it and claim it with "
-            "`describes:`."
+            "an `owns_tests:` owner, or — if it is not a test — rename it, and it answers to "
+            "`describes:` like any source file. A `describes:` claim does not own a test."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
@@ -103,8 +111,8 @@ class TestOwnershipCheck:
     }
     answers: ClassVar[dict[str, Answer]] = {
         CODE_UNGOVERNED_TEST_FILE: Answer.fix(
-            "name its tree in `paths.test_roots`, give it an `owns_tests:` owner, or rename it "
-            "and claim it with `describes:`"
+            "name its tree in `paths.test_roots`, give it an `owns_tests:` owner, or, if it is "
+            "not a test, rename it"
         ),
     }
 
@@ -112,30 +120,17 @@ class TestOwnershipCheck:
         if graph.config is None or graph.repo_root is None:
             return []
 
-        out: list[Finding] = []
-        owners: dict[str, list[DocNode]] = {}
         # A declaration is resolved the way the walk spells things, not by joining it to
         # this repository's root. The siblings layout mandates a code root, so Irminsul
         # knows where `test_a.py` lives — `../code/tests/test_a.py` — and looking for
         # `docs/test_a.py` would report both `owned-test-missing` and `unowned-test`, leaving no
         # declaration that could make the gate green.
-        in_test_root = graph.source.test_displays
-        walked = {display for _, display in graph.source_map.walk}
-        for node in graph.nodes.values():
-            for entry in node.frontmatter.owns_tests:
-                reference = classify_test_reference(entry, graph.repo_root)
-                if not reference.is_exact:
-                    out.append(self._finding(node, CODE_INEXACT_OWNERSHIP, entry))
-                    continue
-                if not governed_as_test(
-                    reference.raw, graph.config, in_test_root=reference.raw in in_test_root
-                ):
-                    out.append(self._finding(node, CODE_NOT_A_TEST, entry))
-                    continue
-                if reference.raw not in walked and not (graph.repo_root / reference.raw).is_file():
-                    out.append(self._finding(node, CODE_OWNED_TEST_MISSING, entry))
-                    continue
-                owners.setdefault(reference.raw, []).append(node)
+        resolved = graph.test_owners
+        out: list[Finding] = [
+            self._finding(rejection.owner, _CODE_OF_FAULT[rejection.fault], rejection.entry)
+            for rejection in resolved.rejected
+        ]
+        owners = resolved.owners
 
         for path in sorted(owners):
             claimants = owners[path]
@@ -268,8 +263,8 @@ class TestOwnershipCheck:
                 ),
                 path=Path(display),
                 suggestion=(
-                    "Name its tree in paths.test_roots, give it an owns_tests owner, or "
-                    "rename it and claim it with describes"
+                    "Name its tree in paths.test_roots, give it an owns_tests owner, or, if "
+                    "it is not a test, rename it"
                 ),
                 data={"path": display},
             )

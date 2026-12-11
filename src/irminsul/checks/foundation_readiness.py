@@ -21,7 +21,6 @@ CODE_SCAFFOLD_PLACEHOLDER = "foundation-readiness/scaffold-placeholder"
 
 class FoundationReadinessCheck:
     name: ClassVar[str] = "foundation-readiness"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         CODE_SCAFFOLD_PLACEHOLDER: (
             "A foundation or architecture doc still carries a scaffold prompt marked "

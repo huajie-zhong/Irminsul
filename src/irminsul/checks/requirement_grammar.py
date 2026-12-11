@@ -368,7 +368,6 @@ def _explained(kind: str, text: str) -> str:
 
 class RequirementGrammarCheck:
     name: ClassVar[str] = "requirement-grammar"
-    default_severity: ClassVar[Severity] = Severity.warning
     explanations: ClassVar[dict[str, str]] = {
         f"requirement-grammar/{kind}": _explained(kind, text)
         for kind, text in _KIND_EXPLANATIONS.items()

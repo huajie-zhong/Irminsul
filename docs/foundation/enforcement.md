@@ -118,12 +118,12 @@ claims:
       src/irminsul/checks/pipeline.py#RunResult.failed: sha256:f05842c0c941
       src/irminsul/checks/pipeline.py#failing_findings: sha256:b180aa1a4475
       src/irminsul/checks/pipeline.py#run_checks: sha256:a1e49a4586a9
-      src/irminsul/cli.py#check: sha256:a153692c5dd3
+      src/irminsul/cli.py#check: sha256:73e666caf89d
       src/irminsul/cli.py#_failing_classes: sha256:ca7b2d55448b
       src/irminsul/cli.py#context_command: sha256:a8e21f8d08bc
       src/irminsul/context.py#context_report_should_fail: sha256:cd440dec457a
-      src/irminsul/context.py#_edit_validation: sha256:414c9eca7d9b
-      src/irminsul/context.py#_change_validation: sha256:57ffaa0d2867
+      src/irminsul/context.py#_edit_validation: sha256:c27376ba5a42
+      src/irminsul/context.py#_change_validation: sha256:f7531758df84
   - id: fix-remediation-available
     state: implemented
     kind: auto_fix
@@ -135,7 +135,7 @@ claims:
       - src/irminsul/checks/base.py#Fix
     pinned:
       src/irminsul/cli.py#fix: sha256:c5e75d8ce40e
-      src/irminsul/fix.py: sha256:d003010d8701
+      src/irminsul/fix.py: sha256:c038b3b8f3e5
       src/irminsul/checks/base.py#Fix: sha256:3764b0c9edcd
   - id: source-deletion-reckoning-available
     state: enabled
@@ -147,7 +147,7 @@ claims:
       - src/irminsul/checks/co_change.py
     pinned:
       .github/workflows/ci.yml: sha256:18ef8c6bad1a
-      src/irminsul/checks/co_change.py: sha256:f949b4018e56
+      src/irminsul/checks/co_change.py: sha256:dd6374cfc340
 ---
 
 # Mechanical Enforcement

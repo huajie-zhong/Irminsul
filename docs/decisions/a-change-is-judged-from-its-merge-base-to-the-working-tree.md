@@ -146,3 +146,9 @@ comment can answer them: `co-change/unreflected-change` and `claim-provenance/ev
   and implemented: `context --after-edit` does not fail on a finding that a commit trailer
   answers while a file it is about has uncommitted work. `check --diff` still fails on it
   until a commit carries the trailer.
+- 2026-12-10: Decided by the owner and implemented: one rule, `resolve_change_base`, resolves
+  the base for every command that compares a change, `list review` included, which reads
+  `IRMINSUL_BASE_REF` and `GITHUB_BASE_REF` as the others do and no longer falls back to the
+  ref as written. Every command refuses a base it cannot use, the same way for the same cause:
+  an empty value, a value that begins with a dash, a range, a ref git does not hold, a tree or
+  a blob, and a commit with no merge base with `HEAD`.
