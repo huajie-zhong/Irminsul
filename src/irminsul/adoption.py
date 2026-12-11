@@ -31,7 +31,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Final
@@ -1119,38 +1119,72 @@ def unowned_managed_files(graph: DocGraph) -> list[str]:
     here never moves a file between them.
     """
     from irminsul.checks.uniqueness import omitted_from_source_ownership
-    from irminsul.declared_tests import classify_test_reference, governed_as_test
+    from irminsul.declared_tests import governed_as_test
 
     if graph.config is None or graph.repo_root is None:
         return []
-    config, root = graph.config, graph.repo_root
+    config = graph.config
 
-    walked = list(graph.source.files)
-    displays = {display for _, display in walked}
+    displays = {display for _, display in graph.source.files}
     # Which displays a declared test root produced, read off the walk rather than matched
     # against the root's spelling — the two differ in the siblings layout, where a display is
     # relative to the root that produced it.
     in_test_root = graph.source.test_displays
     displays |= in_test_root
 
-    claimed = set(graph.claims)
-    owned_tests: set[str] = set()
-    for node in graph.nodes.values():
-        for entry in node.frontmatter.owns_tests:
-            reference = classify_test_reference(entry, root)
-            if reference.is_exact:
-                owned_tests.add(reference.raw)
+    owned = owned_displays(graph)
+    return [
+        display
+        for display in sorted(displays)
+        if display not in owned
+        and (
+            governed_as_test(display, config, in_test_root=display in in_test_root)
+            or not omitted_from_source_ownership(display, config)
+        )
+    ]
 
-    out: list[str] = []
-    for display in sorted(displays):
-        if governed_as_test(display, config, in_test_root=display in in_test_root):
-            if display not in owned_tests:
-                out.append(display)
-            continue
-        if display in claimed or omitted_from_source_ownership(display, config):
-            continue
-        out.append(display)
-    return out
+
+def owned_displays(graph: DocGraph) -> frozenset[str]:
+    """Every managed file some doc owns: a test through `owns_tests:`, ordinary source
+    through `describes:`.
+
+    A `describes:` claim that covers a test-shaped file owns nothing here, whatever else it
+    does, so the adoption record and the adoption seal answer for a test as `test-ownership`
+    does. `DocGraph.test_owners` is the one reading of `owns_tests:`, and it counts an entry
+    only where the ownership rule accepts it: `owns_tests: [src/b.py]` on an ordinary recorded
+    source file would otherwise buy its way out of touch-to-own, and `test-ownership`, the
+    only check that rejects such an entry as `not-a-test`, is one a repository may leave
+    out of `checks.enabled`.
+    """
+    if graph.config is None or graph.repo_root is None:
+        return frozenset()
+    return owned_files(
+        graph.claims, graph.test_owners.owners, graph.config, graph.source.test_displays
+    )
+
+
+def owned_files(
+    claimed: Iterable[str],
+    owned_tests: Iterable[str],
+    config: IrminsulConfig,
+    in_test_root: Container[str],
+) -> frozenset[str]:
+    """The files a `describes:` claim owns, leaving out every one governed as a test, and the
+    tests an `owns_tests:` entry owns.
+
+    The one place the two rules meet, for a tree read as a graph and for the base of a
+    change, where the claims and the entries are read off the blobs.
+    """
+    from irminsul.declared_tests import governed_as_test
+
+    return frozenset(
+        {
+            display
+            for display in claimed
+            if not governed_as_test(display, config, in_test_root=display in in_test_root)
+        }
+        | set(owned_tests)
+    )
 
 
 def _unowned_in_a_whole_tree(graph: DocGraph, repo_root: Path, config: IrminsulConfig) -> list[str]:
@@ -1413,6 +1447,8 @@ __all__ = [
     "load_record",
     "managed_walk",
     "missing_configured_roots",
+    "owned_displays",
+    "owned_files",
     "parse_record",
     "pin_source_revisions",
     "record_adoption",

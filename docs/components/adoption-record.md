@@ -28,9 +28,9 @@ claims:
       - src/irminsul/checks/uniqueness.py
       - src/irminsul/checks/owned_tests.py
     pinned:
-      src/irminsul/adoption.py: sha256:a7af24ce7c42
+      src/irminsul/adoption.py: sha256:4f87c7149564
       src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
-      src/irminsul/checks/owned_tests.py: sha256:0643881c0a53
+      src/irminsul/checks/owned_tests.py: sha256:c85b5553c856
   - id: adoption-record-only-shrinks
     state: implemented
     kind: invariant
@@ -42,8 +42,8 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/adoption.py: sha256:a7af24ce7c42
-      src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
+      src/irminsul/adoption.py: sha256:4f87c7149564
+      src/irminsul/checks/adoption_seal.py: sha256:f7ff157b8924
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: adoption-exception-does-not-return
@@ -56,7 +56,7 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
+      src/irminsul/checks/adoption_seal.py: sha256:f7ff157b8924
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: cross-repo-debt-is-pinned
@@ -69,9 +69,9 @@ claims:
       - src/irminsul/checks/uniqueness.py
       - src/irminsul/checks/adoption_record.py
     pinned:
-      src/irminsul/adoption.py: sha256:a7af24ce7c42
+      src/irminsul/adoption.py: sha256:4f87c7149564
       src/irminsul/checks/uniqueness.py: sha256:c922d35c0349
-      src/irminsul/checks/adoption_record.py: sha256:210962a2c53c
+      src/irminsul/checks/adoption_record.py: sha256:97a35ebc0753
   - id: adopting-obligations-are-complete
     state: implemented
     kind: invariant
@@ -82,7 +82,7 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:2ff054b22755
+      src/irminsul/checks/adoption_seal.py: sha256:f7ff157b8924
       src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:caf127ef7d81
   - id: record-validity-is-asked-on-every-path
@@ -120,8 +120,23 @@ Turning ownership on over an existing repository would report every undocumented
 once, so both ownership rules guess from the shape of the tree whether a file was already
 there (the module docstring of `src/irminsul/adoption.py` describes the guess).
 `irminsul adoption init` records the answer instead: every managed file with no owning
-document today, by exact path, in the file `paths.adoption` names. Only those files are
-excepted from the finding that says a file has no owner.
+document today, by exact path, in the file `paths.adoption` names. A source file is owned by a doc
+that claims it with `describes:`, and a test file only by a doc that names it in
+`owns_tests:`: a `describes:` claim that happens to cover a test-shaped file owns nothing
+here, the way [frontmatter](frontmatter.md) says. `owned_files` in
+`src/irminsul/adoption.py` is the one answer: `owned_displays` reads it for the tree, for
+what to record and for what the seal counts as owned now, and the seal reads it for the
+tree of the merge base. Only the recorded files are excepted from the finding that says
+a file has no owner.
+<!-- anchor: src/irminsul/adoption.py#owned_files @sha256:a893cf5edc40 -->
+<!-- anchor: src/irminsul/adoption.py#owned_displays @sha256:1a533cf9a92c -->
+<!-- anchor: tests/test_test_ownership_readers.py#test_a_describes_claim_owns_a_test_for_no_reader @sha256:a75b05d9a514 -->
+
+A recorded test that only a `describes:` claim covers is still debt, so a change that edits
+it gets `diff-integrity/adoption-debt-touched`, whose suggestion names `owns_tests:` for a
+test and `describes:` for source.
+<!-- anchor: tests/test_test_ownership_readers.py#test_a_test_only_describes_claims_is_debt_when_a_change_edits_it @sha256:ccac54f0ba37 -->
+<!-- anchor: tests/test_test_ownership_readers.py#test_the_seal_names_the_field_that_owns_a_test_and_the_one_that_owns_source @sha256:6e4294c03a9e -->
 
 ## It is a list of exceptions, not a mode
 

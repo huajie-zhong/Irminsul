@@ -1084,80 +1084,54 @@ own check's prefix for the checks in `REGISTRY` and not for the passes. Within
 `diff-integrity`, `joined` in `src/irminsul/checks/judged_change.py` refuses a code two of
 its seals declare. Holding every finding source to its prefix would close the rest.
 
-### `which-tests-have-an-owner-is-worked-out-in-four-places`
+### `an-owns-tests-entry-spelled-unlike-the-walk-owns-nothing-and-is-not-named`
 
-Found on 2026-11-29 while measuring the adoption record's functions. Whether an
-`owns_tests:` entry gives a test file an owner is decided by three conditions, an exact
-path, `governed_as_test`, and a file that is walked or exists, in `TestOwnershipCheck.run`
-in `src/irminsul/checks/owned_tests.py` and again in `_owned_now` in
-`src/irminsul/checks/adoption_seal.py`, whose comment says why it repeats them.
-`_owned_at_ref` in the same file applies the first two to the docs of another commit and
-says it is "Validated exactly as `_owned_now` validates it", without the third.
-`unowned_managed_files` in `src/irminsul/adoption.py` applies the first alone and asks
-`governed_as_test` of each walked file. `_owned_at_ref`'s result is used once, in
-`_adoption_seal`, intersected with the files present now, which puts the third condition
-back for every file but one missing at the base and present now. Whether the difference in
-`unowned_managed_files` is meant has not been checked. One function that takes the entries
-and returns the owned files would serve the four.
+Left by the change that made `resolve_owns_tests` in `src/irminsul/declared_tests.py` the one
+answer to which `owns_tests:` entries own which test files. An entry written `./tests/test_x.py`
+or `tests\test_x.py` owns nothing in any reader now, as in the check, the record, the seal and
+the ranker before, because the file is looked up under the spelling the walk gives it. Run on
+Windows with the test in a declared test root, `check` reported `test-ownership/unowned-test`
+for the test and no finding for the entry: `classify_test_reference` keeps the entry as it is
+written, the file is found on disk and `governed_as_test` accepts the spelling, so none of the
+three conditions fails and the entry is filed under a key no display equals. A pattern or a
+directory in the same place is `test-ownership/inexact-ownership`. A backslash entry is said to
+be `test-ownership/not-a-test` on Linux and macOS, which was read in the code and not run.
 
-A research agent ran the four over a fixture of test-shaped files on 2026-12-09, and its
-output was read. Two differences showed. The one about a test beside the code is
-researched again below the list; the other:
+The repair is to give such an entry a fault of its own, or to read it as the spelling it
+means, in `resolve_owns_tests`, so that every reader names it at once. Either changes what
+`test-ownership` reports, so it is the owner's call.
 
-- **An entry written `./tests/test_x.py`, or with a backslash.** Run on Windows, the test
-  was reported as `test-ownership/unowned-test` and no finding named the entry, where a
-  pattern or a directory in its place is reported as `test-ownership/inexact-ownership`. A
-  review read in the code that a backslash entry is `test-ownership/not-a-test` on Linux
-  and macOS, which names it; that was not run.
+`_declared_test_routes` in `src/irminsul/context.py` also reads `owns_tests:` entries. It
+answers another question, which docs to read when a test changes, and matches a pattern or a
+directory on purpose, so `resolve_owns_tests` does not serve it.
 
-**A test file beside the code that a doc claims with `describes:`.** Researched on
-2026-12-10 and re-run on a repository with `src/*.py` claimed by one doc, and
-`src/test_widget.py` and `tests/test_root.py` held by the adoption record with no
-`owns_tests:` entry. The check, the record, the ranker and the seal answer differently
-for `src/test_widget.py`. `TestOwnershipCheck.run` builds its
-owners from `owns_tests:` alone (`src/irminsul/checks/owned_tests.py:124`), so the file is
-unowned: the warning `test-ownership/ungoverned-test-file` (`owned_tests.py:242`), or, with no
-adoption record holding it, `unowned-test` where a sibling test is already owned. `unowned_managed_files` holds a test
-by `owns_tests:` alone (`src/irminsul/adoption.py:1133`), so `adoption update` keeps it in
-the record. `Ranker._maintainer` reads `owns_tests:` alone
-(`src/irminsul/ranked_tests.py:247`). The adoption seal starts from every claim,
-`owned = set(graph.claims)` in `_owned_now` (`src/irminsul/checks/adoption_seal.py:668`),
-and `_owned_at_ref` adds `owners(describes, displays)` to the exact entries
-(`adoption_seal.py:754`), so for the seal the file is owned: `check --diff` on a change that
-edits both recorded files is `diff-integrity/adoption-debt-touched` for `tests/test_root.py`
-and not for `src/test_widget.py`. `co-change` counts the `describes:` claim too: an edit
-to `src/test_widget.py` raises `co-change/unreflected-change` on the doc that claims
-`src/*.py`.
+### `context-gives-a-recorded-test-no-useful-next-step-in-two-cases`
 
-No doc decides it. The decision record
-`docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md` (line 134), says
-every managed file it does not name is reportable "apart from the skip list and files
-governed as tests"; `docs/components/frontmatter.md` (line 39) calls `owns_tests:`
-"maintenance ownership of a test implementation file ... enforced by `test-ownership`"; the
-suggestion of `adoption-debt-touched` says `describes:` "(or `owns_tests:` for a test)"
-(`adoption_seal.py:106`). In the code, the docstring of `unowned_managed_files` says "a
-test answers to `owns_tests:` and ordinary source to `describes:`" (`adoption.py:1104`),
-and the `ungoverned-test-file` message the run printed says the file "is exempt from
-describes ownership because its name reads as a test" (`owned_tests.py:266`). Those
-point to `owns_tests:` alone, and the suggestion at
-`adoption_seal.py:653` to add the file to a doc's `describes:` would then send a test's
-author wrong. `docs/components/adoption-record.md` (line 122), "every managed file with no
-owning document today", reads either way. Neither this repository nor any fixture under
-`tests/fixtures/repos` holds such a file (swept 2026-12-10: 38 loaded repositories, none
-with a test-shaped file that `describes:` claims and no `owns_tests:` entry names), so
-either answer changes nothing here.
+Found by the review of the test-ownership change on 2026-12-10. `irminsul context` now
+warns before an edit to a recorded test that no `owns_tests:` entry names, but not in two
+cases. A tie: two docs claim `src/*.py`, the adoption record holds `src/test_x.py`, and no
+entry names it; `context src/test_x.py` prints "ambiguous ownership" with no note, since
+the note is withheld whenever there are candidates (`src/irminsul/context.py`, the code
+that builds `UnmatchedPath.recorded_debt`), and its docstring's "owned as far as
+`diff-integrity` is concerned" is no longer true of a test, yet `check --diff` on an edit
+fails `diff-integrity/adoption-debt-touched` (the repository already fails
+`uniqueness/duplicate-claim` there, so it is rare). And the next action an unmatched test
+brings is `irminsul list undocumented --all`, which never lists a test and printed
+"(none)" in a Go repository (`_has_unowned_source` in `src/irminsul/context.py`); the same
+happened on `main` for a colocated test no doc claims. Each changes what `context` prints,
+so it is the owner's call.
 
-Two answers. A `describes:` claim owns a test everywhere: the check, the record and the
-ranker change. Or only `owns_tests:` owns a test everywhere: the seal changes. Either
-decides what `test-ownership`, the adoption record and the seal report, so it is the
-owner's call.
+### `a-recorded-test-still-gets-the-ungoverned-test-file-hint`
 
-Two more places read the same entries. `Ranker._maintainer` in
-`src/irminsul/ranked_tests.py` names, for a test, the first doc by path whose entry is that
-string, and asks neither whether the file is governed as a test nor whether it exists.
-`_declared_test_routes` in `src/irminsul/context.py` answers another question, which docs
-to read when a test changes, and matches a pattern or a directory on purpose. Which doc is
-answerable for a test file is the question the four share, and `_maintainer` asks it too.
+Run on 2026-12-10 on a repository with `src/widget.py` and `src/test_widget.py`, no doc, and
+`irminsul adoption init` run: the record holds `src/test_widget.py`, and `check` reports
+`test-ownership/ungoverned-test-file` for it, a hint, so `check --fail-on hint` exits 1 with
+nothing a change could answer short of an `owns_tests:` owner or a test root. The
+`unowned-test` finding is excepted by the record (`debt` in `_unowned`,
+`src/irminsul/checks/owned_tests.py`) and `_ungoverned` asks `_must_be_owned` without it.
+Whether the record should except this hint too, as it excepts `unowned-test`, or the hint is
+right to say a recorded test is still governed by no policy, is the owner's call: either
+changes what `test-ownership` reports and what the gate fails on.
 
 ### `a-docs-frontmatter-is-read-from-text-by-three-functions`
 

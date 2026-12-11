@@ -661,6 +661,12 @@ def test_a_new_cross_repo_test_cannot_be_recorded_as_debt(tmp_path: Path) -> Non
     codes = _codes(docs)
 
     assert "adoption-record/debt-not-at-source-revision test_new.py" in codes
+    [found] = [
+        f
+        for f in check_findings(docs)
+        if f["code"] == "adoption-record/debt-not-at-source-revision" and f["path"] == "test_new.py"
+    ]
+    assert "owns_tests" in found["suggestion"] and "describes" not in found["suggestion"]
 
 
 # ------------------------------------------- an absent checkout is the quietest state there is
