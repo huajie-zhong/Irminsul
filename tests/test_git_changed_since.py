@@ -347,10 +347,16 @@ def _said_by_a_cli_run(result: object, ref_of: Callable[[str], str | None]) -> _
     from typer.testing import Result
 
     assert isinstance(result, Result)
-    output = cli_output(result)
     if result.exit_code == 2:
-        return _Said(_words(output), None)
-    return _Said(None, ref_of(result.stdout))
+        return _Said(_words(cli_output(result)), None)
+    return _Said(None, ref_of(_json_stdout(result)))
+
+
+def _json_stdout(result: object) -> str:
+    from typer.testing import Result
+
+    assert isinstance(result, Result)
+    return result.stdout
 
 
 def _check_diff(root: Path, ref: str, via: str) -> _Said:
