@@ -1899,23 +1899,24 @@ without saying that it is one. Resolve a directory to the docs whose `describes`
 match files under it, and say "extra doc" for a guidance file. Found by the PR 12e lane and
 the PR 12 design survey, reproduced on 2026-10-28.
 
+### `nothing-asks-for-context-before-judging-what-a-command-printed`
+
+On 2026-12-11 an agent treated a name match as a tool error without checking the rule.
+The review queue paired the work kind `classify` with a deleted method of that name.
+The legend gave the agent no reason to expect an unrelated label to match. The draft
+`the-review-queue-explains-why-a-name-matched` proposes explaining the rule once in the
+legend and asking agents to check a command's rule and inputs before reporting a bug.
+
 ### `explain-knows-only-finding-codes`
 
-On 2026-12-11 an agent reported `list review --changed` as in its way for queuing
-`docs/components/new-list-regen.md:76`, whose `classify` names a work-kind label, after a
-change deleted the method `FenceTracker.classify`. The pairing is the rule that doc states at
-line 96, a bare name pairs with the one definition of that name, but nothing pointed there
-when the item was read: `irminsul explain names-changed-code` answers "unknown code" and exits
-2. `explain` reads finding codes only (`finding_sources()` in
-`src/irminsul/checks/pipeline.py`), so the same holds for each code another command prints
-beside an item: the review queue's markers, the blocker codes of `change verify`,
-`change finalize` and `change transition`, and the work kinds of `list lifecycle`, 37 on this
-day. The first rule of "What a finding tells you" in `AGENTS.md`, that a finding is right about
-its fact, names findings only too. The same miss happened on 2026-10-30, when a reason a
-decision record states was reported as unrecorded. The draft RFC
-`explain-answers-for-every-code-a-command-prints` proposes the repair; a note on every printed
-item and a loop step asking for `context` before judging output were weighed there and not
-chosen.
+At `aa54084`, `irminsul explain` exits 2 for 11 review markers, 18 blocker codes specific
+to the change commands and 8 lifecycle work kinds. For example, `change status` can print
+`missing-adr`, yet `irminsul explain missing-adr` reports an unknown code. The lookup in
+`src/irminsul/cli.py` reads only `finding_sources()`. A separate decision could extend it
+to these groups. Keep names as printed where unambiguous, test for collisions, reuse each
+producer's text and explain how a result is decided. A reader in an adopting repository
+may have no local copy of Irminsul's component docs. A lookup helps a reader who asks,
+and leaves open how a reader learns to ask.
 
 ### `no-command-lists-declarations`
 
