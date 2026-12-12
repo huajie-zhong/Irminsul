@@ -431,12 +431,13 @@ making a feature, a refactor and an RFC-driven change in it.
 - The `unreconciled-scope` blocker of `change verify` and `change finalize` says the change touches
   components the RFC's `affects` does not declare, to be added if the RFC covers them or moved out
   of the change. It no longer names a removed code or offers a "reviewed exception" nothing reads.
-- `change finalize`'s `ambiguous-owner` blocker, when no component in `affects` claims a
+- `change finalize`'s `ambiguous-owner` blocker, when no component in `affects` owns a
   requirement's bindings, names the components that do and lists the declared ones to choose from.
-- `change finalize` owns a bound test file as the change footprint does, by the `owns_tests:`
-  entry that names it before any `describes:` claim. A requirement bound only to a test that a
-  declared component owns that way no longer needs `--owner` when `affects` declares several
-  components; one bound to code one component claims and to a test another owns now needs it.
+- `change finalize` owns a bound test file by the rule the change footprint uses: the
+  `owns_tests:` entry that names it, before any `describes:` claim. A requirement bound only to
+  a test that a declared component owns that way no longer needs `--owner` when `affects`
+  declares several components; one bound to code one component claims and to a test another
+  owns now needs it when `affects` declares both.
 - The `irminsul new rfc` template asks for the Problem's worked example in plain words, with exact
   commands, file names and ids under `## Design detail`, so following it no longer draws
   `rfc-structure/dense-paragraph`.

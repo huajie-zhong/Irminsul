@@ -212,7 +212,8 @@ def resolve_owns_tests[K](
     Every reader that asks whether a test has an owner goes through here, so that two of
     them cannot hold one file to different rules: the `test-ownership` check, the adoption
     record, the adoption seal on both sides of a change, the ranker `irminsul context`
-    orders tests with, and the note `context` prints before an edit to a recorded test. A
+    orders tests with, the note `context` prints before an edit to a recorded test, and
+    `file_owners`, which the change footprint and `change finalize` ask first. A
     reader that asks which doc to read or to re-read for a file, as `co-change` does, keeps
     reading `describes:`: that is a routing question, not an ownership one. `K` is whatever
     names a doc to the caller.

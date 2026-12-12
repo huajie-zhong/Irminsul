@@ -628,7 +628,7 @@ def test_finalize_names_who_claims_the_bindings_when_affects_declares_none_of_th
 
     [blocker] = [b for b in plan.blockers if b.code == "ambiguous-owner"]
     assert blocker.message == (
-        "requirement 'sso-login' has no plausible owner: its bindings are claimed by auth, "
+        "requirement 'sso-login' has no plausible owner: its bindings are owned by auth, "
         "which `affects` does not declare; an explicit choice is required"
     )
     assert blocker.suggestion == (
@@ -649,7 +649,7 @@ def test_finalize_says_when_no_component_claims_the_bindings(repo: Path) -> None
     plan = plan_finalize(graph, config, repo, _RFC, bindings=_BINDINGS, env={})
 
     [blocker] = [b for b in plan.blockers if b.code == "ambiguous-owner"]
-    assert "no component claims any of its bindings" in blocker.message
+    assert "no component owns any of its bindings" in blocker.message
     assert blocker.suggestion == "pass --owner sso-login=<one of: billing, login-flow>"
 
 
@@ -693,6 +693,35 @@ def test_finalize_asks_for_an_owner_when_a_test_binding_is_owned_by_another_comp
         "requirement 'sso-login' has multiple plausible owners: auth, billing; "
         "an explicit choice is required"
     )
+
+
+def test_finalize_takes_an_owns_tests_entry_over_another_docs_describes_claim_on_one_file(
+    repo: Path,
+) -> None:
+    _declare_only(repo, "auth", "billing")
+    (repo / "app" / "auth" / "test_login.py").write_text(
+        "def test_login() -> None:\n    assert True\n", encoding="utf-8"
+    )
+    replace_text(
+        repo,
+        "docs/components/billing.md",
+        "recommended_tests:\n",
+        "owns_tests:\n  - app/auth/test_login.py\nrecommended_tests:\n",
+    )
+    graph, config = _graph(repo)
+
+    plan = plan_finalize(
+        graph,
+        config,
+        repo,
+        _RFC,
+        bindings={"sso-login": ["app/auth/test_login.py#test_login"]},
+        env={},
+    )
+
+    assert plan.blockers == ()
+    [promotion] = plan.promotions
+    assert promotion.owner == "billing"
 
 
 def test_finalizing_is_not_blocked_by_the_finding_that_asks_for_it(

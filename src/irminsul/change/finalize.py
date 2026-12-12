@@ -254,7 +254,7 @@ def _plan_promotions(
 
         marker_payloads: list[str] = []
         binding_owner_candidates: set[str] = set()
-        binding_claimants: set[str] = set()
+        binding_owners: set[str] = set()
 
         if req.provenance == "code":
             if not req_bindings:
@@ -301,7 +301,7 @@ def _plan_promotions(
                     continue
                 marker_payloads.append(f"{target} @sha256:{resolution.current}")
                 for owner_id in file_owners(graph, path_part, graph.claims.get(path_part, [])):
-                    binding_claimants.add(owner_id)
+                    binding_owners.add(owner_id)
                     if owner_id in declared:
                         binding_owner_candidates.add(owner_id)
         elif req_bindings:
@@ -325,7 +325,7 @@ def _plan_promotions(
             req.req_id,
             owner_choices,
             sorted(binding_owner_candidates),
-            sorted(binding_claimants),
+            sorted(binding_owners),
             declared,
             blockers,
             rfc_path,
@@ -362,7 +362,7 @@ def _choose_owner(
     req_id: str,
     owner_choices: list[str],
     candidates: list[str],
-    claimants: list[str],
+    binding_owners: list[str],
     declared: list[str],
     blockers: list[Issue],
     rfc_path: str,
@@ -417,18 +417,18 @@ def _choose_owner(
         )
         suggestion = f"pass --owner {req_id}=<one of: {', '.join(candidates)}>"
     else:
-        claimed = (
-            f"its bindings are claimed by {', '.join(claimants)}, which `affects` does not declare"
-            if claimants
-            else "no component claims any of its bindings, so `affects` is the only source of one"
+        owned = (
+            f"its bindings are owned by {', '.join(binding_owners)}, which `affects` does not declare"
+            if binding_owners
+            else "no component owns any of its bindings, so `affects` is the only source of one"
         )
         message = (
-            f"requirement '{req_id}' has no plausible owner: {claimed}; "
+            f"requirement '{req_id}' has no plausible owner: {owned}; "
             "an explicit choice is required"
         )
         suggestion = f"pass --owner {req_id}=<one of: {', '.join(declared)}>"
-        if claimants:
-            suggestion += f", or declare {', '.join(claimants)} in `affects`"
+        if binding_owners:
+            suggestion += f", or declare {', '.join(binding_owners)} in `affects`"
     blockers.append(
         Issue(code="ambiguous-owner", message=message, path=rfc_path, suggestion=suggestion)
     )
