@@ -1899,23 +1899,23 @@ without saying that it is one. Resolve a directory to the docs whose `describes`
 match files under it, and say "extra doc" for a guidance file. Found by the PR 12e lane and
 the PR 12 design survey, reproduced on 2026-10-28.
 
-### `nothing-asks-for-context-before-judging-what-a-command-printed`
+### `explain-knows-only-finding-codes`
 
 On 2026-12-11 an agent reported `list review --changed` as in its way for queuing
 `docs/components/new-list-regen.md:76`, whose `classify` names a work-kind label, after a
 change deleted the method `FenceTracker.classify`. The pairing is the rule that doc states at
-line 96, a bare name pairs with the one definition of that name, and
-`irminsul context src/irminsul/listing/changed_code.py` names that doc on its first line, but
-nothing pointed there when the item was read. The legend line for `names-changed-code`
-(`src/irminsul/listing/review.py:79-83`) says what the marker means and not how a name is
-paired or where that is written; `irminsul explain names-changed-code` answers "unknown code"
-and exits 2; and the loop in `AGENTS.md` asks an agent to read the owning docs through
-`context` only before editing. The same gap
-was met on 2026-10-30, when a reason a decision record states was reported as unrecorded.
-Two repairs, each the owner's call: the queue's legend names the doc that holds each marker's
-rule, or `explain` accepts the queue's markers as it accepts finding codes, which changes its
-exit code for those names; and the loop's second step asks for `context` before explaining or
-judging what code does, not only before editing, which changes the guidance `init` writes.
+line 96, a bare name pairs with the one definition of that name, but nothing pointed there
+when the item was read: `irminsul explain names-changed-code` answers "unknown code" and exits
+2. `explain` reads finding codes only (`finding_sources()` in
+`src/irminsul/checks/pipeline.py`), so the same holds for each code another command prints
+beside an item: the review queue's markers, the blocker codes of `change verify`,
+`change finalize` and `change transition`, and the work kinds of `list lifecycle`, 37 on this
+day. The first rule of "What a finding tells you" in `AGENTS.md`, that a finding is right about
+its fact, names findings only too. The same miss happened on 2026-10-30, when a reason a
+decision record states was reported as unrecorded. The draft RFC
+`explain-answers-for-every-code-a-command-prints` proposes the repair; a note on every printed
+item and a loop step asking for `context` before judging output were weighed there and not
+chosen.
 
 ### `no-command-lists-declarations`
 
