@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from irminsul.anchors import Anchor, resolve
+from irminsul.change.footprint import file_owners
 from irminsul.change.gate import Issue
 from irminsul.change.report import ChangeError, ChangeReport, build_change_report
 from irminsul.checks.base import Fix
@@ -36,7 +37,6 @@ from irminsul.checks.rfc_follow_through import (
     implements_fix,
     stable_status_fixes,
 )
-from irminsul.checks.uniqueness import most_specific_claims
 from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.docgraph_index import Requirement, global_requirement_id, slugify
@@ -300,10 +300,10 @@ def _plan_promotions(
                     )
                     continue
                 marker_payloads.append(f"{target} @sha256:{resolution.current}")
-                for claim_node, _, _ in most_specific_claims(graph.claims.get(path_part, [])):
-                    binding_claimants.add(claim_node.id)
-                    if claim_node.id in declared:
-                        binding_owner_candidates.add(claim_node.id)
+                for owner_id in file_owners(graph, path_part, graph.claims.get(path_part, [])):
+                    binding_claimants.add(owner_id)
+                    if owner_id in declared:
+                        binding_owner_candidates.add(owner_id)
         elif req_bindings:
             blockers.append(
                 Issue(

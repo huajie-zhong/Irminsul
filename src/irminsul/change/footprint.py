@@ -10,12 +10,12 @@ answers it.
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from irminsul.checks.globs import is_configured_source_path
-from irminsul.checks.uniqueness import most_specific_claims, resolve_claims
+from irminsul.checks.uniqueness import Claim, most_specific_claims, resolve_claims
 from irminsul.config import docs_root_prefix
 from irminsul.declared_tests import matching_paths
 from irminsul.docgraph import DocGraph, DocNode, rfc_nodes
@@ -43,6 +43,14 @@ class Footprint:
     that it covers what the change did — nothing in Irminsul executes a test."""
 
 
+def file_owners(graph: DocGraph, display: str, claims: Sequence[Claim]) -> list[str]:
+    """The ids of the component docs that own `display`: those whose `owns_tests:` entry
+    names it, else the most specific of its `claims`."""
+    return [node.id for node in graph.test_owners.owners.get(display, [])] or [
+        node.id for node, _, _ in most_specific_claims(claims)
+    ]
+
+
 def touched_components(graph: DocGraph, changed_paths: frozenset[str]) -> Footprint:
     """Resolve `changed_paths` (repo-relative POSIX) to owning components.
 
@@ -68,11 +76,8 @@ def touched_components(graph: DocGraph, changed_paths: frozenset[str]) -> Footpr
 
     touched: dict[str, list[str]] = {}
     unowned: list[str] = []
-    test_owners = graph.test_owners.owners
     for _, display in changed_source:
-        owner_ids = [node.id for node in test_owners.get(display, [])] or [
-            node.id for node, _, _ in most_specific_claims(claims_by_file.get(display, []))
-        ]
+        owner_ids = file_owners(graph, display, claims_by_file.get(display, []))
         if not owner_ids:
             unowned.append(display)
             continue

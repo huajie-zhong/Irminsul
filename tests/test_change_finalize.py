@@ -653,6 +653,48 @@ def test_finalize_says_when_no_component_claims_the_bindings(repo: Path) -> None
     assert blocker.suggestion == "pass --owner sso-login=<one of: billing, login-flow>"
 
 
+def test_finalize_takes_the_owner_of_a_test_binding_from_the_owns_tests_entry_naming_it(
+    repo: Path,
+) -> None:
+    _declare_only(repo, "auth", "billing")
+    replace_text(
+        repo,
+        _OWNER_DOC,
+        "recommended_tests:\n",
+        "owns_tests:\n  - tests/test_auth.py\nrecommended_tests:\n",
+    )
+    graph, config = _graph(repo)
+
+    plan = plan_finalize(
+        graph, config, repo, _RFC, bindings={"sso-login": ["tests/test_auth.py#test_login"]}, env={}
+    )
+
+    assert plan.blockers == ()
+    [promotion] = plan.promotions
+    assert promotion.owner == "auth"
+
+
+def test_finalize_asks_for_an_owner_when_a_test_binding_is_owned_by_another_component(
+    repo: Path,
+) -> None:
+    _declare_only(repo, "auth", "billing")
+    replace_text(
+        repo,
+        "docs/components/billing.md",
+        "recommended_tests:\n",
+        "owns_tests:\n  - tests/test_auth.py\nrecommended_tests:\n",
+    )
+    graph, config = _graph(repo)
+
+    plan = plan_finalize(graph, config, repo, _RFC, bindings=_BINDINGS, env={})
+
+    [blocker] = [b for b in plan.blockers if b.code == "ambiguous-owner"]
+    assert blocker.message == (
+        "requirement 'sso-login' has multiple plausible owners: auth, billing; "
+        "an explicit choice is required"
+    )
+
+
 def test_finalizing_is_not_blocked_by_the_finding_that_asks_for_it(
     fixture_repo: Callable[[str], Path],
 ) -> None:
