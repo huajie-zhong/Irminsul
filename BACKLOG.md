@@ -1909,7 +1909,8 @@ line 96, a bare name pairs with the one definition of that name, and
 nothing pointed there when the item was read. The legend line for `names-changed-code`
 (`src/irminsul/listing/review.py:79-83`) says what the marker means and not how a name is
 paired or where that is written; `irminsul explain names-changed-code` answers "unknown code"
-and exits 2; and the loop in `AGENTS.md` asks for `context` only before editing. The same gap
+and exits 2; and the loop in `AGENTS.md` asks an agent to read the owning docs through
+`context` only before editing. The same gap
 was met on 2026-10-30, when a reason a decision record states was reported as unrecorded.
 Two repairs, each the owner's call: the queue's legend names the doc that holds each marker's
 rule, or `explain` accepts the queue's markers as it accepts finding codes, which changes its
