@@ -1903,9 +1903,10 @@ the PR 12 design survey, reproduced on 2026-10-28.
 
 On 2026-12-11 an agent treated a name match as a tool error without checking the rule.
 The review queue paired the work kind `classify` with a deleted method of that name.
-The legend gave the agent no reason to expect an unrelated label to match. The draft
-`the-review-queue-explains-why-a-name-matched` proposes explaining the rule once in the
-legend and asking agents to check a command's rule and inputs before reporting a bug.
+The legend gave the agent no reason to expect an unrelated label to match. The owner
+accepted `the-review-queue-explains-why-a-name-matched` on 2026-12-11. Its tasks cover
+explaining the rule once in the legend and asking agents to check a command's rule and
+inputs before reporting a bug.
 
 ### `explain-knows-only-finding-codes`
 

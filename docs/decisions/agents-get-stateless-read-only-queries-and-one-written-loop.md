@@ -122,6 +122,12 @@ rate-limited and makes a run depend on the network.
   repository's root `AGENTS.md` carries the same section, which a test compares. The
   [agent protocol](../guides/agent-protocol.md) keeps tying a sentence to a test, acting on a
   finding, reviewing a change and changing direction.
+- **Check the rule before reporting a tool bug** (accepted, implementation pending).
+  The root guidance asks agents to check the rule and the inputs even when a command
+  returns nothing. Start with the legend or suggestion, use `irminsul explain` for a
+  finding, and consult help and documentation if needed. Say what happened and what was
+  expected. Distinguish a bug in the implementation from a reason to question the rule
+  itself, and name anything that could not be verified.
 - **The author's loop asks for the queue alone, and a reviewer reads what the change wrote.**
   Step 4 names `list review --changed`, for the sentences the change may have made stale and
   did not write, and never `--written`, since the author has just read what it wrote. The
@@ -220,3 +226,6 @@ rate-limited and makes a run depend on the network.
   of the loop and the reviewer's step of the protocol no longer say Python, as
   [Each language reads its code through one interface](../rfcs/each-language-reads-its-code-through-one-interface.md)
   decides.
+- 2026-12-11 Accepted [The review queue explains why a name matched](../rfcs/the-review-queue-explains-why-a-name-matched.md).
+  The root guidance asks for verification when an agent is about to report a bug,
+  so ordinary runs need no extra lookup.

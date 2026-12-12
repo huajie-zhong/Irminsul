@@ -1,13 +1,15 @@
 ---
 id: the-review-queue-explains-why-a-name-matched
 title: The review queue explains why a name matched
-status: draft
-summary: "The review legend would explain how a bare name can match a changed definition, and the agent guide would ask readers to check the rule and its inputs before reporting a bug."
+status: stable
 describes: []
-rfc_state: draft
+rfc_state: accepted
 affects:
   - new-list-regen
   - init
+resolved_by: docs/decisions/derive-facts-and-leave-meaning-to-the-reader.md
+summary: "The accepted design explains bare name matches in the review legend and asks agents to check the rule and inputs before reporting a bug."
+required_updates: []
 weight: small
 ---
 
@@ -17,7 +19,7 @@ weight: small
 
 An agent reviewing a deletion can see why a sentence about a label appeared beside
 a method with the same name. The existing legend can explain the match once per list.
-Two decisions need the owner.
+The owner accepted both decisions on 2026-12-11.
 
 ## Decisions
 
@@ -116,3 +118,11 @@ to follow it.
 - [ ] `T1` Revise the shared marker meaning and test both output formats with a removed method, an added definition and an absent marker. Preserve the word limit and pairing. (req: the-legend-gives-the-bare-name-rule)
 - [ ] `T2` Update `src/irminsul/init/scaffolds/AGENTS.md.j2` and the matching section in the root `AGENTS.md` together. Test the generated guidance in `tests/test_init.py`. (req: check-the-rule-before-reporting-a-bug)
 - [ ] `T3` Update the review and init component docs and the changelog, and close only the backlog entry `nothing-asks-for-context-before-judging-what-a-command-printed`. (component: new-list-regen)
+
+## Resolution
+
+Accepted on 2026-12-11. The reader gets the reason in the output already at hand.
+[Derive facts and leave meaning to the reader](../decisions/derive-facts-and-leave-meaning-to-the-reader.md)
+records the legend decision.
+[Agents get stateless read-only queries and one written loop](../decisions/agents-get-stateless-read-only-queries-and-one-written-loop.md)
+records when agents should check the rule. The resolver stays unchanged.

@@ -122,6 +122,11 @@ its change connects to.
   `edited` item in `--written`. `list review` alone lists these sentences, and
   `context --after-edit` none of them. Whether a queued sentence still holds is
   meaning, so none of this is a finding.
+- **The legend explains why a name can match** (accepted, implementation pending).
+  In plain output and JSON, the one explanation of `names-changed-code` says that a bare
+  name can match the only definition of that name on either side of the change. It asks
+  the reader to check what the sentence means. A label can share a method's name, and
+  a reader who sees the connection as an obvious mistake may never ask for help.
 - **Freshness marks what to read.** Without a change, an item is marked only when a line of the
   definition it names, a function's or class's range, a surface identity's declaring line, or a
   whole file for a path, changed after the doc's last commit, by one `git blame` per file;
@@ -196,3 +201,5 @@ its change connects to.
   2026-12-09, after a corrected sentence left one copy in a Python string and one in a
   workflow template. The `list review` bullet names it, and names the reminder of an
   accepted RFC's open tasks, which `--changed` lists and the bullet had left out.
+- 2026-12-11 Accepted [The review queue explains why a name matched](../rfcs/the-review-queue-explains-why-a-name-matched.md).
+  The shared legend explains the existing pairing once, even when many sentences match.
