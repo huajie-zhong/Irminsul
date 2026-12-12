@@ -1899,6 +1899,23 @@ without saying that it is one. Resolve a directory to the docs whose `describes`
 match files under it, and say "extra doc" for a guidance file. Found by the PR 12e lane and
 the PR 12 design survey, reproduced on 2026-10-28.
 
+### `nothing-asks-for-context-before-judging-what-a-command-printed`
+
+On 2026-12-11 an agent reported `list review --changed` as in its way for queuing
+`docs/components/new-list-regen.md:76`, whose `classify` names a work-kind label, after a
+change deleted the method `FenceTracker.classify`. The pairing is the rule that doc states at
+line 96, a bare name pairs with the one definition of that name, and
+`irminsul context src/irminsul/listing/changed_code.py` names that doc on its first line, but
+nothing pointed there when the item was read. The legend line for `names-changed-code`
+(`src/irminsul/listing/review.py:79-83`) says what the marker means and not how a name is
+paired or where that is written; `irminsul explain names-changed-code` answers "unknown code"
+and exits 2; and the loop in `AGENTS.md` asks for `context` only before editing. The same gap
+was met on 2026-10-30, when a reason a decision record states was reported as unrecorded.
+Two repairs, each the owner's call: the queue's legend names the doc that holds each marker's
+rule, or `explain` accepts the queue's markers as it accepts finding codes, which changes its
+exit code for those names; and the loop's second step asks for `context` before explaining or
+judging what code does, not only before editing, which changes the guidance `init` writes.
+
 ### `no-command-lists-declarations`
 
 No command lists a doc's anchors, its claim markers, or which doc is the only code-span
