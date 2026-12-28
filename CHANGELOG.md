@@ -6,6 +6,10 @@ Gaps that fresh agents hit while adopting Irminsul in a small brownfield project
 making a feature, a refactor and an RFC-driven change in it.
 
 **Adopting and scaffolding.**
+- The agent guidance `irminsul init` writes into the root `AGENTS.md` now asks an agent to check
+  the rule and the inputs a command used before it reports a tool bug, an empty result included.
+  A root `AGENTS.md` written earlier keeps its old section. `irminsul init --force` refreshes it
+  and rewrites other scaffold files too, so copying the paragraph in by hand is the narrower change.
 - `irminsul init` writes `docs/decisions/INDEX.md` and no other `INDEX.md`, since a doc directly
   in a layer's folder needs none to be placed. The scaffolded `docs/README.md` names the
   foundation, architecture, components, RFC and guides folders in code spans instead of

@@ -116,8 +116,8 @@ to follow it.
 ## Tasks
 
 - [x] `T1` Revise the shared marker meaning and test both output formats with a removed method, an added definition and an absent marker. Preserve the word limit and pairing. (req: the-legend-gives-the-bare-name-rule)
-- [ ] `T2` Update `src/irminsul/init/scaffolds/AGENTS.md.j2` and the matching section in the root `AGENTS.md` together. Test the generated guidance in `tests/test_init.py`. (req: check-the-rule-before-reporting-a-bug)
-- [ ] `T3` Update the review and init component docs and the changelog, and close only the backlog entry `nothing-asks-for-context-before-judging-what-a-command-printed`. (component: new-list-regen)
+- [x] `T2` Update `src/irminsul/init/scaffolds/AGENTS.md.j2` and the matching section in the root `AGENTS.md` together. Test the generated guidance in `tests/test_init.py`. (req: check-the-rule-before-reporting-a-bug)
+- [x] `T3` Update the review and init component docs and the changelog, and close only the backlog entry `nothing-asks-for-context-before-judging-what-a-command-printed`. (component: new-list-regen)
 
 ## Resolution
 
