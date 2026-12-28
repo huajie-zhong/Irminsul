@@ -33,9 +33,8 @@ Answered by the owner on 2026-10-29:
   each doc in the foundation layer whose body prose differs between the merge base and the
   working tree. A change to frontmatter alone, such as a re-pin, is not reported. A new
   foundation doc is reported too, since it adds a principle.
-- **The answer.** `Irminsul-Reviewed: foundation-changed <path> reason="..."`, through the one
-  acknowledgement step of `every-warning-hint-has-an-answer`, which this waits for; until then
-  only the trailers of `co-change` and `evidence-drift` are read.
+- **The answer.** `Irminsul-Reviewed: diff-integrity/foundation-changed <path> reason="..."`,
+  through the one acknowledgement step of `every-warning-hint-has-an-answer`.
 - **Not chosen.** A certain finding: an agent cannot honestly answer it, and the owner's
   answer is the trailer anyway. Blocking only `## Non-goals`: every principle binds.
 - **Evidence.** Agent D's commit in the dogfood repo, which edited

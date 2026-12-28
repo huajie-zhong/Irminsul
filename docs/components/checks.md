@@ -244,6 +244,14 @@ A base configuration that does not load is read back through its history. `_base
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_line_above_a_rule_does_not_hide_a_rewrite_of_the_decision @sha256:54c9f79c1dc5 -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_on_the_decision_heading_does_not_hide_a_rewrite_of_the_decision @sha256:5c48c08fe84e -->
 
+`diff-integrity/foundation-changed` compares the body of each doc in the foundation layer at the merge base with where the change ends. `_foundation_changes` reads both through `_body_wording`, the reading `decision-rewritten` gives a `## Decision`, so frontmatter, anchors' pins, white space, backticks and an inline link's target are left out. A doc added, deleted, or moved into or out of the layer is reported; a rename inside the layer is read at its old path.
+<!-- anchor: tests/test_diff_integrity.py#test_a_narrowed_non_goal_is_a_hint_naming_the_doc @sha256:16660e2f1c60 -->
+<!-- anchor: tests/test_diff_integrity.py#test_an_edit_that_leaves_the_body_prose_is_not_reported @sha256:7a4ccbeb1edf -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_new_foundation_doc_is_reported @sha256:49cc444a832d -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_deleted_foundation_doc_is_reported @sha256:e0b1b1f7746d -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_doc_moved_across_the_foundation_boundary_is_reported @sha256:4d81dbb6c33a -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_foundation_doc_renamed_inside_the_layer_is_not_reported @sha256:583963e538b6 -->
+
 Three removal seals are answered by a trailer, and each names what was removed as its subject, because the trailer step matches a finding by its path and its subject, and one doc can lose two things in one change. `diff-integrity/anchor-removed` names the anchor as `path#symbol`, or as the bare path when it bound a whole file. `diff-integrity/inventory-removed` names the entry as `source#kind`, since a doc may hold two entries on one source. `diff-integrity/implemented-rfc-removed` names the RFC's own path, which is the trailer's path too, so folding an implemented RFC into a decision record has an answer. Without a trailer each stays an error, and a trailer that names one of two removed anchors leaves the other one.
 <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_pruned_paragraph_is_info_quoting_its_reason @sha256:bf7bb4ab1528 -->
 <!-- anchor: tests/test_acknowledgement.py#test_the_same_pruned_paragraph_with_no_trailer_is_an_error @sha256:70be5d9a38c0 -->

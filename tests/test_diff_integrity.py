@@ -2701,3 +2701,169 @@ def test_explain_decision_rewritten_is_answered_by_a_trailer_or_a_superseding_re
     ) in result.output
     assert "acknowledge with: Irminsul-Reviewed: diff-integrity/decision-rewritten" in result.output
     assert "supersedes this one" in result.output
+
+
+_FOUNDATION = "docs/foundation/principles.md"
+_FOUNDATION_CHANGED = "diff-integrity/foundation-changed"
+
+
+def _principles(
+    body: str = "## Non-goals\n\nNo budgets.\n",
+    *,
+    summary: str = "What it is for.",
+    claim_pin: str = _PIN,
+    anchor_pin: str = _PIN,
+    slug: str = "principles",
+) -> str:
+    return (
+        f"---\nid: {slug}\ntitle: Principles\nstatus: stable\nsummary: {summary}\n"
+        "claims:\n  - id: runs\n    state: implemented\n    kind: invariant\n"
+        "    claim: A runs.\n    evidence:\n      - src/a.py\n"
+        f"    pinned:\n      src/a.py: sha256:{claim_pin}\n---\n\n# Principles\n\n{body}\n"
+        "Every other sentence of this doc stays as it was, so that a rename of the file\n"
+        "is read as a rename and not as a deletion beside an addition.\n\n"
+        f"<!-- anchor: src/a.py#run @sha256:{anchor_pin} -->\n"
+    )
+
+
+def _foundation_repo(root: Path, text: str | None = None) -> str:
+    _repo(root)
+    write(root, "src/a.py", "def run():\n    return 1\n")
+    write(root, _FOUNDATION, _principles() if text is None else text)
+    return commit_all(root, "a foundation doc", when=_AT)
+
+
+def _foundation_reports(root: Path, base: str) -> list[tuple[str, str]]:
+    return [
+        (found["path"], found["severity"])
+        for found in findings_of(root, _FOUNDATION_CHANGED, "--diff", base)
+    ]
+
+
+def _narrowed() -> str:
+    return _principles("## Non-goals\n\nNo budgets, except ours.\n")
+
+
+def test_a_narrowed_non_goal_is_a_hint_naming_the_doc(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, _FOUNDATION, _narrowed())
+    commit_all(tmp_path, "narrow the non-goal", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+    (found,) = findings_of(tmp_path, _FOUNDATION_CHANGED, "--diff", base)
+    assert f'{_FOUNDATION_CHANGED} {_FOUNDATION} reason="..."' in found["suggestion"]
+
+
+def test_an_uncommitted_foundation_edit_is_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, _FOUNDATION, _narrowed())
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        _principles(claim_pin=_MOVED_PIN),
+        _principles(anchor_pin=_MOVED_PIN),
+        _principles(claim_pin=_MOVED_PIN, anchor_pin=_MOVED_PIN),
+        _principles(summary="Said otherwise."),
+        _principles().replace("No budgets.\n", "No\nbudgets.\n"),
+        _principles().replace("\n", "\r\n"),
+    ],
+    ids=["claim-pin", "body-pin", "both-pins", "frontmatter", "reflow", "crlf"],
+)
+def test_an_edit_that_leaves_the_body_prose_is_not_reported(tmp_path: Path, head: str) -> None:
+    base = _foundation_repo(tmp_path)
+    (tmp_path / _FOUNDATION).write_bytes(head.encode("utf-8"))
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def test_an_edit_to_a_doc_outside_the_foundation_is_not_reported(tmp_path: Path) -> None:
+    _foundation_repo(tmp_path)
+    write(tmp_path, "docs/guides/g.md", _principles(slug="g"))
+    base = commit_all(tmp_path, "a guide", when=_AT)
+    write(tmp_path, "docs/guides/g.md", _principles("Other words.\n", slug="g"))
+    commit_all(tmp_path, "reword the guide", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def test_a_new_foundation_doc_is_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, "docs/foundation/more.md", _principles("One more.\n", slug="more"))
+
+    assert _foundation_reports(tmp_path, base) == [("docs/foundation/more.md", "warning")]
+
+
+def test_a_deleted_foundation_doc_is_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    git(tmp_path, "rm", "-q", _FOUNDATION)
+    commit_all(tmp_path, "drop the principles", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+
+
+def test_a_foundation_doc_renamed_inside_the_layer_is_not_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    git(tmp_path, "mv", _FOUNDATION, "docs/foundation/values.md")
+    write(tmp_path, "docs/foundation/values.md", _principles(slug="values"))
+    commit_all(tmp_path, "rename it", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def test_a_foundation_doc_renamed_and_reworded_is_reported_once(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    git(tmp_path, "mv", _FOUNDATION, "docs/foundation/values.md")
+    write(
+        tmp_path,
+        "docs/foundation/values.md",
+        _principles("## Non-goals\n\nNo budgets, except ours.\n", slug="values"),
+    )
+    commit_all(tmp_path, "rename and narrow", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == [("docs/foundation/values.md", "warning")]
+
+
+@pytest.mark.parametrize(
+    ("source", "destination"),
+    [(_FOUNDATION, "docs/guides/principles.md"), ("docs/guides/principles.md", _FOUNDATION)],
+    ids=["out-of-the-layer", "into-the-layer"],
+)
+def test_a_doc_moved_across_the_foundation_boundary_is_reported(
+    tmp_path: Path, source: str, destination: str
+) -> None:
+    _repo(tmp_path)
+    write(tmp_path, source, _principles())
+    base = commit_all(tmp_path, "a doc", when=_AT)
+    (tmp_path / destination).parent.mkdir(parents=True, exist_ok=True)
+    git(tmp_path, "mv", source, destination)
+    commit_all(tmp_path, "move it", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+
+
+def test_moving_the_foundation_folder_leaves_its_docs_unreported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    (tmp_path / "docs/base").mkdir()
+    git(tmp_path, "mv", _FOUNDATION, "docs/base/principles.md")
+    write_config(tmp_path, enabled=["frontmatter"], extra='[layers.foundation]\npath = "base"\n')
+    commit_all(tmp_path, "move the layer", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == []
+    write(tmp_path, "docs/base/principles.md", _narrowed())
+    assert _foundation_reports(tmp_path, base) == [("docs/base/principles.md", "warning")]
+
+
+def test_a_trailer_naming_the_doc_accepts_its_foundation_edit(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, _FOUNDATION, _narrowed())
+    commit_all(
+        tmp_path,
+        f"narrow the non-goal\n\n{reviewed(_FOUNDATION_CHANGED, _FOUNDATION)}",
+        when=_AT,
+    )
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "info")]

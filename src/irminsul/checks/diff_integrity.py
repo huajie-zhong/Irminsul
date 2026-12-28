@@ -14,6 +14,8 @@ can answer.
   the form a re-pin writes one in, is not a change;
 - a decision record that was accepted at the base no longer exists;
 - an accepted decision record's `## Decision` section was rewritten in place;
+- the body prose of a doc in the foundation layer changed, or such a doc was added,
+  deleted or moved across the layer's edge: a hint, since what it says is the owner's;
 - a source file's owning doc changed, so the old owner's prose about it may stay behind;
 - the config moved a setting the way that makes a check ask less — a check or a layer rule
   turned off, a threshold widened, the tree moved, the source walk or guidance files
@@ -82,6 +84,7 @@ from irminsul.config import (
     IrminsulConfig,
     LayerName,
     in_layer,
+    layer_of,
     layer_prefix,
     normalize_layer_path,
 )
@@ -101,6 +104,7 @@ CODE_IMPLEMENTED_RFC_CHANGED: Final = "diff-integrity/implemented-rfc-changed"
 CODE_IMPLEMENTED_RFC_REMOVED: Final = "diff-integrity/implemented-rfc-removed"
 CODE_ACCEPTED_DECISION_REMOVED: Final = "diff-integrity/accepted-decision-removed"
 CODE_DECISION_REWRITTEN: Final = "diff-integrity/decision-rewritten"
+CODE_FOUNDATION_CHANGED: Final = "diff-integrity/foundation-changed"
 _DECISION_REWRITTEN_SUGGESTION: Final = (
     "restore the record and keep the code it names, so the two still agree as accepted"
 )
@@ -160,6 +164,15 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "RFC already made the change. A correction that changes no decision, such as a "
         "typo, or a change that carries out an accepted RFC, needs no new record; a trailer "
         "naming this record says which of the two it is."
+    ),
+    CODE_FOUNDATION_CHANGED: (
+        "The body prose of a doc in the foundation layer differs from the base of the "
+        "diff: it was edited, added or deleted, or moved into or out of the layer. The "
+        "foundation is what the other docs answer to, so what it says is the owner's to "
+        "change, and nothing here judges whether this change is right. Frontmatter, "
+        "pins, white space, backticks and where an inline link points are not read as "
+        "prose, and neither is a rename inside the layer. Undo the change, or, when the "
+        "owner agreed to it, name the doc in a trailer."
     ),
     CODE_OWNER_CHANGED: (
         "A source file moved from one doc's `describes` to another's, and the doc that "
@@ -310,6 +323,7 @@ _CLASSES: Final[Mapping[str, FindingClass]] = {
     CODE_IMPLEMENTED_RFC_REMOVED: FindingClass.certain,
     CODE_ACCEPTED_DECISION_REMOVED: FindingClass.certain,
     CODE_DECISION_REWRITTEN: FindingClass.hint,
+    CODE_FOUNDATION_CHANGED: FindingClass.hint,
     CODE_OWNER_CHANGED: FindingClass.hint,
     CODE_CHECK_DISABLED: FindingClass.certain,
     CODE_LAYER_RULE_DISABLED: FindingClass.certain,
@@ -334,6 +348,9 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
     CODE_DECISION_REWRITTEN: Answer.trailer(
         "a changed decision needs a superseding record, unless an accepted RFC already made "
         "it; if this only corrects the wording or carries out that RFC, add this trailer"
+    ),
+    CODE_FOUNDATION_CHANGED: Answer.trailer(
+        "if the owner agreed to this change of the foundation, add this trailer and say why"
     ),
     CODE_OWNER_CHANGED: Answer.trailer(
         "if you re-read each sentence of this doc that still names the file and it is right, "
@@ -582,6 +599,11 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
             base_ref,
         )
     )
+    out.extend(
+        _foundation_changes(
+            sealing, config, changed, renames, renamed_from, before, after, base_ref
+        )
+    )
     out.extend(_owner_changes(graph, changed, base, base_ref, _read, after))
     head_text = after(CONFIG_FILENAME)
     head_config = parsed_config(head_text) if head_text is not None else IrminsulConfig()
@@ -722,6 +744,55 @@ def _sealed_rewrites(
                 _decision_rewritten_message(old, new, base_ref),
                 _DECISION_REWRITTEN_SUGGESTION,
                 subject=path,
+            )
+        )
+    return out
+
+
+def _foundation_changes(
+    sealing: IrminsulConfig,
+    config: IrminsulConfig,
+    changed: frozenset[str],
+    renames: dict[str, str],
+    renamed_from: dict[str, str],
+    before: Callable[[str], str | None],
+    after: Callable[[str], str | None],
+    base_ref: str,
+) -> list[Finding]:
+    """Each doc of the foundation layer whose body prose the change edited, added or took
+    away. The layer is the merge base's, and for the head the change's own too, so a moved
+    layer folder, which `layer-rule-disabled` reports, edits no doc."""
+
+    def doc_in_layer(path: str, *configs: IrminsulConfig) -> bool:
+        return path.endswith(".md") and any(layer_of(c, path) == "foundation" for c in configs)
+
+    out: list[Finding] = []
+    for path in sorted(changed):
+        if renames.get(path) in changed:
+            continue  # judged once, under the path it moved to
+        old_path = renamed_from.get(path, path)
+        old = before(old_path) if doc_in_layer(old_path, sealing) else None
+        new = after(path) if doc_in_layer(path, sealing, config) else None
+        if old is None and new is None:
+            continue
+        if old is not None and new is not None and _body_wording(old) == _body_wording(new):
+            continue
+        named = old_path if new is None else path
+        if old is None:
+            how = "was added to the foundation"
+        elif new is None:
+            how = "was taken out of the foundation"
+        else:
+            how = "had its body prose changed"
+        out.append(
+            finding(
+                CODE_FOUNDATION_CHANGED,
+                Severity.warning,
+                named,
+                f"`{named}` {how} since {base_ref}",
+                "undo the change unless the owner agreed to it",
+                subject=named,
+                about=(old_path, path),
             )
         )
     return out
@@ -1736,7 +1807,19 @@ def _decision_wording(text: str | None) -> str | None:
     section = _decision_text(text) if text is not None else None
     if section is None:
         return None
-    words = " ".join(without_anchor_pins(section).split())
+    return _wording(without_anchor_pins(section))
+
+
+def _body_wording(text: str) -> str:
+    """The body of a doc's text, without its frontmatter and its anchors' pins, read as
+    `_wording` reads it."""
+    return _wording(file_body(without_anchor_pins(text)).text)
+
+
+def _wording(markdown: str) -> str:
+    """The words of `markdown`, with white space collapsed, each inline link reduced to
+    its text and no code-span backticks."""
+    words = " ".join(markdown.split())
     return _INLINE_LINK_RE.sub(r"\1", words).replace("`", "")
 
 
