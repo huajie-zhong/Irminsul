@@ -647,10 +647,7 @@ BARE_NAME_RULE = (
 )
 LABEL = "Reports file each late entry under the kind `settle`."
 METHOD = "`settle` closes the ledger once every amount is paid."
-SETTLE = (
-    "\n\ndef settle() -> None:\n"
-    '    """Close the ledger."""\n'
-)
+SETTLE = '\n\ndef settle() -> None:\n    """Close the ledger."""\n'
 
 
 def _add_to(root: Path, rel: str, text: str) -> None:
@@ -668,11 +665,7 @@ def _plain_legend(root: Path) -> list[str]:
 def test_a_label_that_shares_a_deleted_methods_name_is_listed_and_explained_once(
     ledger: Path,
 ) -> None:
-    method = (
-        "\n\nclass Till:\n"
-        "    def settle(self) -> None:\n"
-        '        """Close the till."""\n'
-    )
+    method = '\n\nclass Till:\n    def settle(self) -> None:\n        """Close the till."""\n'
     _add_to(ledger, CORE, method)
     _add_to(ledger, USAGE, f"\n{LABEL}\n\n{METHOD}\n")
     commit_all(ledger, "a method and a label of one name", when=LATER)
