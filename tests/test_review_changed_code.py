@@ -640,6 +640,90 @@ def test_json_output_defines_the_marker_once(ledger: Path) -> None:
     assert report["total"] == report["shown"] == 3
 
 
+#: What a reader of either output is told about why a name can match.
+BARE_NAME_RULE = (
+    "A bare name can match the only definition with that name in either revision. "
+    "Check what the sentence means."
+)
+LABEL = "Reports file each late entry under the kind `settle`."
+METHOD = "`settle` closes the ledger once every amount is paid."
+SETTLE = (
+    "\n\ndef settle() -> None:\n"
+    '    """Close the ledger."""\n'
+)
+
+
+def _add_to(root: Path, rel: str, text: str) -> None:
+    with (root / rel).open("a", encoding="utf-8", newline="") as file:
+        file.write(text)
+
+
+def _plain_legend(root: Path) -> list[str]:
+    code, output = invoke(root, "list", "review", "--changed")
+    assert code == 0
+    lines = output.splitlines()
+    return lines[lines.index("markers:") + 1 :]
+
+
+def test_a_label_that_shares_a_deleted_methods_name_is_listed_and_explained_once(
+    ledger: Path,
+) -> None:
+    method = (
+        "\n\nclass Till:\n"
+        "    def settle(self) -> None:\n"
+        '        """Close the till."""\n'
+    )
+    _add_to(ledger, CORE, method)
+    _add_to(ledger, USAGE, f"\n{LABEL}\n\n{METHOD}\n")
+    commit_all(ledger, "a method and a label of one name", when=LATER)
+    replace_text(ledger, CORE, method, "")
+
+    items = _queue(ledger)
+    legend = _plain_legend(ledger)
+
+    named = {
+        item["sentence"]: [(code["span"], code["removed"]) for code in item["changed_code"]]
+        for item in items
+        if item["path"] == USAGE
+    }
+    assert named == {LABEL: [("settle", True)], METHOD: [("settle", True)]}
+    assert [line.split()[0] for line in legend] == [MARKER]
+    assert "\n".join(legend).count(BARE_NAME_RULE) == 1
+
+
+def test_a_sentence_matched_by_a_new_definition_gets_the_same_rule_in_both_outputs(
+    ledger: Path,
+) -> None:
+    _add_to(ledger, USAGE, f"\n{LABEL}\n")
+    commit_all(ledger, "a label no code is named by", when=LATER)
+    _add_to(ledger, CORE, SETTLE)
+
+    report = invoke_json(ledger, "list", "review", "--changed")
+    [line] = [line for line in _plain_legend(ledger) if line.split()[0] == MARKER]
+
+    [item] = [item for item in report["items"] if item["sentence"] == LABEL]
+    assert item["markers"] == [MARKER]
+    meaning = report["markers"][MARKER]
+    assert meaning.endswith(BARE_NAME_RULE)
+    assert line.split(maxsplit=1)[1] == meaning
+
+
+def test_a_queue_with_no_item_marked_for_changed_code_does_not_give_the_rule(
+    ledger: Path,
+) -> None:
+    replace_text(ledger, USAGE, "fifty cents", "half a dollar")
+
+    report = invoke_json(ledger, "list", "review", "--changed")
+    code, output = invoke(ledger, "list", "review", "--changed")
+
+    assert report["items"]
+    assert code == 0
+    assert "markers:" in output
+    assert MARKER not in report["markers"]
+    assert BARE_NAME_RULE not in output
+    assert BARE_NAME_RULE not in json.dumps(report)
+
+
 def test_the_meaning_of_the_marker_is_true_of_the_json(ledger: Path) -> None:
     """One text defines the marker for both outputs, so it names nothing only the plain
     output prints: each name it writes as code is a key the JSON carries."""
