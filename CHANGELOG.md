@@ -594,6 +594,10 @@ making a feature, a refactor and an RFC-driven change in it.
   checks that judge prose against today's code and `list review` do not read it
   ([Docs are atoms in six layers, and code has one owner](docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md)).
   `check --delta` counts a changed history file as a change to judge.
+- A history file that a source root holds is left out of a search for words in the source. A name
+  that only the changelog still holds is now `code-references/unknown-symbol` or
+  `code-references/unknown-env-var` in a doc that names it, `anchors --suggest` does not offer the
+  changelog as the place to bind it, and `list review --changed` lists no `rewritten-copy` there.
 
 **Queries.**
 - `context --after-edit` counts the findings a change caused by comparing with the merge base

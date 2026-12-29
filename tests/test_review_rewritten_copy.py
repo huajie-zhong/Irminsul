@@ -278,6 +278,26 @@ def test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are(
     assert sorted(item["path"] for item in _copies(tmp_path, base)) == ["README.md", OTHER_DOC]
 
 
+@pytest.mark.parametrize("inside", [True, False], ids=["this-repository", "a-sibling-one"])
+def test_a_history_file_is_not_searched_where_a_source_root_holds_it(
+    tmp_path: Path, inside: bool
+) -> None:
+    root = tmp_path / "docs-repo"
+    code = root if inside else tmp_path / "code"
+    where = "" if inside else "../code/"
+    _write_repo(
+        root,
+        paths_extra=f'history_docs = ["{where}CHANGELOG.md"]\n',
+        source_roots=("." if inside else "../code",),
+    )
+    write(code, "CHANGELOG.md", f"# Changes\n\n- {PROSE_COPY}\n")
+    write(code, "NOTES.md", f"# Notes\n\n{PROSE_COPY}\n")
+    base = seed_repo(root, "seed", when=SEEDED)
+    _rewrite(root, _guide(NEW, KEPT))
+
+    assert [item["path"] for item in _copies(root, base)] == ["NOTES.md"]
+
+
 def test_words_the_queue_does_not_read_in_a_doc_are_not_searched(tmp_path: Path) -> None:
     summary = f"summary: {PROSE_COPY}"
     _repo(tmp_path, files={PY_FILE: PY_COPY})

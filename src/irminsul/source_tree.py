@@ -36,6 +36,16 @@ class SourceTree(SourceReader):
         return self.walk.files
 
     @cached_property
+    def searched_files(self) -> list[tuple[Path, str]]:
+        """The walked files a search for words reads. A history file a source root holds is
+        left out, because it names removed code on purpose and is read for its links alone."""
+        history = {
+            (self.repo_root / name.replace("\\", "/")).resolve()
+            for name in self.config.paths.history_docs
+        }
+        return [(path, display) for path, display in self.files if path not in history]
+
+    @cached_property
     def test_walk(self) -> SourceWalkResult:
         """The declared test roots, walked under the same policy as the source roots, so
         excludes, includes, gitignore and symlink handling stay identical. Empty when the
