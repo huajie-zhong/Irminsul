@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import os
-import posixpath
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from pathlib import Path, PurePosixPath
 
 from irminsul.docgraph import DocGraph
+from irminsul.git.listed import git_lists, listed_under
 from irminsul.languages import LANGUAGE_REGISTRY
 
 _EXTENSION_RE = re.compile(r"\.[A-Za-z0-9]+")
@@ -56,60 +56,65 @@ def named_path(span: str, suffixes: frozenset[str]) -> str | None:
     return text if "/" in text or suffix in suffixes else None
 
 
+def path_exists(graph: DocGraph, path: Path) -> bool:
+    """Whether a path a doc names, made absolute, exists.
+
+    In a git repository it does when git lists it or a file under it, or when the source
+    walk holds it. That it is on disk is no reason there, because a file git ignores is on
+    one machine and not on the next. The disk answers where git has no answer, and for the
+    paths of a project git lists no file of, which its repository only happens to enclose.
+    """
+    assert graph.repo_root is not None
+    if graph.source.holds(path):
+        return True
+    listed = git_lists(graph.git, path)
+    root = graph.repo_root.resolve()
+    if listed is None or (path.is_relative_to(root) and not git_lists(graph.git, root)):
+        return path.exists()
+    return listed
+
+
 class FileIndex:
     """The files a repository holds, under every spelling a doc may use for one.
 
     A file counts under its repo-relative path and under each tail of it, so `links.py` and
-    `checks/links.py` both name `src/irminsul/checks/links.py`. Files git lists, tracked or
-    not yet ignored, and the source files of a root outside the repository come first; a
-    file only the disk holds, such as a generated one, is looked for when those miss.
+    `checks/links.py` both name `src/irminsul/checks/links.py`. The files are the ones git
+    lists, or every file on disk where git has no answer, and the walked source and test
+    files, which a root outside the repository spells its own way.
     """
 
     def __init__(self, graph: DocGraph) -> None:
         assert graph.repo_root is not None
-        self._root = graph.repo_root
-        self._files: set[str] = set()
+        self._graph = graph
+        self._root = graph.repo_root.resolve()
+        listed = listed_under(graph.git, self._root)
         self._tails: set[str] = set()
-        self._walked = False
-        listing = graph.git.text_live(
-            self._root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"
-        )
-        if listing is None:
-            self._walk()
-        else:
-            for display in listing.split("\0"):
-                self._add(display)
-        for _, display in graph.source.files:
-            self._add(display)
-        for display in graph.source.test_displays:
-            self._add(display)
+        self._add(listed or self._walk())
+        self._add(display for _, display in graph.source.files)
+        self._add(graph.source.test_displays)
 
     def holds(self, span: str, doc_dir: str) -> bool:
-        """Whether a file is named by `span`, written in a doc in `doc_dir` (repo-relative)."""
+        """Whether a file is named by `span`, written in a doc in `doc_dir` (repo-relative).
+
+        An absolute path lies in no tree git lists, so there it names nothing.
+        """
         if span in self._tails:
             return True
-        beside = posixpath.normpath(posixpath.join(doc_dir, span))
-        if beside in self._files or (self._root / beside).is_file():
-            return True
-        if (self._root / span).is_file():
-            return True
-        if not self._walked:
-            self._walk()
-        return span in self._tails
+        if Path(span).anchor and git_lists(self._graph.git, self._root):
+            return False
+        return any(
+            path_exists(self._graph, Path(os.path.normpath(self._root / base / span)))
+            for base in ("", doc_dir)
+        )
 
-    def _add(self, display: str) -> None:
-        if not display:
-            return
-        self._files.add(display)
-        parts = display.split("/")
-        self._tails.update("/".join(parts[i:]) for i in range(len(parts)))
+    def _add(self, displays: Iterable[str]) -> None:
+        for display in displays:
+            parts = display.split("/")
+            self._tails.update("/".join(parts[i:]) for i in range(len(parts)))
 
-    def _walk(self) -> None:
-        """Every file under the repository root outside `.git`, dependency and virtual-env
-        directories, which is how a generated file git ignores is found."""
-        self._walked = True
+    def _walk(self) -> Iterator[str]:
+        """Every file under the root outside `.git`, dependency and virtual-env directories."""
         for directory, names, files in os.walk(self._root):
             names[:] = [n for n in names if not _skipped(Path(directory) / n)]
-            base = Path(directory).relative_to(self._root).as_posix()
             for name in files:
-                self._add(name if base == "." else f"{base}/{name}")
+                yield (Path(directory) / name).relative_to(self._root).as_posix()

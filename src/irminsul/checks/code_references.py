@@ -79,10 +79,13 @@ class CodeReferencesCheck:
             "stopped reading it, or the name is wrong."
         ),
         CODE_UNKNOWN_PATH: (
-            "A code span written like a file path names no file: none is tracked or on disk "
-            "under that path or ending with it, and none is at it from the doc's own "
-            "directory. The file was renamed or deleted, or the path is wrong; correct the "
-            "span."
+            "A code span written like a file path names no file: none is at that path or "
+            "ends with it, and none is at it from the doc's own directory. In a git "
+            "repository the files are the ones git tracks or would add and the ones the "
+            "source walk holds, so the copy on your disk of a file git ignores does not "
+            "count: a fresh clone does not have it. The file was renamed or deleted, or the "
+            "path is wrong; correct the span. For a generated file, name what generates it "
+            "or the committed file it is generated from."
         ),
     }
     drafts_exempt: ClassVar[frozenset[str]] = frozenset(

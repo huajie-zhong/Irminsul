@@ -432,15 +432,138 @@ def test_a_bare_name_is_judged_only_for_an_enabled_language(tmp_path: Path) -> N
     assert _paths(root) == ["gone.go", "gone.toml"]
 
 
-def test_a_file_git_ignores_is_named_when_it_is_on_disk(tmp_path: Path) -> None:
-    root = _repo(tmp_path, "See `src/_version.py`, `_version.py`, `src/new.py` and `src/gone.py`.")
-    write(root, ".gitignore", "src/_version.py\n")
+def test_a_generated_file_git_ignores_is_not_named_by_its_copy_on_disk(tmp_path: Path) -> None:
+    """A fresh clone has no such copy, so every machine reports the span as CI does."""
+    root = _repo(tmp_path, "See `gen/openapi.json`, `src/_version.py` and `_version.py`.")
+    write(root, ".gitignore", "gen/\nsrc/_version.py\n")
     git_init(root)
-    commit_all(root, "seed")
-    write(root, "src/new.py", "x = 1\n")
+    commit_all(root)
+    write(root, "gen/openapi.json", "{}\n")
     write(root, "src/_version.py", "x = 1\n")
 
-    assert _paths(root) == ["src/gone.py"]
+    assert _paths(root) == ["_version.py", "gen/openapi.json", "src/_version.py"]
+
+
+def test_a_new_file_the_change_adds_is_named(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "See `src/new_module.py`, `new_module.py` and `conf/new.toml`.")
+    git_init(root)
+    commit_all(root)
+    write(root, "src/new_module.py", "x = 1\n")
+    write(root, "conf/new.toml", "x = 1\n")
+
+    assert _paths(root) == []
+
+
+def test_without_git_the_disk_names_a_file(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "See `gen/openapi.json`, `openapi.json` and `gen/gone.json`.")
+    write(root, ".gitignore", "gen/\n")
+    write(root, "gen/openapi.json", "{}\n")
+
+    assert _paths(root) == ["gen/gone.json"]
+
+
+def test_a_project_an_enclosing_repository_ignores_is_read_from_disk(tmp_path: Path) -> None:
+    write(tmp_path, ".gitignore", "/scratch/\n")
+    git_init(tmp_path)
+    root = _repo(tmp_path / "scratch", "See `docs/notes.md`, `../notes.md` and `docs/gone.md`.")
+    write(root, "docs/notes.md", "x\n")
+
+    assert _paths(root) == ["docs/gone.md"]
+
+
+def test_a_sibling_repository_answers_for_a_project_git_does_not_hold(tmp_path: Path) -> None:
+    """The project is read from disk, and a file the sibling ignores is still not there."""
+    root = _repo(tmp_path / "docs-repo", "See `../code/README.md` and `../code/gen/api.json`.")
+    code = tmp_path / "code"
+    write(code, "README.md", "x\n")
+    write(code, ".gitignore", "gen/\n")
+    git_init(code)
+    commit_all(code)
+    write(code, "gen/api.json", "{}\n")
+
+    assert _paths(root) == ["../code/gen/api.json"]
+
+
+def test_a_project_below_its_git_root_is_named_by_that_repositorys_listing(tmp_path: Path) -> None:
+    root = _repo(
+        tmp_path / "packages" / "tool",
+        "See `src/cli.py`, `gen/api.json`, `../shared/notes.md` and `README.md`.",
+    )
+    write(tmp_path, ".gitignore", "gen/\n")
+    write(tmp_path, "packages/shared/notes.md", "x\n")
+    write(tmp_path, "README.md", "x\n")
+    git_init(tmp_path)
+    commit_all(tmp_path)
+    write(root, "gen/api.json", "{}\n")
+
+    assert _paths(root) == ["README.md", "gen/api.json"]
+
+
+def test_an_absolute_path_on_disk_is_named_only_without_git(tmp_path: Path) -> None:
+    installed = write(tmp_path, "etc/tool.conf", "x\n").as_posix()
+    root = _repo(tmp_path / "r", f"See `{installed}`.")
+
+    assert _paths(root) == []
+    git_init(root)
+    assert _paths(root) == [installed]
+
+
+def test_an_ignored_file_the_source_walk_holds_is_named(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "See `gen/api/client.py`, `client.py` and `gen/api/notes.md`.")
+    write_config(root, project_name="tool", source_roots=["src", "gen/api"])
+    write(root, ".gitignore", "/gen/\n")
+    git_init(root)
+    commit_all(root)
+    write(root, "gen/api/client.py", "x = 1\n")
+    write(root, "gen/notes.md", "x\n")
+
+    assert _paths(root) == ["gen/api/notes.md"]
+
+
+def test_a_deleted_file_is_not_named_while_the_index_still_holds_it(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "See `src/old.py`, `old.py` and `src/cli.py`.")
+    write(root, "src/old.py", "x = 1\n")
+    git_init(root)
+    commit_all(root)
+    (root / "src" / "old.py").unlink()
+
+    assert _paths(root) == ["old.py", "src/old.py"]
+
+
+def test_a_path_is_named_in_the_letter_case_git_lists(tmp_path: Path) -> None:
+    """Windows and macOS open `docs/Components/usage.md`; Linux does not."""
+    root = _repo(tmp_path, "See `docs/Components/usage.md`, `Usage.md` and `usage.md`.")
+    git_init(root)
+    commit_all(root)
+
+    assert _paths(root) == ["Usage.md", "docs/Components/usage.md"]
+
+
+def test_a_directory_with_a_dot_in_its_name_is_named_by_a_listed_file(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "See `docs/v1.2` and `docs/v1.3`.")
+    write(root, "docs/v1.2/notes.md", "x\n")
+    git_init(root)
+    commit_all(root)
+    (root / "docs" / "v1.3").mkdir()
+
+    assert _paths(root) == ["docs/v1.3"]
+
+
+def test_a_path_into_a_sibling_repository_is_asked_of_that_repository(tmp_path: Path) -> None:
+    root = _repo(
+        tmp_path / "docs-repo",
+        "See `../code/README.md`, `../code/gen/api.json` and `../code/x.md`.",
+    )
+    git_init(root)
+    commit_all(root)
+    code = tmp_path / "code"
+    write(code, "README.md", "x\n")
+    write(code, ".gitignore", "gen/\n")
+    git_init(code)
+    commit_all(code)
+    write(code, "gen/api.json", "{}\n")
+
+    assert _paths(root) == ["../code/gen/api.json", "../code/x.md"]
 
 
 def test_a_tree_without_git_is_walked_including_its_hidden_directories(tmp_path: Path) -> None:

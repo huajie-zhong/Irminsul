@@ -15,6 +15,7 @@ from pathspec import GitIgnoreSpec
 
 from irminsul.checks.globs import SourceWalkResult, walk_configured_source_files
 from irminsul.config import IrminsulConfig
+from irminsul.git.listed import with_directories
 from irminsul.inventory import get_extractor
 from irminsul.inventory.base import SourceReader, SurfaceItem
 
@@ -34,6 +35,18 @@ class SourceTree(SourceReader):
     @property
     def files(self) -> list[tuple[Path, str]]:
         return self.walk.files
+
+    @cached_property
+    def _held(self) -> frozenset[str]:
+        return with_directories(path.as_posix() for path, _ in self.files)
+
+    def holds(self, path: Path) -> bool:
+        """Whether the source walk returned the file at the absolute `path`, or one under it.
+
+        Spellings are compared, not `Path`s, which are equal without regard to letter case on
+        Windows.
+        """
+        return path.as_posix() in self._held
 
     @cached_property
     def test_walk(self) -> SourceWalkResult:

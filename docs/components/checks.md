@@ -344,6 +344,14 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
 <!-- anchor: tests/test_checks_code_references.py#test_a_fenced_line_in_a_comment_in_a_quote_is_the_code_line_itself @sha256:a4bc2c1f462a -->
 <!-- anchor: tests/test_checks_inventory_drift.py#test_a_span_inside_a_comment_is_judged_like_one_outside_it @sha256:593719485bd6 -->
 
+A path written in a code span exists by one rule, `path_exists` in `checks/file_paths.py` ([Code is named in code spans and bound by anchors](../decisions/code-is-named-in-code-spans-and-bound-by-anchors.md)): git lists it or a file under it ([Git helpers](git.md)), or the source walk holds it. So a generated file git ignores is reported on the machine that built it as it is in a fresh clone, and so is a file deleted from disk that the index still holds. The disk answers for a path no git repository holds, and for every path of a project git lists no file of: an extracted tarball, or a folder its enclosing repository ignores. `FileIndex` asks the rule about the span read from the root and from the doc's directory, and finds the end of a path among the files git lists for the project and the walked source and test files, so a file of a submodule that no configured root covers is named by its whole path and not by its end. In a git repository an absolute path names nothing.
+<!-- anchor: tests/test_checks_code_references.py#test_a_generated_file_git_ignores_is_not_named_by_its_copy_on_disk @sha256:bc187eb76714 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_deleted_file_is_not_named_while_the_index_still_holds_it @sha256:ef868294bfc5 -->
+<!-- anchor: tests/test_checks_code_references.py#test_without_git_the_disk_names_a_file @sha256:1999c011d0b0 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_project_an_enclosing_repository_ignores_is_read_from_disk @sha256:8c5257cb5f86 -->
+<!-- anchor: tests/test_checks_code_references.py#test_an_absolute_path_on_disk_is_named_only_without_git @sha256:a73a373433b2 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_sibling_repository_answers_for_a_project_git_does_not_hold @sha256:ecb1d31ef9af -->
+
 `schema-leak` and `duplicate-block` read a body's lines as the parse numbers them, so a line ends at a line feed or a carriage return and not at U+2028, U+2029 or U+0085. A finding of either is on the line the parse gives it, which is where an ignore comment looks, and `duplicate-block` no longer splits a block at such a character: a paragraph that holds one before a list marker or a `#` is one block.
 <!-- anchor: tests/test_checks_doc_structure.py#test_a_line_separator_before_a_list_marker_does_not_split_a_block @sha256:e574a62ea306 -->
 <!-- anchor: tests/test_checks_schema_leak.py#test_an_ignore_comment_answers_a_model_after_a_line_separator_in_the_doc @sha256:26d78fc6a002 -->

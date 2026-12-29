@@ -587,6 +587,15 @@ making a feature, a refactor and an RFC-driven change in it.
   early for each line break inside one: a broken link on line 5, after a code span that opens
   on line 3 and closes on line 4, was reported on line 4. A link after a wrapped comment,
   inline tag, link text or image description was reported on the right line already.
+- `code-references/unknown-path` reads a path in a code span as existing when git lists it,
+  tracked or untracked and not ignored, or when the source walk holds it, and no longer because
+  a file is on your disk. It now reports on every machine: a generated file git ignores, which
+  only a fresh clone reported; a file deleted from disk that the index still holds; a path in
+  another letter case than git's, which Windows and macOS let pass; an absolute path to a file on
+  your disk; and the bare name of a file inside a submodule that no configured root covers, whose
+  whole path still names it. A span that names a directory holding a listed file, such as
+  `docs/v1.2`, is no longer reported. A path into a sibling repository is looked up in what that
+  repository lists. Without a git repository the disk answers, now for a directory too.
 
 **Queries.**
 - `context --after-edit` counts the findings a change caused by comparing with the merge base
