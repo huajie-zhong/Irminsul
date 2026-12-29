@@ -3,7 +3,7 @@ id: the-review-queue-explains-why-a-name-matched
 title: The review queue explains why a name matched
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - new-list-regen
   - init

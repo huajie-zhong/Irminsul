@@ -41,6 +41,7 @@ implements:
   - a-change-re-asks-the-sentences-that-name-its-code
   - the-change-queue-asks-about-what-the-change-did-not-write
   - the-review-queue-lists-the-copies-of-a-rewritten-sentence
+  - the-review-queue-explains-why-a-name-matched
 inventory:
   - kind: cli
     source: src/irminsul/cli.py
@@ -202,3 +203,8 @@ A check that judges the manifest's prose reads it through `without_generated_reg
   <!-- anchor: tests/test_review_rewritten_copy.py#test_a_deleted_sentence_lists_its_copy_with_no_new_sentence @sha256:8109b563bac3 -->
   <!-- anchor: tests/test_review_rewritten_copy.py#test_plain_output_names_where_the_words_came_from @sha256:d6f909f0a389 -->
   <!-- anchor: tests/test_review_rewritten_copy.py#test_plain_output_says_a_sentence_was_deleted @sha256:c605eb3fcd5b -->
+- **the-review-queue-explains-why-a-name-matched#the-legend-gives-the-bare-name-rule** — When `list review` shows `names-changed-code`, its legend SHALL explain once that a bare name can match the sole definition of that name on either side of the change and ask the reader to check the sentence's meaning. JSON SHALL give the same explanation in `markers`. (provenance: code; [RFC](../rfcs/the-review-queue-explains-why-a-name-matched.md))
+  <!-- anchor: src/irminsul/listing/review.py#MARKER_MEANINGS @sha256:edc18f05279f -->
+  <!-- anchor: tests/test_review_changed_code.py#test_a_label_that_shares_a_deleted_methods_name_is_listed_and_explained_once @sha256:b4b6b7a4a4d6 -->
+  <!-- anchor: tests/test_review_changed_code.py#test_a_sentence_matched_by_a_new_definition_gets_the_same_rule_in_both_outputs @sha256:ceafa615a5e0 -->
+  <!-- anchor: tests/test_review_changed_code.py#test_a_queue_with_no_item_marked_for_changed_code_does_not_give_the_rule @sha256:feb7a1cad854 -->

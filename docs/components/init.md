@@ -19,6 +19,7 @@ summary: Scaffolding command and templates.
 implements:
   - a-gate-file-is-sealed-not-scored
   - a-layers-folder-places-the-docs-directly-in-it
+  - the-review-queue-explains-why-a-name-matched
 ---
 
 # Init scaffolder
@@ -62,3 +63,5 @@ Because the harness files are static constants with no drift check, a later chan
   <!-- anchor: src/irminsul/init/scaffolds/docs/README.md.j2 @sha256:a69a97bb259c -->
   <!-- anchor: tests/test_init.py#test_a_fresh_scaffold_writes_the_decisions_index_alone @sha256:40e7da23da51 -->
   <!-- anchor: tests/test_init.py#test_the_scaffolded_readme_links_only_files_the_scaffold_writes @sha256:1ac2b790120d -->
+- **the-review-queue-explains-why-a-name-matched#check-the-rule-before-reporting-a-bug** — The root guidance written by `irminsul init` SHALL ask agents to check the rule and inputs before calling a result wrong and to distinguish a disagreement with the rule from a failure to follow it. (provenance: code; [RFC](../rfcs/the-review-queue-explains-why-a-name-matched.md))
+  <!-- anchor: tests/test_init.py#test_init_asks_agents_to_check_the_rule_before_reporting_a_tool_bug @sha256:485d1b7910ad -->
