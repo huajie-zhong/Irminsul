@@ -73,8 +73,9 @@ around it. A principle you had to break is worth reporting even when the build i
   describing what the code *should* do is a bug to report, not a doc to rewrite.
 
 These clear a finding while making the tree less true, and none is a repair: deleting a
-claim, anchor or `inventory:` entry; narrowing a `describes:` glob; setting `status:
-draft`; an ignore comment as the first move or one without a real reason; running
+claim, anchor or `inventory:` entry; narrowing a `describes:` glob, unless another doc
+claims the files it lets go; setting `status: draft`; an ignore comment as the first
+move or one without a real reason; running
 `irminsul baseline init` without an `Irminsul-Reviewed` trailer that names the
 baseline; editing an implemented RFC; re-pinning an anchor or a claim before re-reading
 it, or a whole doc after re-reading one claim (`anchors --re-pin --doc <doc>` with

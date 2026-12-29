@@ -69,6 +69,9 @@ making a feature, a refactor and an RFC-driven change in it.
   sentence is false and see the test fail once, then paste the marker and pin it. A newly
   scaffolded `docs/AGENTS.md` names the procedure beside the other two. A root `AGENTS.md`
   and a protocol already scaffolded keep their text until `init --force`.
+- The root `AGENTS.md` that `irminsul init` writes lists narrowing a `describes:` glob among the
+  edits that clear a finding and make the tree less true, now with its exception: another doc
+  claims the files the glob lets go, which is how `uniqueness/duplicate-claim` is answered.
 - Step 4 of that loop says that `list review --changed` lists the sentences a change may have
   made stale and did not write, and the scaffolded agent protocol gains "Reviewing a change": a
   reviewer reads `list review --written`, and a change with no second reader has its author

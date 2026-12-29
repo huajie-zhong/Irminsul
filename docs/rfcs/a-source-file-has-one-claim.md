@@ -9,6 +9,9 @@ affects:
   - context
   - change
   - frontmatter
+  - new-list-regen
+  - cli
+  - init
 resolved_by: docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md
 summary: A source file matched by two docs' describes is a certain error answered by narrowing the broader claim, a doc may exclude files from its own glob, and the specificity tie-break and two overlap hints go.
 required_updates: []
@@ -108,7 +111,8 @@ Answered by the owner on 2026-10-28:
   "otherwise the most specific claim wins". It resolves this [RFC](../GLOSSARY.md#rfc): at the second history reset
   its acceptance stated the one-claim rule there, as accepted and not yet implemented, and the
   implementation rewrites that sentence in place with a dated item.
-- **The every-hint RFC** drops the two retired codes from its answers table.
+- **The every-hint RFC** is implemented and sealed, so its answers table keeps the two retired
+  codes as it was accepted.
 - **Fixtures and tests.** The fixture repos that exercise specificity, and
   `tests/test_checks_uniqueness.py`, change to the one-claim rule; count them before starting.
   Re-check this repository's overlap count at implementation; it was 0 on 2026-10-28.
@@ -166,11 +170,11 @@ it, with no ranking among them.
 - `T4` Retire `uniqueness/unlinked-overlap` and `parent-child/wildcard-with-children` with
   tombstones in the resolving decision record. (component: checks)
 - `T5` Rewrite the specificity section of the architecture doc, the frontmatter and checks
-  docs and the glossary, and drop the two codes from the every-hint RFC. (component: checks)
+  docs and the glossary. (component: checks)
 
 ## Resolution
 
 Accepted by the owner on 2026-10-29, with the answers recorded under Decisions, and resolved by
-[Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md), which governs `checks/uniqueness.py` and states the one-claim rule as accepted and not
-yet implemented beside the sentence it replaces, with a dated item under its Changes. The two
+[Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md), which governs `checks/uniqueness.py` and at acceptance stated the one-claim rule as accepted and
+not yet implemented beside the sentence it replaced, with a dated item under its Changes. The two
 tombstones join that record's `retires:` in the change that removes the codes.
