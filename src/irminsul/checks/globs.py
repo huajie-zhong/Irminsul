@@ -195,10 +195,13 @@ def resolve_display_path(repo_root: Path, source_roots: list[str], display: str)
 
 
 def locate_display(repo_root: Path, config: IrminsulConfig, display: str) -> Path | None:
-    """`resolve_display_path` over the source roots and then the test roots, for a display
-    that may name a test."""
-    roots = [*config.paths.source_roots, *config.paths.test_roots]
-    return resolve_display_path(repo_root, roots, display)
+    """`resolve_display_path` over the source roots, and over the test roots for a display that
+    then names nothing. A file of this repository is therefore not taken for one of the same
+    name under a test root outside it."""
+    found = resolve_display_path(repo_root, config.paths.source_roots, display)
+    if found is not None:
+        return found
+    return resolve_display_path(repo_root, config.paths.test_roots, display)
 
 
 def _external_candidates(repo_root: Path, source_roots: list[str], relative: Path) -> list[Path]:

@@ -381,6 +381,33 @@ def test_the_history_of_a_test_in_a_sibling_repository_is_read_there(tmp_path: P
     assert f"`git -C {code.resolve().as_posix()} log -- tests/test_core.py` shows" in out
 
 
+def test_a_file_here_keeps_its_sign_offs_beside_one_of_its_name_in_a_sibling_test_root(
+    tmp_path: Path,
+) -> None:
+    docs, code = _sibling_tests(tmp_path)
+    _sign(docs, 1, reviewed(_CODE, "README.md", reason="the docs readme"), touch=("README.md",))
+    _sign(
+        code, 2, reviewed(_CODE, "README.md", reason="the tests readme"), touch=("tests/README.md",)
+    )
+
+    [on] = _signed(docs, "README.md")
+
+    assert [signed["reason"] for signed in on["shown"]] == ["the docs readme"]
+
+
+def test_a_walked_file_git_ignores_names_its_record(tmp_path: Path) -> None:
+    root = tmp_path / "r"
+    write_config(root, source_roots=["src", "gen"])
+    write(root, ".gitignore", "gen/\n")
+    write(root, "gen/api.py", "x = 1\n")
+    write(root, "src/a.py", "x = 1\n")
+    write_record(root, "area", "gen/**")
+    git_init(root)
+    commit_all(root, "seed", when=_START)
+
+    assert _governors(root, "gen/api.py") == ["area"]
+
+
 def test_a_folder_of_a_sibling_test_root_is_in_neither_list(tmp_path: Path) -> None:
     docs, _ = _sibling_tests(tmp_path)
 
