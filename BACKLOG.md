@@ -460,13 +460,13 @@ rules, per section and per changed definition, were considered and deferred by
 
 ### `governed-code-does-not-re-ask-its-record`
 
-A decision record's `governs:` names the code it decides, and the checks read that list. The
-accepted RFC `decision-records-govern-what-they-decide` makes `irminsul context <path>` name the
-governing record before an edit; it does not re-ask the record's Decision when that code
-changes. A Decision that names a function or class in a code span is queued by
-`list review --changed` when the change touches it, marked `names-changed-code`. One that names
-only a command, an option or a file, or states the rule in plain words, is reached by neither,
-and the case `decision-governs-the-function` of `tests/test_seeded_rot.py` pins the last. On
+A decision record's `governs:` names the code it decides, the checks read that list, and
+`irminsul context <path>` names the record before an edit. The list alone makes nothing ask
+about the record's Decision when that code changes. A Decision that names a function or class in a
+code span is queued by `list review --changed` when the change touches it, marked
+`names-changed-code`, and a paragraph of it anchored to the code is asked about through its pin.
+One that names only a command, an option or a file, or states the rule in plain words, and has no
+anchor, is reached by neither, and the case `decision-governs-the-function` of `tests/test_seeded_rot.py` pins the last. On
 2026-11-25 every one of the 14 records named code somewhere in its Decision, and 167 of the 339
 Decision sentences named code the queue resolves (a review). Queue a record's Decision when a
 change touches what the record governs.
@@ -2145,6 +2145,25 @@ fails, and its caller in `src/irminsul/adoption.py` then says the source root's 
 `GIT_TEST_ASSUME_DIFFERENT_OWNER=1` git exits 128 with "detected dubious ownership" in a
 repository that has a commit, as it does for a checkout another user owns. The message
 should carry what git said.
+
+### `siblings-an-excluded-file-hides-this-repositorys-own`
+
+With `source_roots = ["../code"]`, `source_excludes = ["*.md"]` and a `README.md` in both
+repositories, a claim's evidence `README.md#install` is looked for in the code repository's file,
+which the source walk leaves out, so a part this repository's file holds is
+`claim-provenance/evidence-part-missing` (run on 2026-12-29). `resolve_display_path` in
+`src/irminsul/checks/globs.py` knows the built-in excludes and not the configured ones, or what
+git ignores. `locate_display` there asks the walk first, as `context` and `governs:` do. It asks
+`resolve_display_path` for a test, so a file of the source root that git ignores hides a test of
+the same name under a sibling test root.
+
+### `siblings-a-test-is-said-not-to-exist`
+
+With `test_roots = ["../code/tests"]`, `irminsul context test_core.py` says
+`(does not exist)` for a test that is there, and `context ../code/tests/test_core.py`
+exits 2 with `path is outside the repo`: `_repo_relative` in `src/irminsul/context.py`
+searches `source_roots` alone (run on 2026-12-29). The packet's records and sign-offs do
+find the test.
 
 ## Release pipeline
 

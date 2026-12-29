@@ -52,6 +52,21 @@ def test_replacing_a_graph_does_not_carry_its_snapshot(tmp_path: Path) -> None:
     assert dataclasses.replace(graph).source is not first
 
 
+def test_a_display_two_walked_files_share_names_the_file_of_the_first_root(tmp_path: Path) -> None:
+    docs = tmp_path / "docs-repo"
+    write_config(docs, source_roots=["../one", "../two"])
+    write(tmp_path, "one/a.py", "A = 1\n")
+    write(tmp_path, "two/a.py", "A = 2\n")
+    write(tmp_path, "two/b.py", "B = 2\n")
+
+    located = load_graph(docs).source.located
+
+    assert {display: path.parent.name for display, path in located.items()} == {
+        "a.py": "one",
+        "b.py": "two",
+    }
+
+
 def test_the_test_walk_reads_only_the_declared_test_roots(tmp_path: Path) -> None:
     declared = load_graph(_repo(tmp_path / "declared", test_roots=True))
     undeclared = load_graph(_repo(tmp_path / "undeclared", test_roots=False))

@@ -45,6 +45,11 @@ class SourceTree(SourceReader):
         return self.walk.files
 
     @cached_property
+    def located(self) -> dict[str, Path]:
+        """The walked source file each display names, the first where two share one."""
+        return {display: path for path, display in reversed(self.files)}
+
+    @cached_property
     def searched_files(self) -> list[tuple[Path, str]]:
         """The walked files a search for words reads. A history file a source root holds is
         left out, because it names removed code on purpose and is read for its links alone."""

@@ -625,9 +625,10 @@ SHALL say when no record governs the path.
 ID: context-lists-sign-offs
 Provenance: code
 
-`irminsul context <path>` SHALL list the `Irminsul-Reviewed` trailers of the commits that
-changed each input path, newest first, at most five with the count of the rest, each with its
-commit, date, code, subject and reason, read from git history on every call.
+`irminsul context <path>` SHALL list the `Irminsul-Reviewed` trailers that name each input
+path or its owning doc, on the commits that changed the path, newest first, at most five with
+the count of the rest, each with its commit, date, code, subject and reason, read from git
+history on every call.
 
 #### Scenario: A setting raised last week
 - **WHEN** a commit that raised `checks.external_links.ttl_hours` carried a trailer naming `diff-integrity/setting-weakened`, `irminsul.toml` and that setting, and `irminsul context irminsul.toml` runs

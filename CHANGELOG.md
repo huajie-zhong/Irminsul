@@ -659,6 +659,14 @@ making a feature, a refactor and an RFC-driven change in it.
   still read so, it is the hint `diff-integrity/extra-doc-removed`. Both name the setting.
 
 **Queries.**
+- `irminsul context <path>` and the MCP tool `context_for_path` name under `governing_records`,
+  for each path, the stable decision records that govern it, with the part each covers, and plain
+  output says `governing record: (none)` where there is none. A file a record lists by name keeps
+  naming it while it is deleted or moved. For `irminsul.toml`, a setting that a listed sign-off
+  names adds the record that governs it.
+- `irminsul context <path>` and the MCP tool `context_for_path` list under `sign_offs`, for each
+  path, the newest five `Irminsul-Reviewed` trailers that name it or its owning doc, on the commits
+  that changed it, with a count of the rest.
 - The meaning `list review` gives for `names-changed-code`, in the plain legend and in the JSON
   `markers`, now says that a bare name can match the only definition of that name in either
   revision and asks the reader to check what the sentence means, so a label that shares a

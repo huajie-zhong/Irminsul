@@ -13,9 +13,9 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, NamedTuple
 
+from irminsul.anchors import resolve_evidence
 from irminsul.config import CONFIG_FILENAME, setting_names
 from irminsul.declared_tests import readable_pattern
-from irminsul.evidence import resolve_entry
 from irminsul.parts import split_part
 
 if TYPE_CHECKING:
@@ -130,7 +130,10 @@ def resolve_governs(graph: DocGraph, entries: Sequence[str]) -> Governs:
         elif not negated and spelled in setting_names():
             found = Item(entry, setting=spelled)
         else:
-            found = [spelled] if _matches(spelled, listed) else _no_file(graph, entry)
+            named_here = _matches(spelled, listed)
+            found = [spelled] if named_here else _no_file(graph, entry)
+            if not named_here and readable_pattern(entry):
+                patterns.append((entry, entry))
         if isinstance(found, Unresolved):
             failed.append(found)
         elif isinstance(found, Item):
@@ -183,15 +186,33 @@ def governing(graph: DocGraph, wanted: Governs) -> list[tuple[DocNode, list[Over
 
 def governing_file(graph: DocGraph, path: str) -> list[tuple[DocNode, list[Item]]]:
     """The stable records with an item in the file at `path`, by path, each with those items:
-    the whole file, or the parts of it. A file not on disk yet is one a glob would cover."""
+    the whole file, or the parts of it. A file that is not on disk is matched by the paths and
+    globs as written, and a part entry whose part is not found in the file is still listed,
+    unless the file is the config file."""
+    from irminsul.checks.globs import locate_display
     from irminsul.checks.uniqueness import claims_for
 
+    assert graph.repo_root is not None and graph.config is not None
+    records = stable_records(graph)
+    if not records:
+        return []
+    file = locate_display(graph, path)
+    if path not in graph.present_files and file is not None and file.is_file():
+        return []
     out: list[tuple[DocNode, list[Item]]] = []
-    for node, governs in stable_records(graph):
+    for node, governs in records:
         entry_of = dict(governs.patterns)
-        whole = claims_for([(None, [p for p, _ in governs.patterns])], [path]).get(path, [])
+        patterns = [pattern for pattern, _ in governs.patterns]
+        whole = claims_for([(None, patterns)], [path]).get(path, [])
         items = [Item(entry_of[whole[0][1][-1]], path=path)] if whole else []
         items += [item for item in governs.items if item.path == path and item.part is not None]
+        if path != CONFIG_FILENAME:
+            items += [
+                Item(lost.entry, path=path, part=part)
+                for lost in governs.unresolved
+                for named, part in [split_part(lost.entry)]
+                if named == path and part
+            ]
         if items:
             out.append((node, items))
     return out
@@ -280,6 +301,7 @@ def _named_files(graph: DocGraph, entry: str, listed: Sequence[str]) -> list[str
 
 def _part(graph: DocGraph, entry: str, spelled: str) -> Item | Unresolved:
     from irminsul.checks.base import closest, did_you_mean
+    from irminsul.checks.globs import locate_display
 
     assert graph.repo_root is not None and graph.config is not None
     path, part = split_part(spelled)
@@ -293,16 +315,16 @@ def _part(graph: DocGraph, entry: str, spelled: str) -> Item | Unresolved:
         if spelled in graph.present_files:
             return Unresolved(entry, f"{why}{_offered(entry, spelled)}", _CORRECT)
         return Unresolved(entry, f"{why}{did_you_mean(path, graph.present_files)}", _CORRECT)
-    roots = [*graph.config.paths.source_roots, *graph.config.paths.test_roots]
-    found = resolve_entry(graph.repo_root, roots, spelled, graph.source).found
-    if found is not None and part and found.status == "ok":
-        return Item(entry, path=path, part=part, lines=found.lines)
-    if found is None or not part:
+    file = locate_display(graph, path)
+    if file is None or not part:
         return Unresolved(
             entry,
             "ends at its `#` and names no part",
             "write the part's name after the `#`, or drop the `#` for the whole file",
         )
+    found = resolve_evidence(file, part, graph.source)
+    if found.status == "ok":
+        return Item(entry, path=path, part=part, lines=found.lines)
     if found.status == "unreadable":
         return Unresolved(
             entry,

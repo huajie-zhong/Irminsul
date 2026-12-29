@@ -160,16 +160,18 @@ def resolve_display_path(repo_root: Path, source_roots: list[str], display: str)
     invert that. `GlobsCheck` warns when the walk produces such a collision
     rather than leaving the resolver to guess.
 
-    It is the single place that decodes the one spelling the whole tool speaks,
-    so it answers the way the walk does. A file the walk returns from a root
+    It decodes the one spelling the whole tool speaks from the names of the
+    roots alone, and `locate_display` asks a graph's walk before it. A file the
+    walk returns from a root
     outside `repo_root` — the code repo of the `siblings` layout — is what its
     source-root-relative display means, even when the docs repo holds a file
     of the same name that no root covers: `describes:` and `coverage`
     already read the walked file, and `claims[].evidence` has to
     mean the same one. A spelling the walk never emits — the docs tree,
     `irminsul.toml`, a workflow under `.github/`, which the walk prunes even
-    inside a sibling root — is repo-relative. A sibling file the walk excludes
-    resolves last, so an unexcluded spelling never lands on it by accident.
+    inside a sibling root — is repo-relative. A sibling file under a folder
+    the walk leaves out of every repository resolves last. One that
+    `source_excludes` or git leaves out is taken for a walked one.
 
     Roots inside `repo_root` are not searched: their files already display
     repo-relative, so searching them would make a second spelling resolve.
@@ -192,6 +194,22 @@ def resolve_display_path(repo_root: Path, source_roots: list[str], display: str)
         if candidate.exists():
             return candidate
     return None
+
+
+def locate_display(graph: DocGraph, display: str) -> Path | None:
+    """Where the file or folder `display` names is, for a display that may name a test: the
+    file the source walk gives it, or what this repository holds there, or what a source or
+    test root outside it does. A file here is therefore not taken for one of the same name
+    that the source walk leaves out, or that a test root outside this repository holds."""
+    assert graph.repo_root is not None and graph.config is not None
+    walked = graph.source.located.get(display)
+    if walked is not None:
+        return walked
+    here = resolve_display_path(graph.repo_root, [], display)
+    if here is not None:
+        return here
+    roots = [*graph.config.paths.source_roots, *graph.config.paths.test_roots]
+    return resolve_display_path(graph.repo_root, roots, display)
 
 
 def _external_candidates(repo_root: Path, source_roots: list[str], relative: Path) -> list[Path]:

@@ -247,6 +247,19 @@ def test_a_file_put_back_by_a_later_entry_is_governed_for_every_reader(tmp_path:
     assert [node.id for node, _ in governing_file(graph, "src/a.py")] == ["kept"]
 
 
+def test_an_ignored_file_is_governed_by_no_record_until_it_is_listed(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    git_init(root)
+    write(root, ".gitignore", "notes/ignored.txt\n")
+    write(root, "notes/ignored.txt", "x\n")
+    write(root, "notes/new.txt", "x\n")
+    write_record(root, "area", "notes/**")
+    graph = load_graph(root)
+
+    assert [node.id for node, _ in governing_file(graph, "notes/new.txt")] == ["area"]
+    assert governing_file(graph, "notes/ignored.txt") == []
+
+
 def test_a_file_not_on_disk_is_matched_by_a_records_globs(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     write_record(root, "area", "src/sub/**")
@@ -398,3 +411,35 @@ def test_the_suggested_edit_is_written_for_one_file(tmp_path: Path) -> None:
     assert give_up(met.first, met.second, met.item) == (
         "add `'!src/[it''s].py#x'` after `src/*.py`"
     )
+
+
+def test_a_part_of_a_file_here_is_not_looked_up_in_a_sibling_test_root(tmp_path: Path) -> None:
+    docs, code = tmp_path / "docs-repo", tmp_path / "code"
+    write_config(
+        docs,
+        source_roots=["../code/src"],
+        extra='test_roots = ["../code/tests"]\nsource_excludes = ["*.md"]\n',
+    )
+    write(docs, "README.md", "# Here\n\n## Install\n\nText.\n")
+    write(code, "src/core.py", "A = 0\n")
+    write(code, "tests/README.md", "# Tests\n")
+
+    found = _resolve(docs, "README.md#install")
+
+    assert found.unresolved == ()
+    assert [item.shown for item in found.items] == ["README.md#install"]
+
+
+def test_an_ignored_file_of_a_sibling_repository_is_governed_by_no_record(tmp_path: Path) -> None:
+    docs, code = tmp_path / "docs-repo", tmp_path / "code"
+    write_config(docs, source_roots=["../code/src"])
+    write(code, "src/app/main.py", "x = 1\n")
+    write(code, "src/app/gen/g.py", "y = 1\n")
+    write(code, ".gitignore", "src/app/gen/\n")
+    git_init(code)
+    git_init(docs)
+    write_record(docs, "area", "app/**")
+    graph = load_graph(docs)
+
+    assert [node.id for node, _ in governing_file(graph, "app/main.py")] == ["area"]
+    assert governing_file(graph, "app/gen/g.py") == []
