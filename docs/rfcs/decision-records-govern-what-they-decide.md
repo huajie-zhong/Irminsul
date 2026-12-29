@@ -760,9 +760,9 @@ unless `--split-from` names that record.
   (req: a-decision-edit-adds-a-changes-item)
 - [x] `T9` Report a record that stops being stable as `accepted-decision-removed`, and declare that
   code `trailer`. (req: removing-a-record-is-signed-off)
-- [ ] `T10` Make `change transition` refuse a `resolved_by` outside the decisions layer and
+- [x] `T10` Make `change transition` refuse a `resolved_by` outside the decisions layer and
   append the dated item. (req: acceptance-writes-into-the-governing-record)
-- [ ] `T11` Add `--governs` and `--split-from` to `new adr`, and give the ADR template and the
+- [x] `T11` Add `--governs` and `--split-from` to `new adr`, and give the ADR template and the
   scaffolded adoption record their `governs:`. (req: a-new-record-governs-something-new)
 - [ ] `T12` Update the decisions index's remaining rules, its scaffold, the agent loop's step 2
   with its template, the agent protocol with its scaffold, and the component docs listed above;
