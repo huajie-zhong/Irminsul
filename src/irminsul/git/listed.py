@@ -47,7 +47,9 @@ def git_lists(git: GitReader, path: Path, own: Collection[Path]) -> bool | None:
 
     `own` holds the roots, resolved, of the repositories that answer for themselves. The one
     of them nearest above `path` is asked, and from it the question goes into a repository
-    below only where the outer one lists that folder.
+    below only where the outer one lists that folder. It goes through no link, a Windows
+    junction included: a repository behind one is another checkout on this machine, which a
+    clone does not bring.
 
     None where `path` lies in none of them or git cannot list the one it has to ask, so git
     has no answer. `path` is compared as it is spelled, letter case included, whatever the
@@ -59,6 +61,8 @@ def git_lists(git: GitReader, path: Path, own: Collection[Path]) -> bool | None:
     at = top
     for part in path.relative_to(top).parts:
         at /= part
+        if at.is_symlink() or os.path.isjunction(at):
+            break
         if not (at / ".git").exists():
             continue
         listed = _holds(git, top, path)

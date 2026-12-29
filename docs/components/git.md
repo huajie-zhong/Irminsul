@@ -128,8 +128,12 @@ is what the next commit could hold. `git_lists` is told which repositories answe
 themselves, the project's and one that holds a configured root outside it, and goes from
 one into a repository in a folder below only where the outer one lists that folder. A submodule
 that is checked out is therefore asked for its files, one that is not is one entry, and a
-clone in an ignored folder adds nothing. A symlinked folder is one entry too, so a path
-through it is not listed. A directory is listed when a file under it is. Letter case
+clone in an ignored folder adds nothing. A link is not entered: git lists a symlink to a
+folder as one entry, so a path through it is not listed. Git reads a Windows junction as a
+folder and lists the files under it, but `git_lists` asks no repository behind one, as it
+asks none behind a symlink, because either leads to another checkout on this machine. So a
+submodule whose folder was replaced by a junction names no file there, where a clone that
+checks the submodule out names them. A directory is listed when a file under it is. Letter case
 counts, in the folders that lead to a repository as below it, so a path spelled in
 another case than git's is not listed on Windows and macOS either. Where the path lies
 in none of those repositories, or git cannot read the one it has to ask, there is no answer,
@@ -141,6 +145,7 @@ below a directory, relative to it, from that repository's listing.
 <!-- anchor: tests/test_git_listed.py#test_a_submodule_is_one_entry_and_its_files_are_asked_of_it @sha256:6079bc051a76 -->
 <!-- anchor: tests/test_git_listed.py#test_git_has_no_answer_without_a_repository_it_can_read @sha256:4a1ea16e9f68 -->
 <!-- anchor: tests/test_git_listed.py#test_a_repository_in_an_ignored_folder_adds_nothing_to_the_one_around_it @sha256:cacace658fab -->
+<!-- anchor: tests/test_git_listed.py#test_a_repository_reached_through_a_link_is_not_asked @sha256:29e125c2e8d9 -->
 <!-- anchor: tests/test_git_listed.py#test_a_path_under_no_named_repository_has_no_answer @sha256:1d5cf9fa30f3 -->
 <!-- anchor: tests/test_git_listed.py#test_a_repository_nested_in_a_nested_one_is_asked_where_each_is_listed @sha256:a59215928351 -->
 <!-- anchor: tests/test_git_listed.py#test_git_is_asked_where_it_finds_the_repository @sha256:667d319f56f0 -->

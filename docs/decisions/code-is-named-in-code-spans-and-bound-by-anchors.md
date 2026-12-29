@@ -185,8 +185,8 @@ paragraphs, which trains a reader to re-pin without reading.
   only where this rule holds the file. Two kinds of repository answer for themselves: the
   project's, and one that holds a configured source or test root outside the project. Any other
   in a folder of one of them counts only where the outer one lists that folder, as it lists a
-  submodule, and in a project git holds, a path outside them all and outside every configured
-  root names nothing. The disk answers where git does not hold the place: under the project, or
+  submodule, and no link leads to it. In a project git holds, a path outside them all and
+  outside every configured root names nothing. The disk answers where git does not hold the place: under the project, or
   under a configured root outside it, that git lists no file under, such as a tree without git
   or a folder an enclosing repository ignores. One listing per repository serves
   `code-references` and claim evidence.

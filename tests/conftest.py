@@ -202,6 +202,20 @@ def remove_git_dir(root: Path) -> None:
     shutil.rmtree(root / ".git", onexc=_clear_readonly)
 
 
+def link_folder(link: Path, target: Path) -> None:
+    """Make `link` lead to the folder `target`: a symlink, or on Windows, where one may need a
+    privilege, a junction. Where neither can be made the test is skipped."""
+    link.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        link.symlink_to(target, target_is_directory=True)
+    except OSError as exc:
+        made = os.name == "nt" and not subprocess.run(
+            ["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True
+        ).returncode
+        if not made:
+            pytest.skip(f"no link to a folder can be made: {exc}")
+
+
 def commit_all(
     root: Path,
     message: str = "seed",

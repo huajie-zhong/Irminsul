@@ -675,7 +675,8 @@ making a feature, a refactor and an RFC-driven change in it.
   longer because a file is on your disk. It now reports on every machine: a generated
   file git ignores, which only a fresh clone reported; a file in a clone or worktree that sits
   in an ignored folder; a file deleted from disk that the index still holds; a path in another
-  letter case than git's, which Windows and macOS let pass; a path through a symlinked folder;
+  letter case than git's, which Windows and macOS let pass; a path through a symlinked folder, or
+  into another repository that a Windows junction leads to;
   an absolute path to a file on your disk; a file outside the repository that no configured
   root covers and that no sibling repository holding a configured root lists; a test file git
   ignores that only the walk of the test roots holds; and the bare name of a file inside a submodule that no

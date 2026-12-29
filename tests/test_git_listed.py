@@ -9,7 +9,7 @@ import pytest
 from irminsul.git.listed import git_lists, listed_under
 from irminsul.git.reader import GitReader
 
-from .conftest import commit_all, git, git_init, remove_git_dir, write
+from .conftest import commit_all, git, git_init, link_folder, remove_git_dir, write
 
 
 def _seed(root: Path) -> Path:
@@ -128,6 +128,18 @@ def test_a_repository_in_an_ignored_folder_adds_nothing_to_the_one_around_it(
     assert _lists(root / "gen/clone", root) is False
     assert _lists(root / "gen/clone/lib.py", root, root / "gen" / "clone") is True
     assert _lists(root / "vendored/lib.py", root) is True
+
+
+def test_a_repository_reached_through_a_link_is_not_asked(tmp_path: Path) -> None:
+    """The link is in every clone, and the checkout it leads to is on this machine."""
+    root = _seed(tmp_path / "r")
+    library = _seed(tmp_path / "elsewhere" / "library")
+    link_folder(root / "lib", library)
+    link_folder(root / "links" / "all", library.parent)
+
+    assert _lists(root / "lib", root) is True
+    assert _lists(root / "lib/src/a.py", root) is False
+    assert _lists(root / "links/all/library/src/a.py", root) is False
 
 
 def test_a_path_under_no_named_repository_has_no_answer(tmp_path: Path) -> None:
