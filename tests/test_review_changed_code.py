@@ -3,8 +3,8 @@ function or class they name, marked `names-changed-code`.
 
 Each test copies the `names-changed-code` fixture, a ledger whose docs name its class, its
 methods and functions, its commands, options, environment variable, one of its tools and two
-of its files in code spans, commits it whole, and changes the code without editing a doc.
-What the queue then holds was selected by the code change alone.
+of its files in code spans, commits it whole, and changes the code. Where a test edits no
+doc, the code change alone selected what the queue then holds.
 """
 
 from __future__ import annotations

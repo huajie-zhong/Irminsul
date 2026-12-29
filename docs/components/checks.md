@@ -308,7 +308,7 @@ A run walks each scope once — the configured source roots, and the declared te
 <!-- anchor: tests/test_checks_uniqueness.py#test_two_records_that_share_nothing_are_not_reported @sha256:b70df58fa5bc -->
 <!-- anchor: tests/test_checks_uniqueness.py#test_the_suggested_edit_leaves_only_the_shared_item @sha256:0f5261bf3dc5 -->
 
-A `describes:` entry git cannot read as a pattern, such as `src/[z-a].py`, matches no file, and `globs/empty-describes-pattern` gives that as the cause. One that starts with `!` leaves out nothing, and no check reports it.
+A `describes:` entry git cannot read as a pattern, such as one with the range `[z-a]`, matches no file, and `globs/empty-describes-pattern` gives that as the cause. One that starts with `!` leaves out nothing, and no check reports it.
 <!-- anchor: tests/test_checks_globs.py#test_a_glob_git_cannot_read_matches_no_file_and_says_why @sha256:6458e6ae3d18 -->
 <!-- anchor: tests/test_checks_globs.py#test_an_exclusion_git_cannot_read_leaves_out_nothing @sha256:b76bc423f0aa -->
 
