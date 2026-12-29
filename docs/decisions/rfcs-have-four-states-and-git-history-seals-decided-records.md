@@ -140,8 +140,9 @@ have recorded something false.
   implemented at the merge base that differs is `diff-integrity/implemented-rfc-changed`, and one
   that is gone `implemented-rfc-removed`, both certain, so an extension starts a new RFC. A
   decision record stable at the merge base that is gone, or no longer stable, is
-  `accepted-decision-removed`, and its `## Decision` rewritten in place is
-  `decision-rewritten`, both certain, and a commit trailer answers each.
+  `accepted-decision-removed`, which a commit trailer answers, and its `## Decision` rewritten in
+  place with no new `## Changes` item is `decision-rewritten`, which that item answers. Both are
+  certain.
 - **A re-pin does not rewrite an accepted record.** `diff-integrity/decision-rewritten`
   compares a `## Decision` section with each anchor's pin left out, so re-pinning an anchor
   that record holds, as a pin-format migration does, leaves its seal intact; where the anchor
@@ -169,7 +170,8 @@ have recorded something false.
 - **A decision record is a living topic.** A changed rule is edited in place, with one dated item
   in a closing `## Changes` section, oldest first and never edited once merged, which
   `adr-structure/malformed-changes`, `diff-integrity/changes-rewritten` and
-  `diff-integrity/change-unrecorded` hold.
+  `diff-integrity/decision-rewritten` hold. A Decision edit is confirmed once, by that item, and
+  no trailer answers it.
 - **A new decision goes into the record that governs what it changes** (accepted, not yet
   implemented). `change transition <rfc> accepted` appends the dated item there and refuses a
   `resolved_by` outside the decisions layer, and `irminsul new adr` writes a new record, with its
@@ -219,7 +221,7 @@ have recorded something false.
 - Stale lifecycle metadata surfaces, because an RFC's state can be contradicted mechanically.
 - Immutability holds where a base exists, such as a `--diff` run in a pull request; a plain
   `check` does not notice an edit to an implemented RFC.
-- A trailer answers removing an implemented RFC or an accepted record, and rewriting a Decision,
+- A trailer answers removing an implemented RFC or an accepted record,
   so a consolidation can pass the gate. One that has to edit an implemented RFC, as where a link
   in it would break, or a merged `## Changes` item, is merged past the failing seals, or happens
   in a new history.
@@ -262,3 +264,10 @@ have recorded something false.
   a rewritten Decision is an error that a trailer answers and needs its dated item, a stable
   record that is deleted or no longer stable is answered by a trailer, and `## Changes` is
   checked, so what is left of the living-topic mark covers `change transition` and `new adr`.
+- 2026-12-29: The owner chose that a Decision edit is confirmed once: its new dated item answers
+  `decision-rewritten`, where a trailer answered it beside the item, and
+  `diff-integrity/change-unrecorded` is gone
+  ([Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)).
+  The requirement `line-less-warnings-answered` that
+  [Each finding code has one answer](../rfcs/every-warning-hint-has-an-answer.md) promoted says so
+  in its component doc.

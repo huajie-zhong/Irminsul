@@ -103,7 +103,6 @@ CODE_IMPLEMENTED_RFC_CHANGED: Final = "diff-integrity/implemented-rfc-changed"
 CODE_IMPLEMENTED_RFC_REMOVED: Final = "diff-integrity/implemented-rfc-removed"
 CODE_ACCEPTED_DECISION_REMOVED: Final = "diff-integrity/accepted-decision-removed"
 CODE_DECISION_REWRITTEN: Final = "diff-integrity/decision-rewritten"
-CODE_CHANGE_UNRECORDED: Final = "diff-integrity/change-unrecorded"
 CODE_CHANGES_REWRITTEN: Final = "diff-integrity/changes-rewritten"
 CODE_OWNER_CHANGED: Final = "diff-integrity/owner-changed"
 CODE_CHECK_DISABLED: Final = "diff-integrity/check-disabled"
@@ -159,19 +158,15 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     ),
     CODE_DECISION_REWRITTEN: (
         "The `## Decision` of a decision record that was accepted at the base of the diff "
-        "reads differently now. A changed decision is edited in place: rewrite the Decision, "
-        "add a dated item at the end of `## Changes`, and name the record in a trailer whose "
-        "reason says why. An edit that changes no decision, such as a corrected typo or an "
-        "accepted rule marked as implemented, takes the same item and trailer. Restore the "
-        "section when the edit was not meant."
-    ),
-    CODE_CHANGE_UNRECORDED: (
-        "The `## Decision` of a decision record that was accepted at the base of the diff "
-        "reads differently now, and its `## Changes` holds no more items than it did there. "
-        "Add an item at the end of `## Changes`, the record's last section, such as "
-        "`- 2026-11-02: What changed.`: today's date, one sentence on what changed in the "
-        "Decision, and a link to the RFC it came from where there is one. A record that has "
-        "no `## Changes` yet gains the section."
+        "reads differently now, and its `## Changes` holds no more items than it did there. A "
+        "changed decision is edited in place: rewrite the Decision and add an item at the end "
+        "of `## Changes`, the record's last section, such as `- 2026-11-02: What changed.`: "
+        "today's date, one sentence on what changed in the Decision, and a link to the RFC it "
+        "came from where there is one. A record that has no `## Changes` yet gains the "
+        "section. An edit that changes no decision, such as a corrected typo or an accepted "
+        "rule marked as implemented, takes the same item. The items are counted over the "
+        "whole change, so rewording an old one adds none and one new item answers every edit "
+        "the change made to that Decision. Restore the Decision when the edit was not meant."
     ),
     CODE_CHANGES_REWRITTEN: (
         "An item that a decision record's `## Changes` held at the base of the diff is gone "
@@ -333,7 +328,6 @@ _CLASSES: Final[Mapping[str, FindingClass]] = {
     CODE_IMPLEMENTED_RFC_REMOVED: FindingClass.certain,
     CODE_ACCEPTED_DECISION_REMOVED: FindingClass.certain,
     CODE_DECISION_REWRITTEN: FindingClass.certain,
-    CODE_CHANGE_UNRECORDED: FindingClass.certain,
     CODE_CHANGES_REWRITTEN: FindingClass.certain,
     CODE_OWNER_CHANGED: FindingClass.hint,
     CODE_CHECK_DISABLED: FindingClass.certain,
@@ -359,10 +353,6 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
     CODE_ACCEPTED_DECISION_REMOVED: Answer.trailer(
         "if another record now holds what it decided, or the decision is given up, add this "
         "trailer and say which"
-    ),
-    CODE_DECISION_REWRITTEN: Answer.trailer(
-        "if the decision is changed on purpose, or the edit only corrects its wording, add "
-        "this trailer and say which"
     ),
     CODE_OWNER_CHANGED: Answer.trailer(
         "if you re-read each sentence of this doc that still names the file and it is right, "
@@ -774,32 +764,25 @@ def _record_edits(old: str, new: str, old_path: str, path: str, base_ref: str) -
                     about=about,
                 )
             )
-        if _decision(old) is not None and _decision_wording(old) != _decision_wording(new):
+        if (
+            len(now) <= len(was)
+            and _decision(old) is not None
+            and _decision_wording(old) != _decision_wording(new)
+        ):
             out.append(
                 finding(
                     CODE_DECISION_REWRITTEN,
                     Severity.error,
                     path,
-                    _decision_rewritten_message(old, new, since),
+                    f"{_decision_rewritten_message(old, new, since)}; its `## Changes` holds "
+                    "no more items than it did then",
                     "restore the Decision and keep the code it names, so the two still agree as "
-                    "accepted, or keep the edit in place with a dated item at the end of "
-                    "`## Changes`",
+                    "accepted, or keep the edit in place and add a dated item at the end of "
+                    "`## Changes`, the record's last section, in the form "
+                    "`- YYYY-MM-DD: what changed`",
                     subject=path,
-                    about=about,
                 )
             )
-            if len(now) <= len(was):
-                out.append(
-                    finding(
-                        CODE_CHANGE_UNRECORDED,
-                        Severity.error,
-                        path,
-                        "the `## Decision` section of this accepted record was rewritten since "
-                        f"{since}, and its `## Changes` holds no more items than it did then",
-                        "add an item at the end of `## Changes`, the record's last section, in "
-                        "the form `- YYYY-MM-DD: what changed`",
-                    )
-                )
     unmatched = [_unpinned_wording(item.text) for item in now]
     for item in sorted(was, key=lambda item: item.date is None):
         words = _unpinned_wording(item.text)
@@ -1836,10 +1819,10 @@ def _changes_items(text: str) -> list[ChangesItem]:
 def _decision_rewritten_message(old: str, new: str | None, since: str) -> str:
     """The finding's message, quoting where the `## Decision` first reads differently.
 
-    The comparison spans the whole change, so a later commit that edits only another
-    section of the record still finds the Decision an earlier commit rewrote; quoting the
-    words that differ says which edit it is, where "rewritten" alone sends a reader to look
-    for one in what they just changed.
+    The comparison spans the whole change, so the edit may be an earlier commit's while the
+    last one touched only another section of the record; quoting the words that differ says
+    which edit it is, where "rewritten" alone sends a reader to look for one in what they
+    just changed.
     """
     before = (_decision_wording(old) or "").split()
     after_wording = _decision_wording(new)

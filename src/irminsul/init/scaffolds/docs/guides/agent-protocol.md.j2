@@ -95,8 +95,9 @@ change reads those.
    Finalizing is the user's decision too; commit or stash first, because
    `irminsul change finalize <id> --confirm` refuses a tree with uncommitted work.
 5. **Supersede deliberately:** set `supersedes` on the new doc and run `irminsul fix`. A
-   decision record is edited in place instead: rewrite its Decision, add a dated item at the
-   end of its `## Changes`, and commit with the trailer that `irminsul check --diff` prints.
+   decision record is edited in place instead: rewrite its Decision and add a dated item at the
+   end of its `## Changes`, and no commit trailer is needed for the edit.
+   Deleting or deprecating an accepted one takes a commit trailer.
 
 Before moving or renaming a doc, run `irminsul refs <doc>` and update every hit; it reads
 `depends_on` and Markdown links, so a doc named only in prose returns nothing.

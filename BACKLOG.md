@@ -1736,18 +1736,6 @@ is read with that line, its words in the sentence. A review probe found both on 
 this repository's own `list review --all` is the same before and after the fix that skips
 comment lines, 699 items each.
 
-### `decision-edit-is-confirmed-twice`
-
-The accepted RFC `decision-records-govern-what-they-decide` answers an edit of a record's
-Decision twice: a dated item under `## Changes`, which `diff-integrity/change-unrecorded` asks
-for, and a trailer, which answers `diff-integrity/decision-rewritten`. Both say that the
-decision was changed on purpose and why. The owner asked on 2026-11-25 whether they can merge.
-One finding answered by adding the dated item would do it: the item is in the tree, so it
-survives a squash merge or a history reset, which a trailer does not, and the trailer stays
-the answer of every other seal. Tasks T6 to T8 are built as the RFC was accepted, with both
-answers, so merging the two into one means amending the RFC and changing that code; accepting
-the amendment is the owner's.
-
 ### `a-deleted-drafts-changes-items-go-unreported`
 
 The accepted RFC `decision-records-govern-what-they-decide` asks `diff-integrity/changes-rewritten`

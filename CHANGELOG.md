@@ -89,10 +89,9 @@ making a feature, a refactor and an RFC-driven change in it.
   naming the path the record had at the base answers both. That includes a record `irminsul fix`
   deprecates because another doc supersedes it.
 - `diff-integrity/decision-rewritten` is an error where it was a hint. Its suggestion asks for
-  the edit in place, a dated item in `## Changes` and the trailer, where it asked for a
-  superseding record, and `diff-integrity/change-unrecorded`, an error that no trailer answers,
-  reports a rewritten Decision whose record gained no item. The scaffolded decisions index and
-  agent protocol say so. A decisions `INDEX.md` is no record, so its `## Decision` is no longer
+  the edit in place and a dated item in `## Changes`, where it asked for a superseding record.
+  It is reported while the record's `## Changes` gained no item, and no trailer answers it. The
+  scaffolded decisions index and agent protocol say so. A decisions `INDEX.md` is no record, so its `## Decision` is no longer
   asked about.
 - A code span is read as CommonMark reads it, by `code-references`, `inventory-drift`,
   `rfc-structure`, `irminsul anchors --suggest`, the evidence a draft needs to be queued as
@@ -507,8 +506,7 @@ making a feature, a refactor and an RFC-driven change in it.
   `adoption-record-removed`, `claim-reworded`, `claim-removed`, `governing-claim-removed`,
   `governing-claim-changed`, `inventory-weakened`, `gate-file-changed`, `check-disabled`,
   `layer-rule-disabled`, `setting-weakened`, `source-excluded`, `extra-doc-removed`,
-  `rules-narrowed`, `unreviewed-setting-change`, `decision-rewritten` and
-  `co-change/unreflected-change`.
+  `rules-narrowed`, `unreviewed-setting-change` and `co-change/unreflected-change`.
 - Three removal seals of `diff-integrity` take a trailer too, each naming what was removed as its
   subject: `anchor-removed` the anchor as `path#symbol`, or the bare path of a whole-file anchor;
   `inventory-removed` the entry as `source#kind`; and `implemented-rfc-removed` the RFC's own
@@ -973,8 +971,7 @@ making a feature, a refactor and an RFC-driven change in it.
   words of an item already merged as they are, a day in another form included, and put the date
   before them: `diff-integrity/changes-rewritten` reports a word that is gone.
 - A change that rewrites the `## Decision` of a stable decision record fails `irminsul check
-  --diff`, where it warned, until the record gains a dated item in `## Changes` and a commit
-  carries the trailer the finding prints. The `docs/decisions/INDEX.md` that an earlier version
+  --diff`, where it warned, until the record gains a dated item in `## Changes`. The `docs/decisions/INDEX.md` that an earlier version
   scaffolded says to supersede a past decision and never edit it: correct that sentence by hand.
 - A script that reads `check` or `severity` from the rows of
   `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`

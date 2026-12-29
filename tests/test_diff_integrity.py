@@ -904,17 +904,15 @@ def test_rewriting_an_accepted_decision_is_reported_but_other_sections_are_not(
 
 
 def test_a_rewritten_decision_is_quoted_where_it_differs(tmp_path: Path) -> None:
-    """A later commit that only adds an alternative lapses the trailer that answered the
-    rewrite, and the finding comes back; quoting the words that differ shows it is the
-    earlier commit's Decision it asks about, not the alternative just added."""
+    """After a later commit that only adds an alternative, quoting the words that differ
+    shows it is the earlier commit's Decision the finding asks about, not the alternative."""
     root = _repo(tmp_path)
     path = "docs/decisions/0001-choice.md"
     write(root, path, _ADR)
     base = commit_all(root, "adr", when=_AT)
     rewritten = _ADR.replace("Use A.", "Use B.")
     write(root, path, rewritten)
-    trailer = reviewed("diff-integrity/decision-rewritten", path, path, "carries out an RFC")
-    commit_all(root, f"rewrite decision\n\n{trailer}", when=_AT)
+    commit_all(root, "rewrite decision", when=_AT)
     write(
         root,
         path,
@@ -928,9 +926,8 @@ def test_a_rewritten_decision_is_quoted_where_it_differs(tmp_path: Path) -> None
 
     assert finding["message"] == (
         "the `## Decision` section of this accepted record was rewritten since "
-        f'{base}: it now reads "Use B." where it read "Use A."'
+        f'{base}: it now reads "Use B." where it read "Use A."; its `## Changes` holds no more items than it did then'
     )
-    assert "which predates the change to docs/decisions/0001-choice.md" in finding["suggestion"]
 
 
 def _owned_repo(root: Path) -> str:
@@ -2656,7 +2653,8 @@ def _offers_the_edit_in_place(suggestion: str) -> bool:
     return (
         "keep the code it names" in suggestion
         and "dated item at the end of" in suggestion
-        and "Irminsul-Reviewed: diff-integrity/decision-rewritten" in suggestion
+        and "YYYY-MM-DD" in suggestion
+        and "Irminsul-Reviewed" not in suggestion
         and "supersed" not in suggestion
     )
 
@@ -2696,11 +2694,9 @@ def test_explain_decision_rewritten_names_the_edit_in_place() -> None:
     result = runner.invoke(app, ["explain", "diff-integrity/decision-rewritten"])
 
     assert result.exit_code == 0, result.output
-    assert (
-        "answer: trailer — if the decision is changed on purpose, or the edit only corrects "
-        "its wording, add this trailer and say which"
-    ) in result.output
-    assert "acknowledge with: Irminsul-Reviewed: diff-integrity/decision-rewritten" in result.output
+    assert "answer: fix" in result.output
+    assert "acknowledge with" not in result.output
+    assert "Irminsul-Reviewed" not in result.output
     assert "edited in place" in result.output
     assert "supersed" not in result.output
 
@@ -2709,7 +2705,7 @@ _PATH = "docs/decisions/0001-choice.md"
 _MOVED = "docs/decisions/pick-a-lane.md"
 _ALTERED = "diff-integrity/changes-rewritten"
 _REMOVED = "diff-integrity/accepted-decision-removed"
-_UNRECORDED = "diff-integrity/change-unrecorded"
+_REWRITTEN = "diff-integrity/decision-rewritten"
 _FIRST = "- 2024-01-02: Accepted [the RFC](../rfcs/0001-x.md): A it is, `now`.\n"
 _SECOND = "- 2024-01-03: A second item\n  that wraps.\n"
 _THIRD = "- 2024-01-04: B replaced A.\n"
@@ -2963,30 +2959,39 @@ def test_a_record_that_was_not_stable_may_change_its_status(
     assert _seals(tmp_path, base) == []
 
 
-def test_a_decision_edit_with_no_changes_item_is_unrecorded(tmp_path: Path) -> None:
+def test_a_decision_edit_with_no_changes_item_is_reported(tmp_path: Path) -> None:
     base = _record_change(tmp_path, _LOGGED, _LOGGED.replace("Use A.", "Use B."))
 
-    [found] = findings_of(tmp_path, _UNRECORDED, "--diff", base)
+    [found] = findings_of(tmp_path, _REWRITTEN, "--diff", base)
 
     assert (found["severity"], found["path"]) == ("error", _PATH)
-    assert _seals(tmp_path, base) == ["change-unrecorded", "decision-rewritten"]
+    assert _seals(tmp_path, base) == ["decision-rewritten"]
 
 
-def test_a_record_with_no_changes_section_is_unrecorded_until_it_gains_one(
+def test_a_record_with_no_changes_section_is_reported_until_it_gains_one(
     tmp_path: Path,
 ) -> None:
     base = _record_change(tmp_path, _ADR, _ADR.replace("Use A.", "Use B."))
-    assert _UNRECORDED in check_codes(tmp_path, "--diff", base)
+    assert _REWRITTEN in check_codes(tmp_path, "--diff", base)
 
     write(tmp_path, _PATH, _ADR.replace("Use A.", "Use B.") + "\n## Changes\n\n" + _THIRD)
 
-    assert _UNRECORDED not in check_codes(tmp_path, "--diff", base)
+    assert _REWRITTEN not in check_codes(tmp_path, "--diff", base)
 
 
-def test_a_decision_edit_with_its_item_is_recorded(tmp_path: Path) -> None:
+def test_a_decision_edit_with_its_item_is_answered(tmp_path: Path) -> None:
     base = _record_change(tmp_path, _LOGGED, _LOGGED.replace("Use A.", "Use B.") + _THIRD)
 
-    assert _seals(tmp_path, base) == ["decision-rewritten"]
+    assert _seals(tmp_path, base) == []
+
+
+def test_one_new_item_answers_every_edit_of_the_change(tmp_path: Path) -> None:
+    edited = _LOGGED.replace("Use A.", "Use B.") + _THIRD
+    base = _record_change(tmp_path, _LOGGED, edited)
+    write(tmp_path, _PATH, edited.replace("Use B.", "Use C."))
+    commit_all(tmp_path, "rewrite again", when=_AT)
+
+    assert _seals(tmp_path, base) == []
 
 
 def test_rewording_an_old_item_is_no_gain(tmp_path: Path) -> None:
@@ -2994,7 +2999,6 @@ def test_rewording_an_old_item_is_no_gain(tmp_path: Path) -> None:
     base = _record_change(tmp_path, _LOGGED, after)
 
     assert _seals(tmp_path, base) == [
-        "change-unrecorded",
         "changes-rewritten",
         "decision-rewritten",
     ]

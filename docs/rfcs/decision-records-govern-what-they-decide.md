@@ -56,8 +56,8 @@ one-claim RFC's rule for docs, and `irminsul context <path>` names a path's reco
 record governs reports nothing.
 
 **A changed rule is edited in place**: the Decision, one dated line under a new Changes
-section, and the rest as needed. The gate flags the edit and a trailer answers it; a merged
-Changes line is never edited. The baseline record, for example:
+section, and the rest as needed. The gate flags an edit that adds no such line, and the line
+is its answer; a merged Changes line is never edited. The baseline record, for example:
 
 ```markdown
 ---
@@ -90,8 +90,8 @@ Not chosen: a folder of sign-off records, still a file per change.
 
 ## Cost and risk
 
-- **Accepted decisions can be rewritten**, each edit with a trailer (decision 4) and a dated
-  line (decision 3). Removing or deprecating one is an error a trailer answers; deprecating
+- **Accepted decisions can be rewritten**, each change that edits one adding a dated line
+  (decisions 3 and 4). Removing or deprecating one is an error a trailer answers; deprecating
   passes unseen today.
 - **"A record naming the setting answers it" becomes "a trailer naming it does".**
 - **Trailer reasons live in git.** A squash reset drops them unless copied into a Changes line
@@ -99,7 +99,7 @@ Not chosen: a folder of sign-off records, still a file per change.
   early commit's.
 - **Shared files are split by part**: eight records decide the module that compares a change
   with its base.
-- One field, six new codes and two changed, a `context` section, a transition step; adopters
+- One field, five new codes and two changed, a `context` section, a transition step; adopters
   add `governs:` to each record (decision 2).
 
 ## Decisions
@@ -113,8 +113,10 @@ Answered by the owner on 2026-10-29:
    foundation's principles, so an empty list cannot route around the one-record rule.
 3. **Every Decision edit adds a dated `## Changes` line**, the only form a check can verify,
    and the one that survives a history reset.
-4. **An unanswered Decision edit is an error a trailer answers**, in every gate, since editing
-   in place is now how a decision changes.
+4. **A Decision edit with no new dated line is an error**, in every gate, since editing in
+   place is now how a decision changes. The line is the one confirmation: no trailer answers
+   the finding or is asked beside the line. The owner chose this on 2026-12-29, which replaces
+   the answer of 2026-10-29, that an unanswered edit is an error a trailer answers.
 
 ## Design detail
 
@@ -226,12 +228,10 @@ Each code with its [finding class](../GLOSSARY.md#finding-class) and the answer 
 | `adr-structure/malformed-changes` | certain | fix | a `## Changes` section that is not the last H2, holds anything but dated list items, or lists dates out of order |
 | `uniqueness/duplicate-governance` | certain | fix | an item two stable records govern |
 | `diff-integrity/changes-rewritten` | certain | fix | a `## Changes` item at the base that the change removes or alters |
-| `diff-integrity/change-unrecorded` | certain | fix | a Decision whose wording changed with no new `## Changes` item (decision 3a) |
-| `diff-integrity/decision-rewritten` | **certain** (decision 4a) | trailer | as today; subject the record's path; the suggestion names the in-place edit |
+| `diff-integrity/decision-rewritten` | **certain** (decision 4) | fix | a Decision whose wording changed with no new `## Changes` item (decisions 3 and 4); subject the record's path; the suggestion names the in-place edit and the item |
 | `diff-integrity/accepted-decision-removed` | certain | **trailer** | as today, and a record stable at the base and not stable now; subject the record's path at the base |
 
-Under decision 3(b) `change-unrecorded` does not exist; under 4(b) `decision-rewritten` stays
-a hint declared `trailer`, as the every-hint RFC has it. An edit to Context, Alternatives or
+An edit to Context, Alternatives or
 Consequences alone is not flagged, as today: those are the reasoning around a decision, and
 `list review --changed` queues each sentence the edit touched. Superseding a record deprecates
 it, which `supersession` requires, so it is the same finding as a fold: the superseded record
@@ -244,11 +244,16 @@ stops being stable, and a trailer gives the reason.
   reports the accepted finding at info under its own code with the commit and the reason.
 - **A decision record is not a source**, added or edited. The excuse the nine tests read today
   goes with them.
-- **A `## Changes` line is not a source either.** It stays in the tree, so read as an excuse it
-  would answer the same subject in every later change, which is the substring problem the
-  record excuse avoided only by counting added records. Testing for lines new in the change
-  would be a second source with its own matching. The trailer is the one thing a change
-  carries that the tree does not keep.
+- **A `## Changes` line is not a source either**: the step reads no line. A line answers
+  `decision-rewritten` as part of that finding's own condition, which counts the record's items
+  at the base and now and raises nothing when there are more now. A line stays in the tree, so
+  read as an excuse it would answer every later change, the substring problem the record excuse
+  avoided only by counting added records. Counting does not have that fault: a line merged
+  earlier is at the base of each later change, so it adds nothing to that change's count. Nor
+  is it a second source with its own matching, since no line is matched to a finding and its
+  words are not read. The costs: a passing run no longer says that a Decision changed, and one
+  new line answers every edit of the change. A trailer is the one thing a change carries that
+  the tree does not keep, so it stays the sign-off where the tree would keep nothing.
 - **What the run shows.** An accepted finding prints once, at info, in runs that judge the
   change, until it merges. After that the comparison finds nothing, and the reason is reached
   through `irminsul context` from git history.
@@ -292,8 +297,9 @@ stops being stable, and a trailer gives the reason.
   the reading `_decision_wording` already applies to a Decision. So rewrapping, retargeting a
   link to a renamed doc, or unlinking an RFC that was folded away is no edit; any changed word
   is. Inserting a new item between old ones fails the date order instead.
-- **Required on a Decision edit** (decision 3a): `diff-integrity/change-unrecorded` when the
-  Decision wording of a record stable at the base changed and its `## Changes` gained no item.
+- **Required on a Decision edit** (decisions 3 and 4): `diff-integrity/decision-rewritten` when
+  the Decision wording of a record stable at the base changed and its `## Changes` gained no
+  item.
   The date is the author's; nothing compares it with a commit time.
 - **At a reset** no base exists, so items may be pruned or merged there; a folded record's
   items join its target's in date order.
@@ -303,9 +309,8 @@ stops being stable, and a trailer gives the reason.
 - **`change transition <rfc> accepted`** refuses a `--resolved-by`, or a frontmatter
   `resolved_by`, that is not a decision record. With `--confirm`, as well as today's edits, it
   appends to that record's `## Changes` an item dated by `src/irminsul/clock.py`,
-  `- <date>: Accepted [<RFC title>](<path>).`, creating the section when absent, and prints the
-  trailer that will answer the rewritten Decision:
-  `Irminsul-Reviewed: diff-integrity/decision-rewritten <record path> reason="..."`. It writes
+  `- <date>: Accepted [<RFC title>](<path>).`, creating the section when absent. That item answers
+  the rewritten Decision, so the command prints no trailer. It writes
   no Decision text: what the decision says is the author's, in the same change, and the item's
   sentence may be extended before the change merges. It creates no record.
 - It notes, without blocking, when the named record governs no file that a component in the
@@ -334,9 +339,9 @@ so the two RFCs can be checked against each other:
   `anchor-removed`, `inventory-removed` and `inventory-weakened`.
 - **A sealed record folded away:** `implemented-rfc-removed`.
 
-All are `diff-integrity/` codes. This RFC adds two more answers of its own,
-`decision-rewritten` (made certain) and `accepted-decision-removed`, both above. So the
-answers are four: fix, line, pin and trailer.
+All are `diff-integrity/` codes. This RFC adds one more trailer answer of its own,
+`accepted-decision-removed`, and makes `decision-rewritten` certain and answered by a fix, both
+above. So the answers are four: fix, line, pin and trailer.
 
 ### Interactions with other RFCs
 
@@ -349,7 +354,9 @@ answers are four: fix, line, pin and trailer.
   the excuse the nine record tests read, and no Decision edit has an answer. Three of its table
   rows change here:
   - `decision-rewritten`, "a wording correction; a changed decision is superseded", becomes the
-    in-place edit with a Changes item, and its class follows decision 4;
+    in-place edit with a Changes item, its class follows decision 4, and the item answers it, so
+    the trailer the every-hint RFC built for it goes, with that clause of its promoted claim
+    `line-less-warnings-answered`;
   - `accepted-decision-removed`, "fix: deprecate it, then delete it in a later change", becomes
     a trailer, since deprecating is how a record leaves unseen today and is reported as removal
     here;
@@ -532,7 +539,7 @@ the spec leaves open:
   the change merges.
 - **Sealing records and superseding them.** It produced the correction record, and a chain of
   superseded records spreads one area over several files.
-- **A `## Changes` line as the acknowledgement.** See the acknowledgement step's sources.
+- **A `## Changes` line the acknowledgement step reads.** See the acknowledgement step's sources.
 - **Most-specific record wins.** The tie-break the one-claim RFC deletes for docs.
 - **Governing every file.** A floor like `uniqueness/undocumented-file` would demand a record
   for code nobody has decided anything about.
@@ -544,8 +551,8 @@ the spec leaves open:
 ## Requirements
 
 Written for the recommended answers. Under 2(b) `missing-governs` goes, under 3(b) the
-requirement `a-decision-edit-adds-a-changes-item` goes, under 4(b) `decision-rewritten` stays a
-hint, and under 1(b) the setting scenarios name the setting as a part of a file.
+requirement `a-decision-edit-adds-a-changes-item` goes, and under 1(b) the setting scenarios
+name the setting as a part of a file.
 
 ### Requirement: A decision record declares what it governs
 ID: a-record-declares-what-it-governs
@@ -624,22 +631,6 @@ commit, date, code, subject and reason, read from git history on every call.
 - **WHEN** seven commits that changed `docs/components/checks.md` each carried a trailer
 - **THEN** the packet lists the newest five and says two more exist
 
-### Requirement: A rewritten decision is signed off
-ID: a-rewritten-decision-is-signed-off
-Provenance: code
-
-`diff-integrity/decision-rewritten` SHALL be certain, its subject the record's path, SHALL be
-accepted by a trailer naming that code and path, and its suggestion SHALL name the in-place
-edit, the dated Changes item and the trailer rather than a superseding record.
-
-#### Scenario: An edit with no trailer
-- **WHEN** a change rewrites a bullet of the Decision of `docs/decisions/finding-classes-decide-what-blocks.md`, adds a dated Changes item, and no commit carries a trailer for it
-- **THEN** the run reports `diff-integrity/decision-rewritten` as an error
-
-#### Scenario: The same edit, signed off
-- **WHEN** a commit of that change carries `Irminsul-Reviewed: diff-integrity/decision-rewritten docs/decisions/finding-classes-decide-what-blocks.md reason="drafts stop failing the hint gate"`
-- **THEN** the finding is reported at info under its own code, quoting that reason
-
 ### Requirement: Changes items are dated, ordered and kept
 ID: changes-items-are-dated-and-kept
 Provenance: code
@@ -667,16 +658,23 @@ its text.
 ID: a-decision-edit-adds-a-changes-item
 Provenance: code
 
-`diff-integrity` SHALL report `diff-integrity/change-unrecorded`, certain, for a decision
-record stable at the base whose Decision wording changed while its `## Changes` gained no item.
+`diff-integrity` SHALL report `diff-integrity/decision-rewritten`, certain, its subject the
+record's path, for a decision record stable at the base whose Decision wording changed while
+its `## Changes` holds no more items than it did at the base. No trailer SHALL answer it, and
+its suggestion SHALL name the in-place edit and the dated Changes item rather than a
+superseding record.
 
 #### Scenario: An edit with no item
-- **WHEN** a change rewrites the Decision of a stable record and leaves its `## Changes` as it was
-- **THEN** the run reports `diff-integrity/change-unrecorded` for that record
+- **WHEN** a change rewrites a bullet of the Decision of `docs/decisions/finding-classes-decide-what-blocks.md` and leaves its `## Changes` as it was
+- **THEN** the run reports `diff-integrity/decision-rewritten` for that record as an error
 
 #### Scenario: An edit with its item
-- **WHEN** the same change also appends `- 2026-11-02: ...` to that record's `## Changes`
-- **THEN** no `diff-integrity/change-unrecorded` is reported
+- **WHEN** the same change also appends `- 2026-11-02: ...` to that record's `## Changes`, and no commit carries a trailer
+- **THEN** no `diff-integrity/decision-rewritten` is reported
+
+#### Scenario: A trailer and no item
+- **WHEN** a commit of the first change carries `Irminsul-Reviewed: diff-integrity/decision-rewritten docs/decisions/finding-classes-decide-what-blocks.md reason="drafts stop failing the hint gate"`
+- **THEN** the run still reports `diff-integrity/decision-rewritten` as an error
 
 ### Requirement: Removing or demoting a record is signed off
 ID: removing-a-record-is-signed-off
@@ -701,8 +699,7 @@ Provenance: code
 
 `change transition <rfc> accepted` SHALL refuse a `resolved_by` that names no decision record,
 SHALL append to that record's `## Changes` an item dated today that links the RFC, creating the
-section when it is absent, SHALL print the trailer that answers the record's rewritten
-Decision, and SHALL create no record.
+section when it is absent, and SHALL create no record.
 
 #### Scenario: Accepting into an existing record
 - **WHEN** `irminsul change transition decision-records-govern-what-they-decide accepted --resolved-by docs/decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md --confirm` runs on 2026-11-02
@@ -743,15 +740,16 @@ unless `--split-from` names that record.
   (req: context-names-the-governing-record)
 - [ ] `T5` List each path's trailers in the `context` packet from one `git log` per path.
   (req: context-lists-sign-offs)
-- [x] `T6` Make `decision-rewritten` certain, declare it `trailer` with the record's path as its
-  subject, and rewrite its suggestion. (req: a-rewritten-decision-is-signed-off)
+- [x] `T6` Make `decision-rewritten` certain, with the record's path as its subject, and rewrite
+  its suggestion. (req: a-decision-edit-adds-a-changes-item)
 - [x] `T7` Add `malformed-changes` and `changes-rewritten`, reading items through the reading
   `_decision_wording` applies. (req: changes-items-are-dated-and-kept)
-- [x] `T8` Add `change-unrecorded`. (req: a-decision-edit-adds-a-changes-item)
+- [x] `T8` Report `decision-rewritten` only while the record's `## Changes` gained no item.
+  (req: a-decision-edit-adds-a-changes-item)
 - [x] `T9` Report a record that stops being stable as `accepted-decision-removed`, and declare that
   code `trailer`. (req: removing-a-record-is-signed-off)
 - [ ] `T10` Make `change transition` refuse a `resolved_by` outside the decisions layer, append the
-  dated item and print the trailer. (req: acceptance-writes-into-the-governing-record)
+  dated item. (req: acceptance-writes-into-the-governing-record)
 - [ ] `T11` Add `--governs` and `--split-from` to `new adr`, and give the ADR template and the
   scaffolded adoption record their `governs:`. (req: a-new-record-governs-something-new)
 - [ ] `T12` Update the decisions index's remaining rules, its scaffold, the agent loop's step 2

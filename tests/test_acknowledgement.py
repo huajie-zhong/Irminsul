@@ -910,66 +910,23 @@ def _record_repo(root: Path, decision: str) -> str:
     return seed_repo(root, "adopted")
 
 
-def test_a_reviewed_typo_fix_in_a_decision_is_info_under_its_own_code(tmp_path: Path) -> None:
-    base = _record_repo(tmp_path, _TYPO)
-    write(tmp_path, _RECORD, _record(_TYPO_FIXED))
-    commit_all(tmp_path, "fix a typo\n\n" + reviewed(_REWRITTEN, _RECORD, reason="typo"))
-
-    [found] = findings_of(tmp_path, _REWRITTEN, "--diff", base)
-
-    assert found["severity"] == "info"
-    assert found["data"]["reason"] == "typo"
-
-
-def test_the_same_typo_fix_with_no_trailer_is_an_error(tmp_path: Path) -> None:
-    base = _record_repo(tmp_path, _TYPO)
-    write(tmp_path, _RECORD, _record(_TYPO_FIXED))
-    commit_all(tmp_path, "fix a typo")
-
-    assert severities_of(tmp_path, _REWRITTEN, "--diff", base) == ["error"]
-
-
-def test_a_later_commit_to_the_record_brings_a_reviewed_typo_back_as_an_error(
+def test_a_later_delete_of_a_renamed_records_old_path_lapses_its_trailer(
     tmp_path: Path,
 ) -> None:
+    """A deprecated copy and then a delete of the original reads at the base as one rename.
+    The trailer on the copy names the old path, and the delete changes it, which the finding
+    is about."""
     base = _record_repo(tmp_path, _TYPO)
-    write(tmp_path, _RECORD, _record(_TYPO_FIXED))
-    commit_all(tmp_path, "fix a typo\n\n" + reviewed(_REWRITTEN, _RECORD, reason="typo"))
-    write(tmp_path, _RECORD, _record(_TYPO_FIXED).replace("Fine.", "Fine enough."))
-    commit_all(tmp_path, "edit the consequences")
-
-    assert severities_of(tmp_path, _REWRITTEN, "--diff", base) == ["error"]
-
-
-def test_a_reviewed_typo_fix_in_a_renamed_record_names_its_new_path(tmp_path: Path) -> None:
-    base = _record_repo(tmp_path, _TYPO)
-    git(tmp_path, "mv", _RECORD, _REWRITTEN_TO)
-    write(tmp_path, _REWRITTEN_TO, _record(_TYPO_FIXED, record_id="pick-a-lane"))
+    after = _record(_TYPO, record_id="pick-a-lane").replace("status: stable", "status: draft")
+    write(tmp_path, _REWRITTEN_TO, after)
     commit_all(
         tmp_path,
-        "rename the record and fix a typo\n\n" + reviewed(_REWRITTEN, _REWRITTEN_TO, reason="typo"),
-    )
-
-    [found] = findings_of(tmp_path, _REWRITTEN, "--diff", base)
-
-    assert found["severity"] == "info"
-    assert found["path"] == _REWRITTEN_TO
-
-
-def test_a_later_delete_of_a_renamed_records_old_path_lapses_its_trailer(tmp_path: Path) -> None:
-    """A copy with the typo fixed and then a delete of the original reads at the base as one
-    rename. The trailer on the copy names the new path, and the delete changes the old one,
-    which the finding is about too."""
-    base = _record_repo(tmp_path, _TYPO)
-    write(tmp_path, _REWRITTEN_TO, _record(_TYPO_FIXED, record_id="pick-a-lane"))
-    commit_all(
-        tmp_path,
-        "copy the record and fix a typo\n\n" + reviewed(_REWRITTEN, _REWRITTEN_TO, reason="typo"),
+        "copy the record and deprecate it\n\n" + reviewed(_RETIRED, _RECORD, reason="given up"),
     )
     git(tmp_path, "rm", "-q", _RECORD)
     commit_all(tmp_path, "remove the original record")
 
-    assert severities_of(tmp_path, _REWRITTEN, "--diff", base) == ["error"]
+    assert severities_of(tmp_path, _RETIRED, "--diff", base) == ["error"]
 
 
 def _logged(decision: str, *items: str) -> str:
@@ -977,34 +934,17 @@ def _logged(decision: str, *items: str) -> str:
     return f"{_record(decision)}\n## Changes\n\n{log}"
 
 
-def test_a_rewritten_decision_with_its_item_and_no_trailer_is_an_error(tmp_path: Path) -> None:
+def test_no_trailer_answers_a_rewritten_decision(tmp_path: Path) -> None:
     write_config(tmp_path, project_name="ack")
     write(tmp_path, _RECORD, _logged(_TYPO, "2024-01-02: Accepted."))
     base = seed_repo(tmp_path, "adopted")
-    write(tmp_path, _RECORD, _logged("Run it weekly.", "2024-01-02: Accepted.", "2024-01-03: B."))
-    commit_all(tmp_path, "run it weekly")
+    write(tmp_path, _RECORD, _logged("Run it weekly.", "2024-01-02: Accepted."))
+    commit_all(tmp_path, "run it weekly\n\n" + reviewed(_REWRITTEN, _RECORD, reason="weekly"))
 
     assert severities_of(tmp_path, _REWRITTEN, "--diff", base) == ["error"]
-    assert severities_of(tmp_path, "diff-integrity/change-unrecorded", "--diff", base) == []
-
-
-def test_a_reviewed_decision_edit_is_info_quoting_its_reason(tmp_path: Path) -> None:
-    write_config(tmp_path, project_name="ack")
-    write(tmp_path, _RECORD, _logged(_TYPO, "2024-01-02: Accepted."))
-    base = seed_repo(tmp_path, "adopted")
-    write(tmp_path, _RECORD, _logged("Run it weekly.", "2024-01-02: Accepted.", "2024-01-03: B."))
-    reason = "drafts stop failing the hint gate"
-    commit_all(tmp_path, "run it weekly\n\n" + reviewed(_REWRITTEN, _RECORD, reason=reason))
-
-    [found] = findings_of(tmp_path, _REWRITTEN, "--diff", base)
-
-    assert found["severity"] == "info"
-    assert reason in found["message"]
-    assert [
-        (f["code"], f["severity"])
-        for f in check_findings(tmp_path, "--diff", base)
-        if f["check"] == "diff-integrity"
-    ] == [(_REWRITTEN, "info")]
+    [invalid] = findings_of(tmp_path, CODE_INVALID, "--diff", base)
+    assert invalid["severity"] == "info"
+    assert "answered by fix, not by a trailer" in invalid["message"]
 
 
 def test_a_reviewed_fold_of_a_record_is_info_under_its_own_code(tmp_path: Path) -> None:
@@ -1328,11 +1268,6 @@ _ROUNDTRIP: list[Any] = [
         id="unreviewed-setting-change",
     ),
     pytest.param(
-        "diff-integrity/decision-rewritten",
-        _changed({_RECORD: _record(_TYPO_FIXED)}),
-        id="decision-rewritten",
-    ),
-    pytest.param(
         "co-change/unreflected-change",
         _changed({"src/widget.py": "def run():\n    return 2\n"}),
         id="co-change",
@@ -1355,14 +1290,6 @@ _ROUNDTRIP: list[Any] = [
             files={"thebase": _BASELINE_EMPTY, "docs/components/thebase.md": _THEBASE_DOC},
         ),
         id="configured-baseline-path-is-a-doc-id",
-    ),
-    pytest.param(
-        "diff-integrity/decision-rewritten",
-        _changed(
-            {_REWRITTEN_TO: _record(_TYPO_FIXED, record_id="pick-a-lane")},
-            moves={_RECORD: _REWRITTEN_TO},
-        ),
-        id="decision-renamed",
     ),
 ]
 
