@@ -23,7 +23,7 @@ from irminsul.adoption import recorded_debt
 from irminsul.checks.base import CheckFlag, Finding, FindingClass, Severity
 from irminsul.checks.globs import inclusions
 from irminsul.config import IrminsulConfig
-from irminsul.declared_tests import governed_as_test
+from irminsul.declared_tests import governed_as_test, readable_pattern
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.frontmatter import entry_line
 from irminsul.governs import give_up, overlaps, stable_records
@@ -74,12 +74,13 @@ def claims_for[K](
     its patterns that match the display.
 
     An owner's entries are matched as one `GitIgnoreSpec`, so an entry that starts with `!`
-    takes files out of its own owner's claim. An owner is whatever the caller keys a list by:
-    a node, or a doc path read at another ref.
+    takes files out of its own owner's claim. One git cannot read matches nothing. An owner is
+    whatever the caller keys a list by: a node, or a doc path read at another ref.
     """
     walked = list(dict.fromkeys(displays))
     out: dict[str, list[tuple[K, tuple[str, ...]]]] = {}
-    for owner, entries in declared:
+    for owner, written in declared:
+        entries = [entry for entry in written if readable_pattern(entry)]
         if not entries:
             continue
         including = [(entry, GitIgnoreSpec.from_lines([entry])) for entry in inclusions(entries)]

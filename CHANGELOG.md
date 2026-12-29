@@ -625,6 +625,8 @@ making a feature, a refactor and an RFC-driven change in it.
   early for each line break inside one: a broken link on line 5, after a code span that opens
   on line 3 and closes on line 4, was reported on line 4. A link after a wrapped comment,
   inline tag, link text or image description was reported on the right line already.
+- A `describes:` entry git cannot read as a pattern, such as `src/[z-a].py` or one that ends in a
+  backslash, is `globs/empty-describes-pattern`, which says so. It ended the run in a traceback.
 
 **Queries.**
 - The meaning `list review` gives for `names-changed-code`, in the plain legend and in the JSON

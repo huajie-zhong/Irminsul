@@ -308,6 +308,10 @@ A run walks each scope once — the configured source roots, and the declared te
 <!-- anchor: tests/test_checks_uniqueness.py#test_two_records_that_share_nothing_are_not_reported @sha256:b70df58fa5bc -->
 <!-- anchor: tests/test_checks_uniqueness.py#test_the_suggested_edit_leaves_only_the_shared_item @sha256:0f5261bf3dc5 -->
 
+A `describes:` entry git cannot read as a pattern, such as `src/[z-a].py`, matches no file, and `globs/empty-describes-pattern` gives that as the cause. One that starts with `!` leaves out nothing, and no check reports it.
+<!-- anchor: tests/test_checks_globs.py#test_a_glob_git_cannot_read_matches_no_file_and_says_why @sha256:6458e6ae3d18 -->
+<!-- anchor: tests/test_checks_globs.py#test_an_exclusion_git_cannot_read_leaves_out_nothing @sha256:b76bc423f0aa -->
+
 No check names a language. What the source walk leaves out of a language's tools, the files `uniqueness` asks no doc to claim, the installed code the file index leaves out and the launchers of its tools that `inventory-drift` looks past are each a list of the language's [profile](languages.md), read from the registry, so a language registered there is known to every check with none edited. The shell's own launchers, such as `sudo` and `env`, are no language's and stay with that check.
 <!-- anchor: tests/test_languages.py#test_no_check_holds_a_name_a_profile_lists @sha256:29c2646a5de0 -->
 
@@ -526,9 +530,9 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_checks_uniqueness.py#test_a_parent_wildcard_over_a_childs_file_is_an_error_that_names_both_docs @sha256:7520162bb27a -->
   <!-- anchor: tests/test_checks_uniqueness.py#test_a_wildcard_that_overlaps_nothing_is_not_reported @sha256:dd44930a6cd4 -->
 - **a-source-file-has-one-claim#an-exclusion-removes-files-from-its-docs-claim** — A `describes:` entry that starts with `!` SHALL remove the files it matches from its own doc's claim, read in gitignore order with the other entries, so they count toward neither that doc's ownership nor an overlap. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
-  <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:200f31253f7e -->
+  <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:cf496e137fa5 -->
   <!-- anchor: tests/test_checks_uniqueness.py#test_a_carve_out_from_a_glob_leaves_the_file_to_the_doc_that_names_it @sha256:d614351df6c9 -->
   <!-- anchor: tests/test_checks_uniqueness.py#test_an_exclusion_no_other_doc_picks_up_leaves_the_file_undocumented @sha256:1e25c49bed25 -->
 - **a-source-file-has-one-claim#ownership-has-no-tie-break** — Every reader that asks which doc owns a source file SHALL get every doc whose claim matches it, with no ranking among them. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
-  <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:200f31253f7e -->
+  <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:cf496e137fa5 -->
   <!-- anchor: tests/test_source_ownership_readers.py#test_every_reader_names_both_docs_that_claim_a_file @sha256:f43a228299e2 -->
