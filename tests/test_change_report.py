@@ -244,7 +244,8 @@ def test_report_unknown_component_blocks(repo: Path) -> None:
 def test_report_draft_without_adr_is_not_ready(repo: Path) -> None:
     seed_repo(repo, "init")
     report = build_change_report(repo, load(find_config(repo)), "0004-draft-ready", env={})
-    assert any(b.code == "missing-adr" for b in report.blockers)
+    [blocker] = [b for b in report.blockers if b.code == "missing-adr"]
+    assert _HOW_TO_FIND_IT in (blocker.suggestion or "")
     assert report.mechanically_ready_for == "none"
 
 
@@ -821,13 +822,19 @@ def test_another_rfcs_ticked_tasks_do_not_block_this_one(repo: Path) -> None:
     assert report.blockers == ()
 
 
+_HOW_TO_FIND_IT = (
+    "`irminsul new adr <title> --governs <entry>` names the stable record that covers an entry "
+    "already, and writes a new one when none does"
+)
+
+
 def test_a_draft_is_told_to_name_the_governing_record(repo: Path) -> None:
     seed_repo(repo, "init")
     report = build_change_report(repo, load(find_config(repo)), "0004-draft-ready", env={})
 
     [decide] = [action for action in report.next_actions if "change transition" in action]
     assert decide.startswith("name the decision record that governs what the RFC changes")
-    assert "`irminsul new adr <title> --governs <entry>` when none does" in decide
+    assert _HOW_TO_FIND_IT in decide
 
 
 def test_a_draft_that_names_a_component_doc_as_its_record_is_not_ready(repo: Path) -> None:
@@ -835,5 +842,7 @@ def test_a_draft_that_names_a_component_doc_as_its_record_is_not_ready(repo: Pat
     seed_repo(repo, "init")
     report = build_change_report(repo, load(find_config(repo)), "0004-draft-ready", env={})
 
-    assert [b.code for b in report.blockers] == ["not-a-decision-record"]
+    [blocker] = report.blockers
+    assert blocker.code == "not-a-decision-record"
+    assert _HOW_TO_FIND_IT in (blocker.suggestion or "")
     assert report.mechanically_ready_for == "none"
