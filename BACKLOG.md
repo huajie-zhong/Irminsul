@@ -1072,11 +1072,19 @@ that code covers.
 ### `a-pattern-outside-describes-that-does-not-compile-ends-the-run`
 
 A pattern that does not compile, such as `src/[z-a].py`, ends `irminsul check` in a `PatternError`
-traceback when it is an entry of `paths.source_includes`, `paths.source_excludes`,
-`paths.test_patterns` or `checks.schema_leak.protected_paths`, or a glob of `surface.rules` (run
-on 2026-12-29). The config schema could refuse it when it loads, which changes what a valid config
+traceback when it is an entry of `paths.source_includes`, `paths.source_excludes` or
+`checks.schema_leak.protected_paths`, a glob of `surface.rules`, or, once some source file has no
+doc, an entry of `paths.test_patterns` (run on 2026-12-29). The config schema could refuse it when it loads, which changes what a valid config
 is. A line of the repository's own `.gitignore` does it too, and there the matcher is wrong and not
 the line: git reads `[z-a].tmp`.
+
+### `a-watched-inventory-whose-source-matches-no-file-is-green`
+
+An `inventory:` entry with `complete: true`, `items: []` and a `source:` that matches no file, such
+as one whose file was renamed, exits 0 and says nothing (run on 2026-12-29): `inventory-drift`
+compares the listed items with an empty surface and finds them equal. With an item listed,
+`inventory-drift/item-not-found` reports it. Reporting the `source:` itself would widen what the
+check reports, so it is the owner's call.
 
 ### `an-exclusion-can-leave-a-folder-with-no-doc-unreported`
 
