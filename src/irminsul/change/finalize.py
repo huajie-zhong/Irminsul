@@ -151,7 +151,10 @@ def plan_finalize(
                     f"only an accepted RFC can be finalized; this one is {fm.rfc_state.value}"
                 ),
                 path=rfc_path,
-                suggestion="run `irminsul change transition <id> accepted --confirm` first",
+                suggestion=(
+                    "run `irminsul change transition <id> accepted --resolved-by <record path> "
+                    "--confirm` first"
+                ),
             )
         )
     blockers.extend(report.blockers)

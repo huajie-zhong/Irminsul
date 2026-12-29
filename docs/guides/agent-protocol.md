@@ -123,14 +123,18 @@ A step that opens with a condition applies only when that condition holds.
    agent's part, and write the owner's part by the
    [style guide](style-guide.md#the-owners-part-of-an-rfc); `rfc-structure` keeps the shape.
 3. **Resolve an accepted RFC in the [decision record](../GLOSSARY.md#adr) that governs what
-   it changes,** which `irminsul context <path>` names. Accepting is the user's decision:
-   run `irminsul change transition <id> accepted --resolved-by <record> --confirm` only
-   after they approve. It adds a dated item that links the RFC to the record's
-   `## Changes`, and you write what is now decided into the record's `## Decision` in the
-   same change. Where no record governs it, write one with
-   `irminsul new adr "<title>" --governs <entry>`; [the decisions index](../decisions/INDEX.md)
-   has the rules its template cannot state. Writing the record is not the approval, and
-   nothing here can establish that a person agreed.
+   it changes.** `irminsul context <path>` names the one that governs a file. For a setting,
+   or where `context` names none, run `irminsul new adr "<title>" --governs <entry>`: it
+   names the record that covers the entry already, and writes a new one when none does;
+   [the decisions index](../decisions/INDEX.md) has the rules its template cannot state. An
+   entry for a file that does not exist yet is refused, so leave `--governs` out until it
+   does. Accepting is the user's decision: run
+   `irminsul change transition <id> accepted --resolved-by <record path> --confirm` only
+   after they approve. It adds to the record's `## Changes` a dated item that links the RFC,
+   and you write what is now decided into the record's `## Decision` in the same change. A
+   new record is a draft and governs nothing: set `status: stable` once its Decision is
+   written and `governs:` lists what it decides about. Writing the record is not the
+   approval, and nothing here can establish that a person agreed.
 4. **Work an accepted RFC through the bound-change loop.** Find it with
    `irminsul list lifecycle --queue`, orient with `irminsul change status <id>`,
    implement, then resolve the blockers and review clues `irminsul change verify <id>`

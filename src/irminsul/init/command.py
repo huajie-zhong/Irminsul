@@ -98,7 +98,7 @@ needs reading; it never judges whether a sentence is true.
 - `irminsul explain <code>` says what a finding code means.
 - `irminsul list review` says what each of its markers asks you to check.
 - Accepting or finalizing an RFC is the user's decision: run
-  `irminsul change transition <id> accepted --confirm` or
+  `irminsul change transition <id> accepted --resolved-by <record path> --confirm` or
   `irminsul change finalize <id> --confirm` only once they have approved it.
 """
 

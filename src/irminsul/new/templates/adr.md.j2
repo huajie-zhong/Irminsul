@@ -2,6 +2,7 @@
 id: {{ id }}
 title: {{ title | yaml_scalar }}
 status: draft
+# a draft governs nothing: set stable once the Decision is written and governs lists what it decides.
 describes: []
 governs:{% if not governs %} []{% else %}{% for item in governs %}
   - {{ item | yaml_scalar }}{% endfor %}{% endif %}
