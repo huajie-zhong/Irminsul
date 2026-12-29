@@ -297,18 +297,6 @@ def component_doc(slug: str, *describes: str) -> str:
     )
 
 
-def write_record(root: Path, doc_id: str, *governs: str, status: str = "stable") -> None:
-    """A decision record whose `governs:` lists `governs`."""
-    write_doc(
-        root,
-        f"docs/decisions/{doc_id}.md",
-        doc_id=doc_id,
-        body="## Decision\n\nIt is so.\n",
-        status=status,
-        frontmatter_extra=["governs:", *(f"  - '{entry}'" for entry in governs)],
-    )
-
-
 def implemented_rfc(
     slug: str = "0001-x",
     *,
