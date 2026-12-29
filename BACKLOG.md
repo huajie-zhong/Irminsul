@@ -457,6 +457,13 @@ and the case `decision-governs-the-function` of `tests/test_seeded_rot.py` pins 
 Decision sentences named code the queue resolves (a review). Queue a record's Decision when a
 change touches what the record governs.
 
+### `governs-on-another-doc-is-ignored`
+
+A `governs:` list on a doc that is not a decision record is read by no check: `DocGraph.governs`
+resolves decision records alone. The accepted RFC `decision-records-govern-what-they-decide`
+answers that such a key is reported and names no finding code for it. Choose the code and report
+it.
+
 ### `defined-means-two-things`
 
 The review queue and `anchors --suggest` ask `CodeResolver.resolve` whether a code span
