@@ -94,7 +94,9 @@ change reads those.
    ticked is `rfc-follow-through/all-tasks-done`, an error until the RFC is finalized.
    Finalizing is the user's decision too; commit or stash first, because
    `irminsul change finalize <id> --confirm` refuses a tree with uncommitted work.
-5. **Supersede deliberately:** set `supersedes` on the new doc and run `irminsul fix`.
+5. **Supersede deliberately:** set `supersedes` on the new doc and run `irminsul fix`. A
+   decision record is edited in place instead: rewrite its Decision, add a dated item at the
+   end of its `## Changes`, and commit with the trailer that `irminsul check --diff` prints.
 
 Before moving or renaming a doc, run `irminsul refs <doc>` and update every hit; it reads
 `depends_on` and Markdown links, so a doc named only in prose returns nothing.

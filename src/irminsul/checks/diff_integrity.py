@@ -13,7 +13,8 @@ can answer.
   only difference is a reference pointed at a doc the same diff renamed, or a pin and
   the form a re-pin writes one in, is not a change;
 - a decision record that was accepted at the base no longer exists, or is no longer stable;
-- an accepted decision record's `## Decision` section was rewritten in place;
+- an accepted decision record's `## Decision` section was rewritten;
+- such a record's `## Decision` was rewritten and its `## Changes` gained no item;
 - an item that a decision record's `## Changes` held at the base was removed or altered;
 - a source file's owning doc changed, so the old owner's prose about it may stay behind;
 - the config moved a setting the way that makes a check ask less — a check or a layer rule
@@ -103,9 +104,7 @@ CODE_IMPLEMENTED_RFC_CHANGED: Final = "diff-integrity/implemented-rfc-changed"
 CODE_IMPLEMENTED_RFC_REMOVED: Final = "diff-integrity/implemented-rfc-removed"
 CODE_ACCEPTED_DECISION_REMOVED: Final = "diff-integrity/accepted-decision-removed"
 CODE_DECISION_REWRITTEN: Final = "diff-integrity/decision-rewritten"
-_DECISION_REWRITTEN_SUGGESTION: Final = (
-    "restore the record and keep the code it names, so the two still agree as accepted"
-)
+CODE_CHANGE_UNRECORDED: Final = "diff-integrity/change-unrecorded"
 CODE_CHANGES_REWRITTEN: Final = "diff-integrity/changes-rewritten"
 CODE_OWNER_CHANGED: Final = "diff-integrity/owner-changed"
 CODE_CHECK_DISABLED: Final = "diff-integrity/check-disabled"
@@ -160,11 +159,20 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "name the path the record had at the base in a trailer whose reason says which."
     ),
     CODE_DECISION_REWRITTEN: (
-        "An accepted decision record's `## Decision` section was rewritten in place. A "
-        "changed decision needs a new record that supersedes this one, unless an accepted "
-        "RFC already made the change. A correction that changes no decision, such as a "
-        "typo, or a change that carries out an accepted RFC, needs no new record; a trailer "
-        "naming this record says which of the two it is."
+        "The `## Decision` of a decision record that was accepted at the base of the diff "
+        "reads differently now. A changed decision is edited in place: rewrite the Decision, "
+        "add a dated item at the end of `## Changes`, and name the record in a trailer whose "
+        "reason says why. An edit that changes no decision, such as a corrected typo or an "
+        "accepted rule marked as implemented, takes the same item and trailer. Restore the "
+        "section when the edit was not meant."
+    ),
+    CODE_CHANGE_UNRECORDED: (
+        "The `## Decision` of a decision record that was accepted at the base of the diff "
+        "reads differently now, and its `## Changes` holds no more items than it did there. "
+        "Add an item at the end of `## Changes`, the record's last section, such as "
+        "`- 2026-11-02: What changed.`: today's date, one sentence on what changed in the "
+        "Decision, and a link to the RFC it came from where there is one. A record that has "
+        "no `## Changes` yet gains the section."
     ),
     CODE_CHANGES_REWRITTEN: (
         "An item that a decision record's `## Changes` held at the base of the diff is gone "
@@ -322,7 +330,8 @@ _CLASSES: Final[Mapping[str, FindingClass]] = {
     CODE_IMPLEMENTED_RFC_CHANGED: FindingClass.certain,
     CODE_IMPLEMENTED_RFC_REMOVED: FindingClass.certain,
     CODE_ACCEPTED_DECISION_REMOVED: FindingClass.certain,
-    CODE_DECISION_REWRITTEN: FindingClass.hint,
+    CODE_DECISION_REWRITTEN: FindingClass.certain,
+    CODE_CHANGE_UNRECORDED: FindingClass.certain,
     CODE_CHANGES_REWRITTEN: FindingClass.certain,
     CODE_OWNER_CHANGED: FindingClass.hint,
     CODE_CHECK_DISABLED: FindingClass.certain,
@@ -350,8 +359,8 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
         "trailer and say which"
     ),
     CODE_DECISION_REWRITTEN: Answer.trailer(
-        "a changed decision needs a superseding record, unless an accepted RFC already made "
-        "it; if this only corrects the wording or carries out that RFC, add this trailer"
+        "if the decision is changed on purpose, or the edit only corrects its wording, add "
+        "this trailer and say which"
     ),
     CODE_OWNER_CHANGED: Answer.trailer(
         "if you re-read each sentence of this doc that still names the file and it is right, "
@@ -766,14 +775,28 @@ def _record_edits(old: str, new: str, old_path: str, path: str, base_ref: str) -
             out.append(
                 finding(
                     CODE_DECISION_REWRITTEN,
-                    Severity.warning,
+                    Severity.error,
                     path,
                     _decision_rewritten_message(old, new, since),
-                    _DECISION_REWRITTEN_SUGGESTION,
+                    "restore the Decision and keep the code it names, so the two still agree as "
+                    "accepted, or keep the edit in place with a dated item at the end of "
+                    "`## Changes`",
                     subject=path,
                     about=about,
                 )
             )
+            if len(now) <= len(was):
+                out.append(
+                    finding(
+                        CODE_CHANGE_UNRECORDED,
+                        Severity.error,
+                        path,
+                        "the `## Decision` section of this accepted record was rewritten since "
+                        f"{since}, and its `## Changes` gained no item",
+                        "add an item at the end of `## Changes`, the record's last section, in "
+                        "the form `- YYYY-MM-DD: what changed`",
+                    )
+                )
     kept = Counter(_wording(without_anchor_pins(item.text)) for item in now)
     for item in was:
         if item.date is None:

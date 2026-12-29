@@ -143,7 +143,9 @@ A step that opens with a condition applies only when that condition holds.
    work, and run it with the reviewed `--anchor` bindings. Finalizing is the only path to
    `rfc_state: implemented`.
 5. **Supersede deliberately:** set `supersedes` on the new doc and run `irminsul fix` to
-   update the old doc's metadata.
+   update the old doc's metadata. A decision record is edited in place instead: rewrite its
+   Decision, add a dated item at the end of its `## Changes`, and commit with the trailer that
+   `irminsul check --diff` prints. Deleting or deprecating one takes a trailer too.
 
 Before moving or renaming a doc, run `irminsul refs <doc>` and update every hit. It reads
 `depends_on` and Markdown links, so a doc named only in prose returns nothing; before

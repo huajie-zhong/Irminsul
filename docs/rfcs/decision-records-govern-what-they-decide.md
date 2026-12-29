@@ -477,11 +477,9 @@ reset, before its commit:
 11. Run `irminsul check --fail-on hint,time`. The reset commit has no base, so no `--diff` seal
     applies to it.
 
-Until the implementation lands, nothing reads `governs:` or `## Changes`: the codes above do not
-exist yet, `decision-rewritten` is still a hint, and a decision record a change adds is still
-the excuse `diff-integrity` accepts. The change that enables `missing-governs` and
-`duplicate-governance` finds every list resolving with no overlap, as a script found at the
-reset, so it needs no temporary exclusion.
+Until the tasks T1 and T3 land, nothing reads `governs:`. The change that enables
+`missing-governs` and `duplicate-governance` finds every list resolving with no overlap, as a
+script found at the reset, so it needs no temporary exclusion.
 
 ### Docs this changes
 
@@ -745,11 +743,11 @@ unless `--split-from` names that record.
   (req: context-names-the-governing-record)
 - [ ] `T5` List each path's trailers in the `context` packet from one `git log` per path.
   (req: context-lists-sign-offs)
-- [ ] `T6` Make `decision-rewritten` certain, declare it `trailer` with the record's path as its
+- [x] `T6` Make `decision-rewritten` certain, declare it `trailer` with the record's path as its
   subject, and rewrite its suggestion. (req: a-rewritten-decision-is-signed-off)
 - [x] `T7` Add `malformed-changes` and `changes-rewritten`, reading items through the reading
   `_decision_wording` applies. (req: changes-items-are-dated-and-kept)
-- [ ] `T8` Add `change-unrecorded`. (req: a-decision-edit-adds-a-changes-item)
+- [x] `T8` Add `change-unrecorded`. (req: a-decision-edit-adds-a-changes-item)
 - [x] `T9` Report a record that stops being stable as `accepted-decision-removed`, and declare that
   code `trailer`. (req: removing-a-record-is-signed-off)
 - [ ] `T10` Make `change transition` refuse a `resolved_by` outside the decisions layer, append the

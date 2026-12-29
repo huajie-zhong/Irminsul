@@ -83,6 +83,11 @@ making a feature, a refactor and an RFC-driven change in it.
   `deprecated`, is `diff-integrity/accepted-decision-removed`, as a deleted one is, and a trailer
   naming the path the record had at the base answers both. That includes a record `irminsul fix`
   deprecates because another doc supersedes it.
+- `diff-integrity/decision-rewritten` is an error where it was a hint. Its suggestion asks for
+  the edit in place, a dated item in `## Changes` and the trailer, where it asked for a
+  superseding record, and `diff-integrity/change-unrecorded`, an error that no trailer answers,
+  reports a rewritten Decision whose record gained no item. The scaffolded decisions index and
+  agent protocol say so.
 - A code span is read as CommonMark reads it, by `code-references`, `inventory-drift`,
   `rfc-structure`, `irminsul anchors --suggest`, the evidence a draft needs to be queued as
   shipped, the glossary's mask, the ignore-comment scan and the linking of a retired name by
@@ -526,9 +531,7 @@ making a feature, a refactor and an RFC-driven change in it.
   not resolve.
 - A decision record no longer excuses anything. A weakened setting, a removed check, a changed
   gate file, a grown baseline, or a removed or reworded claim needs a trailer naming it, and an
-  added decision record answers none of them. A changed decision still needs a superseding record,
-  unless an accepted RFC already made it; a trailer on `decision-rewritten` covers a correction of
-  the wording, such as a typo, or a change that carries out the accepted RFC.
+  added decision record answers none of them.
 - A trailer that cannot acknowledge a finding is reported at info as `acknowledgement/invalid`: one
   that does not parse, names no path or no reason, or names a code not
   declared `trailer`. One that matches no finding in the change is `acknowledgement/unused`. A
@@ -957,6 +960,10 @@ making a feature, a refactor and an RFC-driven change in it.
 - A decision record that already closes with a `## Changes` of another shape fails `irminsul
   check` on `adr-structure/malformed-changes`. Make it the record's last `##` section, open each
   item with its day and a colon, `- YYYY-MM-DD: ...`, and order the items by date.
+- A change that rewrites the `## Decision` of a stable decision record fails `irminsul check
+  --diff`, where it warned, until the record gains a dated item in `## Changes` and a commit
+  carries the trailer the finding prints. The `docs/decisions/INDEX.md` that an earlier version
+  scaffolded says to supersede a past decision and never edit it: correct that sentence by hand.
 - A script that reads `check` or `severity` from the rows of
   `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`
   says which rows are recorded debt.

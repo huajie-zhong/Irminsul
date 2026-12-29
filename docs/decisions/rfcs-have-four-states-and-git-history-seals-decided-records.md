@@ -140,8 +140,8 @@ have recorded something false.
   implemented at the merge base that differs is `diff-integrity/implemented-rfc-changed`, and one
   that is gone `implemented-rfc-removed`, both certain, so an extension starts a new RFC. A
   decision record stable at the merge base that is gone, or no longer stable, is
-  `accepted-decision-removed`, certain, which a commit trailer answers, and its `## Decision`
-  rewritten in place is `decision-rewritten`, a hint.
+  `accepted-decision-removed`, and its `## Decision` rewritten in place is
+  `decision-rewritten`, both certain, and a commit trailer answers each.
 - **A re-pin does not rewrite an accepted record.** `diff-integrity/decision-rewritten`
   compares a `## Decision` section with each anchor's pin left out, so re-pinning an anchor
   that record holds, as a pin-format migration does, leaves its seal intact; where the anchor
@@ -168,14 +168,12 @@ have recorded something false.
   foundation's principles.
 - **A decision record is a living topic.** A changed rule is edited in place, with one dated item
   in a closing `## Changes` section, oldest first and never edited once merged, which
-  `adr-structure/malformed-changes` and `diff-integrity/changes-rewritten` hold.
-- **An edit of a record is signed off** (accepted, not yet implemented). A rewritten Decision
-  is `diff-integrity/decision-rewritten`, certain, which a trailer answers, and one with no new
-  item is `diff-integrity/change-unrecorded`. A new decision goes
-  into the record that governs what it changes: `change transition <rfc> accepted` appends the
-  dated item there and refuses a `resolved_by` outside the decisions layer, and
-  `irminsul new adr` writes a new record, with its `governs:`, only for something no record
-  governs. This replaces the hint and the superseding record of "History is the seal" above.
+  `adr-structure/malformed-changes`, `diff-integrity/changes-rewritten` and
+  `diff-integrity/change-unrecorded` hold.
+- **A new decision goes into the record that governs what it changes** (accepted, not yet
+  implemented). `change transition <rfc> accepted` appends the dated item there and refuses a
+  `resolved_by` outside the decisions layer, and `irminsul new adr` writes a new record, with its
+  `governs:`, only for something no record governs.
 - **A trailer answers removing an implemented RFC**, naming its path at the base, so folding
   one into a decision record has an answer; editing one stays sealed, and a pin, with what
   `anchors --re-pin` writes along with one, is no edit for `implemented-rfc-changed`.
@@ -262,3 +260,6 @@ have recorded something false.
   their own with no mark.
 - 2026-12-28: Task T9 of that RFC: a stable record that is deleted, or is no longer stable, is
   answered by a trailer.
+- 2026-12-28: Tasks T6 and T8 of that RFC: a rewritten Decision is an error that a trailer
+  answers and needs its dated item, so what is left of the bullet's mark covers
+  `change transition` and `new adr` alone.
