@@ -49,6 +49,8 @@ making a feature, a refactor and an RFC-driven change in it.
   `## Decision`.
 - `irminsul change finalize` writes a link to a path that holds a space or a parenthesis in angle
   brackets, so the link is read whole.
+- The `--help` of `irminsul change finalize` no longer calls its writes atomic: it writes one file
+  after another.
 - `irminsul new adr` takes `--governs <entry>`, repeatable, and refuses an entry a stable
   decision record already covers, naming it. `--split-from <record-id>` writes the new record
   and prints the edit that takes the entry out of the named one. The template has a `governs:`

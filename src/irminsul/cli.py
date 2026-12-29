@@ -2065,7 +2065,7 @@ def change_finalize(
     ] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Verify, promote confirmed claims, and transition accepted -> implemented atomically.
+    """Verify, promote confirmed claims, and transition accepted -> implemented.
 
     Prints the plan by default. `--confirm` asserts the caller reviewed the
     semantic clues; it cannot override mechanical blockers. Component-doc writes
