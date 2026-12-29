@@ -15,6 +15,7 @@ from .conftest import (
     by_doc,
     config_toml,
     findings_of,
+    implemented_rfc,
     line_of,
     load_graph,
     run_check,
@@ -180,6 +181,7 @@ def test_an_undated_changes_item_of_a_draft_is_an_error_on_its_line(tmp_path: Pa
         ("## Changes\n\n- 2024-01-03: One.\n- 2024-01-02: Two.\n- 2024-01-02: Three.\n", [4]),
         ("## Changes\n\n- 2024-01-02: One.\n<!-- note -->\n", [4]),
         ("## Changes\n\n- 2024-01-02: One [a].\n\n[a]: x.md\n", [5]),
+        ("## Changes\n\n- 2024-01-02: One.\n- 2024-01-03:\n", [4]),
     ],
     ids=[
         "no-such-day",
@@ -191,6 +193,7 @@ def test_an_undated_changes_item_of_a_draft_is_an_error_on_its_line(tmp_path: Pa
         "out-of-order",
         "comment",
         "link-definition",
+        "date-alone",
     ],
 )
 def test_a_changes_section_of_another_shape_is_reported_where_it_breaks(
@@ -208,8 +211,9 @@ def test_a_changes_section_of_another_shape_is_reported_where_it_breaks(
         "## Changes\n\n1. 2024-01-02: One.\n2. 2024-01-03: Two.\n",
         "## Changes\r\n\r\n- 2024-01-02: One.\r\n",
         "```\n## Changes\n\nprose\n```\n",
+        "## Changes\n\n- 2024-01-02:\n  - One.\n",
     ],
-    ids=["same-day", "empty", "wrapped", "numbered", "crlf", "fenced"],
+    ids=["same-day", "empty", "wrapped", "numbered", "crlf", "fenced", "said-in-a-nested-list"],
 )
 def test_a_changes_section_in_shape_is_silent(tmp_path: Path, changes: str) -> None:
     assert _changes_lines(tmp_path, changes) == []
@@ -300,3 +304,38 @@ def test_an_entry_that_names_nothing_is_reported_on_its_line(tmp_path: Path) -> 
     )
     assert "_SEALS" in finding.message
     assert finding.line == line_of(tmp_path, "docs/decisions/pick.md", "#_SEAL")
+
+
+def test_a_list_on_a_doc_that_is_no_record_is_reported_on_its_line(tmp_path: Path) -> None:
+    write(tmp_path, "irminsul.toml", config_toml())
+    listed = ["governs:", "  - irminsul.toml"]
+    for rel, doc_id, status, extra in (
+        ("components/a.md", "a", "stable", listed),
+        ("components/b.md", "b", "stable", ["governs: []"]),
+        ("components/old.md", "old", "deprecated", listed),
+        ("decisions/INDEX.md", "decisions", "stable", listed),
+    ):
+        write_doc(
+            tmp_path,
+            f"docs/{rel}",
+            doc_id=doc_id,
+            body="Text.\n",
+            status=status,
+            frontmatter_extra=extra,
+        )
+    write(tmp_path, "docs/rfcs/done.md", _with_list(implemented_rfc("done")))
+
+    findings = _findings(tmp_path)
+
+    assert {(f.doc_id, f.code, f.severity) for f in findings} == {
+        ("a", "adr-structure/misplaced-governs", Severity.error),
+        ("decisions", "adr-structure/misplaced-governs", Severity.error),
+    }
+    assert {f.line for f in by_doc(findings, "a")} == {
+        line_of(tmp_path, "docs/components/a.md", "- irminsul.toml")
+    }
+
+
+def _with_list(doc: str) -> str:
+    assert doc.startswith("---\n")
+    return doc.replace("---\n", "---\ngoverns: [irminsul.toml]\n", 1)

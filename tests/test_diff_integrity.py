@@ -2857,6 +2857,26 @@ def test_an_item_with_no_date_at_the_base_keeps_its_words(tmp_path: Path, after:
     assert "changes-rewritten" in _seals(tmp_path, base)
 
 
+@pytest.mark.parametrize("blank", ["- 2024-01-05:\n", "-\n"], ids=["date-alone", "nothing"])
+def test_an_item_that_said_nothing_may_gain_its_words(tmp_path: Path, blank: str) -> None:
+    said = _LOGGED + "- 2024-01-05: Raised the cache.\n"
+    base = _record_change(tmp_path, _LOGGED + blank, said)
+
+    assert check_codes(tmp_path, "--diff", base) == []
+
+
+def test_a_date_alone_does_not_confirm_a_rewritten_decision(tmp_path: Path) -> None:
+    after = _LOGGED.replace("Use A.", "Use B.") + "- 2024-01-05:\n"
+    base = _record_change(tmp_path, _LOGGED, after)
+
+    write_config(tmp_path, enabled=["frontmatter", "adr-structure"])
+
+    [found] = findings_of(tmp_path, "adr-structure/malformed-changes", "--diff", base)
+
+    assert found["severity"] == "error"
+    assert "says nothing after its date" in found["message"]
+
+
 def test_one_item_cannot_stand_for_a_dated_and_an_undated_one(tmp_path: Path) -> None:
     dated = "- 2024-01-05: Raised the cache.\n"
     base = _record_change(tmp_path, _LOGGED + _UNDATED + dated, _LOGGED + dated)

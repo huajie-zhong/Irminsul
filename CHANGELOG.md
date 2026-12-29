@@ -121,10 +121,11 @@ making a feature, a refactor and an RFC-driven change in it.
   decision record, which left the finding standing.
 - A decision record's `## Changes` is checked. `adr-structure/malformed-changes`, an error,
   reports one that is not the record's last `##` section, holds anything but list items that
-  each open with a `YYYY-MM-DD:` date, or lists its dates out of order. Under `--diff`,
+  each open with a `YYYY-MM-DD:` date and say something after it, or lists its dates out of
+  order. Under `--diff`,
   `diff-integrity/changes-rewritten`, an error, reports an item that was removed or reworded
   since the base from a record the change keeps. An item that opened with no such date there may
-  gain one.
+  gain one, and one that said nothing may gain its words.
 - Under `--diff`, an accepted decision record that is no longer `stable`, such as one set to
   `deprecated`, is `diff-integrity/accepted-decision-removed`, as a deleted one is, and a trailer
   naming the path the record had at the base answers both. That includes a record `irminsul fix`
@@ -142,7 +143,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - A decision record lists what it decides about under `governs:`: a path or glob, `path#part`,
   `component:<id>`, `check:<name>` or a setting's dotted name, with `!` to take files or a part
   out. `adr-structure/missing-governs` fails the run on a stable record whose list is absent, empty or
-  emptied by its own `!` entries, and `adr-structure/unresolved-governs` on an entry that names nothing.
+  emptied by its own `!` entries, `adr-structure/unresolved-governs` on an entry that names nothing,
+  and `adr-structure/misplaced-governs` on a list in a doc that is not a decision record.
 - `uniqueness/duplicate-governance` fails the run when two stable decision records govern one
   file, part of a file or setting, and prints the edit that leaves it to either record.
 - `uniqueness/duplicate-claim` is reported for every source file that the `describes:` of two or
@@ -1105,7 +1107,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - Give every stable decision record a `governs:`, and add `governs: [irminsul.toml]` to the
   `adopt-irminsul` record that `irminsul init` wrote.
 - `governs:` is now a field of the frontmatter schema, so a value that is not a list, such as
-  `governs: the payments team` on any doc, is `frontmatter/parse-error`, and a key spelled close
+  `governs: the payments team` on any doc, is `frontmatter/parse-error`, a list on a doc that is
+  no decision record is `adr-structure/misplaced-governs`, and a key spelled close
   to it, such as `govern`, is `frontmatter/misspelled-field`. Rename such a key of your own.
 - A repository whose docs overlap fails `irminsul check` after the upgrade, with one
   `uniqueness/duplicate-claim` per file. For each, decide which doc keeps the file and narrow
@@ -1128,7 +1131,8 @@ making a feature, a refactor and an RFC-driven change in it.
   each and a re-pin of it answers. No file of this repository is among them.
 - A decision record that already closes with a `## Changes` of another shape fails `irminsul
   check` on `adr-structure/malformed-changes`. Make it the record's last `##` section, open each
-  item with its day and a colon, `- YYYY-MM-DD: ...`, and order the items by date. Leave the
+  item with its day and a colon, `- YYYY-MM-DD: ...`, say what changed in one that holds a date
+  alone, and order the items by date. Leave the
   words of an item already merged as they are, a day in another form included, and put the date
   before them: `diff-integrity/changes-rewritten` reports a word that is gone.
 - A change that rewrites the `## Decision` of a stable decision record fails `irminsul check

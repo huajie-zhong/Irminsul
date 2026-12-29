@@ -22,7 +22,7 @@ from irminsul.checks.base import (
     excerpt,
 )
 from irminsul.checks.sections import CHANGES_SLUG, RequiredSection, changes_items, section_gaps
-from irminsul.docgraph import DocGraph, is_decision
+from irminsul.docgraph import DocGraph, DocNode, is_decision, is_implemented_rfc
 from irminsul.frontmatter import entry_line
 from irminsul.markdown_layout import Layout
 
@@ -41,6 +41,7 @@ CODE_EMPTY_DECISION = "adr-structure/empty-decision"
 CODE_MALFORMED_CHANGES = "adr-structure/malformed-changes"
 CODE_MISSING_GOVERNS = "adr-structure/missing-governs"
 CODE_UNRESOLVED_GOVERNS = "adr-structure/unresolved-governs"
+CODE_MISPLACED_GOVERNS = "adr-structure/misplaced-governs"
 
 
 class AdrStructureCheck:
@@ -61,10 +62,11 @@ class AdrStructureCheck:
         ),
         CODE_MALFORMED_CHANGES: (
             "A decision record's `## Changes` is not its last `##` section, holds something "
-            "other than list items that each open with a `YYYY-MM-DD:` date, or lists its dates "
-            "out of order. The section is a log of the edits to the Decision: one item for "
-            "each, oldest first, such as `- 2026-11-02: What changed.` Give the item its date, "
-            "move it to its place in the order, or move what is not an item to another section."
+            "other than list items that each open with a `YYYY-MM-DD:` date and say something "
+            "after it, or lists its dates out of order. The section is a log of the edits to the "
+            "Decision: one item for each, oldest first, such as `- 2026-11-02: What changed.` "
+            "Give the item its date or its words, move it to its place in the order, or move what "
+            "is not an item to another section."
         ),
         CODE_MISSING_GOVERNS: (
             "A decision record names nothing it decides about: its `governs:` is absent, empty, "
@@ -78,6 +80,13 @@ class AdrStructureCheck:
             "that does not exist, or a dotted name the config schema does not declare. The code "
             "may have moved, so look for it before removing the entry."
         ),
+        CODE_MISPLACED_GOVERNS: (
+            "A doc that is not a decision record has a `governs:` list, which has no effect "
+            "there: `irminsul context` lists the entries of decision records alone, and so does "
+            "`uniqueness/duplicate-governance`. Move the entries to the decision record that decides about them, or remove "
+            "the list. A doc names the files it covers under `describes:`. An implemented RFC is "
+            "not asked, since it is sealed."
+        ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
         CODE_MISSING_SECTION: FindingClass.certain,
@@ -86,6 +95,7 @@ class AdrStructureCheck:
         CODE_MALFORMED_CHANGES: FindingClass.certain,
         CODE_MISSING_GOVERNS: FindingClass.certain,
         CODE_UNRESOLVED_GOVERNS: FindingClass.certain,
+        CODE_MISPLACED_GOVERNS: FindingClass.certain,
     }
     drafts_exempt: ClassVar[frozenset[str]] = frozenset(
         {CODE_MISSING_SECTION, CODE_EMPTY_DECISION, CODE_MISSING_GOVERNS}
@@ -95,6 +105,7 @@ class AdrStructureCheck:
         out: list[Finding] = []
         for node in graph.nodes.values():
             if not is_decision(node, graph.config):
+                out.extend(self._misplaced_governs(graph, node))
                 continue
             for gap in section_gaps(node, _REQUIRED_SECTIONS):
                 heading = f"## {gap.section.title}"
@@ -138,6 +149,31 @@ class AdrStructureCheck:
                 )
         out.extend(self._governs_findings(graph))
         return out
+
+    def _misplaced_governs(self, graph: DocGraph, node: DocNode) -> list[Finding]:
+        entries = node.frontmatter.governs
+        if (
+            not entries
+            or graph.repo_root is None
+            or not carries_certain_findings(node)
+            or is_implemented_rfc(node, graph.config)
+        ):
+            return []
+        return [
+            Finding(
+                check=self.name,
+                code=CODE_MISPLACED_GOVERNS,
+                severity=Severity.error,
+                message="this doc is not a decision record, so its `governs:` has no effect",
+                path=node.path,
+                doc_id=node.id,
+                line=entry_line(graph.repo_root / node.path, "governs", entries[0]),
+                suggestion=(
+                    "move the entries to the decision record that decides about them, or remove "
+                    "the list"
+                ),
+            )
+        ]
 
     def _governs_findings(self, graph: DocGraph) -> list[Finding]:
         if graph.config is None or graph.repo_root is None:
@@ -213,6 +249,13 @@ def _changes_faults(layout: Layout) -> Iterator[tuple[int, str, str]]:
                 "ADR's '## Changes' has an item that opens with no `YYYY-MM-DD:` date: "
                 f'"{excerpt(item.text.split())}"',
                 "open the item with the day of the change and a colon, `- YYYY-MM-DD: ...`",
+            )
+        elif item.blank:
+            yield (
+                item.first,
+                "ADR's '## Changes' has an item that says nothing after its date: "
+                f'"{excerpt(item.text.split())}"',
+                "say after the date what changed in the Decision, `- YYYY-MM-DD: what changed`",
             )
     dated = [(item, item.date) for item in items if item.date is not None]
     for (_, before), (item, day) in pairwise(dated):

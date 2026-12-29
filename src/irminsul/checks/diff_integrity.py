@@ -181,7 +181,8 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "link to its text change no word of it. An item that opened with no `YYYY-MM-DD:` "
         "date at the base may gain one, as `adr-structure/malformed-changes` asks: put it "
         "before the item's words, in place of a `YYYY-MM-DD` day written without the colon, "
-        "and keep the rest, a day in another form included. A record the change deletes has "
+        "and keep the rest, a day in another form included. An item that said nothing at the "
+        "base is not compared, so it may gain its words. A record the change deletes has "
         "no item compared."
     ),
     CODE_FOUNDATION_CHANGED: (
@@ -777,7 +778,7 @@ def _record_edits(old: str, new: str, old_path: str, path: str, base_ref: str) -
     `## Changes` is a log whatever its status, so each dated item the base held is looked for
     among the items of now, wherever it stands there: the order is `adr-structure`'s to judge.
     An item with no date is looked for by its words alone, since that check asks for the edit
-    that puts one before them.
+    that puts one before them, and one with no words is not looked for, since it asks for those.
     """
     since = base_ref if old_path == path else f"{base_ref}, where it was {old_path}"
     about = (old_path, path)
@@ -821,6 +822,8 @@ def _record_edits(old: str, new: str, old_path: str, path: str, base_ref: str) -
             )
     unmatched = [_unpinned_wording(item.text) for item in now]
     for item in sorted(was, key=lambda item: item.date is None):
+        if item.blank:
+            continue
         words = _unpinned_wording(item.text)
         read: Callable[[str], str] = without_opening_day if item.date is None else str
         match = next((other for other in unmatched if read(other) == read(words)), None)

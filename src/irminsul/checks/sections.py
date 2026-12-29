@@ -81,7 +81,11 @@ def _has_substance(node: DocNode, slug: str) -> bool:
     said = "\n".join(
         layout.without_comments(number) for number, _ in section.lines if number not in covered
     )
-    return bool(_MARKDOWN_DECORATION_RE.sub(" ", said).strip())
+    return _says_something(said)
+
+
+def _says_something(text: str) -> bool:
+    return bool(_MARKDOWN_DECORATION_RE.sub(" ", text).strip())
 
 
 @dataclass(frozen=True)
@@ -96,6 +100,8 @@ class ChangesItem:
     text: str
     """Its source, a wrapped item's every line, without the list marker and the indent its
     further lines share."""
+    blank: bool
+    """Whether it holds nothing beyond the day it opens with, comments and punctuation."""
 
 
 def changes_items(layout: Layout) -> list[ChangesItem]:
@@ -115,11 +121,19 @@ def changes_items(layout: Layout) -> list[ChangesItem]:
             continue
         while last > first and not layout.lines[last - 1].strip():
             last -= 1
-        source = "\n".join(layout.lines[first - 1 : last]).lstrip()
-        head, _, rest = source.removeprefix(f"{token.info}{token.markup}").partition("\n")
-        text = f"{head.strip()}\n{textwrap.dedent(rest)}".strip()
-        out.append(ChangesItem(first, last, _opening_date(text), text))
+        marker = f"{token.info}{token.markup}"
+        text = _without_marker(layout.lines[first - 1 : last], marker)
+        said = _without_marker(
+            [layout.without_comments(number) for number in range(first, last + 1)], marker
+        )
+        blank = not _says_something(without_opening_day(said))
+        out.append(ChangesItem(first, last, _opening_date(text), text, blank))
     return out
+
+
+def _without_marker(lines: Sequence[str], marker: str) -> str:
+    head, _, rest = "\n".join(lines).lstrip().removeprefix(marker).partition("\n")
+    return f"{head.strip()}\n{textwrap.dedent(rest)}".strip()
 
 
 def without_opening_day(words: str) -> str:

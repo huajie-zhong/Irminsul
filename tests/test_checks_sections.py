@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from irminsul.checks.sections import RequiredSection, changes_items, section_gaps
 from irminsul.markdown_layout import layout_of
 
@@ -72,3 +74,21 @@ def test_changes_items_are_the_entries_of_a_list_in_the_section() -> None:
         (7, 7, "2024-01-03", "2024-01-03: Two."),
         (11, 11, "None", "2024-13-45: no day"),
     ]
+    assert not any(item.blank for item in items)
+
+
+@pytest.mark.parametrize(
+    "item",
+    [
+        "- 2024-01-02:",
+        "- 2024-01-02: ...",
+        "- 2024-01-02: <!-- say\n  what -->",
+        "1. 2024-01-02",
+        "-",
+    ],
+    ids=["date", "dots", "comment", "numbered", "nothing"],
+)
+def test_an_item_that_says_nothing_beyond_its_day_is_blank(item: str) -> None:
+    [found] = changes_items(layout_of(f"## Changes\n\n{item}\n"))
+
+    assert found.blank

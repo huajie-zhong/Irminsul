@@ -164,12 +164,13 @@ have recorded something false.
   proposals stay.
 - **A decision record governs what it decides.** Its `governs:` lists the files, parts of files, components, checks
   and settings it decides, a setting by its dotted name in the config schema. A stable record
-  with no entry is `adr-structure/missing-governs`, and an entry that resolves to nothing
-  `adr-structure/unresolved-governs`; a principle with no code of its own belongs in the
+  with no entry is `adr-structure/missing-governs`, an entry that resolves to nothing
+  `adr-structure/unresolved-governs`, and a list on a doc that is no decision record
+  `adr-structure/misplaced-governs`; a principle with no code of its own belongs in the
   foundation's principles.
 - **A decision record is a living topic.** A changed rule is edited in place, with one dated item
-  in a closing `## Changes` section, oldest first and never edited once merged, which
-  `adr-structure/malformed-changes`, `diff-integrity/changes-rewritten` and
+  saying what changed, in a closing `## Changes` section, oldest first and never edited once
+  merged, which `adr-structure/malformed-changes`, `diff-integrity/changes-rewritten` and
   `diff-integrity/decision-rewritten` hold. A Decision edit is confirmed once, by that item, and
   no trailer answers it.
 - **A new decision goes into the record that governs what it changes.** `change transition <rfc>
@@ -276,3 +277,7 @@ have recorded something false.
   are implemented: acceptance writes its dated item into a decision record and refuses a
   `resolved_by` that is none, and `irminsul new adr` refuses what a stable record covers. The
   bullet on where a new decision goes is no longer marked as not yet implemented.
+- 2026-12-29: The owner chose that an item of `## Changes` says something after its date, so a
+  date alone confirms no Decision edit, and that a `governs:` list on a doc that is no decision
+  record is `adr-structure/misplaced-governs`
+  ([Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)).
