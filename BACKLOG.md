@@ -618,7 +618,11 @@ or part marker there is not read, the re-pin writes nothing at it, and the gloss
 the other readers that cut comments out read its text as prose. Code spans and links of the
 block are still placed one row early. The probe `p07_nbsp_first_line_of_a_paragraph` pins
 today's reading, and `test_an_item_the_layout_locates_is_the_source_at_that_place` is expected
-to fail for it until then.
+to fail for it until then. markdown-it-py 4.4.0 keeps such a line in the content (run on
+2026-12-29), so an install that takes the newest version reads these blocks right already, and
+19 tests that pin the old reading fail there. `uv.lock` holds 4.2.0 and `pyproject.toml` asks for
+4.0 or later: raising that to 4.4 closes this entry, and the case for it in
+`src/irminsul/markdown_layout.py` goes with it.
 
 ### `seed-splits-off-the-frontmatter-with-a-splitter-of-its-own`
 
