@@ -1052,6 +1052,14 @@ compile matches nothing. With the same reading, `globs/empty-describes-pattern` 
 glob that does not compile; an entry that starts with `!` and does not compile would exclude
 nothing and go unreported, as one that matches nothing does.
 
+### `new-component-keeps-a-glob-path-into-a-sibling-repo`
+
+In a siblings layout, `irminsul new component --describes '../code/src/app/*.py'` writes the glob
+as typed, where the walk spells that file `app/a.py`, so the entry matches nothing (run on
+2026-12-28). `claim` in `src/irminsul/cli.py` respells a path through
+`external_display_for_path`, which leaves a glob as it is. A plain glob then fails
+`globs/empty-describes-pattern`; one that starts with `!` excludes nothing and is not reported.
+
 ### `context-sends-an-unmatched-test-to-a-list-of-source`
 
 Found by the review of the test-ownership change on 2026-12-10. The next action an unmatched
