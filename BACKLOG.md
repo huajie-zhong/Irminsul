@@ -1265,8 +1265,9 @@ out, and each time the claim went unasked:
 `irminsul fix --confirm` applies every held fix at once. An agent confirming the one fix its
 change needed also wrote 60 glossary links into 40 files, stable decision records among them,
 and had to restore `docs` and redo its edits (PR 10c lane, 2026-10-28). On 2026-11-25 a clean
-tree holds 33 such fixes, every one a glossary link for an info finding; since 2026-12-09,
-when the terms were linked, it holds none.
+tree holds 33 such fixes, every one a glossary link for an info finding; when the terms were linked on
+2026-12-09 it held two, both links to the term *Specificity*, and since 2026-12-28, when that
+term was removed, it holds none.
 Let `--confirm` leave info-level fixes alone unless `--only` names their check, or apply
 only the fixes in the files the change touched. The other half of this entry, the held fixes printed one line each, was
 closed on 2026-10-31: `fix` prints one summary line and `--dry-run --confirm` lists them.
