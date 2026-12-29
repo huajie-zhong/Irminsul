@@ -226,6 +226,6 @@ rate-limited and makes a run depend on the network.
   of the loop and the reviewer's step of the protocol no longer say Python, as
   [Each language reads its code through one interface](../rfcs/each-language-reads-its-code-through-one-interface.md)
   decides.
-- 2026-12-11 Accepted [The review queue explains why a name matched](../rfcs/the-review-queue-explains-why-a-name-matched.md).
+- 2026-12-11: Accepted [The review queue explains why a name matched](../rfcs/the-review-queue-explains-why-a-name-matched.md).
   The root guidance asks for verification when an agent is about to report a bug,
   so ordinary runs need no extra lookup.

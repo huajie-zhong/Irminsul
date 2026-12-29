@@ -175,6 +175,12 @@ An explained inventory entry of a kind with a mention pattern, as `cli-options`,
 <!-- anchor: tests/test_checks_adr_structure.py#test_a_decision_holding_only_a_code_block_is_empty @sha256:f22bc8c3c0df -->
 <!-- anchor: tests/test_checks_rfc_structure.py#test_an_owners_section_holding_only_a_code_block_is_empty @sha256:ad9ada646663 -->
 
+A decision record may close with `## Changes`, the log of the edits to its Decision, and `changes_items` in `src/irminsul/checks/sections.py` reads it for the two checks that judge it. An item is an entry of a list that stands in the section itself, with the lines it wraps over and any list nested in it, so one item is one change. `adr-structure/malformed-changes` reports a `##` section that follows it, on the line of the `## Changes` heading, and, each on its own line, text that belongs to no item, such as a paragraph, a sub-heading or a comment, an item that opens with no `YYYY-MM-DD:` date of a day that exists, and an item dated earlier than the dated one before it. A section that holds no item yet is not reported.
+<!-- anchor: tests/test_checks_sections.py#test_changes_items_are_the_entries_of_a_list_in_the_section @sha256:97c8638a8106 -->
+<!-- anchor: tests/test_checks_adr_structure.py#test_an_undated_changes_item_of_a_draft_is_an_error_on_its_line @sha256:3b9f73ec3b4e -->
+<!-- anchor: tests/test_checks_adr_structure.py#test_a_changes_section_of_another_shape_is_reported_where_it_breaks @sha256:f241b2c61e0c -->
+<!-- anchor: tests/test_checks_adr_structure.py#test_a_changes_section_in_shape_is_silent @sha256:66133894c6a9 -->
+
 ## What a run consists of
 
 Five enforcements are passes, in `PASSES` in `checks/pipeline.py` rather than in `REGISTRY`, so no `checks.enabled` list can leave one out. `co-change`, `diff-integrity` and `new-dependency` judge a change: they read its range from the graph and report nothing for a graph without one. `CHANGE_PASSES` names them, and a test fails when a pass that reads `DocGraph.change` is missing from it, so the test that each reports nothing without a range asks every one of them. `history-depth` judges the checkout, and `adoption-record` the record the ownership checks take their exceptions from; both scope themselves by the names of the checks the run is making. `run_checks` assembles every run that reaches a verdict — the selected checks, then the passes, then ignore comments, classes, the trailer step and the baseline — and `RunResult.failed` is the one rule that turns it into pass or fail. `irminsul check`, the [change](change.md) lifecycle gates, `context --after-edit` and the [MCP server](mcp-server.md)'s `check` tool each ask it for their run, so a run means the same thing wherever it is asked for; a view of one check's items, such as `irminsul fix` or `list undocumented`, takes that check through `run_check`, which reaches no verdict.
@@ -243,6 +249,12 @@ A base configuration that does not load is read back through its history. `_base
 <!-- anchor: tests/test_diff_integrity.py#test_a_rewritten_decision_is_quoted_where_it_differs @sha256:5cd76d63e459 -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_line_above_a_rule_does_not_hide_a_rewrite_of_the_decision @sha256:54c9f79c1dc5 -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_on_the_decision_heading_does_not_hide_a_rewrite_of_the_decision @sha256:5c48c08fe84e -->
+
+`diff-integrity/changes-rewritten` looks for each dated item that a decision record's `## Changes` held at the merge base among the items it holds now, and quotes the one it does not find. It reads an item's words as `decision-rewritten` reads a Decision, so rewrapping an item, retargeting a link in it and reducing a link to its text are no edit. It compares no order, which is `adr-structure/malformed-changes`'s to judge, so sorting the items is no edit either. The record's status does not matter here, and a record the change renamed is read under its new path. An item that opened with no date at the base is not compared, because `adr-structure/malformed-changes` asks for the edit that dates it. A record the change deletes is reported once, as `accepted-decision-removed`.
+<!-- anchor: tests/test_diff_integrity.py#test_altering_a_merged_changes_item_is_an_error @sha256:6b3e02ab78da -->
+<!-- anchor: tests/test_diff_integrity.py#test_an_edit_that_changes_no_word_of_an_item_passes @sha256:505fe7a57c14 -->
+<!-- anchor: tests/test_diff_integrity.py#test_an_item_undated_at_the_base_may_gain_its_date @sha256:7a2b99fa200d -->
+<!-- anchor: tests/test_diff_integrity.py#test_the_items_of_a_renamed_record_are_kept_whatever_its_status @sha256:a35514160262 -->
 
 Three removal seals are answered by a trailer, and each names what was removed as its subject, because the trailer step matches a finding by its path and its subject, and one doc can lose two things in one change. `diff-integrity/anchor-removed` names the anchor as `path#symbol`, or as the bare path when it bound a whole file. `diff-integrity/inventory-removed` names the entry as `source#kind`, since a doc may hold two entries on one source. `diff-integrity/implemented-rfc-removed` names the RFC's own path, which is the trailer's path too, so folding an implemented RFC into a decision record has an answer. Without a trailer each stays an error, and a trailer that names one of two removed anchors leaves the other one.
 <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_pruned_paragraph_is_info_quoting_its_reason @sha256:bf7bb4ab1528 -->
@@ -443,8 +455,8 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_checks_glossary.py#test_an_implemented_rfc_is_neither_asked_to_link_a_term_nor_linked_by_the_fix @sha256:f59143ea9ee0 -->
 - **every-warning-hint-has-an-answer#gate-fails-on-hints** — This repository's pull-request gate SHALL run `irminsul check --diff` with `--fail-on hint`, and failing on hints SHALL not include a finding the draft exemption demoted; the draft exemption SHALL be the only place a draft's own findings are excused, and a check may leave a draft out of the docs it reads as current guidance. (provenance: adr; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
 - **every-warning-hint-has-an-answer#implemented-rfc-removal-answered** — A trailer SHALL accept `diff-integrity/implemented-rfc-removed` when it names the path at the base of the implemented RFC that is gone; `diff-integrity/implemented-rfc-changed` SHALL compare an implemented RFC with its pins, and what `irminsul anchors --re-pin` writes with a pin, left out, and SHALL still be reported for any other edit. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_records @sha256:bc37d5515cdc -->
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:79fffc62228e -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_records @sha256:d4351fc4fb5a -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:c170bd327499 -->
   <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_removal_of_an_implemented_rfc_is_info_quoting_its_reason @sha256:5ec3dfb4c8cd -->
   <!-- anchor: tests/test_acknowledgement.py#test_the_same_removal_with_no_trailer_is_an_error @sha256:1896cbdf355a -->
   <!-- anchor: tests/test_diff_integrity.py#test_moving_an_anchors_pin_in_an_implemented_rfc_is_not_a_change @sha256:202993da3f29 -->
@@ -477,8 +489,9 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_ignore_comments.py#test_a_block_around_a_fence_covers_its_lines @sha256:17db37188c8e -->
   <!-- anchor: tests/test_ignore_comments.py#test_a_comment_inside_a_fence_covers_nothing_and_is_not_reported @sha256:ca8afbb6485a -->
 - **every-warning-hint-has-an-answer#line-less-warnings-answered** — `diff-integrity/decision-rewritten` SHALL be acknowledged by a trailer naming the record; `diff-integrity/owner-changed` SHALL be reported only while the old owner's body still names the moved file, on that doc, and SHALL be acknowledged by a trailer naming the file; `rfc-follow-through/stable-doc-links-draft-rfc` SHALL carry the line of its link; and `import-deps` SHALL count a call of `importlib.import_module` with a string literal as an import. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:79fffc62228e -->
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_owner_changes @sha256:23d29efb3219 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:c170bd327499 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_record_edits @sha256:b718fdc329b7 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_owner_changes @sha256:5e5fc1390cfb -->
   <!-- anchor: src/irminsul/checks/rfc_follow_through.py#RfcFollowThroughCheck._check_draft @sha256:9fe3c7496b7c -->
   <!-- anchor: src/irminsul/languages/python_reader.py#_dynamic_imports @sha256:36a66cce2b3f -->
   <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_typo_fix_in_a_decision_is_info_under_its_own_code @sha256:9c3e7ce88630 -->

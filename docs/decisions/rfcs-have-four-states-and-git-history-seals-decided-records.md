@@ -27,6 +27,7 @@ governs:
   - src/irminsul/checks/diff_integrity.py#_sealed_records
   - src/irminsul/checks/diff_integrity.py#_sealed_rewrites
   - src/irminsul/checks/diff_integrity.py#_renamed_record
+  - src/irminsul/checks/diff_integrity.py#_record_edits
   - src/irminsul/checks/diff_integrity.py#_only_retargeted
   - src/irminsul/checks/diff_integrity.py#_retarget
   - src/irminsul/checks/diff_integrity.py#_decision_wording
@@ -164,16 +165,17 @@ have recorded something false.
   with no entry is `adr-structure/missing-governs`, and an entry that resolves to nothing
   `adr-structure/unresolved-governs`; a principle with no code of its own belongs in the
   foundation's principles.
-- **A decision record is a living topic** (accepted, not yet implemented). A changed rule is
-  edited in place, with one dated item in a closing `## Changes` section, oldest first and never
-  edited once merged, which `adr-structure/malformed-changes`, `diff-integrity/changes-rewritten`
-  and `diff-integrity/change-unrecorded` hold. A rewritten Decision is
-  `diff-integrity/decision-rewritten`, certain, and a stable record deleted or no longer stable
-  is `accepted-decision-removed`; a commit trailer answers both. A new decision goes into the
-  record that governs what it changes: `change transition <rfc> accepted` appends the dated item
-  there and refuses a `resolved_by` outside the decisions layer, and `irminsul new adr` writes a
-  new record, with its `governs:`, only for something no record governs. This replaces the hint
-  and the superseding record of "History is the seal" above.
+- **A decision record is a living topic.** A changed rule is edited in place, with one dated item
+  in a closing `## Changes` section, oldest first and never edited once merged, which
+  `adr-structure/malformed-changes` and `diff-integrity/changes-rewritten` hold.
+- **An edit of a record is signed off** (accepted, not yet implemented). A rewritten Decision
+  is `diff-integrity/decision-rewritten`, certain, one with no new item is
+  `diff-integrity/change-unrecorded`, and a stable record deleted or no longer stable is
+  `accepted-decision-removed`; a trailer answers the first and the last. A new decision goes
+  into the record that governs what it changes: `change transition <rfc> accepted` appends the
+  dated item there and refuses a `resolved_by` outside the decisions layer, and
+  `irminsul new adr` writes a new record, with its `governs:`, only for something no record
+  governs. This replaces the hint and the superseding record of "History is the seal" above.
 - **A trailer answers removing an implemented RFC**, naming its path at the base, so folding
   one into a decision record has an answer; editing one stays sealed, and a pin, with what
   `anchors --re-pin` writes along with one, is no edit for `implemented-rfc-changed`.
@@ -255,3 +257,6 @@ have recorded something false.
 - 2026-12-09: The owner's answer while task T26 was built: an RFC with no box on any task
   is not tracked, so the reminder does not list it, where the RFC made no exception for an
   RFC with no box.
+- 2026-12-28: Task T7 of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md):
+  the checks on the shape of `## Changes` and on its merged items run, so they have a bullet of
+  their own with no mark.

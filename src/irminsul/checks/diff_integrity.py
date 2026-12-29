@@ -14,6 +14,7 @@ can answer.
   the form a re-pin writes one in, is not a change;
 - a decision record that was accepted at the base no longer exists;
 - an accepted decision record's `## Decision` section was rewritten in place;
+- an item that a decision record's `## Changes` held at the base was removed or altered;
 - a source file's owning doc changed, so the old owner's prose about it may stay behind;
 - the config moved a setting the way that makes a check ask less — a check or a layer rule
   turned off, a threshold widened, the tree moved, the source walk or guidance files
@@ -53,6 +54,7 @@ from __future__ import annotations
 import json
 import posixpath
 import re
+from collections import Counter
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
@@ -64,7 +66,7 @@ from pydantic import BaseModel
 
 from irminsul.anchors import with_pins_of, without_anchor_pins
 from irminsul.checks import adoption_seal
-from irminsul.checks.base import Answer, Finding, FindingClass, Severity
+from irminsul.checks.base import Answer, Finding, FindingClass, Severity, excerpt
 from irminsul.checks.change_range import after_paths
 from irminsul.checks.judged_change import (
     CHECK_NAME,
@@ -76,6 +78,7 @@ from irminsul.checks.judged_change import (
     read_change,
     repo_path,
 )
+from irminsul.checks.sections import ChangesItem, changes_items
 from irminsul.config import (
     CONFIG_FILENAME,
     LAYER_NAMES,
@@ -88,9 +91,8 @@ from irminsul.config import (
 from irminsul.declared_tests import governed_as_test, is_test_path
 from irminsul.docgraph import DocGraph
 from irminsul.evidence import EvidenceReader, Sides
-from irminsul.frontmatter_edit import split_frontmatter
 from irminsul.git.changes import exists_at_ref
-from irminsul.markdown_layout import file_body, layout_of
+from irminsul.markdown_layout import file_body
 from irminsul.source_tree import SourceTree
 
 if TYPE_CHECKING:
@@ -104,6 +106,7 @@ CODE_DECISION_REWRITTEN: Final = "diff-integrity/decision-rewritten"
 _DECISION_REWRITTEN_SUGGESTION: Final = (
     "restore the record and keep the code it names, so the two still agree as accepted"
 )
+CODE_CHANGES_REWRITTEN: Final = "diff-integrity/changes-rewritten"
 CODE_OWNER_CHANGED: Final = "diff-integrity/owner-changed"
 CODE_CHECK_DISABLED: Final = "diff-integrity/check-disabled"
 CODE_LAYER_RULE_DISABLED: Final = "diff-integrity/layer-rule-disabled"
@@ -160,6 +163,14 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "RFC already made the change. A correction that changes no decision, such as a "
         "typo, or a change that carries out an accepted RFC, needs no new record; a trailer "
         "naming this record says which of the two it is."
+    ),
+    CODE_CHANGES_REWRITTEN: (
+        "An item that a decision record's `## Changes` held at the base of the diff is gone "
+        "or reads differently now. An item says what was decided on its day, so it is not "
+        "edited once merged: restore its words, and add an item at the end for what changed "
+        "since. Rewrapping an item, moving it, retargeting a link in it and reducing a link "
+        "to its text change no word of it. An item that opened with no `YYYY-MM-DD:` date at "
+        "the base is not compared, since `adr-structure/malformed-changes` asks for its date."
     ),
     CODE_OWNER_CHANGED: (
         "A source file moved from one doc's `describes` to another's, and the doc that "
@@ -310,6 +321,7 @@ _CLASSES: Final[Mapping[str, FindingClass]] = {
     CODE_IMPLEMENTED_RFC_REMOVED: FindingClass.certain,
     CODE_ACCEPTED_DECISION_REMOVED: FindingClass.certain,
     CODE_DECISION_REWRITTEN: FindingClass.hint,
+    CODE_CHANGES_REWRITTEN: FindingClass.certain,
     CODE_OWNER_CHANGED: FindingClass.hint,
     CODE_CHECK_DISABLED: FindingClass.certain,
     CODE_LAYER_RULE_DISABLED: FindingClass.certain,
@@ -645,20 +657,22 @@ def _sealed_records(
             path
             for folder in sorted({directory, layer_prefix(config, layer)})
             for path in listed_after(folder)
-            if path.endswith(".md") and not path.endswith("/INDEX.md")
+            if _is_record(path)
         }
         head_texts: set[str] | None = None
         for path in sorted(listed_before(directory)):
-            if not path.endswith(".md") or path.endswith("/INDEX.md") or path in head_paths:
+            if not _is_record(path) or path in head_paths:
                 continue
             old = before(path)
-            if old is None or not kind.sealed(frontmatter_of(old)):
+            if old is None:
                 continue
             moved = renames.get(path)
             if moved is not None and moved in head_paths:
                 out.extend(
                     _renamed_record(layer, path, moved, old, after(moved), base_ref, retargeted)
                 )
+                continue
+            if not kind.sealed(frontmatter_of(old)):
                 continue
             if head_texts is None:
                 head_texts = {
@@ -689,28 +703,42 @@ def _sealed_rewrites(
     base_ref: str,
     retargeted: Callable[[str, str, str, Callable[[str], str]], bool],
 ) -> list[Finding]:
-    """A sealed record edited in place: an implemented RFC, or an accepted decision's wording.
+    """A sealed record edited in place: an implemented RFC, or a decision record.
 
     An implemented RFC is read as holding the pins of `new`, here and nowhere before: the
     seals on what a doc declares have already read this change as it is written.
     """
-    out: list[Finding] = []
-    meta = frontmatter_of(old)
-    if in_layer(sealing, path, "rfcs") and _implemented(meta):
+    if in_layer(sealing, path, "rfcs") and _implemented(frontmatter_of(old)):
         same = _repinned_as(new, _normalized)
-        if same(old) != same(new) and not retargeted(old, new, path, same):
-            out.append(
-                finding(
-                    CODE_IMPLEMENTED_RFC_CHANGED,
-                    Severity.error,
-                    path,
-                    f"RFC was implemented at {base_ref} and has changed since",
-                    "restore the record and propose the change in a new RFC",
-                )
+        if same(old) == same(new) or retargeted(old, new, path, same):
+            return []
+        return [
+            finding(
+                CODE_IMPLEMENTED_RFC_CHANGED,
+                Severity.error,
+                path,
+                f"RFC was implemented at {base_ref} and has changed since",
+                "restore the record and propose the change in a new RFC",
             )
-    elif (
-        in_layer(sealing, path, "decisions")
-        and meta.get("status") == "stable"
+        ]
+    if in_layer(sealing, path, "decisions") and _is_record(path):
+        return _record_edits(old, new, path, path, base_ref)
+    return []
+
+
+def _record_edits(old: str, new: str, old_path: str, path: str, base_ref: str) -> list[Finding]:
+    """What this change did to a decision record it keeps, at `path` now, that asks for an
+    answer.
+
+    Only a record that was accepted at the base is held to its Decision. Its `## Changes` is a
+    log whatever its status, so each dated item the base held is looked for among the items of
+    now, wherever it stands there: the order is `adr-structure`'s to judge. An item with no
+    date is let go, because that check asks for the edit that gives it one.
+    """
+    since = base_ref if old_path == path else f"{base_ref}, where it was {old_path}"
+    out: list[Finding] = []
+    if (
+        _accepted(frontmatter_of(old))
         and _decision(old) is not None
         and _decision_wording(old) != _decision_wording(new)
     ):
@@ -719,9 +747,28 @@ def _sealed_rewrites(
                 CODE_DECISION_REWRITTEN,
                 Severity.warning,
                 path,
-                _decision_rewritten_message(old, new, base_ref),
+                _decision_rewritten_message(old, new, since),
                 _DECISION_REWRITTEN_SUGGESTION,
                 subject=path,
+                about=(old_path, path),
+            )
+        )
+    kept = Counter(_wording(without_anchor_pins(item.text)) for item in _changes_items(new))
+    for item in _changes_items(old):
+        if item.date is None:
+            continue
+        words = _wording(without_anchor_pins(item.text))
+        if kept[words]:
+            kept[words] -= 1
+            continue
+        out.append(
+            finding(
+                CODE_CHANGES_REWRITTEN,
+                Severity.error,
+                path,
+                f"since {since}, an item of its `## Changes` was removed or altered: "
+                f'"{excerpt(words.split())}"',
+                "restore the item as it was, and say what changed since in a new item at the end",
             )
         )
     return out
@@ -1198,34 +1245,22 @@ def _renamed_record(
     """
     if new is None:
         return []
-    same = _repinned_as(new, _without_id) if layer == "rfcs" else _without_id
-    if same(old) == same(new):
+    if layer == "decisions":
+        return _record_edits(old, new, old_path, new_path, base_ref)
+    if not _implemented(frontmatter_of(old)):
         return []
-    if layer == "rfcs":
-        if retargeted(old, new, old_path, same):
-            return []
-        return [
-            finding(
-                CODE_IMPLEMENTED_RFC_CHANGED,
-                Severity.error,
-                new_path,
-                f"RFC was implemented at {base_ref} as {old_path} and has changed since",
-                "restore the record's text and propose the change in a new RFC",
-            )
-        ]
-    if _decision(old) is not None and _decision_wording(old) != _decision_wording(new):
-        return [
-            finding(
-                CODE_DECISION_REWRITTEN,
-                Severity.warning,
-                new_path,
-                _decision_rewritten_message(old, new, f"{base_ref}, where it was {old_path}"),
-                _DECISION_REWRITTEN_SUGGESTION,
-                subject=new_path,
-                about=(old_path, new_path),
-            )
-        ]
-    return []
+    same = _repinned_as(new, _without_id)
+    if same(old) == same(new) or retargeted(old, new, old_path, same):
+        return []
+    return [
+        finding(
+            CODE_IMPLEMENTED_RFC_CHANGED,
+            Severity.error,
+            new_path,
+            f"RFC was implemented at {base_ref} as {old_path} and has changed since",
+            "restore the record's text and propose the change in a new RFC",
+        )
+    ]
 
 
 def _only_retargeted(
@@ -1620,7 +1655,7 @@ def _owner_changes(
             Severity.warning,
             left.doc,
             f"{left.file} moved to {', '.join(owners_now[left.file])} since {base_ref}, and "
-            f'this doc still names it: "{_excerpt(left.sentence.split(), left.word)}"',
+            f'this doc still names it: "{excerpt(left.sentence.split(), left.word)}"',
             "take the file's name out of what this doc no longer has to say about it",
             subject=left.file,
             line=left.line,
@@ -1669,6 +1704,11 @@ _SEALED_KINDS: Final = (
 )
 
 
+def _is_record(path: str) -> bool:
+    """Whether a path in a layer of records is a record rather than the layer's INDEX."""
+    return path.endswith(".md") and not path.endswith("/INDEX.md")
+
+
 def _normalized(text: str) -> str:
     return text.replace("\r\n", "\n")
 
@@ -1704,11 +1744,7 @@ def _entries(text: str | None) -> set[tuple[str, str, str]]:
 def _decision_text(text: str) -> str | None:
     """The `## Decision` section of a record's text as written, from the heading to the next
     heading of level 1 or 2, or None when it has none."""
-    try:
-        body = split_frontmatter(_normalized(text))[1]
-    except ValueError:
-        body = _normalized(text)
-    layout = layout_of(body)
+    layout = file_body(_normalized(text)).layout
     named = layout.sections_named(_DECISION_SLUG)
     if not named:
         return None
@@ -1736,12 +1772,19 @@ def _decision_wording(text: str | None) -> str | None:
     section = _decision_text(text) if text is not None else None
     if section is None:
         return None
-    words = " ".join(without_anchor_pins(section).split())
+    return _wording(without_anchor_pins(section))
+
+
+def _wording(markdown: str) -> str:
+    """The words of `markdown`, with white space collapsed, each inline link reduced to
+    its text and no code-span backticks."""
+    words = " ".join(markdown.split())
     return _INLINE_LINK_RE.sub(r"\1", words).replace("`", "")
 
 
-_EXCERPT_BEFORE: Final = 4
-_EXCERPT_WORDS: Final = 12
+def _changes_items(text: str) -> list[ChangesItem]:
+    """The items of the `## Changes` of a record's text."""
+    return changes_items(file_body(_normalized(text)).layout)
 
 
 def _decision_rewritten_message(old: str, new: str | None, since: str) -> str:
@@ -1762,17 +1805,5 @@ def _decision_rewritten_message(old: str, new: str | None, since: str) -> str:
         (i for i, (a, b) in enumerate(zip(before, after, strict=False)) if a != b),
         min(len(before), len(after)),
     )
-    now, was = _excerpt(after, first), _excerpt(before, first)
+    now, was = excerpt(after, first), excerpt(before, first)
     return f'{head}: it now reads "{now}" where it read "{was}"'
-
-
-def _excerpt(words: list[str], first: int) -> str:
-    """A few words of `words` from just before index `first`, with an ellipsis where it
-    cuts, or `(nothing)` when the words end before it."""
-    start = max(0, first - _EXCERPT_BEFORE)
-    end = start + _EXCERPT_WORDS
-    if start >= len(words):
-        return "(nothing)"
-    lead = "... " if start else ""
-    tail = " ..." if end < len(words) else ""
-    return f"{lead}{' '.join(words[start:end])}{tail}"

@@ -201,5 +201,5 @@ its change connects to.
   2026-12-09, after a corrected sentence left one copy in a Python string and one in a
   workflow template. The `list review` bullet names it, and names the reminder of an
   accepted RFC's open tasks, which `--changed` lists and the bullet had left out.
-- 2026-12-11 Accepted [The review queue explains why a name matched](../rfcs/the-review-queue-explains-why-a-name-matched.md).
+- 2026-12-11: Accepted [The review queue explains why a name matched](../rfcs/the-review-queue-explains-why-a-name-matched.md).
   The shared legend explains the existing pairing once, even when many sentences match.

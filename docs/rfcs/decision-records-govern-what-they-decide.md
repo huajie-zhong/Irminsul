@@ -732,35 +732,35 @@ unless `--split-from` names that record.
 
 ## Tasks
 
-- `T1` Add `governs:` to the frontmatter schema, resolve its entries through the anchor
+- [ ] `T1` Add `governs:` to the frontmatter schema, resolve its entries through the anchor
   resolver, the component and check registries and the config schema walk, and report
   `missing-governs` and `unresolved-governs`. (req: a-record-declares-what-it-governs)
-- `T2` Done at the second history reset: `_baseline_ratchet`, `_sealed_records` and
+- [x] `T2` Done at the second history reset: `_baseline_ratchet`, `_sealed_records` and
   `_sealed_rewrites` were pulled out of `run_diff_integrity`, behaviour unchanged and shown by
   the existing tests. (req: one-record-governs-each-item)
-- `T3` Report `uniqueness/duplicate-governance` through the matcher the one-claim RFC builds
+- [ ] `T3` Report `uniqueness/duplicate-governance` through the matcher the one-claim RFC builds
   for `describes:`, with `!` exclusions on files and parts, a fixture and its green case.
   (req: one-record-governs-each-item)
-- `T4` List the governing records in the `context` packet, its JSON and the MCP tool.
+- [ ] `T4` List the governing records in the `context` packet, its JSON and the MCP tool.
   (req: context-names-the-governing-record)
-- `T5` List each path's trailers in the `context` packet from one `git log` per path.
+- [ ] `T5` List each path's trailers in the `context` packet from one `git log` per path.
   (req: context-lists-sign-offs)
-- `T6` Make `decision-rewritten` certain, declare it `trailer` with the record's path as its
+- [ ] `T6` Make `decision-rewritten` certain, declare it `trailer` with the record's path as its
   subject, and rewrite its suggestion. (req: a-rewritten-decision-is-signed-off)
-- `T7` Add `malformed-changes` and `changes-rewritten`, reading items through the reading
+- [x] `T7` Add `malformed-changes` and `changes-rewritten`, reading items through the reading
   `_decision_wording` applies. (req: changes-items-are-dated-and-kept)
-- `T8` Add `change-unrecorded`. (req: a-decision-edit-adds-a-changes-item)
-- `T9` Report a record that stops being stable as `accepted-decision-removed`, and declare that
+- [ ] `T8` Add `change-unrecorded`. (req: a-decision-edit-adds-a-changes-item)
+- [ ] `T9` Report a record that stops being stable as `accepted-decision-removed`, and declare that
   code `trailer`. (req: removing-a-record-is-signed-off)
-- `T10` Make `change transition` refuse a `resolved_by` outside the decisions layer, append the
+- [ ] `T10` Make `change transition` refuse a `resolved_by` outside the decisions layer, append the
   dated item and print the trailer. (req: acceptance-writes-into-the-governing-record)
-- `T11` Add `--governs` and `--split-from` to `new adr`, and give the ADR template and the
+- [ ] `T11` Add `--governs` and `--split-from` to `new adr`, and give the ADR template and the
   scaffolded adoption record their `governs:`. (req: a-new-record-governs-something-new)
-- `T12` Update the decisions index's remaining rules, its scaffold, the agent loop's step 2
+- [ ] `T12` Update the decisions index's remaining rules, its scaffold, the agent loop's step 2
   with its template, the agent protocol with its scaffold, and the component docs listed above;
   the records' `governs:` were written at the second history reset.
   (req: a-record-declares-what-it-governs)
-- `T13` Done at the second history reset: the four records folded, the bullets the two tables
+- [x] `T13` Done at the second history reset: the four records folded, the bullets the two tables
   name moved, each list written in full, and links and `resolved_by` retargeted.
   (req: one-record-governs-each-item)
 

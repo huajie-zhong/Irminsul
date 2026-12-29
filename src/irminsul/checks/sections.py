@@ -1,12 +1,15 @@
-"""The level-2 sections a record's body must carry, read once for the checks that name them.
+"""The level-2 sections of a record's body, read once for whoever asks about them.
 
 `adr-structure` and `rfc-structure` each list the sections their record needs, and this module
 answers the same three questions of either list: which is absent, which is repeated, and which
-holds nothing.
+holds nothing. A decision record's optional `## Changes` is read here too, item by item, for
+`adr-structure`, which judges its shape, and `diff-integrity`, which compares its items with
+the merge base's.
 """
 
 from __future__ import annotations
 
+import datetime as _dt
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -15,8 +18,12 @@ from typing import Literal
 from irminsul.docgraph import DocNode
 from irminsul.docgraph_index import extract_section
 from irminsul.init.placeholders import placeholder_lines
+from irminsul.markdown_layout import Layout
 
 _MARKDOWN_DECORATION_RE = re.compile(r"[\s`*_>#.\-:;!?]+")
+
+CHANGES_SLUG = "changes"
+_OPENING_DATE_RE = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2}):")
 
 
 @dataclass(frozen=True)
@@ -72,3 +79,49 @@ def _has_substance(node: DocNode, slug: str) -> bool:
         layout.without_comments(number) for number, _ in section.lines if number not in covered
     )
     return bool(_MARKDOWN_DECORATION_RE.sub(" ", said).strip())
+
+
+@dataclass(frozen=True)
+class ChangesItem:
+    """One item of a decision record's `## Changes`: what changed in its Decision, and when."""
+
+    first: int
+    last: int
+    """The body lines the item takes, a blank line after it left out."""
+    date: _dt.date | None
+    """The day it opens with, `YYYY-MM-DD:`, or None where it opens with no such day."""
+    text: str
+    """Its source, a wrapped item's every line, without the list marker."""
+
+
+def changes_items(layout: Layout) -> list[ChangesItem]:
+    """The items of a record's `## Changes`, in the order they stand.
+
+    An item is a list item of a list that stands in the section itself, so an entry of a list
+    nested in an item, or of one in a block quote, is none. Where a record holds the section
+    twice, the items of both are read.
+    """
+    sections = layout.sections_named(CHANGES_SLUG)
+    out: list[ChangesItem] = []
+    for token in layout.tokens:
+        if token.type != "list_item_open" or token.level != 1 or token.map is None:
+            continue
+        first, last = token.map[0] + 1, token.map[1]
+        if not any(section.first <= first <= section.last for section in sections):
+            continue
+        while last > first and not layout.lines[last - 1].strip():
+            last -= 1
+        source = "\n".join(layout.lines[first - 1 : last]).lstrip()
+        text = source.removeprefix(f"{token.info}{token.markup}").strip()
+        out.append(ChangesItem(first, last, _opening_date(text), text))
+    return out
+
+
+def _opening_date(text: str) -> _dt.date | None:
+    match = _OPENING_DATE_RE.match(text)
+    if match is None:
+        return None
+    try:
+        return _dt.date.fromisoformat(match[1])
+    except ValueError:
+        return None

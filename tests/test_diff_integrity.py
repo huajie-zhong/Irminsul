@@ -2701,3 +2701,124 @@ def test_explain_decision_rewritten_is_answered_by_a_trailer_or_a_superseding_re
     ) in result.output
     assert "acknowledge with: Irminsul-Reviewed: diff-integrity/decision-rewritten" in result.output
     assert "supersedes this one" in result.output
+
+
+_PATH = "docs/decisions/0001-choice.md"
+_MOVED = "docs/decisions/pick-a-lane.md"
+_ALTERED = "diff-integrity/changes-rewritten"
+_FIRST = "- 2024-01-02: Accepted [the RFC](../rfcs/0001-x.md): A it is, `now`.\n"
+_SECOND = "- 2024-01-03: A second item\n  that wraps.\n"
+_THIRD = "- 2024-01-04: B replaced A.\n"
+_LOGGED = _ADR + "\n## Changes\n\n" + _FIRST + _SECOND
+
+
+def _record_change(root: Path, before: str, after: str | None, message: str = "change") -> str:
+    """Commit `before` as a record, then `after` over it, or its deletion, and return the base."""
+    _repo(root)
+    write(root, _PATH, before)
+    base = commit_all(root, "record", when=_AT)
+    if after is None:
+        (root / _PATH).unlink()
+    else:
+        write(root, _PATH, after)
+    commit_all(root, message, when=_AT)
+    return base
+
+
+def _seals(root: Path, base: str) -> list[str]:
+    """The diff-integrity findings of the change, without the check's name."""
+    return sorted(
+        code.removeprefix("diff-integrity/")
+        for code in check_codes(root, "--diff", base)
+        if code.startswith("diff-integrity/")
+    )
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        _LOGGED.replace("A second", "A later"),
+        _LOGGED.replace(_SECOND, ""),
+        _LOGGED.replace("2024-01-03", "2024-01-05"),
+        _LOGGED.replace(_SECOND, _THIRD),
+        _LOGGED.split("\n## Changes")[0],
+        "",
+    ],
+    ids=["reworded", "removed", "redated", "traded", "section-gone", "emptied"],
+)
+def test_altering_a_merged_changes_item_is_an_error(tmp_path: Path, after: str) -> None:
+    base = _record_change(tmp_path, _LOGGED, after)
+
+    found = findings_of(tmp_path, _ALTERED, "--diff", base)
+
+    assert found and {f["severity"] for f in found} == {"error"}
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        _LOGGED.replace("A second item\n  that wraps.", "A second item that\n  wraps."),
+        _LOGGED.replace("[the RFC](../rfcs/0001-x.md)", "the RFC"),
+        _LOGGED.replace("0001-x.md", "0001-y.md"),
+        _LOGGED.replace("`now`", "now"),
+        _LOGGED.replace(_FIRST, "").replace(_SECOND, _SECOND + _FIRST),
+        _LOGGED + _THIRD,
+        _LOGGED.replace("- 2024", "* 2024"),
+        _LOGGED.replace("\n", "\r\n"),
+    ],
+    ids=["rewrapped", "unlinked", "retargeted", "unquoted", "moved", "added", "marker", "crlf"],
+)
+def test_an_edit_that_changes_no_word_of_an_item_passes(tmp_path: Path, after: str) -> None:
+    base = _record_change(tmp_path, _LOGGED, after)
+
+    assert _seals(tmp_path, base) == []
+
+
+def test_one_of_two_equal_items_removed_is_an_error(tmp_path: Path) -> None:
+    base = _record_change(tmp_path, _LOGGED + _THIRD + _THIRD, _LOGGED + _THIRD)
+
+    assert _seals(tmp_path, base) == ["changes-rewritten"]
+
+
+def test_an_item_undated_at_the_base_may_gain_its_date(tmp_path: Path) -> None:
+    before = _LOGGED.replace("2024-01-03:", "2024-01-03")
+    base = _record_change(tmp_path, before, _LOGGED)
+
+    assert _seals(tmp_path, base) == []
+
+
+@pytest.mark.parametrize("status", ["draft", "deprecated"])
+def test_the_items_of_a_record_are_kept_whatever_its_status(tmp_path: Path, status: str) -> None:
+    before = _LOGGED.replace("status: stable", f"status: {status}")
+    base = _record_change(tmp_path, before, before.replace("A second", "A later"))
+
+    assert _seals(tmp_path, base) == ["changes-rewritten"]
+
+
+def test_the_items_of_a_renamed_record_are_kept_whatever_its_status(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    before = _LOGGED.replace("status: stable", "status: deprecated")
+    write(root, _PATH, before)
+    base = commit_all(root, "record", when=_AT)
+    git(root, "mv", _PATH, _MOVED)
+    write(root, _MOVED, before.replace("0001-choice", "pick-a-lane").replace("A second", "A later"))
+    commit_all(root, "rename", when=_AT)
+
+    [found] = findings_of(root, _ALTERED, "--diff", base)
+
+    assert found["path"] == _MOVED
+    assert _seals(root, base) == ["changes-rewritten"]
+
+
+def test_the_decisions_index_is_no_record(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    index = "docs/decisions/INDEX.md"
+    text = (root / index).read_text(encoding="utf-8")
+    text += "\n## Decision\n\nA.\n\n## Changes\n\n" + _FIRST
+    write(root, index, text)
+    base = commit_all(root, "index", when=_AT)
+    edited = text.replace("\nA.\n", "\nB.\n").replace("A it is", "B it is")
+    write(root, index, edited)
+    commit_all(root, "rewrite the index", when=_AT)
+
+    assert _seals(root, base) == []

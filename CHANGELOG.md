@@ -74,6 +74,11 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A decision record's `## Changes` is checked. `adr-structure/malformed-changes`, an error,
+  reports one that is not the record's last `##` section, holds anything but list items that
+  each open with a `YYYY-MM-DD:` date, or lists its dates out of order. Under `--diff`,
+  `diff-integrity/changes-rewritten`, an error, reports an item that was removed or reworded
+  since the base, unless it opened with no such date there.
 - A code span is read as CommonMark reads it, by `code-references`, `inventory-drift`,
   `rfc-structure`, `irminsul anchors --suggest`, the evidence a draft needs to be queued as
   shipped, the glossary's mask, the ignore-comment scan and the linking of a retired name by
@@ -945,6 +950,9 @@ making a feature, a refactor and an RFC-driven change in it.
   frontmatter, pin included, where it read as the words that spell it, so a pin on such a file
   asks once, and a claim that cites one is asked again once; irminsul anchors --stale lists
   each and a re-pin of it answers. No file of this repository is among them.
+- A decision record that already closes with a `## Changes` of another shape fails `irminsul
+  check` on `adr-structure/malformed-changes`. Make it the record's last `##` section, open each
+  item with its day and a colon, `- YYYY-MM-DD: ...`, and order the items by date.
 - A script that reads `check` or `severity` from the rows of
   `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`
   says which rows are recorded debt.
