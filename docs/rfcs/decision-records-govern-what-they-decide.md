@@ -25,7 +25,7 @@ Each decision has one record, found from the code it governs, and a change made 
 keeps its reason in its commit, not a new file. A **sign-off**, why one change did
 something on purpose, becomes a line of the commit message. A **decision record** becomes a
 living topic: it lists what it governs, no other record governs the same thing, and a changed
-rule is edited in place with a dated line. Four decisions, all answered.
+rule is edited in place with a dated line. Five decisions, all answered: the fifth was added on 2026-12-29.
 
 ## Problem
 
@@ -303,7 +303,8 @@ stops being stable, and a trailer gives the reason.
   base with the head, whitespace collapsed and each inline link reduced to its text, through
   the reading `_decision_wording` already applies to a Decision. So rewrapping, retargeting a
   link to a renamed doc, or unlinking an RFC that was folded away is no edit; any changed word
-  is. Inserting a new item between old ones fails the date order instead.
+  is. Inserting a new item between old ones fails the date order instead. The items of a record
+  the change deletes are not compared (decision 5).
 - **Required on a Decision edit** (decisions 3 and 4): `diff-integrity/decision-rewritten` when
   the Decision wording of a record stable at the base changed and its `## Changes` gained no
   item. The date is the author's; nothing compares it with a commit time.
@@ -739,18 +740,18 @@ unless `--split-from` names that record.
 
 ## Tasks
 
-- [ ] `T1` Add `governs:` to the frontmatter schema, resolve its entries through the anchor
+- [x] `T1` Add `governs:` to the frontmatter schema, resolve its entries through the anchor
   resolver, the component and check registries and the config schema walk, and report
   `missing-governs` and `unresolved-governs`. (req: a-record-declares-what-it-governs)
 - [x] `T2` Done at the second history reset: `_baseline_ratchet`, `_sealed_records` and
   `_sealed_rewrites` were pulled out of `run_diff_integrity`, behaviour unchanged and shown by
   the existing tests. (req: one-record-governs-each-item)
-- [ ] `T3` Report `uniqueness/duplicate-governance` through the matcher the one-claim RFC builds
+- [x] `T3` Report `uniqueness/duplicate-governance` through the matcher the one-claim RFC builds
   for `describes:`, with `!` exclusions on files and parts, a fixture and its green case.
   (req: one-record-governs-each-item)
-- [ ] `T4` List the governing records in the `context` packet, its JSON and the MCP tool.
+- [x] `T4` List the governing records in the `context` packet, its JSON and the MCP tool.
   (req: context-names-the-governing-record)
-- [ ] `T5` List each path's trailers in the `context` packet from one `git log` per path.
+- [x] `T5` List each path's trailers in the `context` packet from one `git log` per path.
   (req: context-lists-sign-offs)
 - [x] `T6` Make `decision-rewritten` certain, with the record's path as its subject, and rewrite
   its suggestion. (req: a-decision-edit-adds-a-changes-item)
