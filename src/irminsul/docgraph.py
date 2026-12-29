@@ -32,7 +32,6 @@ from irminsul.frontmatter import (
     StatusEnum,
     parse_doc,
 )
-from irminsul.git.listed import listed_under
 from irminsul.git.mtime import git_root_for, pending_time
 from irminsul.git.reader import GitReader
 
@@ -343,14 +342,12 @@ class DocGraph:
 
     @cached_property
     def present_files(self) -> frozenset[str]:
-        """The files of the project that are there: of those git lists, or those on disk where
-        git answers nothing, each that `holds_file` holds, and those the source and test walks
-        hold."""
-        from irminsul.checks.file_paths import files_on_disk
+        """The files of the project that are there: of those of `files_held`, each that
+        `holds_file` holds, and those the source and test walks hold."""
+        from irminsul.checks.file_paths import files_held
 
         assert self.repo_root is not None
-        listed = listed_under(self.git, self.repo_root)
-        files = files_on_disk(self.repo_root) if listed is None else listed
+        files = files_held(self.git, self.repo_root)
         return self._managed_displays.union(filter(self.holds_file, files))
 
     @cached_property

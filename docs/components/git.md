@@ -165,8 +165,12 @@ a command with no graph makes its own. A git hook names the project's repository
 sibling repository too. A reader that is given its project, as a graph's is and the one
 `source_ranges` in `src/irminsul/adoption.py` makes, therefore asks without the three in a
 directory outside the project's work tree, or in one that a `.git` below that tree's root
-holds.
-<!-- anchor: tests/test_git_reader.py#test_a_hook_in_a_linked_worktree_does_not_answer_for_a_sibling_repository @sha256:eb82a6916f58 -->
+holds. In a linked worktree a hook is given `GIT_DIR` without `GIT_WORK_TREE`, and git then
+takes the folder it is asked in for the top of the work tree. Inside the project's work tree
+the reader leaves `GIT_DIR` out where git finds the same repository without it, so a project in
+a sub-folder is answered as it is outside the hook.
+<!-- anchor: tests/test_git_reader.py#test_a_hook_in_a_linked_worktree_does_not_answer_for_a_sibling_repository @sha256:7a7964adb2d1 -->
+<!-- anchor: tests/test_git_reader.py#test_a_hook_in_a_linked_worktree_finds_the_top_of_a_project_in_a_folder @sha256:ad7c3a490868 -->
 <!-- anchor: tests/test_git_reader.py#test_a_folder_beside_the_project_in_one_work_tree_shares_its_named_repository @sha256:792cbeabb5f6 -->
 <!-- anchor: tests/test_private_docs_siblings.py#test_a_source_range_is_read_from_its_own_repository_inside_a_hook @sha256:38ee2ae8f180 -->
 <!-- anchor: tests/test_private_docs_siblings.py#test_sibling_evidence_nobody_changed_has_not_drifted_inside_a_hook @sha256:3d385f7bc09b -->

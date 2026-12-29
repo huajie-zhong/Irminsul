@@ -9,6 +9,7 @@ from pathlib import Path, PurePosixPath
 
 from irminsul.docgraph import DocGraph
 from irminsul.git.listed import git_lists, listed_under, nearest, repository_of
+from irminsul.git.reader import GitReader
 from irminsul.languages import LANGUAGE_REGISTRY
 
 _EXTENSION_RE = re.compile(r"\.[A-Za-z0-9]+")
@@ -80,9 +81,9 @@ def path_exists(graph: DocGraph, path: Path) -> bool:
     own = {top for top in places.values() if top is not None}
     place = nearest(path, {*places, *own})
     if place is None:
-        return not _git_holds_project(graph) and path.exists()
+        return not _git_holds_project(graph) and os.path.exists(path)
     listed = None if places.get(place, place) is None else git_lists(graph.git, path, own)
-    return path.exists() if listed is None else listed
+    return os.path.exists(path) if listed is None else listed
 
 
 def _past_links(graph: DocGraph, path: Path) -> Path:
@@ -136,22 +137,23 @@ class FileIndex:
     """The files a repository holds, under every spelling a doc may use for one.
 
     A file counts under its repo-relative path and under each tail of it, so `links.py` and
-    `checks/links.py` both name `src/irminsul/checks/links.py`. The files are the ones git
-    lists or, where it lists none, every file on disk outside the skipped directories; and
-    the walked source files and those walked test files that exist by `path_exists`, which
-    a root outside the repository spells its own way.
+    `checks/links.py` both name `src/irminsul/checks/links.py`. The files are those of
+    `files_held`, the walked source files, and those walked test files that exist by
+    `path_exists`, which a root outside the repository spells its own way.
     """
 
     def __init__(self, graph: DocGraph) -> None:
         assert graph.repo_root is not None
         self._graph = graph
         self._root = graph.repo_root.resolve()
-        listed = listed_under(graph.git, self._root)
+        held = files_held(graph.git, self._root)
         self._tails: set[str] = set()
-        self._add(listed or files_on_disk(self._root))
+        self._add(held)
         self._add(display for _, display in graph.source.files)
         self._add(
-            display for path, display in graph.source.test_walk.files if path_exists(graph, path)
+            display
+            for path, display in graph.source.test_walk.files
+            if display not in held and path_exists(graph, path)
         )
 
     def holds(self, span: str, doc_dir: str) -> bool:
@@ -172,6 +174,12 @@ class FileIndex:
         for display in displays:
             parts = display.split("/")
             self._tails.update("/".join(parts[i:]) for i in range(len(parts)))
+
+
+def files_held(git: GitReader, root: Path) -> frozenset[str]:
+    """The files git lists below `root` or, where it lists none, every file on disk outside
+    the skipped directories."""
+    return listed_under(git, root) or frozenset(files_on_disk(root))
 
 
 def files_on_disk(root: Path) -> Iterator[str]:

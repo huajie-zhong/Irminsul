@@ -16,7 +16,15 @@ from irminsul.governs import (
     resolve_governs,
 )
 
-from .conftest import component_doc, git_init, load_graph, write, write_config, write_record
+from .conftest import (
+    commit_all,
+    component_doc,
+    git_init,
+    load_graph,
+    write,
+    write_config,
+    write_record,
+)
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -443,3 +451,18 @@ def test_an_ignored_file_of_a_sibling_repository_is_governed_by_no_record(tmp_pa
 
     assert [node.id for node, _ in governing_file(graph, "app/main.py")] == ["area"]
     assert governing_file(graph, "app/gen/g.py") == []
+
+
+def test_a_project_the_repository_around_it_ignores_is_read_from_disk(tmp_path: Path) -> None:
+    write(tmp_path, ".gitignore", "tool/\n")
+    git_init(tmp_path)
+    commit_all(tmp_path, "first")
+    root = tmp_path / "tool"
+    write_config(root, source_roots=["src"])
+    write(root, "src/a.py", "A = 1\n")
+    write(root, "conf/app.yml", "a: 1\n")
+
+    found = resolve_governs(load_graph(root), ["conf/app.yml"])
+
+    assert found.unresolved == ()
+    assert [item.path for item in found.items] == ["conf/app.yml"]

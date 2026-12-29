@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 
+from irminsul.checks.file_paths import path_exists
 from irminsul.git.changes import file_at_ref, working_tree_changed_paths
 from irminsul.git.listed import listed_under, repository_of
 from irminsul.git.mtime import last_commit_time_any_repo
@@ -82,7 +83,9 @@ def test_a_hook_in_a_linked_worktree_does_not_answer_for_a_sibling_repository(
         write(other, "src/b.py", "B = 1\n")
         git_init(other)
         commit_all(other, "other", when="2026-01-02T00:00:00+00:00")
+        write(other, ".gitignore", "src/\n")
     write(docs, "src/new.py", "N = 1\n")
+    vendored = git(docs / "vendor", "rev-parse", "HEAD")
     kept = main / ".git" / "worktrees" / "docs"
     monkeypatch.setenv("GIT_DIR", str(kept))
     monkeypatch.setenv("GIT_INDEX_FILE", str(kept / "index"))
@@ -91,8 +94,33 @@ def test_a_hook_in_a_linked_worktree_does_not_answer_for_a_sibling_repository(
     code = tmp_path / "code" / "src"
     assert repository_of(reader, code) == code.parent.resolve()
     assert listed_under(reader, code) == {"b.py"}
-    assert listed_under(reader, docs / "vendor") == {"src/b.py"}
+    assert listed_under(reader, docs / "vendor") == {".gitignore", "src/b.py"}
     assert listed_under(reader, docs / "src") == {"a.py", "new.py"}
+    changed = last_commit_time_any_repo(reader, docs / "vendor" / "src" / "b.py", docs)
+    assert changed is not None and changed.sha == vendored
+
+
+def test_a_hook_in_a_linked_worktree_finds_the_top_of_a_project_in_a_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    main = tmp_path / "main"
+    _repo(main / "tool")
+    remove_git_dir(main / "tool")
+    write(main, "shared/notes.md", "x\n")
+    git_init(main)
+    commit_all(main, "first", when="2026-01-01T00:00:00+00:00")
+    linked = tmp_path / "linked"
+    git(main, "worktree", "add", "-q", str(linked))
+    write(linked, "tool/src/new.py", "N = 1\n")
+    kept = main / ".git" / "worktrees" / "linked"
+    monkeypatch.setenv("GIT_DIR", str(kept))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(kept / "index"))
+    graph = load_graph(linked / "tool")
+
+    assert repository_of(graph.git, linked / "tool") == linked.resolve()
+    assert listed_under(graph.git, linked / "shared") == {"notes.md"}
+    assert listed_under(graph.git, linked / "tool" / "src") == {"a.py", "new.py"}
+    assert path_exists(graph, linked.resolve() / "shared" / "notes.md")
 
 
 def test_a_folder_beside_the_project_in_one_work_tree_shares_its_named_repository(

@@ -417,7 +417,7 @@ A path a doc names, in a code span or as a claim's evidence, exists by one rule,
 <!-- anchor: tests/test_checks_code_references.py#test_a_sibling_folder_in_another_letter_case_is_not_named @sha256:dc31d42534d4 -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_repository_answers_for_a_configured_root_it_ignores @sha256:5156959c9d95 -->
 <!-- anchor: tests/test_checks_claim_provenance.py#test_evidence_under_a_root_a_sibling_repository_ignores_is_missing @sha256:82bfde215cf8 -->
-<!-- anchor: tests/test_checks_code_references.py#test_a_configured_root_is_reached_through_the_link_the_config_spells @sha256:1e762a52ea9e -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_configured_root_is_reached_through_the_link_the_config_spells @sha256:acbc6ff371f8 -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_sibling_repository_behind_a_link_lists_its_files_outside_the_configured_root @sha256:2449bb378280 -->
 <!-- anchor: tests/test_checks_claim_provenance.py#test_evidence_in_an_ignored_clone_is_missing @sha256:23d0275ead04 -->
 <!-- anchor: tests/test_checks_claim_provenance.py#test_an_ignored_file_a_declared_test_root_holds_is_not_evidence @sha256:bec3eaecad00 -->

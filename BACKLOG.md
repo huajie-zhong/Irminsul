@@ -685,6 +685,27 @@ unreadable. It reads a path that climbs out of the repository with `..` as missi
 that removal today and would let it go. And it reads a file git ignores as missing, where
 `resolve` reads the copy on disk. One reader for both seals has to settle those four first.
 
+### `a-path-written-with-backslashes-is-named-on-windows-only`
+
+A code span `src\a.py` names the file on Windows and is `code-references/unknown-path` on Linux
+(run on 2026-12-29), because `FileIndex.holds` in `src/irminsul/checks/file_paths.py` joins the
+span as the machine's own paths are joined. Reading a backslash as a slash everywhere, or nowhere,
+changes what the check reports.
+
+### `governs-cannot-name-a-submodule-or-a-file-in-it`
+
+A code span and a claim's evidence name a file of a checked-out submodule, and a decision record's
+`governs: vendor/s.txt` is `adr-structure/unresolved-governs` for the same file (run on
+2026-12-29). `DocGraph.present_files` holds what the project's own repository lists, where a
+submodule is one entry that is no file, so `vendor` and `vendor/**` resolve to nothing either.
+
+### `a-part-of-a-file-a-sparse-checkout-leaves-out-is-said-to-be-no-file`
+
+Git lists a tracked file that a sparse checkout leaves off the disk, so a claim's evidence
+`lib/m.py` exists there and `lib/m.py#f` is `claim-provenance/evidence-part-unsupported` with "it
+is not a file" and advice to mark the lines (run on 2026-12-29). The message could say that the
+file is not checked out.
+
 ### `other-checks-still-ask-the-disk-about-a-named-path`
 
 `path_exists` in `src/irminsul/checks/file_paths.py` decides from what git lists and the source

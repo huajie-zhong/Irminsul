@@ -709,7 +709,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - In a git hook, `irminsul check` asks a sibling repository, or one below the project, about its
   own history and files. The `GIT_DIR` and `GIT_INDEX_FILE` git gives a hook made it answer from
   the project's repository, so `claim-provenance/evidence-drift` reported evidence nobody had
-  changed, and `--source-diff` said a base the sibling holds did not exist.
+  changed, and `--source-diff` said a base the sibling holds did not exist. In a linked worktree, a
+  project in a sub-folder is answered as it is outside the hook.
 
 **Queries.**
 - `irminsul context <path>` and the MCP tool `context_for_path` name under `governing_records`,
@@ -1423,7 +1424,8 @@ is `path`, `topic` or `after-edit`; `change status` and `verify` rename `test_ev
   `code-references/unknown-path` hints on the scaffold's examples, `components/foo.md` in
   `docs/CONTRIBUTING.md` and `@AGENTS.md` in `AGENTS.md`, as 0.4.0's scaffold does.
 - A link that climbs out of its repository is now `links/broken-link`: link a file in another
-  repository by its full URL, or name it in a code span.
+  repository by its full URL, or, where that repository holds a source or test root of the
+  project, name it in a code span.
 - `foundation-readiness` reads a marker 0.3.0 scaffolds lack, so it no longer reports an
   unedited 0.3.0 principles doc or overview. Re-read them.
 - `baseline update` drops entries for removed checks. To hold the new findings instead, delete

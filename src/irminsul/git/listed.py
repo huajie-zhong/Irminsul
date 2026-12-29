@@ -61,9 +61,9 @@ def git_lists(git: GitReader, path: Path, own: Collection[Path]) -> bool | None:
     at = top
     for part in path.relative_to(top).parts:
         at /= part
-        if at.is_symlink() or os.path.isjunction(at):
+        if os.path.islink(at) or os.path.isjunction(at):
             break
-        if not (at / ".git").exists():
+        if not os.path.exists(at / ".git"):
             continue
         listed = _holds(git, top, path)
         if listed is not False:

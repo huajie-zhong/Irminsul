@@ -27,7 +27,8 @@ CODE_UNKNOWN_ANCHOR = "links/unknown-anchor"
 
 _STAYS_INSIDE = (
     "a relative link stays inside its own repository: link a file in another repository by "
-    "its full URL, which `external-links` checks, or name its path in a code span"
+    "its full URL, which `external-links` checks, or, where that repository holds a source or "
+    "test root of this project, name its path in a code span"
 )
 
 
@@ -61,7 +62,8 @@ class LinksCheck:
             "climbs above the root of the repository its file lives in. Fix the link target "
             "or remove the link. A relative link stays inside its own repository: to point at a "
             "file in another repository, link it by its full URL, which `external-links` "
-            "checks, or name its path in a code span."
+            "checks, or, where that repository holds a source or test root of this project, name "
+            "its path in a code span."
         ),
         CODE_UNKNOWN_ANCHOR: (
             "A `#heading` link fragment has no matching heading in the target doc "

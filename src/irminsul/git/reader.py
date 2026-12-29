@@ -19,6 +19,11 @@ if TYPE_CHECKING:
 _NAMES_ONE_REPOSITORY = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
 
 
+def _without(*names: str) -> dict[str, str]:
+    """This process's environment without `names`."""
+    return {name: value for name, value in os.environ.items() if name not in names}
+
+
 class GitReader:
     """Runs git, keeping the answers that cannot change while one invocation runs.
 
@@ -60,7 +65,7 @@ class GitReader:
         return self._run(repo_root, args, self._environment(repo_root))
 
     def _environment(self, directory: Path) -> dict[str, str] | None:
-        """This process's environment for git at `directory`, or None to inherit it whole.
+        """The environment for git at `directory`, or None to inherit this process's whole.
 
         A git hook, or a user, may name the project's repository, work tree or index in the
         environment, and git then answers from that one wherever it is asked. A directory of
@@ -68,18 +73,32 @@ class GitReader:
         """
         if self._project is None or not any(name in os.environ for name in _NAMES_ONE_REPOSITORY):
             return None
-        tree = self.remember("project-tree", lambda: self._work_tree_of(cast(Path, self._project)))
+        project = self._project
+        tree, env = self.remember("project-tree", lambda: self._work_tree_of(project))
         at = directory.resolve()
         for folder in (at, *at.parents):
             if folder == tree:
-                return None
+                return env
             if (folder / ".git").exists():
                 break
-        return {k: v for k, v in os.environ.items() if k not in _NAMES_ONE_REPOSITORY}
+        return _without(*_NAMES_ONE_REPOSITORY)
 
-    def _work_tree_of(self, project: Path) -> Path:
-        found = self._run(project, ("rev-parse", "--show-toplevel"), None)
-        return (project if found.returncode else Path(found.stdout.rstrip("\r\n"))).resolve()
+    def _work_tree_of(self, project: Path) -> tuple[Path, dict[str, str] | None]:
+        """The root of the project's work tree, and the environment for git inside it.
+
+        `GIT_DIR` alone, as git gives it to a hook in a linked worktree, makes git take the
+        directory it is asked in for that root. It is left out where git finds the same
+        repository without it.
+        """
+        env = None
+        if "GIT_DIR" in os.environ and "GIT_WORK_TREE" not in os.environ:
+            found = self._run(project, ("rev-parse", "--absolute-git-dir"), _without("GIT_DIR"))
+            named = Path(os.environ["GIT_DIR"]).resolve()
+            if not found.returncode and Path(found.stdout.rstrip("\r\n")).resolve() == named:
+                env = _without("GIT_DIR")
+        top = self._run(project, ("rev-parse", "--show-toplevel"), env)
+        root = project if top.returncode else Path(top.stdout.rstrip("\r\n"))
+        return root.resolve(), env
 
     @staticmethod
     def _run(

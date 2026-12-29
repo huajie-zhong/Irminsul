@@ -379,6 +379,14 @@ def _paths(root: Path) -> list[str]:
     return sorted(name for category, name, _ in _found(root) if category == "unknown-path")
 
 
+def test_a_span_longer_than_a_file_name_may_be_names_no_file(tmp_path: Path) -> None:
+    long = f"src/{'a' * 300}/x.py"
+    root = _repo(tmp_path, f"See `{long}`.")
+    git_init(root)
+
+    assert _paths(root) == [long]
+
+
 def test_a_renamed_file_named_in_a_span_is_a_hint(tmp_path: Path) -> None:
     root = _repo(tmp_path, "See `docs/old-name.md` and `src/old_name.py`, now renamed.")
     write(root, "docs/new-name.md", "x\n")
@@ -895,9 +903,16 @@ def test_a_sibling_folder_in_another_letter_case_is_not_named(tmp_path: Path) ->
     assert _paths(root) == ["../CODE/README.md"]
 
 
+@pytest.mark.parametrize(
+    ("source_roots", "extra"),
+    [
+        pytest.param(["src", "../code/src"], "", id="source"),
+        pytest.param(["src"], 'test_roots = ["../code/src"]\n', id="test"),
+    ],
+)
 @pytest.mark.parametrize("link", ["code", "code/src"])
 def test_a_configured_root_is_reached_through_the_link_the_config_spells(
-    tmp_path: Path, link: str
+    tmp_path: Path, link: str, source_roots: list[str], extra: str
 ) -> None:
     """A docs worktree reaches the checkout beside the main one through such a link."""
     root = _repo(
@@ -905,7 +920,7 @@ def test_a_configured_root_is_reached_through_the_link_the_config_spells(
         "See `../code/src/core.py`, `core.py`, `../code/src/data.json`, "
         "`../code/src/built.json` and `../CODE/src/core.py`.",
     )
-    write_config(root, project_name="tool", source_roots=["src", "../code/src"])
+    write_config(root, project_name="tool", source_roots=source_roots, extra=extra)
     git_init(root)
     commit_all(root)
     code = tmp_path / "elsewhere" / "code"
