@@ -227,7 +227,7 @@ def test_parts_found_by_their_lines_overlap_where_the_lines_meet(tmp_path: Path)
         root,
         "src/r.py",
         "# irminsul:part outer\n# irminsul:part inner\nx = 1\n# irminsul:end inner\n"
-        "# irminsul:end outer\n# irminsul:part cross\ny = 1\n# irminsul:part late\n"
+        "# irminsul:end outer\n# irminsul:part cross\ny = 1\n# irminsul:part late\nw = 1\n"
         "# irminsul:end cross\nz = 1\n# irminsul:end late\n",
     )
     write(root, "docs/front.md", "---\nk: v\n---\n# Top\n\n## One\n\n## Three\n")
@@ -242,6 +242,28 @@ def test_parts_found_by_their_lines_overlap_where_the_lines_meet(tmp_path: Path)
     assert shared("src/r.py#cross", "src/r.py#late") == ["src/r.py#late"]
     assert shared("src/r.py#inner", "src/r.py#cross") == []
     assert _resolve(root, "docs/front.md#one").items[0].lines == (6, 7)
+
+
+def test_a_region_is_the_lines_between_its_markers(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    write(
+        root,
+        "docs/marked.md",
+        "# Top\n\n## One\n\nfirst\n\n<!-- irminsul:part rules -->\n## Two\n\nsecond\n\n"
+        "<!-- irminsul:end rules -->\n## Three\n",
+    )
+    write(
+        root,
+        "src/r.py",
+        "# irminsul:part a\nx = 1\n# irminsul:end a irminsul:part b\ny = 1\n# irminsul:end b\n",
+    )
+
+    def shared(first: str, second: str) -> list[str]:
+        return [met.item.shown for met in overlaps(_resolve(root, first), _resolve(root, second))]
+
+    assert shared("docs/marked.md#one", "docs/marked.md#rules") == []
+    assert shared("src/r.py#a", "src/r.py#b") == []
+    assert _resolve(root, "src/r.py#a").items[0].lines == (2, 2)
 
 
 def test_a_file_of_a_sibling_source_or_test_root_is_there(tmp_path: Path) -> None:
