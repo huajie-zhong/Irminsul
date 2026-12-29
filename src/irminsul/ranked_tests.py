@@ -231,7 +231,7 @@ class Ranker:
             self._test_files = {d: p for p, d in graph.source.test_walk.files}
         if display in self._test_files:
             return self._test_files[display]
-        return locate_display(graph.repo_root, graph.config, display)
+        return locate_display(graph, display)
 
     def _maintainer(self, test: str) -> DocNode | None:
         """The doc `DocGraph.test_owners` gives the test, the first by path where two do."""
@@ -254,7 +254,7 @@ def repository_of(graph: DocGraph, display: str) -> tuple[Path, str] | None:
 def absolute_path(graph: DocGraph, display: str) -> Path:
     """Where the file or folder `display` names is, or would be in this repository."""
     assert graph.repo_root is not None and graph.config is not None
-    found = locate_display(graph.repo_root, graph.config, display)
+    found = locate_display(graph, display)
     return found if found is not None else graph.repo_root / display
 
 

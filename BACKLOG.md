@@ -2121,6 +2121,15 @@ fails, and its caller in `src/irminsul/adoption.py` then says the source root's 
 repository that has a commit, as it does for a checkout another user owns. The message
 should carry what git said.
 
+### `siblings-an-excluded-file-hides-this-repositorys-own`
+
+With `source_roots = ["../code"]`, `source_excludes = ["*.md"]` and a `README.md` in both
+repositories, a claim's evidence `README.md#install` is looked for in the code repository's file,
+which the source walk leaves out, so a part this repository's file holds is
+`claim-provenance/evidence-part-missing` (run on 2026-12-29). `resolve_display_path` in
+`src/irminsul/checks/globs.py` knows the built-in excludes and not the configured ones, or what
+git ignores. `locate_display` there asks the walk first, as `context` and `governs:` do.
+
 ### `siblings-a-test-is-said-not-to-exist`
 
 With `test_roots = ["../code/tests"]`, `irminsul context test_core.py` says

@@ -194,17 +194,20 @@ def resolve_display_path(repo_root: Path, source_roots: list[str], display: str)
     return None
 
 
-def locate_display(repo_root: Path, config: IrminsulConfig, display: str) -> Path | None:
-    """`resolve_display_path` for a display that may name a test."""
-    return resolve_display_path(repo_root, roots_for(repo_root, config, display), display)
-
-
-def roots_for(repo_root: Path, config: IrminsulConfig, display: str) -> list[str]:
-    """The roots `resolve_display_path` reads `display` with: the source roots, or the test
-    roots for a display that then names nothing. A file of this repository is therefore not
-    taken for one of the same name under a test root outside it."""
-    found = resolve_display_path(repo_root, config.paths.source_roots, display)
-    return config.paths.source_roots if found is not None else config.paths.test_roots
+def locate_display(graph: DocGraph, display: str) -> Path | None:
+    """Where the file or folder `display` names is, for a display that may name a test: the
+    file the source walk gives it, or what this repository holds there, or what a source or
+    test root outside it does. A file here is therefore not taken for one of the same name
+    that the source walk leaves out, or that a test root outside this repository holds."""
+    assert graph.repo_root is not None and graph.config is not None
+    walked = graph.source.located.get(display)
+    if walked is not None:
+        return walked
+    here = resolve_display_path(graph.repo_root, [], display)
+    if here is not None:
+        return here
+    roots = [*graph.config.paths.source_roots, *graph.config.paths.test_roots]
+    return resolve_display_path(graph.repo_root, roots, display)
 
 
 def _external_candidates(repo_root: Path, source_roots: list[str], relative: Path) -> list[Path]:

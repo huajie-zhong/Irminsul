@@ -395,6 +395,37 @@ def test_a_file_here_keeps_its_sign_offs_beside_one_of_its_name_in_a_sibling_tes
     assert [signed["reason"] for signed in on["shown"]] == ["the docs readme"]
 
 
+def test_a_file_here_keeps_its_sign_offs_beside_one_a_sibling_source_root_leaves_out(
+    tmp_path: Path,
+) -> None:
+    docs, code = tmp_path / "docs-repo", tmp_path / "code-repo"
+    write_config(docs, source_roots=["../code-repo"], extra='source_excludes = ["*.md"]\n')
+    write(code, "src/core.py", "A = 0\n")
+    for repo in (docs, code):
+        git_init(repo)
+        commit_all(repo, "seed", when=_START)
+    _sign(docs, 1, reviewed(_CODE, "README.md", reason="the docs readme"), touch=("README.md",))
+    _sign(code, 2, reviewed(_CODE, "README.md", reason="the code readme"), touch=("README.md",))
+
+    assert _reasons(docs, "README.md") == ["the docs readme"]
+
+
+def test_a_sign_off_on_a_path_or_a_doc_whose_name_holds_a_hash_is_listed(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write(repo, "src/c#/x.py", "X = 0\n")
+    write(repo, "docs/components/c#.md", component_doc("c", "src/c#/x.py"))
+    commit_all(repo, "a file whose folder holds a hash", when=_START)
+    _sign(
+        repo,
+        1,
+        reviewed(_CODE, "docs/components/c#.md", reason="by its doc"),
+        reviewed(_CODE, "src/c#/x.py", reason="by its path"),
+        touch=("src/c#/x.py",),
+    )
+
+    assert _reasons(repo, "src/c#/x.py") == ["by its doc", "by its path"]
+
+
 def test_a_walked_file_git_ignores_names_its_record(tmp_path: Path) -> None:
     root = tmp_path / "r"
     write_config(root, source_roots=["src", "gen"])

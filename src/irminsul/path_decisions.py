@@ -113,12 +113,13 @@ def _naming(graph: DocGraph, commit: str, date: str, value: str, about: set[str]
     read = parse(value)
     if isinstance(read, str):
         signed = SignOff(commit, date, value)
-        words = value.split()
+        words = may_hold_a_part = value.split()
     else:
         path, subject = target_of(read, graph)
         signed = SignOff(commit, date, value, read.code, path, subject, read.reason)
-        words = [path, subject]
-    named = {_spelled_from_root(graph.repo_root, split_part(word)[0] or word) for word in words}
+        words, may_hold_a_part = [path, subject], [subject]
+    words = [*words, *(split_part(word)[0] for word in may_hold_a_part)]
+    named = {_spelled_from_root(graph.repo_root, word) for word in words if word}
     return signed if named & about else None
 
 

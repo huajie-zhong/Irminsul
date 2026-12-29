@@ -36,6 +36,11 @@ class SourceTree(SourceReader):
         return self.walk.files
 
     @cached_property
+    def located(self) -> dict[str, Path]:
+        """The walked source file each display names, the first where two share one."""
+        return {display: path for path, display in reversed(self.files)}
+
+    @cached_property
     def test_walk(self) -> SourceWalkResult:
         """The declared test roots, walked under the same policy as the source roots, so
         excludes, includes, gitignore and symlink handling stay identical. Empty when the

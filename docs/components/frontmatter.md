@@ -49,7 +49,7 @@ Only an `owns_tests:` entry owns a test file, and one function says which files 
 <!-- anchor: tests/test_test_ownership_readers.py#test_a_describes_claim_owns_a_test_for_no_reader @sha256:a75b05d9a514 -->
 
 A decision record's `governs:` lists what it decides about, and `resolve_governs` in `src/irminsul/governs.py` reads an entry. An entry is a path or a glob, `path#part` for one [part of a file](anchors.md#parts-of-a-file), `component:<id>` for the files that doc's `describes:` matches, `check:<name>` for the file that defines the check, or the dotted name of a setting. The config schema has to declare that name, and `irminsul.toml` need not set it. A bare word is a setting when the schema declares it and a path otherwise. A path matches as a `describes:` pattern does, over the files git lists, or those on disk where git answers nothing, and the ones the source and test walks hold that are there. An entry that starts with `!` takes files, or one part of a file, out: a file that a later entry names again is back in, and a part stays out wherever the entry stands. A folder is left out as `"!src/foo/**"`, as in `describes:`. An entry that takes out a file leaves in a part of it that the list names by itself.
-<!-- anchor: src/irminsul/governs.py#resolve_governs @sha256:2c4e58f4fb21 -->
+<!-- anchor: src/irminsul/governs.py#resolve_governs @sha256:72fffb5570ec -->
 <!-- anchor: tests/test_governs.py#test_a_setting_resolves_where_the_config_does_not_set_it @sha256:7b09e8148fd1 -->
 <!-- anchor: tests/test_governs.py#test_a_bare_word_the_schema_declares_is_a_setting_and_any_other_a_path @sha256:80b99d8b8888 -->
 <!-- anchor: tests/test_governs.py#test_an_exclusion_takes_files_and_parts_out_in_the_order_written @sha256:c05a4f75ae2d -->

@@ -13,9 +13,9 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, NamedTuple
 
+from irminsul.anchors import resolve_evidence
 from irminsul.config import CONFIG_FILENAME, setting_names
 from irminsul.declared_tests import readable_pattern
-from irminsul.evidence import resolve_entry
 from irminsul.parts import split_part
 
 if TYPE_CHECKING:
@@ -132,7 +132,7 @@ def resolve_governs(graph: DocGraph, entries: Sequence[str]) -> Governs:
         else:
             named_here = _matches(spelled, listed)
             found = [spelled] if named_here else _no_file(graph, entry)
-            if named_here is False and readable_pattern(entry):
+            if not named_here and readable_pattern(entry):
                 patterns.append((entry, entry))
         if isinstance(found, Unresolved):
             failed.append(found)
@@ -196,7 +196,7 @@ def governing_file(graph: DocGraph, path: str) -> list[tuple[DocNode, list[Item]
     records = stable_records(graph)
     if not records:
         return []
-    file = locate_display(graph.repo_root, graph.config, path)
+    file = locate_display(graph, path)
     if path not in graph.present_files and file is not None and file.is_file():
         return []
     out: list[tuple[DocNode, list[Item]]] = []
@@ -260,13 +260,11 @@ def _holds(outer: str, inner: str) -> bool:
     return inner == outer or inner.startswith(f"{outer}.")
 
 
-def _matches(pattern: str, listed: Sequence[str]) -> bool | None:
-    """Whether a gitignore pattern names any of `listed`, or None where git cannot read it."""
+def _matches(pattern: str, listed: Sequence[str]) -> bool:
+    """Whether a gitignore pattern names any of `listed`; one git cannot read names nothing."""
     from irminsul.checks.uniqueness import claims_for
 
-    if not readable_pattern(pattern):
-        return None
-    return bool(claims_for([(None, [pattern])], listed))
+    return readable_pattern(pattern) and bool(claims_for([(None, [pattern])], listed))
 
 
 def _named_files(graph: DocGraph, entry: str, listed: Sequence[str]) -> list[str] | Unresolved:
@@ -303,7 +301,7 @@ def _named_files(graph: DocGraph, entry: str, listed: Sequence[str]) -> list[str
 
 def _part(graph: DocGraph, entry: str, spelled: str) -> Item | Unresolved:
     from irminsul.checks.base import closest, did_you_mean
-    from irminsul.checks.globs import roots_for
+    from irminsul.checks.globs import locate_display
 
     assert graph.repo_root is not None and graph.config is not None
     path, part = split_part(spelled)
@@ -317,16 +315,16 @@ def _part(graph: DocGraph, entry: str, spelled: str) -> Item | Unresolved:
         if spelled in graph.present_files:
             return Unresolved(entry, f"{why}{_offered(entry, spelled)}", _CORRECT)
         return Unresolved(entry, f"{why}{did_you_mean(path, graph.present_files)}", _CORRECT)
-    roots = roots_for(graph.repo_root, graph.config, path)
-    found = resolve_entry(graph.repo_root, roots, spelled, graph.source).found
-    if found is not None and part and found.status == "ok":
-        return Item(entry, path=path, part=part, lines=found.lines)
-    if found is None or not part:
+    file = locate_display(graph, path)
+    if file is None or not part:
         return Unresolved(
             entry,
             "ends at its `#` and names no part",
             "write the part's name after the `#`, or drop the `#` for the whole file",
         )
+    found = resolve_evidence(file, part, graph.source)
+    if found.status == "ok":
+        return Item(entry, path=path, part=part, lines=found.lines)
     if found.status == "unreadable":
         return Unresolved(
             entry,
