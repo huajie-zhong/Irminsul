@@ -3,6 +3,8 @@ id: {{ id }}
 title: {{ title | yaml_scalar }}
 status: draft
 describes: []
+governs:{% if not governs %} []{% else %}{% for item in governs %}
+  - {{ item | yaml_scalar }}{% endfor %}{% endif %}
 # summary: one sentence saying what this doc covers; the agent manifest lists it.
 ---
 
@@ -18,9 +20,9 @@ Proposed.
 
 ## Decision
 
-<!-- Exactly what changes. Name the setting by its dotted name, the file, the rule. For a
-     value, give both: `checks.parent_child.length_warning_lines` 300 -> 3000. A reviewer
-     should see the change here without reading further. -->
+<!-- The rule as it stands. Name the file, the setting by its dotted name, or the part of the
+     code it decides about, and list each under `governs:` above. A later change edits this
+     section in place and adds a dated item to a closing `## Changes` section. -->
 
 ## Alternatives Considered
 
@@ -29,6 +31,4 @@ Proposed.
 
 ## Consequences
 
-<!-- What this gains, and what it gives up. If it weakens a check, say which findings
-     stop being reported. Writing that down is what makes the weakening reviewable; it
-     is not an approval, and nothing in the repository can supply one. -->
+<!-- What this gains, and what it gives up. -->

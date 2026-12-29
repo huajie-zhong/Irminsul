@@ -94,7 +94,7 @@ The CLI is meant to be thin: every subcommand resolves config, builds a graph, c
 
 ## Scope & Limitations
 
-The CLI holds no domain rule: what a finding is, how a change is judged and what a baseline hides are decided in the modules it dispatches to. It does carry orchestration of its own: flag validation, the re-pin sweep of `anchors`, the plan printing of `change`, and the ownership guard of `new component`. It does not communicate with external services. Invocations share no state except files on disk that a user asked for or a check caches: the baseline written by `irminsul baseline init` and shrunk by `irminsul baseline update`, and the `external-links` result cache when that check is enabled.
+The CLI holds no domain rule: what a finding is, how a change is judged and what a baseline hides are decided in the modules it dispatches to. It does carry orchestration of its own: flag validation, the re-pin sweep of `anchors`, the plan printing of `change`, and the ownership guards of `new component` and `new adr`. It does not communicate with external services. Invocations share no state except files on disk that a user asked for or a check caches: the baseline written by `irminsul baseline init` and shrunk by `irminsul baseline update`, and the `external-links` result cache when that check is enabled.
 
 ## Implemented requirements
 

@@ -2150,17 +2150,59 @@ def _write_new_doc(repo_root: Path, config: IrminsulConfig, spec: NewSpec, *, fo
 @_new_app.command("adr")
 def new_adr(
     title: Annotated[str, typer.Argument(help="Title of the ADR.")],
+    governs: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--governs",
+            help=(
+                "What the record decides about (repeatable): a path or glob, path#part, "
+                "component:<id>, check:<name> or a setting's dotted name. A path, glob or "
+                "path#part after `!` is left out. Refused when a stable record already covers it."
+            ),
+        ),
+    ] = None,
+    split_from: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--split-from",
+            help="Id of a record that covers a --governs entry today and gives it up (repeatable).",
+        ),
+    ] = None,
     force: Annotated[bool, typer.Option("--force")] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Scaffold a new Architecture Decision Record.
+    """Scaffold a decision record for something no record governs yet.
 
-    Also rewrites the generated section of docs/AGENTS.md.
+    A changed decision is edited in the record that governs it. Also rewrites the generated
+    section of docs/AGENTS.md.
     """
-    from irminsul.new.command import NewSpec
+    from irminsul.new.command import NewSpec, records_covering, resolve_destination
 
     repo_root, config = _load_repo(path)
-    _write_new_doc(repo_root, config, NewSpec(kind="adr", title=title, extra={}), force=force)
+    spec = NewSpec(kind="adr", title=title, extra={"governs": governs or []})
+    destination = resolve_destination(repo_root, spec, config)
+    graph = build_graph(repo_root, config)
+    covering = records_covering(graph, destination, governs or [], split_from or [])
+    unnamed = [other for other in covering if other.record not in (split_from or [])]
+    if unnamed:
+        typer.echo(
+            typer.style("refusing: a decision record already governs:", fg="red"),
+            err=True,
+        )
+        for other in unnamed:
+            typer.echo(f"  {', '.join(other.shown)}: {other.record} ({other.path})")
+        typer.echo(
+            "Edit that record instead, with a dated item in its `## Changes`, or split it: pass "
+            "--split-from <record-id>."
+        )
+        raise typer.Exit(code=1)
+    _write_new_doc(repo_root, config, spec, force=force)
+    for other in covering:
+        for edit in other.edits:
+            typer.echo(f"next: in the `governs:` of {other.path}, {edit}")
+        typer.echo(
+            f"next: move what the `## Decision` of {other.path} says about it to the new record"
+        )
 
 
 @_new_app.command("component")

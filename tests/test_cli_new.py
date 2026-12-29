@@ -22,9 +22,11 @@ from .conftest import (
     check_findings,
     cli_output,
     component_doc,
+    invoke,
     load_graph,
     write,
     write_config,
+    write_doc,
 )
 
 runner = CliRunner()
@@ -984,3 +986,179 @@ def test_every_new_help_says_it_also_rewrites_the_generated_map(command: list[st
     assert result.exit_code == 0, result.output
     said = " ".join(unstyle(result.output).split())
     assert "rewrites the generated section of docs/AGENTS.md" in said
+
+
+_AGENTS_RECORD = "agents-get-stateless-read-only-queries-and-one-written-loop"
+
+
+def _record(repo: Path, doc_id: str, *entries: str, status: str = "stable") -> None:
+    write_doc(
+        repo,
+        f"docs/decisions/{doc_id}.md",
+        doc_id=doc_id,
+        body="## Decision\n\nIt is so.\n",
+        status=status,
+        frontmatter_extra=["governs:", *(f"  - '{entry}'" for entry in entries)],
+    )
+
+
+def _governed_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "r"
+    write_config(repo, source_roots=["src"])
+    write(repo, "src/a.py", "def keep():\n    return 1\n")
+    write(repo, "src/a/b.py", "x = 1\n")
+    write(repo, "src/irminsul/export/x.py", "x = 1\n")
+    return repo
+
+
+def _new_adr(repo: Path, title: str, *args: str) -> tuple[int, str]:
+    return invoke(repo, "new", "adr", title, *args)
+
+
+def _governs_of(doc: Path) -> object:
+    parsed = read_frontmatter(doc.read_text(encoding="utf-8"))
+    assert parsed is not None
+    return parsed[0]["governs"]
+
+
+def _tree(repo: Path) -> dict[str, bytes]:
+    return {p.relative_to(repo).as_posix(): p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+
+
+def test_new_adr_refuses_an_area_a_record_governs(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, _AGENTS_RECORD, "checks.external_links.ttl_hours")
+    before = _tree(repo)
+
+    code, output = _new_adr(
+        repo, "Cache unreachable links", "--governs", "checks.external_links.ttl_hours"
+    )
+
+    assert code == 1, output
+    assert f"{_AGENTS_RECORD} (docs/decisions/{_AGENTS_RECORD}.md)" in output
+    assert "--split-from <record-id>" in output
+    assert _tree(repo) == before
+
+
+def test_new_adr_writes_what_it_governs(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, "cache", "checks.external_links.ttl_hours")
+    _record(repo, "proposed", "src/irminsul/export/**", status="draft")
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/irminsul/export/**")
+
+    assert code == 0, output
+    assert _governs_of(repo / "docs/decisions/export.md") == ["src/irminsul/export/**"]
+    assert "next:" not in output
+    assert not [c for c in check_codes(repo) if c == "adr-structure/unresolved-governs"]
+
+
+def test_new_adr_with_no_entry_writes_an_empty_list(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+
+    code, output = _new_adr(repo, "Export")
+
+    assert code == 0, output
+    assert _governs_of(repo / "docs/decisions/export.md") == []
+
+
+@pytest.mark.parametrize(
+    "entry", ["src/nothing/**", "src/a.py#gone", "component:nobody", "not.a.setting", ""]
+)
+def test_new_adr_refuses_an_entry_that_names_nothing(tmp_path: Path, entry: str) -> None:
+    repo = _governed_repo(tmp_path)
+    before = _tree(repo)
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/a.py", "--governs", entry)
+
+    assert code == 2, output
+    assert f"--governs: '{entry}' " in output
+    assert _tree(repo) == before
+
+
+def test_a_split_prints_the_edit_each_old_record_needs(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, "sources", "src/**", "!src/irminsul/**")
+    _record(repo, "cache", "checks.external_links.ttl_hours")
+    before = _tree(repo)
+
+    refused, output = _new_adr(
+        repo,
+        "Narrower",
+        "--governs",
+        "src/a/b.py",
+        "--governs",
+        "checks.external_links.ttl_hours",
+        "--split-from",
+        "cache",
+    )
+
+    assert refused == 1, output
+    assert "src/a/b.py: sources (docs/decisions/sources.md)" in output
+    assert "cache (" not in output
+    assert _tree(repo) == before
+
+    code, output = _new_adr(
+        repo,
+        "Narrower",
+        "--governs",
+        "src/a/b.py",
+        "--governs",
+        "checks.external_links.ttl_hours",
+        "--split-from",
+        "cache",
+        "--split-from",
+        "sources",
+    )
+
+    assert code == 0, output
+    assert (
+        "next: in the `governs:` of docs/decisions/sources.md, add `'!src/a/b.py'` after `src/**`"
+        in output
+    )
+    assert (
+        "next: in the `governs:` of docs/decisions/cache.md, remove "
+        "`checks.external_links.ttl_hours`"
+    ) in output
+    assert "move what the `## Decision` of docs/decisions/cache.md" in output
+    after = _tree(repo)
+    assert all(after[path] == text for path, text in before.items() if "decisions/" in path)
+
+
+@pytest.mark.parametrize("named", ["nobody", "widget"])
+def test_split_from_names_a_decision_record(tmp_path: Path, named: str) -> None:
+    repo = _governed_repo(tmp_path)
+    write(repo, "docs/components/widget.md", component_doc("widget", "src/a.py"))
+    before = _tree(repo)
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/a.py", "--split-from", named)
+
+    assert code == 2, output
+    assert f"--split-from: no decision record with id {named}" in output
+    assert _tree(repo) == before
+
+
+def test_new_adr_quotes_an_exclusion(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    write(repo, "src/[id].py", "x = 1\n")
+    entries = ["src/**", "!src/a/b.py", r"!src/\[id\].py"]
+
+    args = [arg for entry in entries for arg in ("--governs", entry)]
+    code, output = _new_adr(repo, "Export", *args)
+
+    assert code == 0, output
+    assert _governs_of(repo / "docs/decisions/export.md") == entries
+
+
+def test_force_lets_a_record_keep_its_own_area(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, "export", "src/a.py")
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/a.py")
+    assert code == 1, output
+    assert "already exists" in output
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/a.py", "--force")
+
+    assert code == 0, output
+    assert _governs_of(repo / "docs/decisions/export.md") == ["src/a.py"]

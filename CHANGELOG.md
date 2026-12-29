@@ -40,6 +40,10 @@ making a feature, a refactor and an RFC-driven change in it.
   and the three ways to tie a sentence to code, a code span (`Class.method` binds a method), an
   anchor marker that `irminsul anchors --suggest` prints, or a claim. `--from-surface` names every
   file with no surface in one note that says what a surface is.
+- `irminsul new adr` takes `--governs <entry>`, repeatable, and refuses an entry a stable
+  decision record already covers, naming it. `--split-from <record-id>` writes the new record
+  and prints the edit that takes the entry out of the named one. The template has a `governs:`
+  list.
 - `irminsul new component --describes` takes an entry that starts with `!`, which leaves the files
   it matches out of the new doc's claim and out of its `## Surface`. After `--split-from`, the line
   that says which files to remove from the old owner names the entry to add when a glob there
