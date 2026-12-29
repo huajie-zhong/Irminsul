@@ -1,4 +1,4 @@
-"""ADR body-structure invariants.
+"""ADR body-structure invariants, and what a record's `governs:` names.
 
 A shape check, not a lifecycle engine: lifecycle state lives in structured frontmatter,
 and the body's `## Status` is a human summary, so it is never interpreted here.
@@ -47,9 +47,8 @@ class AdrStructureCheck:
         ),
         CODE_MISSING_GOVERNS: (
             "A decision record names nothing it decides about: its `governs:` is absent, empty, "
-            "or emptied by its own `!` entries. `irminsul context <path>` reads that list to "
-            "name the record that governs a file, so nobody is sent to a record without one. "
-            "List the files, parts of files, components, checks and settings its Decision "
+            "or emptied by its own `!` entries. Without that list no check can tell that a second "
+            "record decides about the same code. List the files, parts of files, components, checks and settings its Decision "
             "decides about; a principle with no code of its own belongs in the foundation layer."
         ),
         CODE_UNRESOLVED_GOVERNS: (

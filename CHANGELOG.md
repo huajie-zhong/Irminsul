@@ -83,8 +83,8 @@ making a feature, a refactor and an RFC-driven change in it.
 **Findings and messages.**
 - A decision record lists what it decides about under `governs:`: a path or glob, `path#part`,
   `component:<id>`, `check:<name>` or a setting's dotted name, with `!` to take files or a part
-  out. `adr-structure/missing-governs` fails the run on a stable record whose list names nothing,
-  and `adr-structure/unresolved-governs` on an entry that names nothing.
+  out. `adr-structure/missing-governs` fails the run on a stable record whose list is absent, empty or
+  emptied by its own `!` entries, and `adr-structure/unresolved-governs` on an entry that names nothing.
 - `uniqueness/duplicate-governance` fails the run when two stable decision records govern one
   file, part of a file or setting, and prints the edit that leaves it to either record.
 - `uniqueness/duplicate-claim` is reported for every source file that the `describes:` of two or
@@ -972,6 +972,9 @@ making a feature, a refactor and an RFC-driven change in it.
 **Upgrading.**
 - Give every stable decision record a `governs:`, and add `governs: [irminsul.toml]` to the
   `adopt-irminsul` record that `irminsul init` wrote.
+- `governs:` is now a field of the frontmatter schema, so a value that is not a list, such as
+  `governs: the payments team` on any doc, is `frontmatter/parse-error`. Rename such a key of
+  your own.
 - A repository whose docs overlap fails `irminsul check` after the upgrade, with one
   `uniqueness/duplicate-claim` per file. For each, decide which doc keeps the file and narrow
   every other claim on it: name the files that doc keeps, or add after its glob the entry the

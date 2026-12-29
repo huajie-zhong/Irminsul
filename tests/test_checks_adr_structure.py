@@ -181,6 +181,14 @@ def test_a_draft_with_no_list_is_warned_and_a_superseded_record_is_not_asked(
     ] == [("draft", "adr-structure/missing-governs", Severity.warning)]
 
 
+def test_a_record_whose_only_entry_names_nothing_is_not_also_said_to_have_no_list(
+    tmp_path: Path,
+) -> None:
+    _record(tmp_path, "pick", "governs: [gone.py]")
+
+    assert [finding.code for finding in _findings(tmp_path)] == ["adr-structure/unresolved-governs"]
+
+
 def test_an_entry_that_names_nothing_is_reported_on_its_line(tmp_path: Path) -> None:
     write(tmp_path, "src/checks.py", "_SEALS = 1\n")
     _record(tmp_path, "pick", "governs:", "  - irminsul.toml", "  - src/checks.py#_SEAL")

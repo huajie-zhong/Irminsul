@@ -3,14 +3,14 @@
 An entry is a path or a glob, `path#part` for one part of a file, `component:<id>`,
 `check:<name>` or the dotted name of a setting, and one that starts with `!` takes files, or one
 part of a file, out of what the record's other entries name. The checks that judge a record's
-list, `context`, `change transition` and `new adr` ask here, so they read an entry by one rule.
+list ask here, through `DocGraph.governs`, so they read an entry by one rule.
 """
 
 from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, NamedTuple
 
 from pathspec.patterns.gitignore import GitIgnorePatternError
@@ -43,6 +43,10 @@ class Item:
     setting: str | None = None
     sole: bool = True
     """Whether its entry covers no other file."""
+    doubled: bool = False
+    """Whether another entry of its record covers it too."""
+    cut: bool = False
+    """Whether its record has an entry that starts with `!`."""
 
     @property
     def shown(self) -> str:
@@ -124,7 +128,7 @@ def resolve_governs(graph: DocGraph, entries: Sequence[str]) -> Governs:
             found = _named_files(graph, entry, listed)
         elif "#" in spelled:
             found = _part(graph, entry, spelled)
-        elif not negated and not _NOT_A_NAME & set(spelled) and spelled in setting_names():
+        elif not negated and spelled in setting_names():
             found = Item(entry, setting=spelled)
         else:
             found = [spelled] if _matches(spelled, listed) else _no_file(graph, entry)
@@ -138,9 +142,13 @@ def resolve_governs(graph: DocGraph, entries: Sequence[str]) -> Governs:
     files = claims_for([(None, [pattern for pattern, _ in patterns])], listed)
     named = {path: entry_of[files[path][0][1][-1]] for path in sorted(files)}
     covered = Counter(named.values())
-    items += [Item(entry, path, sole=covered[entry] == 1) for path, entry in named.items()]
+    for path, entry in named.items():
+        matched = files[path][0][1]
+        doubled = any(other != entry for pattern, other in patterns if pattern in matched)
+        items.append(Item(entry, path, sole=covered[entry] == 1, doubled=doubled))
     items = [item for item in items if not any(out.covers(item) for out in excluded)]
-    return Governs(tuple(items), tuple(excluded), tuple(failed), tuple(patterns))
+    cut = any(is_exclusion(entry) for entry in entries)
+    return Governs(tuple(_as_listed(items, cut)), tuple(excluded), tuple(failed), tuple(patterns))
 
 
 def overlaps(first: Governs, second: Governs) -> list[Overlap]:
@@ -192,18 +200,40 @@ def governing_file(graph: DocGraph, path: str) -> list[tuple[DocNode, list[Item]
 
 def give_up(mine: Item, other: Item, shared: Item) -> str:
     """What the record that lists `mine` writes so that `shared` is left to the record that
-    lists `other`."""
+    lists `other`. It says to remove the entry only where no other entry of the record covers
+    `shared` and removing it leaves nothing ungoverned: the entry names `shared` alone, or the
+    other record holds the same entry and takes nothing out."""
     from irminsul.checks.uniqueness import excluding, only_pattern, quoted
 
     names = {shared.shown}
     if shared.path is not None and shared.part is None:
         names.add(only_pattern(shared.path).removeprefix("/"))
-    if mine.entry == other.entry or (mine.sole and mine.entry.removeprefix("/") in names):
+    named = mine.sole and mine.entry.removeprefix("/") in names
+    if not mine.doubled and (named or (mine.entry == other.entry and not other.cut)):
         return f"remove `{mine.entry}`"
     if shared.path is None:
-        return f"list the settings under `{mine.entry}` that stay, in place of it"
+        return (
+            "list the settings that stay in place of each entry that covers "
+            f"`{shared.shown}`, `{mine.entry}` among them"
+        )
     out = excluding(shared.path) if shared.part is None else quoted(f"!{shared.shown}")
     return f"add `{out}` after `{mine.entry}`"
+
+
+def _as_listed(items: Sequence[Item], cut: bool) -> list[Item]:
+    """`items`, each marked with what the rest of its record's list does to it."""
+    by_path: dict[str | None, list[Item]] = defaultdict(list)
+    for item in items:
+        by_path[item.path].append(item)
+    return [
+        replace(
+            item,
+            cut=cut,
+            doubled=item.doubled
+            or any(o.entry != item.entry and o.covers(item) for o in by_path[item.path]),
+        )
+        for item in items
+    ]
 
 
 def _holds(outer: str, inner: str) -> bool:

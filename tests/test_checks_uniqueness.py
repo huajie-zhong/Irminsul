@@ -332,10 +332,12 @@ def test_two_records_that_share_nothing_are_not_reported(
     ],
     ids=["table-and-setting", "class-and-method", "nested-sections", "one-file"],
 )
+@pytest.mark.parametrize("swapped", [False, True], ids=["wider-first", "narrower-first"])
 def test_what_both_records_cover_is_reported(
-    tmp_path: Path, first: str, second: str, shared: str | None
+    tmp_path: Path, first: str, second: str, shared: str | None, swapped: bool
 ) -> None:
-    root = _records(tmp_path, a=(first,), b=(second,))
+    a, b = (second, first) if swapped else (first, second)
+    root = _records(tmp_path, a=(a,), b=(b,))
 
     assert _overlapping(root) == [shared or second]
 
@@ -381,21 +383,37 @@ def _held(root: Path) -> dict[str, set[str]]:
     }
 
 
+@pytest.mark.parametrize("edited", ["a", "b"])
 @pytest.mark.parametrize(
     ("wide", "narrow"),
     [
-        ("src/**", "src/x/*.py"),
-        ("*.md", "/AGENTS.md"),
-        ("AGENTS.md", "/AGENTS.md"),
-        ("src/*.py", "src/?id?.py"),
-        ("src/diff.py#Check", "src/diff.py#Check.run"),
+        (("src/**",), ("src/x/*.py",)),
+        (("*.md",), ("/AGENTS.md",)),
+        (("AGENTS.md",), ("/AGENTS.md",)),
+        (("src/*.py",), ("src/?id?.py",)),
+        (("src/diff.py#Check",), ("src/diff.py#Check.run",)),
+        (("src/x/*.py",), ("src/x/*.py",)),
+        (("src/*.py",), ("src/*.py", "!src/diff.py")),
+        (("src/**", "src/diff.py"), ("src/diff.py",)),
+        (("src/diff.py", "src/diff.py#Check"), ("src/diff.py#Check",)),
     ],
-    ids=["narrower-glob", "root-file", "bare-name", "glob-characters", "method"],
+    ids=[
+        "narrower-glob",
+        "root-file",
+        "bare-name",
+        "glob-characters",
+        "method",
+        "one-glob-in-both",
+        "one-glob-less-a-file",
+        "glob-and-name",
+        "file-and-part",
+    ],
 )
 def test_the_suggested_edit_leaves_only_the_shared_item(
-    tmp_path: Path, wide: str, narrow: str
+    tmp_path: Path, wide: tuple[str, ...], narrow: tuple[str, ...], edited: str
 ) -> None:
-    root = _records(tmp_path, a=(wide,), b=(narrow,))
+    root = _records(tmp_path, a=wide, b=narrow)
+    other = "b" if edited == "a" else "a"
     for extra in ("AGENTS.md", "docs/x/AGENTS.md", "src/[id].py", "src/x/one.py", "src/x/two.py"):
         write(root, extra, "")
     before = _held(root)
@@ -407,18 +425,31 @@ def test_the_suggested_edit_leaves_only_the_shared_item(
         if not found:
             break
         assert found[0].suggestion is not None
-        edit = found[0].suggestion.split("in docs/decisions/a.md, ")[1].split("; or in ")[0]
-        _apply(root / "docs/decisions/a.md", edit)
+        edit = found[0].suggestion.split(f"in docs/decisions/{edited}.md, ")[1].split("; or in ")[0]
+        _apply(root / f"docs/decisions/{edited}.md", edit)
 
     assert _overlapping(root) == []
     after = _held(root)
-    assert after["b"] == before["b"]
-    assert after["a"] == before["a"] - set(shared)
+    assert after.get(other, set()) == before[other]
+    assert after.get(edited, set()) == before[edited] - set(shared)
     assert [
         f.code
         for f in run_check(AdrStructureCheck, root)
         if f.code == "adr-structure/unresolved-governs"
     ] == []
+
+
+def test_a_setting_two_entries_of_a_record_hold_is_taken_out_of_each(tmp_path: Path) -> None:
+    root = _records(tmp_path, a=("checks.enabled", "checks"), b=("checks.enabled",))
+
+    [finding] = [f for f in _run(root) if f.code == CODE_DUPLICATE_GOVERNANCE]
+
+    assert finding.suggestion is not None
+    assert finding.suggestion.endswith(
+        "in docs/decisions/a.md, list the settings that stay in place of each entry that "
+        "covers `checks.enabled`, `checks.enabled` among them; or in docs/decisions/b.md, "
+        "remove `checks.enabled`"
+    )
 
 
 def test_a_part_left_in_a_wider_record_is_reported_and_a_carved_out_one_is_not(

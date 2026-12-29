@@ -1,10 +1,11 @@
-"""UniquenessCheck — a source file is claimed by one doc.
+"""UniquenessCheck — a source file is claimed by one doc and governed by one decision record.
 
 A file that two docs' `describes:` match is an error (silent duplication): a reader of either
 doc cannot tell that the other describes it too, so the broader claim is narrowed, or leaves
 the file out with an entry that starts with `!`. A source file in a covered directory that no
 doc claims is an error too (silent omission): documentation that covers a directory covers its
-code.
+code. A file, a part of a file or a setting that the `governs:` of two stable decision records
+cover is an error as well.
 """
 
 from __future__ import annotations
@@ -156,7 +157,11 @@ class UniquenessCheck:
         ),
         CODE_DUPLICATE_GOVERNANCE: (
             "Two stable decision records govern one file, part of a file or setting, so a reader "
-            "of either misses what the other decided."
+            "of either misses what the other decided. Keep it in the record that decides about "
+            "it, and take it out of the other's `governs:` as the suggestion says: remove the "
+            "entry, or add a quoted `!path` or `!path#part` after the entry that covers it. A "
+            "setting takes no `!` entry, so list the settings that stay in place of each entry "
+            "that covers it."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {

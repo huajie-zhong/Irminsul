@@ -83,6 +83,8 @@ def test_a_setting_resolves_where_the_config_does_not_set_it(tmp_path: Path) -> 
         ("src/a.py#", "ends at its `#` and names no part"),
         ("", "names no setting and matches no file"),
         ("!", "matches no file"),
+        ("!component:empty", "matches no file"),
+        ("!checks.enabled", "matches no file"),
         ("#x", "names a part of '', which is no file here"),
         ("src\\", "names no setting and matches no file"),
         ("!src\\", "matches no file"),
@@ -147,6 +149,22 @@ def test_an_exclusion_takes_files_and_parts_out_in_the_order_written(tmp_path: P
     assert [item.shown for item in governs.excluded] == ["src/a.py#C"]
     assert _shown(early) == ["src/a.py", "src/b.py"]
     assert _shown(part) == ["src/a.py#keep"]
+
+
+def test_a_part_listed_by_name_stays_when_its_file_is_taken_out(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+
+    governs = _resolve(root, "src/a.py#keep", "!src/a.py")
+
+    assert _shown(governs) == ["src/a.py#keep"]
+
+
+def test_a_file_whose_name_holds_a_hash_is_named_with_a_question_mark(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    write(root, "src/a#b.py", "x = 1\n")
+
+    assert _shown(_resolve(root, "src/a?b.py")) == ["src/a#b.py"]
+    assert _shown(_resolve(root, "src/*.py", "!src/a?b.py")) == ["src/a.py", "src/b.py"]
 
 
 def test_an_untracked_file_is_covered_and_an_ignored_one_is_not(tmp_path: Path) -> None:
