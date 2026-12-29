@@ -24,7 +24,7 @@ def _skipped(directory: Path) -> bool:
     return name == ".git" or any(
         name in profile.cache_dirs
         or name in profile.dependency_dirs
-        or any((directory / marker).exists() for marker in profile.environment_markers)
+        or any(os.path.exists(directory / marker) for marker in profile.environment_markers)
         for profile in LANGUAGE_REGISTRY.values()
     )
 

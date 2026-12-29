@@ -1691,7 +1691,9 @@ def _resolve_base(repo_root: Path, base_ref: str | None, committed_only: bool) -
     """Where the change starts, as `resolve_base` answers it."""
     from irminsul.change.report import resolve_base
 
-    return resolve_base(GitReader(), repo_root, base_ref, committed_only=committed_only)
+    return resolve_base(
+        GitReader(project=repo_root), repo_root, base_ref, committed_only=committed_only
+    )
 
 
 def _change_range(base: ResolvedBase | None, committed_only: bool) -> ChangeRange | None:

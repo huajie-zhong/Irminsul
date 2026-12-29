@@ -379,10 +379,12 @@ def _paths(root: Path) -> list[str]:
     return sorted(name for category, name, _ in _found(root) if category == "unknown-path")
 
 
-def test_a_span_longer_than_a_file_name_may_be_names_no_file(tmp_path: Path) -> None:
+@pytest.mark.parametrize("in_git", [True, False])
+def test_a_span_longer_than_a_file_name_may_be_names_no_file(tmp_path: Path, in_git: bool) -> None:
     long = f"src/{'a' * 300}/x.py"
     root = _repo(tmp_path, f"See `{long}`.")
-    git_init(root)
+    if in_git:
+        git_init(root)
 
     assert _paths(root) == [long]
 

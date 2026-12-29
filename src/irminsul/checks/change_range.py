@@ -52,7 +52,7 @@ def resolve_change_range(
     """The range from the merge base of `base` and `HEAD` to the working tree, or to `HEAD`
     under `committed_only`, plus each sibling source repository's own range when
     `source_refs` names one."""
-    git = GitReader()
+    git = GitReader(project=repo_root)
     resolved = resolve_change_base(git, repo_root, base, env={}, committed_only=committed_only)
     if isinstance(resolved, RefusedBase):
         raise ChangeRangeError(resolved.reason)

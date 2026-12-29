@@ -2076,7 +2076,7 @@ def change_finalize(
     from irminsul.change.finalize import parse_binding_flags, plan_finalize, refuse_uncommitted_work
 
     repo_root, config = _load_repo(path)
-    refuse_uncommitted_work(GitReader(), repo_root)
+    refuse_uncommitted_work(GitReader(project=repo_root), repo_root)
     graph = build_graph(repo_root, config)
     bindings = parse_binding_flags(anchor or [], "--anchor")
     owners = parse_binding_flags(owner or [], "--owner")
@@ -2510,7 +2510,7 @@ def list_review(
         )
     repo_root, config = _load_repo(path)
 
-    git = GitReader()
+    git = GitReader(project=repo_root)
     changed_lines = None
     since: str | None = None
     compared_with: str | None = None

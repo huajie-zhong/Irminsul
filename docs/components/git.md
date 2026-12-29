@@ -162,8 +162,7 @@ in one run ask for them: when each path last changed, and the files `listed.py` 
 graph owns one, `graph.git`, so a run's checks share answers and the next graph asks again;
 a command with no graph makes its own. A git hook names the project's repository or index in
 `GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE`, and git would answer from that one in a
-sibling repository too. A reader that is given its project, as a graph's is and the one
-`source_ranges` in `src/irminsul/adoption.py` makes, therefore asks without the three in a
+sibling repository too. A reader is given its project, and therefore asks without the three in a
 directory outside the project's work tree, or in one that a `.git` below that tree's root
 holds. In a linked worktree a hook is given `GIT_DIR` without `GIT_WORK_TREE`, and git then
 takes the folder it is asked in for the top of the work tree. Inside the project's work tree

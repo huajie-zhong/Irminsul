@@ -44,8 +44,8 @@ class GitReader:
     """
 
     def __init__(self, pending: GitTime | None = None, project: Path | None = None) -> None:
-        """`project` is given where git is also asked outside the project, so that what a hook
-        says about the project's repository is not taken for another's (`_environment`)."""
+        """`project` is the folder of the project the command runs on, so that what a hook says
+        about its repository is read as that repository's alone (`_environment`)."""
         self._project = project
         self.pending = pending
         """The instant a path with uncommitted changes reads as last changed, for every

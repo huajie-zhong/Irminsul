@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import ast
 from pathlib import Path
 
 import pytest
 
+import irminsul
 from irminsul.checks.file_paths import path_exists
 from irminsul.git.changes import file_at_ref, working_tree_changed_paths
 from irminsul.git.listed import listed_under, repository_of
@@ -139,3 +141,31 @@ def test_a_folder_beside_the_project_in_one_work_tree_shares_its_named_repositor
 
     assert repository_of(reader, tree / "code") == tree.resolve()
     assert listed_under(reader, tree / "code") == {"src/b.py"}
+
+
+def test_a_repository_around_the_project_does_not_answer_for_the_one_git_dir_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write(tmp_path, ".gitignore", "tool/\n")
+    git_init(tmp_path)
+    commit_all(tmp_path, "around", when="2026-01-01T00:00:00+00:00")
+    tool = _repo(tmp_path / "tool")
+    (tool / ".git").rename(tmp_path / "store.git")
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "store.git"))
+
+    assert listed_under(load_graph(tool).git, tool / "src") == {"a.py"}
+
+
+def test_every_reader_is_given_its_project() -> None:
+    package = Path(irminsul.__file__).parent
+    without = [
+        f"{path.relative_to(package).as_posix()}:{call.lineno}"
+        for path in sorted(package.rglob("*.py"))
+        for call in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+        if isinstance(call, ast.Call)
+        and isinstance(call.func, ast.Name)
+        and call.func.id == "GitReader"
+        and not any(keyword.arg == "project" for keyword in call.keywords)
+    ]
+
+    assert without == []
