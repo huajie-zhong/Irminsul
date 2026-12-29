@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 from irminsul.change.report import ChangeError
-from irminsul.change.transition import plan_transition
+from irminsul.change.transition import TransitionPlan, plan_transition
+from irminsul.checks.pipeline import run_check
+from irminsul.checks.rfc_follow_through import RfcFollowThroughCheck
 from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph, build_graph
 from irminsul.fix import apply_fixes
 
-from .conftest import load_graph
+from .conftest import DECISIONS_INDEX, load_graph, replace_text, write
 
 _ADR = "docs/decisions/0001-adr.md"
 
@@ -154,3 +157,221 @@ def test_accept_apply_end_to_end(repo: Path) -> None:
     assert fm.resolved_by == _ADR
     assert fm.required_updates == []
     assert "## Resolution" in updated.body
+
+
+_RFC = "docs/rfcs/0004-draft-ready.md"
+_ITEM = "- 2026-11-02: Accepted [Draft RFC ready for a decision](../rfcs/0004-draft-ready.md)."
+_HEAD = (
+    "---\nid: 0001-adr\ntitle: T\nstatus: stable\nsummary: T.\ngoverns: [{governs}]\n---\n\n# T\n\n"
+)
+_DECIDED = "Resolves [RFC-0001](../rfcs/0001-accepted-good.md).\n\n## Decision\n\nIt is so.\n"
+
+
+def _record_text(tail: str = "", governs: str = _ADR) -> str:
+    return _HEAD.format(governs=governs) + _DECIDED + tail
+
+
+def _accept(repo: Path, resolved_by: str | None = _ADR) -> TransitionPlan:
+    graph = load_graph(repo, now=date(2026, 11, 2))
+    return plan_transition(
+        graph, graph.config, "0004-draft-ready", "accepted", resolved_by=resolved_by
+    )
+
+
+def _apply(repo: Path, plan: TransitionPlan) -> None:
+    assert plan.blockers == ()
+    result = apply_fixes(repo, list(plan.fixes), dry_run=False, confirm=True)
+    assert result.errors == []
+
+
+def _snapshot(repo: Path) -> dict[str, bytes]:
+    return {p.relative_to(repo).as_posix(): p.read_bytes() for p in repo.rglob("*") if p.is_file()}
+
+
+def test_accepting_appends_a_dated_item_that_links_the_rfc(repo: Path) -> None:
+    before = (repo / _ADR).read_text(encoding="utf-8")
+
+    _apply(repo, _accept(repo))
+
+    assert (repo / _ADR).read_text(
+        encoding="utf-8"
+    ) == f"{before.rstrip()}\n\n## Changes\n\n{_ITEM}\n"
+    findings = run_check(RfcFollowThroughCheck, load_graph(repo))
+    assert not [
+        f
+        for f in findings
+        if f.code == "rfc-follow-through/adr-missing-rfc-link" and "0004" in f.message
+    ]
+
+
+@pytest.mark.parametrize(
+    "resolved_by", ["docs/components/auth.md", "docs/decisions/INDEX.md", _RFC]
+)
+def test_a_doc_that_is_no_decision_record_is_refused_and_nothing_is_planned(
+    repo: Path, resolved_by: str
+) -> None:
+    write(repo, "docs/decisions/INDEX.md", DECISIONS_INDEX)
+
+    plan = _accept(repo, resolved_by)
+
+    [blocker] = plan.blockers
+    assert blocker.code == "not-a-decision-record"
+    assert (
+        blocker.message
+        == f"`resolved_by` must name a decision record, and '{resolved_by}' is not one"
+    )
+    assert plan.fixes == ()
+
+
+def test_a_record_named_in_the_rfcs_own_frontmatter_is_judged_too(repo: Path) -> None:
+    replace_text(
+        repo,
+        _RFC,
+        "rfc_state: draft\n",
+        "rfc_state: draft\nresolved_by: docs/components/auth.md\n",
+    )
+
+    plan = _accept(repo, None)
+
+    assert [b.code for b in plan.blockers] == ["not-a-decision-record"]
+
+
+@pytest.mark.parametrize(
+    ("tail", "expected"),
+    [
+        pytest.param("", f"\n## Changes\n\n{_ITEM}\n", id="no-section"),
+        pytest.param(
+            "\n## Changes\n\n- 2026-01-01: One.\n  wrapped.\n\n\n",
+            f"\n## Changes\n\n- 2026-01-01: One.\n  wrapped.\n{_ITEM}\n",
+            id="after-the-last",
+        ),
+        pytest.param(
+            "\n## Changes\n\n- 2026-01-01: One.",
+            f"\n## Changes\n\n- 2026-01-01: One.\n{_ITEM}\n",
+            id="no-final-newline",
+        ),
+        pytest.param("\n## Changes\n", f"\n## Changes\n{_ITEM}\n", id="empty-section"),
+        pytest.param(
+            "\n## Changes\n\n- 2026-01-01: One.\n\nLater\n-----\n\nx\n",
+            f"\n## Changes\n\n- 2026-01-01: One.\n{_ITEM}\n\nLater\n-----\n\nx\n",
+            id="not-last",
+        ),
+        pytest.param(
+            "\n```\n## Changes\n```\n",
+            f"\n```\n## Changes\n```\n\n## Changes\n\n{_ITEM}\n",
+            id="fenced-heading",
+        ),
+        pytest.param(
+            "\nA\fB\u2028C\n\n## Changes\n\n- 2026-01-01: One.\n\n## Later\n\nx\n",
+            f"\nA\fB\u2028C\n\n## Changes\n\n- 2026-01-01: One.\n{_ITEM}\n\n## Later\n\nx\n",
+            id="form-feed-above",
+        ),
+    ],
+)
+def test_the_item_goes_after_the_last_one(repo: Path, tail: str, expected: str) -> None:
+    write(repo, _ADR, _record_text(tail))
+
+    _apply(repo, _accept(repo))
+
+    assert (repo / _ADR).read_text(encoding="utf-8") == _record_text(expected)
+
+
+def test_a_record_keeps_its_line_endings(repo: Path) -> None:
+    text = _record_text("\n## Changes\n\n- 2026-01-01: One.\n")
+    (repo / _ADR).write_bytes(text.replace("\n", "\r\n").encode())
+
+    _apply(repo, _accept(repo))
+
+    assert (repo / _ADR).read_bytes() == f"{text}{_ITEM}\n".replace("\n", "\r\n").encode()
+
+
+@pytest.mark.parametrize(
+    ("title", "written"),
+    [
+        (r"'A [b] c\d]'", r"A \[b\] c\\d\]"),
+        ("|\n  Two\n  lines", "Two lines"),
+    ],
+)
+def test_a_title_with_a_bracket_or_a_line_break_still_links(
+    repo: Path, title: str, written: str
+) -> None:
+    replace_text(repo, _RFC, "title: Draft RFC ready for a decision", f"title: {title}")
+    write(repo, _ADR, _record_text())
+
+    _apply(repo, _accept(repo))
+
+    text = (repo / _ADR).read_text(encoding="utf-8")
+    assert text.endswith(f"- 2026-11-02: Accepted [{written}](../rfcs/0004-draft-ready.md).\n")
+    assert load_graph(repo).inbound_weak["0004-draft-ready"] >= {"0001-adr"}
+
+
+def test_an_rfc_whose_file_name_has_a_space_is_still_linked(repo: Path) -> None:
+    (repo / _RFC).rename(repo / "docs/rfcs/draft (ready).md")
+
+    _apply(repo, _accept(repo))
+
+    text = (repo / _ADR).read_text(encoding="utf-8")
+    assert text.endswith("](<../rfcs/draft (ready).md>).\n")
+    assert "0001-adr" in load_graph(repo).inbound_weak["0004-draft-ready"]
+
+
+def test_the_plan_names_the_item_and_writes_nothing(repo: Path) -> None:
+    before = _snapshot(repo)
+
+    plan = _accept(repo)
+    result = apply_fixes(repo, list(plan.fixes), dry_run=True, confirm=True)
+
+    assert f"add a `## Changes` item in {_ADR}" in [fix.description for fix in result.planned]
+    assert _snapshot(repo) == before
+
+
+def test_a_record_that_governs_none_of_the_affected_files_is_noted_with_those_that_do(
+    repo: Path,
+) -> None:
+    write(
+        repo,
+        "docs/decisions/sessions.md",
+        _record_text(governs="app/auth/session.py").replace("0001-adr", "sessions"),
+    )
+
+    plan = _accept(repo)
+
+    assert (
+        f"{_ADR} governs no file of the components the RFC affects (auth); "
+        "these records do: docs/decisions/sessions.md"
+    ) in plan.notes
+
+
+def test_a_note_says_when_no_record_governs_the_affected_files(repo: Path) -> None:
+    plan = _accept(repo)
+
+    assert (
+        f"{_ADR} governs no file of the components the RFC affects (auth); no record does"
+    ) in plan.notes
+
+
+@pytest.mark.parametrize("governs", ["app/auth/login.py", "component:auth"])
+def test_a_record_that_governs_an_affected_file_draws_no_note(repo: Path, governs: str) -> None:
+    write(repo, _ADR, _record_text(governs=governs))
+
+    plan = _accept(repo)
+
+    assert plan.blockers == ()
+    assert not [note for note in plan.notes if "governs no file" in note]
+
+
+def test_a_rejection_writes_no_item(repo: Path) -> None:
+    write(
+        repo,
+        _RFC,
+        (repo / _RFC)
+        .read_text(encoding="utf-8")
+        .replace("rfc_state: draft\n", f"rfc_state: draft\nresolved_by: {_ADR}\n"),
+    )
+    graph, config = _graph(repo)
+
+    plan = plan_transition(graph, config, "0004-draft-ready", "rejected")
+
+    assert plan.blockers == ()
+    assert [fix for fix in plan.fixes if fix.path.as_posix() == _ADR] == []
+    assert not [note for note in plan.notes if "governs no file" in note]

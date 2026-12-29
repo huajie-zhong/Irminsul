@@ -395,7 +395,9 @@ def build_change_report(
             next_actions.append("declare `affects` in the RFC frontmatter (use [] for none)")
         if fm.resolved_by is None:
             next_actions.append(
-                "create the decision record (`irminsul new adr <title>`), then "
+                "name the decision record that governs what the RFC changes, which `irminsul "
+                "context <path>` prints, or write one with `irminsul new adr <title> --governs "
+                "<entry>` when none does, then "
                 f"`irminsul change transition {node.id} accepted "
                 "--resolved-by <adr path> --confirm`"
             )

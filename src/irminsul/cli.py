@@ -1960,7 +1960,10 @@ def change_transition(
         str | None,
         typer.Option(
             "--resolved-by",
-            help="Repo-relative path of the decision doc resolving this RFC (accepted only).",
+            help=(
+                "Repo-relative path of the decision record that governs what this RFC changes "
+                "(accepted only). It gains a dated item in its `## Changes`."
+            ),
         ),
     ] = None,
     confirm: Annotated[

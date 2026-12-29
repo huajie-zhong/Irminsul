@@ -819,3 +819,21 @@ def test_another_rfcs_ticked_tasks_do_not_block_this_one(repo: Path) -> None:
         "docs/rfcs/0002-accepted-missing-affects.md"
     ]
     assert report.blockers == ()
+
+
+def test_a_draft_is_told_to_name_the_governing_record(repo: Path) -> None:
+    seed_repo(repo, "init")
+    report = build_change_report(repo, load(find_config(repo)), "0004-draft-ready", env={})
+
+    [decide] = [action for action in report.next_actions if "change transition" in action]
+    assert decide.startswith("name the decision record that governs what the RFC changes")
+    assert "`irminsul new adr <title> --governs <entry>` when none does" in decide
+
+
+def test_a_draft_that_names_a_component_doc_as_its_record_is_not_ready(repo: Path) -> None:
+    _set_resolved_by(repo, "0004-draft-ready", "docs/components/auth.md")
+    seed_repo(repo, "init")
+    report = build_change_report(repo, load(find_config(repo)), "0004-draft-ready", env={})
+
+    assert [b.code for b in report.blockers] == ["not-a-decision-record"]
+    assert report.mechanically_ready_for == "none"

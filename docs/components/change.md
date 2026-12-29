@@ -25,12 +25,12 @@ claims:
     state: implemented
     kind: invariant
     relation: governs-evidence
-    claim: change transition writes only the two states a human decides, accepted and rejected; implemented is written exclusively by change finalize.
+    claim: change transition writes only the two states a human decides, accepted and rejected; implemented is written exclusively by change finalize. An acceptance adds one dated item to the decision record resolved_by names, and creates no record.
     evidence:
       - src/irminsul/change/transition.py
       - src/irminsul/change/finalize.py#plan_finalize
     pinned:
-      src/irminsul/change/transition.py: sha256:b01a0a810dae
+      src/irminsul/change/transition.py: sha256:da38c101b774
       src/irminsul/change/finalize.py#plan_finalize: sha256:6ff66c706447
 summary: Bound-change lifecycle reports and transitions for RFCs.
 implements:
@@ -56,6 +56,11 @@ Two linked rules shape every report:
 ## Transitions
 
 `change status` and `change verify` are the read-only reports. `change transition` writes only the two states a person decides, `accepted` and `rejected`, and `implemented` is written only by `change finalize`. <!-- claim:transition-applies-human-decisions --> Each applies its coupled edits in one confirmed pass (an acceptance also records the decision record `--resolved-by` names), and without `--confirm` prints the plan and writes nothing.
+
+An acceptance is written into the decision record that governs what the RFC changes, and creates none. `change transition` refuses a `resolved_by` that is no decision record, a blocker `change status` and `change verify` show on a draft that names one in its frontmatter, and adds `- <date>: Accepted [<title>](<path>).`, dated today, at the end of that record's `## Changes`, adding the section at the end of a record that has none. It writes no word of the record's Decision, which is the author's to write in the same change. When the record governs no file of the components in `affects`, the plan says so, names the records that do, and goes on.
+<!-- anchor: tests/test_change_transition.py#test_accepting_appends_a_dated_item_that_links_the_rfc @sha256:eb1ac1d128f1 -->
+<!-- anchor: tests/test_change_transition.py#test_a_doc_that_is_no_decision_record_is_refused_and_nothing_is_planned @sha256:a799b056a659 -->
+<!-- anchor: tests/test_change_transition.py#test_a_record_that_governs_none_of_the_affected_files_is_noted_with_those_that_do @sha256:60cfb4f91826 -->
 
 `change finalize` refuses a working tree with uncommitted work, with or without `--confirm`, before it plans anything, because a change with uncommitted work in it names a change that does not exist yet. `refuse_uncommitted_work` in `src/irminsul/change/finalize.py` is that refusal, so planning stays a pure function of the tree it is given. Which symbol satisfies a requirement is a semantic judgment code cannot infer, so each `--anchor <req>=<path>#<symbol>` binding is explicit, confirmed input. A requirement's owner is the declared component that owns its bindings' files, by the rule the footprint below applies to a changed source file, which `file_owners` in `src/irminsul/change/footprint.py` is: the doc whose `owns_tests:` entry names the file, else the doc whose `describes:` claims it. When that leaves more than one declared component, or none while `affects` declares more than one, the requirement needs `--owner <req>=<component>`; a requirement bound to code one component claims and to a test another owns is the first case when `affects` declares both. When the components that own a requirement's bindings are not among the RFC's `affects`, the `ambiguous-owner` blocker names them and says `affects` does not declare them, and its suggestion lists the declared components to choose from. Promotion is idempotent: a claim id already present in the owner doc is skipped, but the `implements` backlink is still ensured, so a hand-migrated claim never leaves the RFC without its inbound edge, and re-running against an identical implemented RFC writes nothing. The resulting anchor is a freshness tripwire, not proof of behavior.
 <!-- anchor: tests/test_change_finalize.py#test_finalize_takes_the_owner_of_a_test_binding_from_the_owns_tests_entry_naming_it @sha256:4fbb35ad1d51 -->

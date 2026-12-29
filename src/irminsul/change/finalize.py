@@ -47,7 +47,6 @@ from irminsul.git.reader import GitReader
 from irminsul.markdown_layout import layout_of
 
 PROMOTED_SECTION = "Implemented requirements"
-_PROMOTED_SLUG = slugify(PROMOTED_SECTION)
 _MAX_NAMED_PATHS = 5
 
 
@@ -339,7 +338,7 @@ def _plan_promotions(
         text = _first_paragraph(req.text) or req.title
         if record is not None:
             text = link_retired_mentions(
-                text, rules, record.path, _relative_link(owner_node.path, record.path)
+                text, rules, record.path, relative_link(owner_node.path, record.path)
             )
         promotion = Promotion(
             global_id=global_id,
@@ -443,12 +442,14 @@ def _first_paragraph(text: str) -> str:
     return ""
 
 
-def _relative_link(from_path: Path, to_path: Path) -> str:
-    return os.path.relpath(to_path, from_path.parent).replace("\\", "/")
+def relative_link(from_path: Path, to_path: Path) -> str:
+    """The destination of a Markdown link in `from_path` to `to_path`."""
+    link = os.path.relpath(to_path, from_path.parent).replace("\\", "/")
+    return f"<{link}>" if any(char in link for char in " ()") else link
 
 
 def _claim_line(node: DocNode, promotion: Promotion) -> str:
-    link = _relative_link(promotion.owner_path, node.path)
+    link = relative_link(promotion.owner_path, node.path)
     return (
         f"- **{promotion.global_id}** — {promotion.text} "
         f"(provenance: {promotion.provenance}; [RFC]({link}))"
@@ -478,6 +479,24 @@ def _retired_reference_blockers(
     ]
 
 
+def append_to_section(text: str, title: str, entry: str) -> str:
+    """`text` with `entry` at the end of its `## {title}`, which is added when it has none."""
+    try:
+        body = split_frontmatter(text)[1]
+    except ValueError:
+        body = text
+    layout = layout_of(body)
+    named = layout.sections_named(slugify(title))
+    if not named:
+        sep = "" if text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
+        return f"{text}{sep}## {title}\n\n{entry}\n"
+    section = named[0]
+    if section.last >= len(layout.lines):
+        return f"{text.rstrip()}\n{entry}\n"
+    next_heading = len(text) - len(body) + layout.starts[section.last]
+    return f"{text[:next_heading].rstrip()}\n{entry}\n\n{text[next_heading:]}"
+
+
 def _promotion_fix(node: DocNode, promotion: Promotion) -> Fix:
     entry_lines = [_claim_line(node, promotion)]
     entry_lines.extend(f"  <!-- anchor: {payload} -->" for payload in promotion.anchors)
@@ -486,20 +505,7 @@ def _promotion_fix(node: DocNode, promotion: Promotion) -> Fix:
     def apply(text: str) -> str:
         if f"**{promotion.global_id}**" in text:
             return text
-        try:
-            body = split_frontmatter(text)[1]
-        except ValueError:
-            body = text
-        layout = layout_of(body)
-        named = layout.sections_named(_PROMOTED_SLUG)
-        if not named:
-            sep = "" if text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
-            return f"{text}{sep}## {PROMOTED_SECTION}\n\n{entry}\n"
-        promoted = named[0]
-        if promoted.last >= len(layout.lines):
-            return f"{text.rstrip()}\n{entry}\n"
-        next_heading = len(text) - len(body) + layout.starts[promoted.last]
-        return f"{text[:next_heading].rstrip()}\n{entry}\n\n{text[next_heading:]}"
+        return append_to_section(text, PROMOTED_SECTION, entry)
 
     return Fix(
         path=promotion.owner_path,

@@ -39,7 +39,7 @@ from irminsul.checks.rfc_follow_through import (
     has_heading,
 )
 from irminsul.checks.rfc_lifecycle import CODE_DANGLING_RESOLVED_BY
-from irminsul.docgraph import DocGraph, DocNode, rfc_nodes, unloaded_doc
+from irminsul.docgraph import DocGraph, DocNode, is_decision, rfc_nodes, unloaded_doc
 from irminsul.docgraph_index import slugify
 from irminsul.frontmatter import RFC_COMMITTED_STATES, RfcStateEnum
 
@@ -49,6 +49,7 @@ if TYPE_CHECKING:
 CODE_BASELINE_UNREADABLE = "baseline-unreadable"
 CODE_MISSING_ADR = "missing-adr"
 CODE_MISSING_REQUIREMENTS = "missing-requirements"
+CODE_NOT_A_DECISION_RECORD = "not-a-decision-record"
 CODE_UNKNOWN_BASELINE = "unknown-baseline"
 CODE_UNRECONCILED_SCOPE = "unreconciled-scope"
 CODE_UNOWNED_CHANGE = "unowned-change"
@@ -164,11 +165,23 @@ def _resolution(
         return Issue(
             CODE_MISSING_ADR,
             "an accepted RFC must resolve to a decision record; none is declared",
-            "create it with `irminsul new adr <title>` and pass --resolved-by <adr path> to "
-            "`change transition`",
+            "pass --resolved-by <record path> to `change transition`, naming the record that "
+            "governs what the RFC changes, which `irminsul context <path>` prints; write one "
+            "with `irminsul new adr <title> --governs <entry>` when no record does",
             rfc.path.as_posix(),
         )
-    return dangling_resolved_by(graph, rfc, state, resolved_by)
+    if dangling := dangling_resolved_by(graph, rfc, state, resolved_by):
+        return dangling
+    named = graph.doc_at(resolved_by) if resolved_by else None
+    if state != RfcStateEnum.accepted or named is None or is_decision(named, graph.config):
+        return None
+    return Issue(
+        CODE_NOT_A_DECISION_RECORD,
+        f"`resolved_by` must name a decision record, and '{resolved_by}' is not one",
+        "name the record that governs what the RFC changes, which `irminsul context <path>` "
+        "prints, or write one with `irminsul new adr <title> --governs <entry>`",
+        rfc.path.as_posix(),
+    )
 
 
 def requirement_findings(graph: DocGraph, rfc: DocNode) -> list[Finding]:

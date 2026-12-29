@@ -95,8 +95,8 @@ have recorded something false.
   `## Decision`. The body Status is a human summary, never lifecycle evidence.
 - **Four states.** `rfc_state` is `draft`, `accepted`, `implemented` or `rejected`, and nothing
   infers it; `rfc-lifecycle` reports an RFC without one. `change transition` applies a person's
-  decision to `accepted` or `rejected`, and acceptance needs a `resolved_by` naming an existing
-  doc. `change finalize` is the only path to `implemented`: it promotes each requirement into
+  decision to `accepted` or `rejected`, and acceptance needs a `resolved_by` naming a decision
+  record. `change finalize` is the only path to `implemented`: it promotes each requirement into
   its owning component doc as a claim, anchored when its provenance is code, and writes the
   `implements` back-links. Both print their plan and write nothing without `--confirm`.
 - **Every RFC declares `weight: small` or `weight: large`** in its frontmatter. The author
@@ -256,3 +256,6 @@ have recorded something false.
   is not tracked, so the reminder does not list it, where the RFC made no exception for an
   RFC with no box.
 - 2026-12-28: The checks on a record's `governs:` are implemented.
+- 2026-12-28: Tasks T10 and T11 of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)
+  are implemented: acceptance writes its dated item into a decision record and refuses a
+  `resolved_by` that is none, and `irminsul new adr` refuses what a stable record covers.
