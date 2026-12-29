@@ -236,6 +236,14 @@ def test_a_record_named_in_the_rfcs_own_frontmatter_is_judged_too(repo: Path) ->
     assert [b.code for b in plan.blockers] == ["not-a-decision-record"]
 
 
+def test_a_record_named_in_the_rfcs_own_frontmatter_takes_the_item_too(repo: Path) -> None:
+    replace_text(repo, _RFC, "rfc_state: draft\n", f"rfc_state: draft\nresolved_by: {_ADR}\n")
+
+    _apply(repo, _accept(repo, None))
+
+    assert (repo / _ADR).read_text(encoding="utf-8").endswith(f"## Changes\n\n{_ITEM}\n")
+
+
 @pytest.mark.parametrize(
     ("tail", "expected"),
     [
