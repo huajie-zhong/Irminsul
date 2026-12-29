@@ -21,7 +21,15 @@ from typer.testing import CliRunner
 
 from irminsul.cli import app
 
-from .conftest import commit_all, git, invoke, invoke_json, replace_text, seed_repo
+from .conftest import (
+    commit_all,
+    git,
+    invoke,
+    invoke_json,
+    legend_lines,
+    replace_text,
+    seed_repo,
+)
 
 SEEDED = _dt.datetime(2024, 1, 1, 12, tzinfo=_dt.UTC)
 LATER = _dt.datetime(2024, 2, 1, 12, tzinfo=_dt.UTC)
@@ -623,8 +631,7 @@ def test_plain_output_names_the_code_and_where_the_change_touched_it(ledger: Pat
         "  `Ledger.remove` drops one amount and keeps the others in order.\n"
         f"    removed: `Ledger.remove`, at {CORE}:14 before this change\n"
     ) in output
-    lines = output.splitlines()
-    legend = lines[lines.index("markers:") + 1 :]
+    legend = legend_lines(output)
     assert [line.split()[0] for line in legend] == [MARKER]
     assert MARKER_MEANINGS[MARKER] in legend[0]
 
@@ -640,11 +647,12 @@ def test_json_output_defines_the_marker_once(ledger: Path) -> None:
     assert report["total"] == report["shown"] == 3
 
 
-#: What a reader of either output is told about why a name can match.
+#: What a reader of either output is told about why a name can match, and the whole meaning.
 BARE_NAME_RULE = (
     "A bare name can match the only definition with that name in either revision. "
     "Check what the sentence means."
 )
+MEANING = f"A code span matched a changed or removed function or class. {BARE_NAME_RULE}"
 LABEL = "Reports file each late entry under the kind `settle`."
 METHOD = "`settle` closes the ledger once every amount is paid."
 SETTLE = '\n\ndef settle() -> None:\n    """Close the ledger."""\n'
@@ -655,11 +663,10 @@ def _add_to(root: Path, rel: str, text: str) -> None:
         file.write(text)
 
 
-def _plain_legend(root: Path) -> list[str]:
+def _plain(root: Path) -> str:
     code, output = invoke(root, "list", "review", "--changed")
     assert code == 0
-    lines = output.splitlines()
-    return lines[lines.index("markers:") + 1 :]
+    return output
 
 
 def test_a_label_that_shares_a_deleted_methods_name_is_listed_and_explained_once(
@@ -672,7 +679,7 @@ def test_a_label_that_shares_a_deleted_methods_name_is_listed_and_explained_once
     replace_text(ledger, CORE, method, "")
 
     items = _queue(ledger)
-    legend = _plain_legend(ledger)
+    output = _plain(ledger)
 
     named = {
         item["sentence"]: [(code["span"], code["removed"]) for code in item["changed_code"]]
@@ -680,8 +687,8 @@ def test_a_label_that_shares_a_deleted_methods_name_is_listed_and_explained_once
         if item["path"] == USAGE
     }
     assert named == {LABEL: [("settle", True)], METHOD: [("settle", True)]}
-    assert [line.split()[0] for line in legend] == [MARKER]
-    assert "\n".join(legend).count(BARE_NAME_RULE) == 1
+    assert [line.split()[0] for line in legend_lines(output)] == [MARKER]
+    assert output.count(BARE_NAME_RULE) == 1
 
 
 def test_a_sentence_matched_by_a_new_definition_gets_the_same_rule_in_both_outputs(
@@ -692,12 +699,12 @@ def test_a_sentence_matched_by_a_new_definition_gets_the_same_rule_in_both_outpu
     _add_to(ledger, CORE, SETTLE)
 
     report = invoke_json(ledger, "list", "review", "--changed")
-    [line] = [line for line in _plain_legend(ledger) if line.split()[0] == MARKER]
+    [line] = [line for line in legend_lines(_plain(ledger)) if line.split()[0] == MARKER]
 
     [item] = [item for item in report["items"] if item["sentence"] == LABEL]
     assert item["markers"] == [MARKER]
     meaning = report["markers"][MARKER]
-    assert meaning.endswith(BARE_NAME_RULE)
+    assert meaning == MEANING
     assert line.split(maxsplit=1)[1] == meaning
 
 
