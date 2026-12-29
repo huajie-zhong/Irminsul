@@ -26,6 +26,7 @@ from .conftest import (
     invoke_json,
     load_graph,
     write,
+    write_config,
 )
 
 _READERS = {
@@ -109,3 +110,32 @@ def test_a_topic_does_not_find_a_doc_by_the_file_it_leaves_out(tmp_path: Path) -
     write(root, "src/teleporter.py", "T = 1\n")
 
     assert invoke_json(root, "context", "--topic", "teleporter")["results"] == []
+
+
+def test_an_import_of_a_file_two_docs_claim_is_a_new_dependency_on_both(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "src/*.py")
+    write(root, "src/c.py", "C = 1\n")
+    write(root, "docs/components/caller.md", component_doc("caller", "src/c.py"))
+    write(root, "docs/components/broad.md", component_doc("broad", "src/a.py"))
+    commit_all(root, "a doc that imports nothing")
+    write(root, "src/c.py", "from a import A\n")
+
+    found = findings_of(root, "new-dependency/undeclared-new-dependency", "--diff", "HEAD")
+
+    [finding] = found
+    assert "import of broad, narrow" in finding["message"]
+
+
+def test_a_recorded_test_two_docs_claim_is_listed_as_unowned_with_both(tmp_path: Path) -> None:
+    root = tmp_path / "abc"
+    write_config(root, source_roots=["src"], extra='test_roots = ["tests"]\n')
+    write(root, "src/test_x.py", "def test_x():\n    pass\n")
+    write(root, "docs/components/broad.md", component_doc("broad", "src/*.py"))
+    write(root, "docs/components/narrow.md", component_doc("narrow", "src/*.py"))
+    write(root, ".irminsul-adoption.json", '{"version": 1, "unowned": ["src/test_x.py"]}\n')
+
+    data = invoke_json(root, "context", "src/test_x.py")
+
+    [unmatched] = data["unmatched"]
+    assert sorted(doc["id"] for doc in unmatched["candidates"]) == ["broad", "narrow"]
+    assert "adoption-debt-touched" in unmatched["recorded_debt"]
