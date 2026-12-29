@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import posixpath
 import re
 from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, field
@@ -12,6 +11,12 @@ from typing import TYPE_CHECKING, Literal
 
 from irminsul.adoption import recorded_debt
 from irminsul.anchors import claim_markers
+from irminsul.change.footprint import (
+    OPEN_TASKS_REMINDER,
+    OpenTasks,
+    file_owners,
+    open_rfc_tasks,
+)
 from irminsul.checks import Finding, finding_records
 from irminsul.checks.acknowledgement import awaits_commit, trailer_block
 from irminsul.checks.boundary import scope_section
@@ -25,7 +30,7 @@ from irminsul.checks.globs import (
 )
 from irminsul.checks.pipeline import RunResult, failing_findings, run_checks, run_delta
 from irminsul.checks.uniqueness import resolve_claims
-from irminsul.config import IrminsulConfig, in_layer
+from irminsul.config import IrminsulConfig, in_layer, repo_path
 from irminsul.declared_tests import governed_as_test, matching_paths
 from irminsul.docgraph import ChangeRange, DocGraph, DocNode, build_graph, unloaded_doc
 from irminsul.docgraph_index import linked_node, prose_of
@@ -35,11 +40,17 @@ from irminsul.frontmatter import RFC_OPEN_STATES, ClaimRelationEnum
 from irminsul.git.changes import working_tree_changed_paths
 from irminsul.git.reader import GitReader
 from irminsul.parts import split_part
+from irminsul.path_decisions import (
+    PathDecisions,
+    decision_lines,
+    decisions_on,
+    governing_records_json,
+    sign_offs_json,
+)
 from irminsul.ranked_tests import Ranker
 from irminsul.regen.agents_md import manifest_rel_path
 
 if TYPE_CHECKING:
-    from irminsul.change.footprint import OpenTasks
     from irminsul.change.report import ResolvedBase
     from irminsul.markdown_layout import Layout
 
@@ -239,8 +250,8 @@ class ContextResult:
     #: Why each test in `tests` is named, for the ones that have a reason; `tests` is in
     #: ranked order, and a test absent here is listed for nothing but being owned.
     test_reasons: dict[str, list[str]] = field(default_factory=dict)
-    #: The inputs that do not exist yet. They are owned by the doc whose `describes:` glob
-    #: would cover them, which is what a path packet is asked for before a file is created.
+    #: The inputs that do not exist yet. Their owners are the docs whose `describes:`
+    #: claims them, which is what a path packet is asked for before a file is created.
     missing_inputs: list[str] = field(default_factory=list)
     #: A topic result that needed the doc's body prose: at least one word of the query is in
     #: no other field searched, whatever holds the other words. Such results come after every
@@ -361,6 +372,8 @@ class ContextReport:
     omitted_matches: OmittedMatches = field(default_factory=OmittedMatches)
     #: The docs that name code in the paths in hand; `None` outside a path packet.
     named_by: list[NamingDoc] | None = None
+    #: The governing records and sign-offs of each input path; `None` outside a path packet.
+    decisions: list[PathDecisions] | None = None
 
 
 @dataclass(frozen=True)
@@ -476,8 +489,6 @@ def build_context_report(
 
     rfc_tasks: list[OpenTasks] = []
     if mode == "after-edit":
-        from irminsul.change.footprint import open_rfc_tasks
-
         rfc_tasks = open_rfc_tasks(graph, touched)
 
     run = _run_checks(graph) if mode == "after-edit" else None
@@ -525,7 +536,21 @@ def build_context_report(
         records=None if findings is None else _records(findings, graph),
         omitted_matches=omitted_matches,
         named_by=_named_by(graph, subjects) if mode == "path" else None,
+        decisions=(decisions_on(graph, _owning_docs(graph, subjects)) if mode == "path" else None),
     )
+
+
+def _owning_docs(graph: DocGraph, paths: set[str]) -> dict[str, set[str]]:
+    """The paths of the docs that own each of `paths`, which for a test is not every doc the
+    packet reads for it."""
+    claims = resolve_claims(graph, paths)
+    return {
+        path: {
+            graph.nodes[owner].path.as_posix()
+            for owner in file_owners(graph, path, claims.get(path, []))
+        }
+        for path in paths
+    }
 
 
 def context_report_should_fail(report: ContextReport) -> bool:
@@ -648,8 +673,6 @@ def format_context_plain(report: ContextReport) -> str:
         lines.append("  This is a question for you, not a finding: no check can answer it.")
 
     if report.rfc_tasks:
-        from irminsul.change.footprint import OPEN_TASKS_REMINDER
-
         if lines:
             lines.append("")
         lines.append("Accepted RFCs that declare a component this change touched:")
@@ -657,6 +680,7 @@ def format_context_plain(report: ContextReport) -> str:
             lines.append(f"  {work.rfc.path.as_posix()}:{work.line} {work.summary}")
         lines.append(f"  A reminder, not a finding: {OPEN_TASKS_REMINDER}.")
 
+    lines.extend(decision_lines(report.decisions or [], blank_first=bool(lines)))
     lines.extend(_named_by_lines(report.named_by or [], blank_first=bool(lines)))
 
     if report.mode != "topic":
@@ -883,7 +907,9 @@ def _pending_for_changed(
 
     changed_claims = resolve_claims(graph, changed_paths)
     test_owners = _declared_test_routes(graph, changed_paths)
-    unowned_by_design = _tool_files(graph.config) | {file.display for file in graph.guidance_files}
+    unowned_by_design = _tool_files(graph.config) | {
+        file.display for file in graph.guidance_and_history_files
+    }
 
     for changed_path in changed_paths:
         rel = Path(PurePosixPath(changed_path))
@@ -930,7 +956,7 @@ def _tool_files(config: IrminsulConfig | None) -> frozenset[str]:
     if config is None:
         return frozenset()
     names = (config.paths.baseline, config.paths.adoption, manifest_rel_path(config).as_posix())
-    return frozenset(posixpath.normpath(name.replace("\\", "/")) for name in names)
+    return frozenset(repo_path(name) for name in names)
 
 
 def _declared_test_routes(
@@ -1020,7 +1046,7 @@ _TOPIC_METADATA: dict[str, Callable[[DocNode], str]] = {
     "id": lambda node: node.id,
     "title": lambda node: node.frontmatter.title,
     "path": lambda node: node.path.as_posix(),
-    "describes": lambda node: " ".join(inclusions(node.frontmatter.describes)),
+    "describes": lambda node: " ".join(node.frontmatter.describes),
     "tests": lambda node: " ".join(node.frontmatter.effective_recommended_tests),
     "tags": lambda node: " ".join(node.frontmatter.tags),
     "summary": lambda node: node.frontmatter.summary or "",
@@ -2006,6 +2032,9 @@ def _report_to_dict(report: ContextReport) -> dict[str, object]:
             }
             for work in report.rfc_tasks
         ]
+    if report.decisions is not None:
+        payload["governing_records"] = governing_records_json(report.decisions)
+        payload["sign_offs"] = sign_offs_json(report.decisions)
     if report.named_by is not None:
         payload["named_by"] = [
             {"path": item.path, "sentences": item.sentences, "names": item.names}

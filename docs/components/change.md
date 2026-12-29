@@ -30,7 +30,7 @@ claims:
       - src/irminsul/change/transition.py
       - src/irminsul/change/finalize.py#plan_finalize
     pinned:
-      src/irminsul/change/transition.py: sha256:d414b2b8fb3a
+      src/irminsul/change/transition.py: sha256:1262ed89922a
       src/irminsul/change/finalize.py#plan_finalize: sha256:6ff66c706447
 summary: Bound-change lifecycle reports and transitions for RFCs.
 implements:
@@ -57,10 +57,10 @@ Two linked rules shape every report:
 
 `change status` and `change verify` are the read-only reports. `change transition` writes only the two states a person decides, `accepted` and `rejected`, and `implemented` is written only by `change finalize`. <!-- claim:transition-applies-human-decisions --> Each applies its coupled edits in one confirmed pass (an acceptance also records the decision record `--resolved-by` names), and without `--confirm` prints the plan and writes nothing.
 
-An acceptance is written into the decision record that governs what the RFC changes, and creates none. `change transition` refuses a `resolved_by` that is no decision record, a blocker `change status` and `change verify` show on a draft that names one in its frontmatter, and adds `- <date>: Accepted [<title>](<path>).`, dated today, at the end of that record's `## Changes`, adding the section at the end of a record that has none. It writes no word of the record's Decision, which is the author's to write in the same change, and prints, with or without `--confirm`, the trailer for that edit, which `check --diff` asks for where the record was stable at the base of the change. When the components in `affects` describe files and the record governs none of them, the plan says so, names the records that do, and goes on. The record is written before the RFC, so a record that cannot be written leaves the RFC in its state, and the same command run again after a failed write adds no second item.
+An acceptance is written into the decision record that governs what the RFC changes, and creates none. `change transition` refuses a `resolved_by` that is no decision record, a blocker `change status` and `change verify` show on a draft that names one in its frontmatter, and adds `- <date>: Accepted [<title>](<path>).`, dated today, at the end of that record's `## Changes`, adding the section at the end of a record that has none. It writes no word of the record's Decision, which is the author's to write in the same change, and the item it adds is the one `check --diff` asks for beside that edit. When the components in `affects` describe files and the record governs none of them, the plan says so, names the records that do, and goes on. The record is written before the RFC, so a record that cannot be written leaves the RFC in its state, and the same command run again after a failed write adds no second item.
 <!-- anchor: tests/test_change_transition.py#test_accepting_appends_a_dated_item_that_links_the_rfc @sha256:eb1ac1d128f1 -->
 <!-- anchor: tests/test_change_transition.py#test_a_doc_that_is_no_decision_record_is_refused_and_nothing_is_planned @sha256:a799b056a659 -->
-<!-- anchor: tests/test_cli_change.py#test_an_acceptance_prints_the_trailer_that_answers_the_decision_edit @sha256:ca579d996106 -->
+<!-- anchor: tests/test_cli_change.py#test_the_item_an_acceptance_adds_answers_the_decision_edit @sha256:45987edb95b8 -->
 <!-- anchor: tests/test_change_transition.py#test_a_record_that_governs_none_of_the_affected_files_is_noted_with_those_that_do @sha256:60cfb4f91826 -->
 <!-- anchor: tests/test_cli_change.py#test_an_acceptance_a_write_failed_in_is_completed_by_running_it_again @sha256:f586db5859f4 -->
 <!-- anchor: tests/test_change_transition.py#test_affected_components_that_describe_no_file_draw_no_note @sha256:ab2d679ee4ac -->

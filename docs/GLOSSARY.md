@@ -10,8 +10,8 @@ match: ["ADR", "ADRs", "Architecture Decision Record"]
 forbidden_synonyms: ["design doc", "decision doc"]
 case_sensitive: true
 
-The canonical, append-only record of a design decision and the reasoning
-behind it, stored in `docs/decisions/`.
+The canonical record of a design decision and the reasoning behind it, edited in
+place when the decision changes and stored in `docs/decisions/`.
 
 ## Doc atom
 

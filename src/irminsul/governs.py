@@ -13,9 +13,9 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, NamedTuple
 
+from irminsul.anchors import resolve_evidence
 from irminsul.config import CONFIG_FILENAME, setting_names
 from irminsul.declared_tests import readable_pattern
-from irminsul.evidence import resolve_entry
 from irminsul.parts import split_part
 
 if TYPE_CHECKING:
@@ -24,7 +24,6 @@ if TYPE_CHECKING:
 _COMPONENT = "component:"
 _CHECK = "check:"
 _NOT_A_NAME = frozenset("/#*?[")
-_PATTERN_CHARS = frozenset("\\*?[]")
 _CORRECT = "correct the entry, or remove it when what it named is gone"
 
 
@@ -131,7 +130,10 @@ def resolve_governs(graph: DocGraph, entries: Sequence[str]) -> Governs:
         elif not negated and spelled in setting_names():
             found = Item(entry, setting=spelled)
         else:
-            found = [spelled] if _matches(spelled, listed) else _no_file(graph, entry)
+            named_here = _matches(spelled, listed)
+            found = [spelled] if named_here else _no_file(graph, entry)
+            if not named_here and readable_pattern(entry):
+                patterns.append((entry, entry))
         if isinstance(found, Unresolved):
             failed.append(found)
         elif isinstance(found, Item):
@@ -184,56 +186,58 @@ def governing(graph: DocGraph, wanted: Governs) -> list[tuple[DocNode, list[Over
 
 def governing_file(graph: DocGraph, path: str) -> list[tuple[DocNode, list[Item]]]:
     """The stable records with an item in the file at `path`, by path, each with those items:
-    the whole file, or the parts of it. A file not on disk yet is one a glob would cover."""
+    the whole file, or the parts of it. A file that is not on disk is matched by the paths and
+    globs as written, and a part entry whose part is not found in the file is still listed,
+    unless the file is the config file."""
+    from irminsul.checks.globs import locate_display
     from irminsul.checks.uniqueness import claims_for
 
+    assert graph.repo_root is not None and graph.config is not None
+    records = stable_records(graph)
+    if not records:
+        return []
+    file = locate_display(graph, path)
+    if path not in graph.present_files and file is not None and file.is_file():
+        return []
     out: list[tuple[DocNode, list[Item]]] = []
-    for node, governs in stable_records(graph):
+    for node, governs in records:
         entry_of = dict(governs.patterns)
-        whole = claims_for([(None, [p for p, _ in governs.patterns])], [path]).get(path, [])
+        patterns = [pattern for pattern, _ in governs.patterns]
+        whole = claims_for([(None, patterns)], [path]).get(path, [])
         items = [Item(entry_of[whole[0][1][-1]], path=path)] if whole else []
         items += [item for item in governs.items if item.path == path and item.part is not None]
+        if path != CONFIG_FILENAME:
+            items += [
+                Item(lost.entry, path=path, part=part)
+                for lost in governs.unresolved
+                for named, part in [split_part(lost.entry)]
+                if named == path and part
+            ]
         if items:
             out.append((node, items))
     return out
 
 
-def give_up(mine: Item, other: Item, shared: Item, ours: Governs, theirs: Governs) -> str:
+def give_up(mine: Item, other: Item, shared: Item) -> str:
     """What the record that lists `mine` writes so that `shared` is left to the record that
-    lists `other`: the edit of its own list. Where the other record takes out a part of `shared`
-    that this one governs, it also says how that part stays governed: this record lists it by
-    name, or, where the edit adds a `!` entry that would take a listed part out as well, the
-    other record removes its own `!` entry."""
-    from irminsul.checks.uniqueness import excluding, only_pattern, quoted
+    lists `other`. It says to remove the entry only where no other entry of the record covers
+    `shared`, and the entry names `shared` alone or the other record holds the same entry and
+    takes nothing out."""
+    from irminsul.checks.uniqueness import quoted
 
     names = {shared.shown}
     if shared.path is not None and shared.part is None:
-        names.add(only_pattern(shared.path).removeprefix("/"))
+        names.add(_alone(shared.path).removeprefix("/"))
     named = mine.sole and mine.entry.removeprefix("/") in names
-    removes = not mine.doubled and (named or (mine.entry == other.entry and not other.cut))
-    if removes:
-        edit = f"remove `{mine.entry}`"
-    elif shared.path is None:
+    if not mine.doubled and (named or (mine.entry == other.entry and not other.cut)):
+        return f"remove `{mine.entry}`"
+    if shared.path is None:
         return (
             "list the settings that stay in place of each entry that covers "
             f"`{shared.shown}`, `{mine.entry}` among them"
         )
-    else:
-        out = excluding(shared.path) if shared.part is None else quoted(f"!{shared.shown}")
-        edit = f"add `{out}` after `{mine.entry}`"
-    left = [
-        part
-        for part in theirs.excluded
-        if shared.covers(part) and not any(out.covers(part) for out in ours.excluded)
-    ]
-    if not removes and shared.part is not None:
-        taken = " and ".join(f"`{part.entry}`" for part in left)
-        return f"{edit}, and remove {taken} from the record that keeps it" if left else edit
-    named_elsewhere = [i for i in ours.items if i.entry != mine.entry and i.part is not None]
-    listed = " and ".join(
-        f"`{part.shown}`" for part in left if not any(i.covers(part) for i in named_elsewhere)
-    )
-    return f"{edit}, and list {listed} by name" if listed else edit
+    out = _alone(shared.path) if shared.part is None else shared.shown
+    return f"add `{quoted(f'!{out}')}` after `{mine.entry}`"
 
 
 def _as_listed(items: Sequence[Item], cut: bool) -> list[Item]:
@@ -297,6 +301,7 @@ def _named_files(graph: DocGraph, entry: str, listed: Sequence[str]) -> list[str
 
 def _part(graph: DocGraph, entry: str, spelled: str) -> Item | Unresolved:
     from irminsul.checks.base import closest, did_you_mean
+    from irminsul.checks.globs import locate_display
 
     assert graph.repo_root is not None and graph.config is not None
     path, part = split_part(spelled)
@@ -307,17 +312,19 @@ def _part(graph: DocGraph, entry: str, spelled: str) -> Item | Unresolved:
         )
     if path not in graph.present_files:
         why = f"names a part of '{path}', which is no file here"
+        if spelled in graph.present_files:
+            return Unresolved(entry, f"{why}{_offered(entry, spelled)}", _CORRECT)
         return Unresolved(entry, f"{why}{did_you_mean(path, graph.present_files)}", _CORRECT)
-    roots = [*graph.config.paths.source_roots, *graph.config.paths.test_roots]
-    found = resolve_entry(graph.repo_root, roots, spelled, graph.source).found
-    if found is not None and part and found.status == "ok":
-        return Item(entry, path=path, part=part, lines=found.lines)
-    if found is None or not part:
+    file = locate_display(graph, path)
+    if file is None or not part:
         return Unresolved(
             entry,
             "ends at its `#` and names no part",
             "write the part's name after the `#`, or drop the `#` for the whole file",
         )
+    found = resolve_evidence(file, part, graph.source)
+    if found.status == "ok":
+        return Item(entry, path=path, part=part, lines=found.lines)
     if found.status == "unreadable":
         return Unresolved(
             entry,
@@ -342,11 +349,13 @@ def _no_file(graph: DocGraph, entry: str) -> Unresolved:
     from irminsul.checks.base import did_you_mean
 
     spelled = entry.removeprefix("!")
-    files = [_as_pattern(path) for path in graph.present_files]
-    if spelled in graph.present_files:
-        offered = f" (did you mean '{_as_pattern(spelled)}'?)"
+    mark = entry.removesuffix(spelled)
+    files = [f"{mark}{_as_pattern(path)}" for path in graph.present_files]
+    whole = next((path for path in (entry, spelled) if path in graph.present_files), None)
+    if whole is not None:
+        offered = _offered(entry, whole)
     elif _NOT_A_NAME & set(spelled) or spelled != entry:
-        offered = did_you_mean(spelled, files)
+        offered = did_you_mean(entry, files)
     else:
         offered = did_you_mean(spelled, [*setting_names(), *files])
     if _NOT_A_NAME & set(spelled) or spelled != entry:
@@ -354,9 +363,21 @@ def _no_file(graph: DocGraph, entry: str) -> Unresolved:
     return Unresolved(entry, f"names no setting and matches no file{offered}", _CORRECT)
 
 
+def _offered(entry: str, path: str) -> str:
+    """The spelling of the file at `path` that `entry`, which names it as written, should take."""
+    return f" (did you mean '{entry.removesuffix(path)}{_as_pattern(path)}'?)"
+
+
 def _as_pattern(path: str) -> str:
-    """`path` as an entry that matches it, which is the path itself unless it holds a character
-    a pattern reads."""
+    """`path` as an entry that matches it, which is the path itself unless a pattern or an entry
+    reads one of its characters."""
+    pattern = _alone(path)
+    return pattern if path.startswith("!") or pattern.removeprefix("/") != path else path
+
+
+def _alone(path: str) -> str:
+    """The entry for the file at `path` and, unless it holds a `#`, no other file. A `#` becomes
+    `?`, since an entry reads what follows it as the name of a part."""
     from irminsul.checks.uniqueness import only_pattern
 
-    return only_pattern(path) if _PATTERN_CHARS & set(path) else path
+    return only_pattern(path).replace("#", "?")

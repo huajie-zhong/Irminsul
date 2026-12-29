@@ -559,21 +559,7 @@ def test_status_of_a_terminal_rfc_reports_no_readiness_blockers(repo: Path) -> N
     assert status["mechanically_ready_for"] == "none"
 
 
-@pytest.mark.parametrize("confirm", [(), ("--confirm",)], ids=["plan", "confirm"])
-@pytest.mark.parametrize("named_in", ["option", "frontmatter"])
-def test_an_acceptance_prints_the_trailer_that_answers_the_decision_edit(
-    repo: Path, confirm: tuple[str, ...], named_in: str
-) -> None:
-    record = repo / _ADR
-    option: tuple[str, ...] = ("--resolved-by", _ADR)
-    if named_in == "frontmatter":
-        replace_text(
-            repo,
-            "docs/rfcs/0004-draft-ready.md",
-            "rfc_state: draft\n",
-            f"rfc_state: draft\nresolved_by: {_ADR}\n",
-        )
-        option = ()
+def test_the_item_an_acceptance_adds_answers_the_decision_edit(repo: Path) -> None:
     replace_text(repo, _ADR, "Decision\nrecorded here.", "\n\n## Decision\n\nIt is so.")
     seed_repo(repo, "init")
 
@@ -583,24 +569,16 @@ def test_an_acceptance_prints_the_trailer_that_answers_the_decision_edit(
         "transition",
         "0004-draft-ready",
         "accepted",
-        *option,
-        *confirm,
+        "--resolved-by",
+        _ADR,
+        "--confirm",
     )
+    replace_text(repo, _ADR, "It is so.", "It is otherwise.")
+    commit_all(repo, "accept")
 
     assert code == 0, output
-    trailer = f'Irminsul-Reviewed: diff-integrity/decision-rewritten {_ADR} reason="..."'
-    assert f"  {trailer}\n" in output
-    assert f"the `## Decision` of {_ADR}" in output
-    if not confirm:
-        return
-    assert "Accepted [Draft RFC ready for a decision]" in record.read_text(encoding="utf-8")
-    record.write_text(
-        record.read_text(encoding="utf-8").replace("It is so.", "It is otherwise."),
-        encoding="utf-8",
-    )
-    commit_all(repo, f"accept\n\n{trailer.replace('...', 'the accepted RFC says so')}")
-    [rewritten] = findings_of(repo, "diff-integrity/decision-rewritten", "--diff", "HEAD~1")
-    assert rewritten["severity"] == "info"
+    assert "Irminsul-Reviewed" not in output
+    assert findings_of(repo, "diff-integrity/decision-rewritten", "--diff", "HEAD~1") == []
 
 
 def test_an_acceptance_lists_and_counts_the_edits_of_both_files(repo: Path) -> None:
@@ -618,20 +596,6 @@ def test_an_acceptance_lists_and_counts_the_edits_of_both_files(repo: Path) -> N
 
     assert code == 0, output
     assert f"  {_ADR}\n  docs/rfcs/0004-draft-ready.md\nupdated 2 file(s)\n" in output
-
-
-def test_a_rejection_prints_no_trailer(repo: Path) -> None:
-    replace_text(
-        repo,
-        "docs/rfcs/0004-draft-ready.md",
-        "rfc_state: draft\n",
-        f"rfc_state: draft\nresolved_by: {_ADR}\n",
-    )
-
-    code, output = invoke(repo, "change", "transition", "0004-draft-ready", "rejected")
-
-    assert code == 0, output
-    assert "Irminsul-Reviewed" not in output
 
 
 @pytest.mark.parametrize("unwritable", [_ADR, "docs/rfcs/0004-draft-ready.md"])

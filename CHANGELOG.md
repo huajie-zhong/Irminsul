@@ -6,6 +6,10 @@ Gaps that fresh agents hit while adopting Irminsul in a small brownfield project
 making a feature, a refactor and an RFC-driven change in it.
 
 **Adopting and scaffolding.**
+- The agent guidance `irminsul init` writes into the root `AGENTS.md` now asks an agent to check
+  the rule and the inputs a command used before it reports a tool bug, an empty result included.
+  A root `AGENTS.md` written earlier keeps its old section. `irminsul init --force` refreshes it
+  and rewrites other scaffold files too, so copying the paragraph in by hand is the narrower change.
 - `irminsul init` writes `docs/decisions/INDEX.md` and no other `INDEX.md`, since a doc directly
   in a layer's folder needs none to be placed. The scaffolded `docs/README.md` names the
   foundation, architecture, components, RFC and guides folders in code spans instead of
@@ -45,8 +49,6 @@ making a feature, a refactor and an RFC-driven change in it.
   file of the affected components. It refuses a `resolved_by` that is no decision record. The
   record is written before the RFC, so running the command again completes an acceptance that a
   failed write stopped.
-- `irminsul change transition <rfc> accepted` prints the trailer for the edit of that record's
-  `## Decision`.
 - `irminsul change finalize` writes a link to a path that holds a space or a parenthesis in angle
   brackets, so the link is read whole.
 - The `--help` of `irminsul change finalize` no longer calls its writes atomic: it writes one file
@@ -96,6 +98,26 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A decision record's `## Changes` is checked. `adr-structure/malformed-changes`, an error,
+  reports one that is not the record's last `##` section, holds anything but list items that
+  each open with a `YYYY-MM-DD:` date, or lists its dates out of order. Under `--diff`,
+  `diff-integrity/changes-rewritten`, an error, reports an item that was removed or reworded
+  since the base from a record the change keeps. An item that opened with no such date there may
+  gain one.
+- Under `--diff`, an accepted decision record that is no longer `stable`, such as one set to
+  `deprecated`, is `diff-integrity/accepted-decision-removed`, as a deleted one is, and a trailer
+  naming the path the record had at the base answers both. That includes a record `irminsul fix`
+  deprecates because another doc supersedes it.
+- `diff-integrity/decision-rewritten` is an error where it was a hint. Its suggestion asks for
+  the edit in place and a dated item in `## Changes`, where it asked for a superseding record.
+  It is reported while the record's `## Changes` gained no item, and no trailer answers it. The
+  scaffolded decisions index and agent protocol say so. A decisions `INDEX.md` is no record, so
+  its `## Decision` is no longer asked about.
+- Under `--diff`, a doc in the foundation layer whose body prose changed, or that was added,
+  deleted or moved into or out of the layer, is `diff-integrity/foundation-changed`, a hint. A
+  commit trailer naming the doc answers it, once the owner agreed to the change. A change to
+  frontmatter or comments alone, such as a re-pin or a new anchor, is not reported, nor is a doc
+  added to the layer, or moved into it, by the change that adopts Irminsul.
 - A decision record lists what it decides about under `governs:`: a path or glob, `path#part`,
   `component:<id>`, `check:<name>` or a setting's dotted name, with `!` to take files or a part
   out. `adr-structure/missing-governs` fails the run on a stable record whose list is absent, empty or
@@ -107,14 +129,18 @@ making a feature, a refactor and an RFC-driven change in it.
   that claims `src/**` over a child that claims `src/a.py` is an error now. The message names each
   doc with its patterns that match, and a suggestion prints the entry that leaves the file out.
 - A `describes:` entry that starts with `!` leaves the files it matches out of its own doc's
-  claim, read in order as the lines of a `.gitignore` are: `"!src/a.py"` after `src/*.py`. It
-  needs its quotes. `globs/empty-describes-pattern` does not report such an entry, and says when a
-  glob matches nothing because the doc's own exclusions leave out what it would.
+  claim. It goes after the glob it narrows, as `"!src/a.py"` after `src/*.py`, and needs its
+  quotes. `globs/empty-describes-pattern` does not report such an entry, and says when a glob
+  matches nothing because the doc's own exclusions leave out what it would. An `inventory:`
+  entry with no `source`, on a doc whose `describes` holds only such entries, is
+  `inventory-drift/no-source-glob`.
 - No ranking decides who owns a file: `check --diff`, `context`, `change`, the import checks and
   `irminsul new component` are each given every doc that claims it. While two do,
   `irminsul context <path>` gives a result for both and exits 0, where it named the more specific
   one alone, or neither when they tied, with "ambiguous ownership" and exit 1.
 - `uniqueness/unlinked-overlap` is retired: a link no longer answers an overlap.
+- The message of `diff-integrity/owner-changed` says the file is claimed by the other doc and no
+  longer by this one, where it said the file had moved: narrowing an overlap moves nothing.
 - `parent-child/wildcard-with-children` is retired: an `INDEX.md` with docs beside it may claim a
   wildcard, and one that matches a child's file is `uniqueness/duplicate-claim`.
 - A file that one doc matches with two equally specific patterns, or that two overlapping
@@ -532,8 +558,7 @@ making a feature, a refactor and an RFC-driven change in it.
   `adoption-record-removed`, `claim-reworded`, `claim-removed`, `governing-claim-removed`,
   `governing-claim-changed`, `inventory-weakened`, `gate-file-changed`, `check-disabled`,
   `layer-rule-disabled`, `setting-weakened`, `source-excluded`, `extra-doc-removed`,
-  `rules-narrowed`, `unreviewed-setting-change`, `decision-rewritten` and
-  `co-change/unreflected-change`.
+  `rules-narrowed`, `unreviewed-setting-change` and `co-change/unreflected-change`.
 - Three removal seals of `diff-integrity` take a trailer too, each naming what was removed as its
   subject: `anchor-removed` the anchor as `path#symbol`, or the bare path of a whole-file anchor;
   `inventory-removed` the entry as `source#kind`; and `implemented-rfc-removed` the RFC's own
@@ -562,9 +587,7 @@ making a feature, a refactor and an RFC-driven change in it.
   not resolve.
 - A decision record no longer excuses anything. A weakened setting, a removed check, a changed
   gate file, a grown baseline, or a removed or reworded claim needs a trailer naming it, and an
-  added decision record answers none of them. A changed decision still needs a superseding record,
-  unless an accepted RFC already made it; a trailer on `decision-rewritten` covers a correction of
-  the wording, such as a typo, or a change that carries out the accepted RFC.
+  added decision record answers none of them.
 - A trailer that cannot acknowledge a finding is reported at info as `acknowledgement/invalid`: one
   that does not parse, names no path or no reason, or names a code not
   declared `trailer`. One that matches no finding in the change is `acknowledgement/unused`. A
@@ -599,8 +622,8 @@ making a feature, a refactor and an RFC-driven change in it.
   `--suggest --doc` listed as an unbound name in every new component doc.
 - `diff-integrity/decision-rewritten` quotes where the record's `## Decision` first differs from
   the base, as it reads now and as it read there. Its message used to say only "accepted decision
-  section rewritten", which after a later commit that only added an alternative, and so lapsed
-  the trailer that had answered the rewrite, read as a complaint about the alternative.
+  section rewritten", which after a later commit that only added an alternative read as a
+  complaint about the alternative.
 - `irminsul context --after-edit` leaves the files `paths.source_excludes` names out of its
   unmatched list, as it leaves out the files Irminsul writes, unless a claim cites one. Adding a
   fixture repository under an excluded directory listed each of its files as having no owning
@@ -632,8 +655,35 @@ making a feature, a refactor and an RFC-driven change in it.
   early for each line break inside one: a broken link on line 5, after a code span that opens
   on line 3 and closes on line 4, was reported on line 4. A link after a wrapped comment,
   inline tag, link text or image description was reported on the right line already.
+- `links` checks the links of a history file, one that records past releases, for a missing file
+  and a missing heading. The new setting `paths.history_docs` names them and is
+  `["CHANGELOG.md"]` when it is not set, so a changelog that links a removed decision record is
+  now `links/broken-link`. A history file names removed commands and code on purpose, so the
+  checks that judge prose against today's code and `list review` do not read it
+  ([Docs are atoms in six layers, and code has one owner](docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md)).
+  `check --delta` counts a changed history file as a change to judge.
+- A history file that a source root holds is left out of a search for words in the source. A name
+  that only the changelog still holds is now `code-references/unknown-symbol` or
+  `code-references/unknown-env-var` in a doc that names it, `anchors --suggest` does not offer the
+  changelog as the place to bind it, and `list review --changed` lists no `rewritten-copy` there.
+- Under `--diff`, taking a file out of `paths.history_docs` while it is still on disk, and read
+  neither as a doc nor as a guidance file, is `diff-integrity/files-dropped`, an error answered
+  by the trailer it prints, as for `paths.extra_docs`. Once the file is gone, or while it is
+  still read so, it is the hint `diff-integrity/extra-doc-removed`. Both name the setting.
 
 **Queries.**
+- `irminsul context <path>` and the MCP tool `context_for_path` name under `governing_records`,
+  for each path, the stable decision records that govern it, with the part each covers, and plain
+  output says `governing record: (none)` where there is none. A file a record lists by name keeps
+  naming it while it is deleted or moved. For `irminsul.toml`, a setting that a listed sign-off
+  names adds the record that governs it.
+- `irminsul context <path>` and the MCP tool `context_for_path` list under `sign_offs`, for each
+  path, the newest five `Irminsul-Reviewed` trailers that name it or its owning doc, on the commits
+  that changed it, with a count of the rest.
+- The meaning `list review` gives for `names-changed-code`, in the plain legend and in the JSON
+  `markers`, now says that a bare name can match the only definition of that name in either
+  revision and asks the reader to check what the sentence means, so a label that shares a
+  deleted method's name reads as a possible match.
 - `context --after-edit` counts the findings a change caused by comparing with the merge base
   of `--base-ref` and `HEAD`, where the change starts, and not with the tip of the base. When
   the base branch had moved since the branch was cut, a finding the branch inherited and the
@@ -680,9 +730,10 @@ making a feature, a refactor and an RFC-driven change in it.
   read. The item gives the doc and the line of the sentence that replaced the old one, or
   the line the old one had when the change deleted it, then the old sentence and the new
   one, and is a reminder and no finding. A run its own file still holds is not counted, and
-  a place the change touched is not listed. An RFC, `CHANGELOG.md`, `BACKLOG.md` and a test
-  file are not searched unless a setting adds the file, such as a source root that covers
-  it or `paths.extra_docs` naming `CHANGELOG.md`. `--written` and a queue without a change
+  a place the change touched is not listed. An RFC, `BACKLOG.md` and a test file are not
+  searched unless a setting adds the file, such as a source root that covers it, and a
+  history file such as `CHANGELOG.md` is not searched even then. `--written` and a queue
+  without a change
   do not carry the marker. Every item of the JSON gains `rewritten_from`, `null` for the
   other kinds, and `version` stays 2.
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has
@@ -828,6 +879,11 @@ making a feature, a refactor and an RFC-driven change in it.
   when `uniqueness` is off), so `"warning"` was true of no row. A row keeps
   `message`, `path`, `dir`, `doc_id` and `recorded_debt`; `list undocumented --format json`,
   which prints findings, keeps its keys.
+- `irminsul refs <doc>` lists the links a history file, such as `CHANGELOG.md`, holds to the doc
+  among its weak hits, with a null `doc_id`, so the changelog lines to retarget are listed
+  before a decision record is folded into another.
+- `context --after-edit` no longer lists a changed history file, such as `CHANGELOG.md`, among
+  the files no doc owns, as it lists no guidance file there, because no doc is meant to own one.
 
 **Reading code.**
 - In Python a call of `importlib.import_module` on a string literal that names a module in
@@ -1003,6 +1059,15 @@ making a feature, a refactor and an RFC-driven change in it.
   frontmatter, pin included, where it read as the words that spell it, so a pin on such a file
   asks once, and a claim that cites one is asked again once; irminsul anchors --stale lists
   each and a re-pin of it answers. No file of this repository is among them.
+- A decision record that already closes with a `## Changes` of another shape fails `irminsul
+  check` on `adr-structure/malformed-changes`. Make it the record's last `##` section, open each
+  item with its day and a colon, `- YYYY-MM-DD: ...`, and order the items by date. Leave the
+  words of an item already merged as they are, a day in another form included, and put the date
+  before them: `diff-integrity/changes-rewritten` reports a word that is gone.
+- A change that rewrites the `## Decision` of a stable decision record fails `irminsul check
+  --diff`, where it warned, until the record gains a dated item in `## Changes`. The
+  `docs/decisions/INDEX.md` that an earlier version scaffolded says to supersede a past decision
+  and never edit it: correct that sentence by hand.
 - A script that reads `check` or `severity` from the rows of
   `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`
   says which rows are recorded debt.
@@ -1107,6 +1172,15 @@ making a feature, a refactor and an RFC-driven change in it.
   inside the repository`, since `docs/../notes` stays inside. A repository that
   holds such a path deletes it or names the folder; `diff-integrity` reads `./components` and
   `components` as one folder, so a respelling reports nothing.
+- A changelog with a broken local link fails `irminsul check`: repair the link, or set
+  `history_docs = []` under `[paths]` to check no history file. Under `--diff`, that setting is
+  `diff-integrity/files-dropped` while `CHANGELOG.md` is there, also in a project that never set
+  `history_docs`, so give the commit the trailer the finding prints. A relative link that climbs
+  out of the repository, such as `../../compare/v1...v2`, is broken too: write its full URL.
+- A config whose `paths.extra_docs` names `CHANGELOG.md` no longer loads, exit 2, because
+  `paths.history_docs` names it too when it is not set. Take it out of `paths.extra_docs` to have
+  its links checked and nothing else, or set `history_docs = []` to keep it as guidance. Under
+  `--diff` either edit is a finding that prints the trailer to answer it with.
 - Irminsul requires `markdown-it-py` 4.0 or later, up from 3.0, and sets no upper bound: 3.0
   reads a mid-line comment that holds `--`, such as `Text <!-- the --diff flag --> more`, as
   text, so whether a marker in it is read would depend on the installed version. Irminsul cannot be

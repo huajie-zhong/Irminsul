@@ -16,7 +16,7 @@ from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph, build_graph
 from irminsul.fix import apply_fixes
 
-from .conftest import DECISIONS_INDEX, load_graph, replace_text, write, write_doc
+from .conftest import DECISIONS_INDEX, file_bytes, load_graph, replace_text, write, write_doc
 
 _ADR = "docs/decisions/0001-adr.md"
 
@@ -184,10 +184,6 @@ def _apply(repo: Path, plan: TransitionPlan) -> None:
     assert result.errors == []
 
 
-def _snapshot(repo: Path) -> dict[str, bytes]:
-    return {p.relative_to(repo).as_posix(): p.read_bytes() for p in repo.rglob("*") if p.is_file()}
-
-
 def test_accepting_appends_a_dated_item_that_links_the_rfc(repo: Path) -> None:
     before = (repo / _ADR).read_text(encoding="utf-8")
 
@@ -337,13 +333,13 @@ def test_an_rfc_whose_file_name_has_a_space_is_still_linked(repo: Path) -> None:
 
 
 def test_the_plan_names_the_item_and_writes_nothing(repo: Path) -> None:
-    before = _snapshot(repo)
+    before = file_bytes(repo)
 
     plan = _accept(repo)
     result = apply_fixes(repo, list(plan.fixes), dry_run=True, confirm=True)
 
     assert f"add a `## Changes` item in {_ADR}" in [fix.description for fix in result.planned]
-    assert _snapshot(repo) == before
+    assert file_bytes(repo) == before
 
 
 def test_a_record_that_governs_none_of_the_affected_files_is_noted_with_those_that_do(

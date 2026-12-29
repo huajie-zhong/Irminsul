@@ -139,7 +139,7 @@ def records_covering(
             node.id,
             node.path.as_posix(),
             tuple(overlap.item.shown for overlap in met),
-            tuple(dict.fromkeys(give_up(o.first, o.second, o.item, own, wanted) for o in met)),
+            tuple(dict.fromkeys(give_up(o.first, o.second, o.item) for o in met)),
         )
         for node, own in stable_records(graph)
         if (met := overlaps(own, wanted))

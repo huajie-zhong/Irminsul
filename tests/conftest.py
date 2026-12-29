@@ -155,6 +155,11 @@ def write_record(root: Path, doc_id: str, *entries: str, status: str = "stable")
     )
 
 
+def file_bytes(root: Path) -> dict[str, bytes]:
+    """The bytes of every file under `root`, by path, to compare a run's before with its after."""
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
 def git(root: Path, *args: str, when: _dt.datetime | str | None = None) -> str:
     """Run `git -C root <args>` under a fixed identity and return its stripped stdout.
 
@@ -247,6 +252,12 @@ def invoke(root: Path, *args: str) -> tuple[int, str]:
     """Run `irminsul <args> --path root` and return the exit code and everything it printed."""
     result = _runner.invoke(app, [*args, "--path", str(root)])
     return result.exit_code, result.output
+
+
+def legend_lines(output: str) -> list[str]:
+    """The lines under `markers:`, one for each marker the output explains."""
+    lines = output.splitlines()
+    return lines[lines.index("markers:") + 1 :]
 
 
 def invoke_json(root: Path, *args: str) -> Any:

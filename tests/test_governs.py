@@ -105,10 +105,14 @@ def test_a_pattern_git_cannot_read_names_nothing(tmp_path: Path, entry: str) -> 
         ("src/app/[id]/page.tsx", "src/app/[id]/page.tsx"),
         ("src/app/[id]/page.tsx", "src/app/[id]/pag.tsx"),
         ("[id].py", "[id].py"),
+        ("src/C#/Program.cs", "src/C#/Program.cs"),
+        ("src/C#/Program.cs", "src/C/Program.cs"),
+        ("!note.txt", "!note.txt"),
+        ("!notes/a.txt", "!notes/a.txt"),
     ],
-    ids=["as-named", "misspelled", "root-file"],
+    ids=["as-named", "misspelled", "root-file", "hash", "hash-dropped", "bang", "bang-folder"],
 )
-def test_the_spelling_offered_for_a_bracketed_name_resolves(
+def test_the_spelling_offered_for_a_name_an_entry_reads_otherwise_resolves(
     tmp_path: Path, path: str, written: str
 ) -> None:
     root = _repo(tmp_path)
@@ -118,6 +122,19 @@ def test_the_spelling_offered_for_a_bracketed_name_resolves(
     offered = failed.why.split("did you mean '")[1].removesuffix("'?)")
 
     assert [item.path for item in _resolve(root, offered).items] == [path]
+
+
+def test_the_spelling_offered_for_an_exclusion_is_an_exclusion(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    write(root, "src/pages/[id].tsx", "x\n")
+    write(root, "src/pages/list.tsx", "x\n")
+
+    for written, offered in [
+        ("!src/pages/[id].tsx", "!src/pages/\\[id\\].tsx"),
+        ("!src/pages/lst.tsx", "!src/pages/list.tsx"),
+    ]:
+        [failed] = _resolve(root, "src/pages/**", written).unresolved
+        assert failed.why == f"matches no file (did you mean '{offered}'?)"
 
 
 def test_a_bare_word_the_schema_declares_is_a_setting_and_any_other_a_path(
@@ -230,6 +247,19 @@ def test_a_file_put_back_by_a_later_entry_is_governed_for_every_reader(tmp_path:
     assert [node.id for node, _ in governing_file(graph, "src/a.py")] == ["kept"]
 
 
+def test_an_ignored_file_is_governed_by_no_record_until_it_is_listed(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    git_init(root)
+    write(root, ".gitignore", "notes/ignored.txt\n")
+    write(root, "notes/ignored.txt", "x\n")
+    write(root, "notes/new.txt", "x\n")
+    write_record(root, "area", "notes/**")
+    graph = load_graph(root)
+
+    assert [node.id for node, _ in governing_file(graph, "notes/new.txt")] == ["area"]
+    assert governing_file(graph, "notes/ignored.txt") == []
+
+
 def test_a_file_not_on_disk_is_matched_by_a_records_globs(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     write_record(root, "area", "src/sub/**")
@@ -337,6 +367,34 @@ def test_a_dotted_part_holds_what_is_under_it_and_not_what_only_starts_alike(
     assert Item("e", setting="checks.link").shared_with(Item("e", setting="checks.links")) is None
 
 
+@pytest.mark.parametrize("entry", ["src/**", "src/a.py#keep"])
+def test_an_entry_both_records_hold_is_removed_from_either(tmp_path: Path, entry: str) -> None:
+    root = _repo(tmp_path)
+    write(root, "src/a.py", "def keep():\n    pass\n")
+    one, two = _resolve(root, entry), _resolve(root, entry)
+
+    for met in overlaps(one, two):
+        assert give_up(met.first, met.second, met.item) == f"remove `{entry}`"
+
+
+def test_an_entry_that_names_the_shared_part_is_removed(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    write(root, "src/a.py", "def keep():\n    pass\n")
+
+    [met] = overlaps(_resolve(root, "src/a.py"), _resolve(root, "src/a.py#keep"))
+
+    assert give_up(met.second, met.first, met.item) == "remove `src/a.py#keep`"
+
+
+def test_an_entry_anchored_at_the_root_is_removed_and_not_excluded(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    write(root, "top.md", "x\n")
+    anywhere, anchored = _resolve(root, "*.md"), _resolve(root, "/top.md")
+    [met] = [met for met in overlaps(anywhere, anchored) if met.item.path == "top.md"]
+
+    assert give_up(met.second, met.first, met.item) == "remove `/top.md`"
+
+
 def test_the_suggested_edit_is_written_for_one_file(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     write(root, "src/[it's].py", "x = 1\n")
@@ -344,12 +402,44 @@ def test_the_suggested_edit_is_written_for_one_file(tmp_path: Path) -> None:
     narrow = _resolve(root, "src/\\[it's\\].py")
     [met] = overlaps(wide, narrow)
 
-    assert give_up(met.first, met.second, met.item, wide, narrow) == (
+    assert give_up(met.first, met.second, met.item) == (
         "add `'!src/\\[it''s\\].py'` after `src/*.py`"
     )
-    assert give_up(met.second, met.first, met.item, narrow, wide) == "remove `src/\\[it's\\].py`"
+    assert give_up(met.second, met.first, met.item) == "remove `src/\\[it's\\].py`"
     part = _resolve(root, "src/[it's].py#x")
     [met] = overlaps(wide, part)
-    assert give_up(met.first, met.second, met.item, wide, part) == (
+    assert give_up(met.first, met.second, met.item) == (
         "add `'!src/[it''s].py#x'` after `src/*.py`"
     )
+
+
+def test_a_part_of_a_file_here_is_not_looked_up_in_a_sibling_test_root(tmp_path: Path) -> None:
+    docs, code = tmp_path / "docs-repo", tmp_path / "code"
+    write_config(
+        docs,
+        source_roots=["../code/src"],
+        extra='test_roots = ["../code/tests"]\nsource_excludes = ["*.md"]\n',
+    )
+    write(docs, "README.md", "# Here\n\n## Install\n\nText.\n")
+    write(code, "src/core.py", "A = 0\n")
+    write(code, "tests/README.md", "# Tests\n")
+
+    found = _resolve(docs, "README.md#install")
+
+    assert found.unresolved == ()
+    assert [item.shown for item in found.items] == ["README.md#install"]
+
+
+def test_an_ignored_file_of_a_sibling_repository_is_governed_by_no_record(tmp_path: Path) -> None:
+    docs, code = tmp_path / "docs-repo", tmp_path / "code"
+    write_config(docs, source_roots=["../code/src"])
+    write(code, "src/app/main.py", "x = 1\n")
+    write(code, "src/app/gen/g.py", "y = 1\n")
+    write(code, ".gitignore", "src/app/gen/\n")
+    git_init(code)
+    git_init(docs)
+    write_record(docs, "area", "app/**")
+    graph = load_graph(docs)
+
+    assert [node.id for node, _ in governing_file(graph, "app/main.py")] == ["area"]
+    assert governing_file(graph, "app/gen/g.py") == []

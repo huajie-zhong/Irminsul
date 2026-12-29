@@ -2,16 +2,29 @@
 
 A shape check, not a lifecycle engine: lifecycle state lives in structured frontmatter,
 and the body's `## Status` is a human summary, so it is never interpreted here.
+
+A record may close with `## Changes`, one dated item for each edit of its Decision. Its shape
+is judged here from the tree alone; whether a change kept the items its base held is
+`diff-integrity`'s.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from itertools import pairwise
 from typing import ClassVar
 
-from irminsul.checks.base import Finding, FindingClass, Severity, carries_certain_findings
-from irminsul.checks.sections import RequiredSection, section_gaps
+from irminsul.checks.base import (
+    Finding,
+    FindingClass,
+    Severity,
+    carries_certain_findings,
+    excerpt,
+)
+from irminsul.checks.sections import CHANGES_SLUG, RequiredSection, changes_items, section_gaps
 from irminsul.docgraph import DocGraph, is_decision
 from irminsul.frontmatter import entry_line
+from irminsul.markdown_layout import Layout
 
 _REQUIRED_SECTIONS: tuple[RequiredSection, ...] = (
     RequiredSection("status", "Status"),
@@ -25,6 +38,7 @@ _REQUIRED_SECTIONS: tuple[RequiredSection, ...] = (
 CODE_MISSING_SECTION = "adr-structure/missing-section"
 CODE_DUPLICATE_SECTION = "adr-structure/duplicate-section"
 CODE_EMPTY_DECISION = "adr-structure/empty-decision"
+CODE_MALFORMED_CHANGES = "adr-structure/malformed-changes"
 CODE_MISSING_GOVERNS = "adr-structure/missing-governs"
 CODE_UNRESOLVED_GOVERNS = "adr-structure/unresolved-governs"
 
@@ -45,6 +59,13 @@ class AdrStructureCheck:
             "marked `<!-- irminsul:placeholder -->`. Record the concrete decision in active "
             "voice."
         ),
+        CODE_MALFORMED_CHANGES: (
+            "A decision record's `## Changes` is not its last `##` section, holds something "
+            "other than list items that each open with a `YYYY-MM-DD:` date, or lists its dates "
+            "out of order. The section is a log of the edits to the Decision: one item for "
+            "each, oldest first, such as `- 2026-11-02: What changed.` Give the item its date, "
+            "move it to its place in the order, or move what is not an item to another section."
+        ),
         CODE_MISSING_GOVERNS: (
             "A decision record names nothing it decides about: its `governs:` is absent, empty, "
             "or emptied by its own `!` entries. Without that list no check can tell that a second "
@@ -62,6 +83,7 @@ class AdrStructureCheck:
         CODE_MISSING_SECTION: FindingClass.certain,
         CODE_DUPLICATE_SECTION: FindingClass.certain,
         CODE_EMPTY_DECISION: FindingClass.certain,
+        CODE_MALFORMED_CHANGES: FindingClass.certain,
         CODE_MISSING_GOVERNS: FindingClass.certain,
         CODE_UNRESOLVED_GOVERNS: FindingClass.certain,
     }
@@ -98,6 +120,19 @@ class AdrStructureCheck:
                         path=node.path,
                         doc_id=node.id,
                         line=line,
+                        suggestion=suggestion,
+                    )
+                )
+            for body_line, message, suggestion in _changes_faults(node.layout):
+                out.append(
+                    Finding(
+                        check=self.name,
+                        code=CODE_MALFORMED_CHANGES,
+                        severity=Severity.error,
+                        message=message,
+                        path=node.path,
+                        doc_id=node.id,
+                        line=node.file_line(body_line),
                         suggestion=suggestion,
                     )
                 )
@@ -140,3 +175,51 @@ class AdrStructureCheck:
                     )
                 )
         return out
+
+
+def _changes_faults(layout: Layout) -> Iterator[tuple[int, str, str]]:
+    """What is wrong with the shape of a record's `## Changes`: the body line of each fault,
+    its message and its suggestion. A record without the section has none."""
+    sections = layout.sections_named(CHANGES_SLUG)
+    if not sections:
+        return
+    last = [heading for heading in layout.section_headings if heading.level == 2][-1]
+    if sections[0].heading is not last:
+        yield (
+            sections[0].heading.line,
+            f"ADR has a '## {last.text}' section after its '## Changes', which closes a record",
+            "make one '## Changes' the last section of the record",
+        )
+    items = changes_items(layout)
+    held = {line for item in items for line in range(item.first, item.last + 1)}
+    loose = [
+        line
+        for section in sections
+        for line in range(section.first, section.last + 1)
+        if layout.lines[line - 1].strip() and line not in held
+    ]
+    for line in loose:
+        if line - 1 not in loose:
+            yield (
+                line,
+                "ADR's '## Changes' holds something that is no list item: "
+                f'"{excerpt(layout.lines[line - 1].split())}"',
+                "write it as an item, `- YYYY-MM-DD: what changed`, or move it to another section",
+            )
+    for item in items:
+        if item.date is None:
+            yield (
+                item.first,
+                "ADR's '## Changes' has an item that opens with no `YYYY-MM-DD:` date: "
+                f'"{excerpt(item.text.split())}"',
+                "open the item with the day of the change and a colon, `- YYYY-MM-DD: ...`",
+            )
+    dated = [(item, item.date) for item in items if item.date is not None]
+    for (_, before), (item, day) in pairwise(dated):
+        if day < before:
+            yield (
+                item.first,
+                f"ADR's '## Changes' lists an item of {day} after one of {before}: "
+                f'"{excerpt(item.text.split())}"',
+                "order the items by date, oldest first",
+            )

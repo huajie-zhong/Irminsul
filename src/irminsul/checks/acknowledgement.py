@@ -210,16 +210,10 @@ def placement(finding: Finding, uncommitted: frozenset[str]) -> str:
 
 
 def trailer_for(finding: Finding) -> str:
-    """The trailer that acknowledges `finding`."""
+    """The trailer that acknowledges `finding`, with the subject left out when it is the path."""
     path = finding.path.as_posix() if finding.path is not None else "<path>"
-    return trailer_text(finding.code, path, finding.subject)
-
-
-def trailer_text(code: str, path: str, subject: str | None = None) -> str:
-    """The trailer that acknowledges `code` on `path`, with the subject left out when it is the
-    path."""
-    named = "" if subject in (None, path) else f" {subject}"
-    return f'{TRAILER_KEY}: {code} {path}{named} reason="{REASON_PLACEHOLDER}"'
+    subject = "" if finding.subject in (None, path) else f" {finding.subject}"
+    return f'{TRAILER_KEY}: {finding.code} {path}{subject} reason="{REASON_PLACEHOLDER}"'
 
 
 def trailer_form(code: str) -> str:
@@ -326,8 +320,15 @@ def _read(trailer: Trailer, graph: DocGraph) -> _Named | _Problem:
     code = _code_named(parsed.code)
     if isinstance(code, _Problem):
         return code
+    path, subject = target_of(parsed, graph)
+    return _Named(trailer, code, path, subject, parsed.reason)
+
+
+def target_of(parsed: _Parsed, graph: DocGraph) -> tuple[str, str]:
+    """The path a trailer names, spelled from the root, and its subject, which is that path
+    where the trailer gives none."""
     path = _spelled_from_root(graph.repo_root, parsed.path)
-    return _Named(trailer, code, path, parsed.subject or path, parsed.reason)
+    return path, parsed.subject or path
 
 
 def _code_named(name: str) -> str | _Problem:

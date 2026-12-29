@@ -29,7 +29,7 @@ claims:
       - src/irminsul/checks/owned_tests.py
     pinned:
       src/irminsul/adoption.py: sha256:4f87c7149564
-      src/irminsul/checks/uniqueness.py: sha256:7364a8982e8d
+      src/irminsul/checks/uniqueness.py: sha256:ddcf239fc937
       src/irminsul/checks/owned_tests.py: sha256:3972766fa863
   - id: adoption-record-only-shrinks
     state: implemented
@@ -43,8 +43,8 @@ claims:
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
       src/irminsul/adoption.py: sha256:4f87c7149564
-      src/irminsul/checks/adoption_seal.py: sha256:dd3de534f53c
-      src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
+      src/irminsul/checks/adoption_seal.py: sha256:c11d76ff8e31
+      src/irminsul/checks/judged_change.py: sha256:c4e10b0463f3
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:e2bff49abb89
   - id: adoption-exception-does-not-return
     state: implemented
@@ -56,8 +56,8 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:dd3de534f53c
-      src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
+      src/irminsul/checks/adoption_seal.py: sha256:c11d76ff8e31
+      src/irminsul/checks/judged_change.py: sha256:c4e10b0463f3
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:e2bff49abb89
   - id: cross-repo-debt-is-pinned
     state: implemented
@@ -70,7 +70,7 @@ claims:
       - src/irminsul/checks/adoption_record.py
     pinned:
       src/irminsul/adoption.py: sha256:4f87c7149564
-      src/irminsul/checks/uniqueness.py: sha256:7364a8982e8d
+      src/irminsul/checks/uniqueness.py: sha256:ddcf239fc937
       src/irminsul/checks/adoption_record.py: sha256:4821676bf711
   - id: adopting-obligations-are-complete
     state: implemented
@@ -82,8 +82,8 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/checks/adoption_seal.py: sha256:dd3de534f53c
-      src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
+      src/irminsul/checks/adoption_seal.py: sha256:c11d76ff8e31
+      src/irminsul/checks/judged_change.py: sha256:c4e10b0463f3
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:e2bff49abb89
   - id: record-validity-is-asked-on-every-path
     state: implemented
@@ -106,12 +106,12 @@ claims:
       src/irminsul/checks/pipeline.py#run_check: sha256:e20a9f7ba209
       src/irminsul/checks/pipeline.py#pass_findings: sha256:7aaa65956453
       src/irminsul/checks/pipeline.py#run_checks: sha256:a1e49a4586a9
-      src/irminsul/context.py#build_context_report: sha256:a1b8906f87fe
+      src/irminsul/context.py#build_context_report: sha256:7b7ffe7149e9
       src/irminsul/context.py#context_report_should_fail: sha256:cd440dec457a
       src/irminsul/context.py#_run_checks: sha256:1c07e6a5decb
       src/irminsul/context.py#_edit_validation: sha256:c27376ba5a42
       src/irminsul/context.py#_change_validation: sha256:f7531758df84
-      src/irminsul/mcp_server.py: sha256:a96dc80bc158
+      src/irminsul/mcp_server.py: sha256:122ff57f1abf
 ---
 
 # Adoption record

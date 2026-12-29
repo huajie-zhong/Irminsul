@@ -1033,7 +1033,8 @@ def context_command(
             help=(
                 "Source or doc paths to package before editing: owners, tests, active "
                 "RFCs, requirements and excerpts, and the docs that name code in each path, "
-                "with how many sentences of each do. Runs no checks."
+                "with how many sentences of each do, the decision records that govern each path, "
+                "and the sign-offs on it. Runs no checks."
             )
         ),
     ] = None,
@@ -2029,8 +2030,6 @@ def change_transition(
         )
     else:
         typer.echo(typer.style(f"updated {written} file(s)", fg="green"))
-    for step in plan.next_steps:
-        typer.echo(f"next: {step}")
     raise typer.Exit(code=0)
 
 
@@ -2473,9 +2472,9 @@ def list_review(
             "--changed",
             help="What a change may have made stale, from its base to the working tree: the "
             "sentences in the docs the queue reads that name a function or class it touched, "
-            "the claims whose evidence it touched, what an old owner still says of a file it "
-            "moved, the summaries of docs whose bodies it edited, an accepted RFC's open "
-            "tasks, and the places in those docs or the source that still hold a run of "
+            "the claims whose evidence it touched, what a former owner still says of a file it "
+            "left to another doc, the summaries of docs whose bodies it edited, an accepted "
+            "RFC's open tasks, and the places in those docs or the source that still hold a run of "
             "words of a sentence it rewrote or deleted. The sentences it wrote are "
             "--written's.",
         ),

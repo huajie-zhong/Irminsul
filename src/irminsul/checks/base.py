@@ -11,7 +11,7 @@ from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import ClassVar, Protocol, runtime_checkable
+from typing import ClassVar, Final, Protocol, runtime_checkable
 
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.frontmatter import StatusEnum
@@ -44,6 +44,22 @@ def closest(name: str, choices: Iterable[str], *, limit: int = 3) -> str:
     if not matches:
         return ""
     return " (closest: " + ", ".join(f"'{match}'" for match in matches) + ")"
+
+
+_EXCERPT_BEFORE: Final = 4
+_EXCERPT_WORDS: Final = 12
+
+
+def excerpt(words: list[str], first: int = 0) -> str:
+    """A few words of `words` from just before index `first`, with an ellipsis where it
+    cuts, or `(nothing)` when the words end before it."""
+    start = max(0, first - _EXCERPT_BEFORE)
+    end = start + _EXCERPT_WORDS
+    if start >= len(words):
+        return "(nothing)"
+    lead = "... " if start else ""
+    tail = " ..." if end < len(words) else ""
+    return f"{lead}{' '.join(words[start:end])}{tail}"
 
 
 class Severity(StrEnum):

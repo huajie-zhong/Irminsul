@@ -30,6 +30,8 @@ governs:
   - src/irminsul/listing/review.py#_moved_file_sentences
   - layers
   - paths.docs_root
+  - paths.extra_docs
+  - paths.history_docs
   - paths.adoption
 retires:
   - id: numbered-layer-folders
@@ -111,6 +113,14 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
 - **One tree, six layers.** Docs live under `paths.docs_root` in the `foundation`,
   `architecture`, `components`, `decisions`, `rfcs` and `guides` layers, each a folder a project
   may rename under `[layers]`. Doc ids are global bare slugs.
+- **A file outside the tree is read as guidance or as history.** `paths.extra_docs` names the
+  guidance files, by default the README and the agent guides at the root. The checks that read
+  guidance and `list review` read them with the navigation files at the top of the tree.
+  `paths.history_docs` names the history files, by default `CHANGELOG.md`, which are read for
+  their links alone: `links` checks them and `refs` lists them. A history file names removed
+  commands and code on purpose, so its prose is not judged against today's code. A file both
+  lists name is a config error, and a doc or a navigation file named as history is still
+  judged as what it is.
 - **[Doc atoms](../GLOSSARY.md#doc-atom) carry validated frontmatter.** Every doc but the
   top-level navigation files carries `id`, `title`, `status` and a one-sentence `summary:`, plus
   optional ownership, relationship, claim, inventory and lifecycle fields; any other key, a
@@ -185,6 +195,9 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   only, and day-one debt has the adoption record and the baseline.
 - **Every directory under a root as territory, or a claim per public symbol.** Rejected: one
   claimed file would claim the root, and per-symbol is a far larger obligation than this floor.
+- **The changelog as guidance, or read by every check with the findings about removed names
+  suppressed.** Rejected: on this repository's it raised 39 findings, each a removed name the
+  changelog records on purpose, and a suppression is a second rule inside each check.
 - **A moved owner as certain, or comparing two docs' prose.** Rejected: moving files between
   docs is a normal refactor, and sameness of meaning is a reader's call.
 
@@ -217,3 +230,8 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   error whatever its patterns, a `!` entry leaves files out of a claim, the ranking is gone, and
   `unlinked-overlap` and `wildcard-with-children` are retired.
 - 2026-12-28: Two records that govern one item are reported.
+- 2026-12-29: Carried out [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
+  the Decision says how a file outside the tree is read, and this record governs `paths.extra_docs`
+  and `paths.history_docs`. As the owner answered that day, a doc or a guidance file that
+  `paths.history_docs` names is still judged in full, so that naming one there exempts it from
+  no check.

@@ -41,10 +41,10 @@ from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.docgraph_index import Requirement, global_requirement_id, slugify
 from irminsul.frontmatter import RfcStateEnum
-from irminsul.frontmatter_edit import setter, split_frontmatter
+from irminsul.frontmatter_edit import setter
 from irminsul.git.changes import GitChangesError, working_tree_changed_paths
 from irminsul.git.reader import GitReader
-from irminsul.markdown_layout import layout_of
+from irminsul.markdown_layout import file_body
 
 PROMOTED_SECTION = "Implemented requirements"
 _MAX_NAMED_PATHS = 5
@@ -481,19 +481,15 @@ def _retired_reference_blockers(
 
 def append_to_section(text: str, title: str, entry: str) -> str:
     """`text` with `entry` at the end of its `## {title}`, which is added when it has none."""
-    try:
-        body = split_frontmatter(text)[1]
-    except ValueError:
-        body = text
-    layout = layout_of(body)
-    named = layout.sections_named(slugify(title))
+    body = file_body(text)
+    named = body.layout.sections_named(slugify(title))
     if not named:
         sep = "" if text.endswith("\n\n") else ("\n" if text.endswith("\n") else "\n\n")
         return f"{text}{sep}## {title}\n\n{entry}\n"
     section = named[0]
-    if section.last >= len(layout.lines):
+    if section.last >= len(body.layout.lines):
         return f"{text.rstrip()}\n{entry}\n"
-    next_heading = len(text) - len(body) + layout.starts[section.last]
+    next_heading = body.offset + body.layout.starts[section.last]
     return f"{text[:next_heading].rstrip()}\n{entry}\n\n{text[next_heading:]}"
 
 

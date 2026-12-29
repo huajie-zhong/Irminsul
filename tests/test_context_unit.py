@@ -169,6 +169,8 @@ def test_json_report_shape_is_stable(fixture_repo: FixtureRepo) -> None:
         "results",
         "unmatched",
         "claim_reviews",
+        "governing_records",
+        "sign_offs",
         "named_by",
         "next_actions",
     }

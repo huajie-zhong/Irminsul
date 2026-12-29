@@ -343,8 +343,9 @@ finding names only the evidence that changed after the doc.
 Anchors are opt-in — only paragraphs that carry a marker are checked; everything else
 is left to `co-change` and the review queue, which ask by file and by name. In a Markdown file a marker is an HTML comment of the body that the parse finds, so one shown in a code span, a fenced or an indented code block or the frontmatter is an example, and `irminsul:part` written bare in prose is no marker; in any other file a marker is plain text, so `irminsul:part` written in a
 string of a file counts as one. A key or a marker name that holds a space or an `@` cannot be
-written in an anchor. `--suggest` searches the configured source roots for
-definitions, and under `--doc` the declared test roots for the tests that name them, each
+written in an anchor. `--suggest` searches the configured source roots for definitions, but not
+a history file of [`paths.history_docs`](config.md) that one of them holds, and under `--doc`
+the declared test roots for the tests that name them, each
 read from the graph's [source tree](docgraph.md), and a check resolves an anchor through that
 tree's [`SourceReader`](surface.md), so a file many anchors name is read and parsed once
 per run. An anchor proves the *code* has not changed since the claim was pinned; it
@@ -354,6 +355,7 @@ a second function the same paragraph describes, and a behaviour changed through 
 anchor names is not seen. Anchoring each name a paragraph depends on is the answer;
 nothing derives that set.
 <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_part_marker_in_markdown_is_a_comment_of_its_body @sha256:4d7c3c8752b4 -->
+<!-- anchor: tests/test_binding.py#test_a_history_file_a_source_root_holds_is_not_offered @sha256:849f0681ffcd -->
 
 `--stale` lists pins and fails nothing: a pin it lists stays stale until someone re-reads
 the prose and re-pins it, and no gate asks whether anyone ran it. It reads only what is

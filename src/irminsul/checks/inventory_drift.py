@@ -20,6 +20,7 @@ from typing import ClassVar, Final
 
 from irminsul.checks.base import Answer, Finding, FindingClass, Fix, Severity
 from irminsul.checks.code_spans import CodeSpan, code_spans, is_live_doc, mention_regex, names_token
+from irminsul.checks.globs import inclusions
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.frontmatter import InventoryEntry
 from irminsul.frontmatter_edit import remove_inventory_item
@@ -144,6 +145,14 @@ CODE_UNKNOWN_MENTION = "inventory-drift/unknown-mention"
 CODE_UNATTRIBUTED_MENTION = "inventory-drift/unattributed-mention"
 
 
+def _source_globs(node: DocNode, entry: InventoryEntry) -> list[str]:
+    """The entry's `source`, else the doc's `describes` where that claims anything."""
+    if entry.source:
+        return [entry.source]
+    describes = node.frontmatter.describes
+    return list(describes) if inclusions(describes) else []
+
+
 class InventoryDriftCheck:
     name: ClassVar[str] = "inventory-drift"
     explanations: ClassVar[dict[str, str]] = {
@@ -235,7 +244,7 @@ class InventoryDriftCheck:
                     )
                     continue
 
-                globs = [entry.source] if entry.source else list(node.frontmatter.describes)
+                globs = _source_globs(node, entry)
                 if not globs:
                     out.append(
                         Finding(
@@ -466,7 +475,7 @@ class InventoryDriftCheck:
                 extractor = get_extractor(entry.kind, graph.config)
                 if extractor is None:
                     continue
-                globs = [entry.source] if entry.source else list(node.frontmatter.describes)
+                globs = _source_globs(node, entry)
                 if not globs:
                     continue
 

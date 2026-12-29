@@ -293,6 +293,8 @@ def test_context_source_path_json_returns_owner_tests_and_dependencies(tmp_path:
         "results",
         "unmatched",
         "claim_reviews",
+        "governing_records",
+        "sign_offs",
         "named_by",
         "next_actions",
     }
@@ -2120,7 +2122,9 @@ def test_the_files_irminsul_writes_are_the_ones_the_config_names(tmp_path: Path)
     assert unmatched == ["src/mylib/new.py"]
 
 
-def test_context_after_edit_leaves_guidance_files_out_of_unmatched(tmp_path: Path) -> None:
+def test_context_after_edit_leaves_guidance_and_history_files_out_of_unmatched(
+    tmp_path: Path,
+) -> None:
     repo = _make_context_repo(tmp_path)
     toml = repo / "irminsul.toml"
     toml.write_text(
@@ -2131,7 +2135,7 @@ def test_context_after_edit_leaves_guidance_files_out_of_unmatched(tmp_path: Pat
         encoding="utf-8",
     )
     seed_repo(repo, "initial")
-    for guidance in ("AGENTS.md", "README.md", "NOTES.md", "docs/CONTRIBUTING.md"):
+    for guidance in ("AGENTS.md", "README.md", "NOTES.md", "docs/CONTRIBUTING.md", "CHANGELOG.md"):
         write(repo, guidance, "# Guidance\n")
     write(repo, "src/mylib/new.py", "def new(): pass\n")
 

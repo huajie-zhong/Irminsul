@@ -28,6 +28,7 @@ governs:
   - src/irminsul/checks/diff_integrity.py#_sealed_records
   - src/irminsul/checks/diff_integrity.py#_sealed_rewrites
   - src/irminsul/checks/diff_integrity.py#_renamed_record
+  - src/irminsul/checks/diff_integrity.py#_record_edits
   - src/irminsul/checks/diff_integrity.py#_only_retargeted
   - src/irminsul/checks/diff_integrity.py#_retarget
   - src/irminsul/checks/diff_integrity.py#_decision_wording
@@ -138,9 +139,11 @@ have recorded something false.
 - **History is the seal.** An RFC is implemented once the protected branch records it, which
   `change finalize` writes in the implementation's pull request. Under `--diff`, an RFC
   implemented at the merge base that differs is `diff-integrity/implemented-rfc-changed`, and one
-  that is gone `implemented-rfc-removed`, both certain, so an extension starts a new RFC. An
-  accepted decision record that is gone is `accepted-decision-removed`, certain, and its
-  `## Decision` rewritten in place is `decision-rewritten`, a hint.
+  that is gone `implemented-rfc-removed`, both certain, so an extension starts a new RFC. A
+  decision record stable at the merge base that is gone, or no longer stable, is
+  `accepted-decision-removed`, which a commit trailer answers, and its `## Decision` rewritten in
+  place with no new `## Changes` item is `decision-rewritten`, which that item answers. Both are
+  certain.
 - **A re-pin does not rewrite an accepted record.** `diff-integrity/decision-rewritten`
   compares a `## Decision` section with each anchor's pin left out, so re-pinning an anchor
   that record holds, as a pin-format migration does, leaves its seal intact; where the anchor
@@ -164,13 +167,11 @@ have recorded something false.
   with no entry is `adr-structure/missing-governs`, and an entry that resolves to nothing
   `adr-structure/unresolved-governs`; a principle with no code of its own belongs in the
   foundation's principles.
-- **A decision record is a living topic** (accepted, not yet implemented). A changed rule is
-  edited in place, with one dated item in a closing `## Changes` section, oldest first and never
-  edited once merged, which `adr-structure/malformed-changes`, `diff-integrity/changes-rewritten`
-  and `diff-integrity/change-unrecorded` hold. A rewritten Decision is
-  `diff-integrity/decision-rewritten`, certain, and a stable record deleted or no longer stable
-  is `accepted-decision-removed`; a commit trailer answers both. This replaces the hint and the
-  superseding record of "History is the seal" above.
+- **A decision record is a living topic.** A changed rule is edited in place, with one dated item
+  in a closing `## Changes` section, oldest first and never edited once merged, which
+  `adr-structure/malformed-changes`, `diff-integrity/changes-rewritten` and
+  `diff-integrity/decision-rewritten` hold. A Decision edit is confirmed once, by that item, and
+  no trailer answers it.
 - **A new decision goes into the record that governs what it changes.** `change transition <rfc>
   accepted` appends the dated item there and refuses a `resolved_by` outside the decisions layer,
   and `irminsul new adr` writes a new record, with its `governs:`, only for something no record
@@ -219,8 +220,11 @@ have recorded something false.
 
 - Stale lifecycle metadata surfaces, because an RFC's state can be contradicted mechanically.
 - Immutability holds where a base exists, such as a `--diff` run in a pull request; a plain
-  `check` does not notice an edit to an implemented RFC. A consolidation or wipe is merged past
-  the failing seals, or happens in a new history.
+  `check` does not notice an edit to an implemented RFC.
+- A trailer answers removing an implemented RFC or an accepted record,
+  so a consolidation can pass the gate. One that has to edit an implemented RFC, as where a link
+  in it would break, or a merged `## Changes` item, is merged past the failing seals, or happens
+  in a new history.
 - A rename and the retargets it needs land in one change; split in two, each half fails.
 - Long titles make long filenames.
 - An owner can stop after an RFC's Summary when it says nothing waits for them.
@@ -257,8 +261,18 @@ have recorded something false.
   is not tracked, so the reminder does not list it, where the RFC made no exception for an
   RFC with no box.
 - 2026-12-28: The checks on a record's `governs:` are implemented.
-- 2026-12-28: Tasks T10 and T11 of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)
+- 2026-12-28: Tasks T6 to T9 of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md):
+  a rewritten Decision is an error that needs its dated item, a stable
+  record that is deleted or no longer stable is answered by a trailer, and `## Changes` is
+  checked, so what is left of the living-topic mark covers `change transition` and `new adr`.
+- 2026-12-29: The owner chose that a Decision edit is confirmed once: its new dated item answers
+  `decision-rewritten`, where the RFC had asked for a trailer beside the item, and the RFC's
+  `diff-integrity/change-unrecorded` is dropped
+  ([Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)).
+  The requirement `line-less-warnings-answered` that
+  [Each finding code has one answer](../rfcs/every-warning-hint-has-an-answer.md) promoted says so
+  in its component doc.
+- 2026-12-29: Tasks T10 and T11 of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)
   are implemented: acceptance writes its dated item into a decision record and refuses a
-  `resolved_by` that is none, and `irminsul new adr` refuses what a stable record covers.
-- 2026-12-28: The bullet on a living topic is split, and what it said about `change transition`
-  and `new adr` stands on its own, no longer marked as not yet implemented.
+  `resolved_by` that is none, and `irminsul new adr` refuses what a stable record covers. The
+  bullet on where a new decision goes is no longer marked as not yet implemented.

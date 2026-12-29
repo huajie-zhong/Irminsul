@@ -16,9 +16,7 @@ from pathlib import Path
 from irminsul.change.finalize import append_to_section, relative_link
 from irminsul.change.gate import Issue, step_gate
 from irminsul.change.report import ChangeError, find_rfc_node
-from irminsul.checks.acknowledgement import trailer_text
 from irminsul.checks.base import Fix
-from irminsul.checks.diff_integrity import CODE_DECISION_REWRITTEN
 from irminsul.checks.rfc_follow_through import section_fixes, stable_status_fixes
 from irminsul.clock import today
 from irminsul.config import IrminsulConfig
@@ -43,7 +41,6 @@ class TransitionPlan:
     blockers: tuple[Issue, ...]
     fixes: tuple[Fix, ...]
     notes: tuple[str, ...] = ()
-    next_steps: tuple[str, ...] = ()
 
 
 def plan_transition(
@@ -105,7 +102,6 @@ def plan_transition(
     )
 
     fixes: list[Fix] = []
-    next_steps: list[str] = []
     if not blockers:
         fixes.append(_set_fix(node, "rfc_state", target_state.value))
         fixes.extend(stable_status_fixes(node))
@@ -123,7 +119,6 @@ def plan_transition(
         if target_state == RfcStateEnum.accepted and record is not None:
             fixes.extend(_changes_fixes(graph, record, node))
             notes.extend(_outside_what_it_governs(graph, record, node))
-            next_steps.append(_decision_step(record))
 
     return TransitionPlan(
         change=node.id,
@@ -133,7 +128,6 @@ def plan_transition(
         blockers=tuple(blockers),
         fixes=tuple(fixes),
         notes=tuple(notes),
-        next_steps=tuple(next_steps),
     )
 
 
@@ -153,16 +147,6 @@ def _changes_fixes(graph: DocGraph, record: DocNode, rfc: DocNode) -> list[Fix]:
             requires_confirm=True,
         )
     ]
-
-
-def _decision_step(record: DocNode) -> str:
-    """What is left to the author of an acceptance, with the trailer for the edit."""
-    where = record.path.as_posix()
-    return (
-        f"write what is now decided into the `## Decision` of {where}, in the same change, and "
-        "close that commit's message with:\n"
-        f"  {trailer_text(CODE_DECISION_REWRITTEN, where)}"
-    )
 
 
 def _outside_what_it_governs(graph: DocGraph, record: DocNode, rfc: DocNode) -> list[str]:
