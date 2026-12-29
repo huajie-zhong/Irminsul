@@ -4,6 +4,7 @@ title: Agent context command
 status: stable
 describes:
   - src/irminsul/context.py
+  - src/irminsul/path_decisions.py
   - src/irminsul/ranked_tests.py
 depends_on:
   - adoption-record
@@ -26,6 +27,7 @@ owns_tests:
   - tests/test_context_validation_states.py
   - tests/test_part_review.py
   - tests/test_part_review_rules.py
+  - tests/test_path_decisions.py
   - tests/test_seeded_rot.py
 claims:
   - id: context-is-stateless
@@ -39,7 +41,7 @@ claims:
     pinned:
       src/irminsul/context.py: sha256:2d7853bfd9ca
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
-summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
+summary: What governs a path — owning doc, ranked tests, active RFCs, sign-offs and next commands before an edit, findings after it.
 implements:
   - an-edit-with-no-base-is-judged-against-head
   - a-topic-search-reads-doc-bodies
@@ -49,7 +51,7 @@ implements:
 
 # Agent context command
 
-`irminsul context` tells an agent what governs a file before and after it edits one: the doc that owns the path, the tests that doc declares and the ones that import the file, the dependencies that doc declares, active [RFCs](../GLOSSARY.md#rfc) that affect it, the docs that name the file's code, and the next commands to run. After the edit it says less, because an edit's packet is about the change: each owning doc with the changed files it owns, and the findings the change caused. It is a runtime lookup over the current [DocGraph](docgraph.md), not a generated artifact, and it is a starting map rather than the documentation itself: its excerpts are bounded, so read the owning doc it names before changing code.
+`irminsul context` tells an agent what governs a file before and after it edits one: the doc that owns the path, the tests that doc declares and the ones that import the file, the dependencies that doc declares, active [RFCs](../GLOSSARY.md#rfc) that affect it, the docs that name the file's code, the sign-offs on it, and the next commands to run. After the edit it says less, because an edit's packet is about the change: each owning doc with the changed files it owns, and the findings the change caused. It is a runtime lookup over the current [DocGraph](docgraph.md), not a generated artifact, and it is a starting map rather than the documentation itself: its excerpts are bounded, so read the owning doc it names before changing code.
 
 The command takes exactly one input mode, and `irminsul context --help` says what each takes: `<path...>` is the packet to read before editing, `--topic` finds the docs for a concept, and `--after-edit` maps the change made and is the one mode that runs checks. That change is the one `check --diff` judges ([A change is judged from its merge base to the working tree](../decisions/a-change-is-judged-from-its-merge-base-to-the-working-tree.md)). A source file under a configured root outside the repository, such as the sibling code repository of the [private-docs layout](../guides/private-docs.md), is named by the display spelling `describes:` uses, and its filesystem path maps to that spelling. A path that is not on disk yet is answered too, because that is when an agent asks which doc a new file belongs to: `_repo_relative` gives it the spelling it would have, the owner is the doc whose `describes` glob covers it, and `ContextResult.missing_inputs` (or `UnmatchedPath.missing`, where no glob does) says the file does not exist. A path outside the repository and every configured root is refused whether or not it exists.
 <!-- anchor: src/irminsul/context.py#_repo_relative @sha256:5ce500137ae9 -->
@@ -97,6 +99,20 @@ A report's `claim_reviews` lists every claim whose `evidence` names a path in ha
 
 After an edit a report's `rfc_tasks` lists the accepted RFCs the change may be the work of, each with the ids of its open tasks: the list `list review --changed` shows as `open-task` for the same change, from the one function both ask ([change](change.md)). It is a reminder, printed in a block of its own, and no finding.
 <!-- anchor: src/irminsul/context.py#ContextReport.rfc_tasks @sha256:eaf4cf18ff0f -->
+
+## Sign-offs on a path
+
+A path packet's `sign_offs` gives, for each input path, the `Irminsul-Reviewed` trailers on the commits that changed it which name that path or its owning doc, newest first, so the reason a change gave is found from the file it is about. A trailer names a path as its path, or as its subject up to a `#`; one that does not parse names a path when one of its words does, and is shown as written. The owner of a test is the doc whose `owns_tests:` reaches it, not one that only recommends it. `decisions_on` keeps the newest five and `omitted` counts the older ones. Each has its commit and date, the trailer as written, and its code, path, subject and reason where it parses, with the path as the subject where the trailer leaves it out. Plain output prints a block for a path that has one. A folder has no entry, and a topic lookup and an edit's report carry no `sign_offs`.
+<!-- anchor: src/irminsul/path_decisions.py#decisions_on @sha256:0b56c2d685bb -->
+<!-- anchor: tests/test_path_decisions.py#test_the_newest_five_sign_offs_are_listed_and_the_rest_counted @sha256:4a478d1284ac -->
+<!-- anchor: tests/test_path_decisions.py#test_a_trailer_that_names_the_owning_doc_is_listed_for_the_code @sha256:88774e8b9a74 -->
+<!-- anchor: tests/test_path_decisions.py#test_the_owner_of_a_test_is_the_doc_that_owns_it_and_no_doc_that_only_runs_it @sha256:0707180fbf74 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_trailer_that_does_not_parse_is_shown_as_written @sha256:4c948c51b51b -->
+
+`trailers_on` reads them from one `git log` for each path, on every call, in the repository that holds the file, which for a sibling code repository is that one. With no history, or no git to read it, the list is empty and the packet is printed all the same.
+<!-- anchor: src/irminsul/git/changes.py#trailers_on @sha256:400049df328a -->
+<!-- anchor: tests/test_path_decisions.py#test_the_history_of_a_file_in_a_sibling_repository_is_read_there @sha256:ad43e9006a2f -->
+<!-- anchor: tests/test_path_decisions.py#test_a_packet_is_printed_where_git_is_missing @sha256:5fa800e73c14 -->
 
 ## Docs that name the file's code
 
@@ -237,6 +253,9 @@ Topic search is deterministic per-term substring matching over doc metadata, hea
 
 `tests/test_seeded_rot.py` makes one sentence of a fixture's docs false by changing its code and no doc, and pins how far `check --diff`, `list review --changed` and `context --after-edit` then lead a reader, for an uncommitted change in the docs' own repository: to the sentence when its paragraph is anchored to the changed code or the sentence names the changed function in a code span, in the doc that owns the file, a guide that owns nothing or a README alike; to the declaration of its claim when it carries one that cites the changed file; otherwise to its doc alone when that doc owns the changed file, and nowhere when it does not. A probe run against the fixture's code shows that each edit changes what its sentences state. Each case that stops short of the sentence is also a strict expected failure whose reason names the accepted RFC or backlog entry for that gap, so a change that closes one fails the suite until it updates the case. One case's sentence is anchored to a test of the fixture and not to its code: the edit that makes it false draws three warnings on the fixture's component doc, which owns the changed function, from `check --diff` and again from `context --after-edit`, nothing from `list review --changed`, and nothing on the sentence's own doc, since no view runs a test, and it makes that test fail, run as a probe is; the case then edits the test to pass again, and `claim-anchor/pinned-drift` points at the sentence's paragraph.
 <!-- anchor: tests/test_seeded_rot.py#CASES @sha256:348b6cbf7c29 -->
+
+A sign-off is found through the commits that changed the path in hand. A trailer on a commit that did not change it is not listed, though it may name it, and the earlier ones of a renamed file are listed under its old path. Git reads a trailer only from the closing block of a message, so a squash merge that joins several messages hides the others, and a shallow clone holds only the commits it fetched. A file no longer on disk in a sibling code repository is looked for in the docs repository, so its sign-offs are not listed.
+<!-- anchor: tests/test_path_decisions.py#test_a_renamed_file_lists_its_earlier_sign_offs_under_its_old_path @sha256:bb96772f762d -->
 
 Test ranking is evidence of relation, not of coverage: nothing runs a test, and one that imports a file or changed with it may not exercise the change in hand. Imports are read only in a language that has a [reader](languages.md#readers), and placed only as far as that reader places them, so a test in any other language, or one that reaches a file through a path alias or another crate, ranks by history alone, and the history count follows no rename and skips merge commits.
 

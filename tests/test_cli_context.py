@@ -293,6 +293,7 @@ def test_context_source_path_json_returns_owner_tests_and_dependencies(tmp_path:
         "results",
         "unmatched",
         "claim_reviews",
+        "sign_offs",
         "named_by",
         "next_actions",
     }

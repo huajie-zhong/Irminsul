@@ -14,7 +14,7 @@ from pathlib import Path
 from irminsul.config import find_config, load
 from irminsul.context import build_context_report
 
-from .conftest import commit_all, git_init, seed_repo, write_doc
+from .conftest import commit_all, git_init, reviewed, seed_repo, write_doc
 
 _OLD = _dt.datetime(2024, 1, 1, tzinfo=_dt.UTC)
 _LATER = _dt.datetime(2025, 1, 1, tzinfo=_dt.UTC)
@@ -165,3 +165,17 @@ def test_a_second_call_sees_a_manifest_rewritten_between_calls(tmp_path: Path) -
     (root / "go.mod").write_text("module example.com/moved\n\ngo 1.22\n", encoding="utf-8")
 
     assert ranked() == {}
+
+
+def test_a_second_call_sees_a_trailer_committed_between_calls(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "trailer", checks="[]")
+    seed_repo(root, when=_OLD)
+
+    [before] = _packet(root).decisions or []
+    (root / "src" / "thing.py").write_text("X = 2\n", encoding="utf-8")
+    trailer = reviewed("co-change/unreflected-change", "src/thing.py", reason="still right")
+    commit_all(root, f"edit\n\n{trailer}", when=_LATER)
+    [after] = _packet(root).decisions or []
+
+    assert before.sign_offs == []
+    assert [signed.reason for signed in after.sign_offs] == ["still right"]

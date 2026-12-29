@@ -120,7 +120,7 @@ claims:
       src/irminsul/checks/pipeline.py#run_checks: sha256:a1e49a4586a9
       src/irminsul/cli.py#check: sha256:73e666caf89d
       src/irminsul/cli.py#_failing_classes: sha256:ca7b2d55448b
-      src/irminsul/cli.py#context_command: sha256:a8e21f8d08bc
+      src/irminsul/cli.py#context_command: sha256:2293bae12a4f
       src/irminsul/context.py#context_report_should_fail: sha256:cd440dec457a
       src/irminsul/context.py#_edit_validation: sha256:c27376ba5a42
       src/irminsul/context.py#_change_validation: sha256:f7531758df84

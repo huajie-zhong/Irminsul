@@ -125,7 +125,7 @@ class Ranker:
         assert config is not None and graph.repo_root is not None
         found: dict[str, list[str]] = {subject: [] for subject in subjects}
         read = {
-            subject: (reader, self._absolute(subject))
+            subject: (reader, _absolute(graph, subject))
             for subject in subjects
             if (reader := reader_for(subject)) is not None
         }
@@ -199,10 +199,9 @@ class Ranker:
         """Each subject under the repository that holds it, by its path in that repository."""
         by_root: dict[Path, dict[str, str]] = {}
         for subject in subjects:
-            path = self._absolute(subject)
-            root = git_root_for(path)
-            if root is not None and (relative := _relative(path, root)) is not None:
-                by_root.setdefault(root, {})[relative] = subject
+            held = repository_of(self._graph, subject)
+            if held is not None:
+                by_root.setdefault(held[0], {})[held[1]] = subject
         return by_root
 
     def _commits_touching(self, root: Path, paths: list[str]) -> list[set[str]]:
@@ -225,12 +224,6 @@ class Ranker:
         )
         return _commit_files(raw) if raw else []
 
-    def _absolute(self, display: str) -> Path:
-        graph = self._graph
-        assert graph.repo_root is not None and graph.config is not None
-        found = resolve_display_path(graph.repo_root, graph.config.paths.source_roots, display)
-        return found if found is not None else graph.repo_root / display
-
     def _test_path(self, display: str) -> Path | None:
         graph = self._graph
         assert graph.repo_root is not None and graph.config is not None
@@ -251,6 +244,20 @@ class Ranker:
 
 def _key(path: Path) -> str:
     return os.path.normcase(os.path.normpath(os.fspath(path)))
+
+
+def repository_of(graph: DocGraph, display: str) -> tuple[Path, str] | None:
+    """The root of the git repository that holds a file, and the file's path in it."""
+    path = _absolute(graph, display)
+    root = git_root_for(path)
+    relative = _relative(path, root) if root is not None else None
+    return None if root is None or relative is None else (root, relative)
+
+
+def _absolute(graph: DocGraph, display: str) -> Path:
+    assert graph.repo_root is not None and graph.config is not None
+    found = resolve_display_path(graph.repo_root, graph.config.paths.source_roots, display)
+    return found if found is not None else graph.repo_root / display
 
 
 def _relative(path: Path, root: Path) -> str | None:

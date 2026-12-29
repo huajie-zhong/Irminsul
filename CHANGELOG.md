@@ -617,6 +617,9 @@ making a feature, a refactor and an RFC-driven change in it.
   inline tag, link text or image description was reported on the right line already.
 
 **Queries.**
+- `irminsul context <path>` and the MCP tool `context_for_path` list under `sign_offs`, for each
+  path, the newest five `Irminsul-Reviewed` trailers that name it or its owning doc, on the commits
+  that changed it, with a count of the rest.
 - `context --after-edit` counts the findings a change caused by comparing with the merge base
   of `--base-ref` and `HEAD`, where the change starts, and not with the tip of the base. When
   the base branch had moved since the branch was cut, a finding the branch inherited and the

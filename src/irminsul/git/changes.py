@@ -412,19 +412,36 @@ def commit_trailers(
     like a trailer is not one. A range git cannot read yields nothing: a trailer can only
     acknowledge a finding, so reading none leaves every finding standing.
     """
-    result = _run_git(
-        git,
+    return _trailers(git, repo_root, key, "%h", "--reverse", f"{base_ref}..{head_ref}")
+
+
+def trailers_on(git: GitReader, repo_root: Path, path: str, key: str) -> list[tuple[str, str, str]]:
+    """(abbreviated commit, its date, value) for each `key` trailer on the commits that changed
+    a file, newest commit first. A commit from before a rename of the file is listed under the
+    old path alone, and none is where git cannot read its history."""
+    found = _trailers(git, repo_root, key, "%h %cd", "--", path)
+    out: list[tuple[str, str, str]] = []
+    for heading, value in found:
+        commit, _, date = heading.partition(" ")
+        out.append((commit, date, value))
+    return out
+
+
+def _trailers(
+    git: GitReader, repo_root: Path, key: str, heading: str, *selects: str
+) -> list[tuple[str, str]]:
+    """Each `key` trailer of the commits `git log` selects, after the commit's `heading`."""
+    listing = git.text(
         repo_root,
+        "--literal-pathspecs",
         "log",
         "-z",
-        "--reverse",
-        f"--format=%h%n%(trailers:key={key},valueonly,unfold)",
-        f"{base_ref}..{head_ref}",
+        "--date=short",
+        f"--format={heading}%n%(trailers:key={key},valueonly,unfold)",
+        *selects,
     )
-    if result.returncode != 0:
-        return []
     out: list[tuple[str, str]] = []
-    for record in result.stdout.split("\0"):
+    for record in (listing or "").split("\0"):
         lines = record.strip().splitlines()
         if not lines:
             continue

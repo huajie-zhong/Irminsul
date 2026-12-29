@@ -7,6 +7,7 @@ summary: Agents query the repository through read-only commands and an MCP serve
 governs:
   - src/irminsul/context.py
   - src/irminsul/mcp_server.py
+  - src/irminsul/path_decisions.py
   - src/irminsul/orient.py
   - src/irminsul/regen/**
   - src/irminsul/checks/agents_manifest.py
@@ -155,10 +156,11 @@ rate-limited and makes a run depend on the network.
   imports `AGENTS.md`, from constants. It skips an existing file; under `--force` it merges the
   registration and the pointer and replaces the skill. No check watches them, and this
   repository keeps no skill, because its `CLAUDE.md` imports the root `AGENTS.md`.
-- **`context <path>` names the governing record and the sign-offs** (accepted, not yet
-  implemented). For each input path it lists every stable decision record with an item in that
-  file, and the `Irminsul-Reviewed` trailers of the commits that changed it, the newest five with
-  a count of the rest, read from git history on every call, so nothing is stored.
+- **`context <path>` names the governing record and the sign-offs.** For each input path it
+  lists every stable decision record with an item in that file (accepted, not yet implemented),
+  and the `Irminsul-Reviewed` trailers that name it or its owning doc, on the commits that
+  changed it, the newest five with a count of the rest, read from git history on every call, so
+  nothing is stored.
 - **The cached-link count joins the run's summary**, with its
   oldest observation, and `external-links/cached-results` goes. This replaces "a run that
   read the cache reports `external-links/cached-results` with the count and the oldest
@@ -229,3 +231,5 @@ rate-limited and makes a run depend on the network.
 - 2026-12-11 Accepted [The review queue explains why a name matched](../rfcs/the-review-queue-explains-why-a-name-matched.md).
   The root guidance asks for verification when an agent is about to report a bug,
   so ordinary runs need no extra lookup.
+- 2026-12-28: The sign-offs of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)
+  are implemented: `context <path>` lists the trailers that name the path or its owning doc.

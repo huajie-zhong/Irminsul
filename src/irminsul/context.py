@@ -35,6 +35,12 @@ from irminsul.frontmatter import RFC_OPEN_STATES, ClaimRelationEnum
 from irminsul.git.changes import working_tree_changed_paths
 from irminsul.git.reader import GitReader
 from irminsul.parts import split_part
+from irminsul.path_decisions import (
+    PathDecisions,
+    decision_lines,
+    decisions_on,
+    sign_offs_json,
+)
 from irminsul.ranked_tests import Ranker
 from irminsul.regen.agents_md import manifest_rel_path
 
@@ -361,6 +367,8 @@ class ContextReport:
     omitted_matches: OmittedMatches = field(default_factory=OmittedMatches)
     #: The docs that name code in the paths in hand; `None` outside a path packet.
     named_by: list[NamingDoc] | None = None
+    #: The sign-offs on each input path; `None` outside a path packet.
+    decisions: list[PathDecisions] | None = None
 
 
 @dataclass(frozen=True)
@@ -525,7 +533,26 @@ def build_context_report(
         records=None if findings is None else _records(findings, graph),
         omitted_matches=omitted_matches,
         named_by=_named_by(graph, subjects) if mode == "path" else None,
+        decisions=(
+            decisions_on(graph, _owning_docs(graph, subjects, pending)) if mode == "path" else None
+        ),
     )
+
+
+def _owning_docs(
+    graph: DocGraph, paths: set[str], pending: Sequence[_PendingResult]
+) -> dict[str, set[str]]:
+    """The paths of the docs that own each of `paths`. A test is owned by `owns_tests:`
+    alone, though the packet also reads it for a doc that only recommends it."""
+    owners: dict[str, set[str]] = {}
+    for path in paths:
+        nodes = (
+            graph.test_owners.owners.get(path, ())
+            if _is_test(graph, path)
+            else [item.node for item in pending if path in item.inputs]
+        )
+        owners[path] = {node.path.as_posix() for node in nodes}
+    return owners
 
 
 def context_report_should_fail(report: ContextReport) -> bool:
@@ -657,6 +684,7 @@ def format_context_plain(report: ContextReport) -> str:
             lines.append(f"  {work.rfc.path.as_posix()}:{work.line} {work.summary}")
         lines.append(f"  A reminder, not a finding: {OPEN_TASKS_REMINDER}.")
 
+    lines.extend(decision_lines(report.decisions or [], blank_first=bool(lines)))
     lines.extend(_named_by_lines(report.named_by or [], blank_first=bool(lines)))
 
     if report.mode != "topic":
@@ -2006,6 +2034,8 @@ def _report_to_dict(report: ContextReport) -> dict[str, object]:
             }
             for work in report.rfc_tasks
         ]
+    if report.decisions is not None:
+        payload["sign_offs"] = sign_offs_json(report.decisions)
     if report.named_by is not None:
         payload["named_by"] = [
             {"path": item.path, "sentences": item.sentences, "names": item.names}
