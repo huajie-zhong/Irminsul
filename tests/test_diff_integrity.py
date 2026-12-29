@@ -998,7 +998,9 @@ def test_a_second_claim_narrowed_away_is_not_reported_as_a_move(tmp_path: Path) 
         "describes:\n  - src/a.py\n---\n\n# Small\n",
     )
     base = commit_all(tmp_path, "two docs claim a file")
-    write(tmp_path, _BIG, _read(tmp_path, _BIG).replace("src/*.py\n", 'src/*.py\n  - "!src/a.py"\n'))
+    write(
+        tmp_path, _BIG, _read(tmp_path, _BIG).replace("src/*.py\n", 'src/*.py\n  - "!src/a.py"\n')
+    )
     commit_all(tmp_path, "narrow the broad claim")
 
     [found] = findings_of(tmp_path, _OWNER_CHANGED, "--diff", base)
