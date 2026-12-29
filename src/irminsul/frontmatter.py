@@ -256,6 +256,7 @@ class DocFrontmatter(BaseModel):
 
     implements: list[str] = Field(default_factory=list)
     inventory: list[InventoryEntry] = Field(default_factory=list)
+    governs: list[str] = Field(default_factory=list)
     retires: list[RetirementEntry] = Field(default_factory=list)
 
     @property

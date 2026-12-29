@@ -5,6 +5,7 @@ status: stable
 summary: Good ADR that implements RFC 0001.
 implements:
   - 0001-good
+governs: [docs/decisions/0001-good-adr.md]
 ---
 
 # ADR-0001: Good

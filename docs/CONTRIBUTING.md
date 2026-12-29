@@ -11,6 +11,6 @@ A few rules to keep these docs readable as the codebase grows.
 7. **Reality only.** Docs outside `rfcs/` describe the current main branch. A planned or deferred feature is proposed in an RFC, not documented as if it shipped.
 8. **Docs land with the code.** A behaviour change and the doc changes it needs go in the same PR.
 9. **Silence is a bug.** If a component cannot do something a reader would expect, say so in its `## Scope & Limitations`.
-10. **First-is-Interface.** The first file or glob listed in `describes:` is formally recognised as the component's entry point or public interface. When exploring an unfamiliar component, start here. Order subsequent globs from most-public to least-public.
+10. **First-is-Interface.** The first file or glob listed in `describes:`, an entry that starts with `!` aside, is formally recognised as the component's entry point or public interface. When exploring an unfamiliar component, start here. Order subsequent globs from most-public to least-public.
 
 CI runs `irminsul check` on every PR; [enforcement](foundation/enforcement.md) describes the pipeline. Locally, `irminsul check` runs the same checks.

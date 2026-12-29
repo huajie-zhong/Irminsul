@@ -1,4 +1,4 @@
-"""ADR body-structure invariants.
+"""ADR body-structure invariants, and what a record's `governs:` names.
 
 A shape check, not a lifecycle engine: lifecycle state lives in structured frontmatter,
 and the body's `## Status` is a human summary, so it is never interpreted here.
@@ -8,9 +8,10 @@ from __future__ import annotations
 
 from typing import ClassVar
 
-from irminsul.checks.base import Finding, FindingClass, Severity
+from irminsul.checks.base import Finding, FindingClass, Severity, carries_certain_findings
 from irminsul.checks.sections import RequiredSection, section_gaps
 from irminsul.docgraph import DocGraph, is_decision
+from irminsul.frontmatter import entry_line
 
 _REQUIRED_SECTIONS: tuple[RequiredSection, ...] = (
     RequiredSection("status", "Status"),
@@ -24,6 +25,8 @@ _REQUIRED_SECTIONS: tuple[RequiredSection, ...] = (
 CODE_MISSING_SECTION = "adr-structure/missing-section"
 CODE_DUPLICATE_SECTION = "adr-structure/duplicate-section"
 CODE_EMPTY_DECISION = "adr-structure/empty-decision"
+CODE_MISSING_GOVERNS = "adr-structure/missing-governs"
+CODE_UNRESOLVED_GOVERNS = "adr-structure/unresolved-governs"
 
 
 class AdrStructureCheck:
@@ -42,13 +45,29 @@ class AdrStructureCheck:
             "marked `<!-- irminsul:placeholder -->`. Record the concrete decision in active "
             "voice."
         ),
+        CODE_MISSING_GOVERNS: (
+            "A decision record names nothing it decides about: its `governs:` is absent, empty, "
+            "or emptied by its own `!` entries. Without that list no check can tell that a second "
+            "record decides about the same code. List the files, parts of files, components, checks and settings its Decision "
+            "decides about; a principle with no code of its own belongs in the foundation layer."
+        ),
+        CODE_UNRESOLVED_GOVERNS: (
+            "An entry of a decision record's `governs:` names nothing in this repository: a path "
+            "or glob that matches no file, a part its file does not define, a doc id or a check "
+            "that does not exist, or a dotted name the config schema does not declare. The code "
+            "may have moved, so look for it before removing the entry."
+        ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
         CODE_MISSING_SECTION: FindingClass.certain,
         CODE_DUPLICATE_SECTION: FindingClass.certain,
         CODE_EMPTY_DECISION: FindingClass.certain,
+        CODE_MISSING_GOVERNS: FindingClass.certain,
+        CODE_UNRESOLVED_GOVERNS: FindingClass.certain,
     }
-    drafts_exempt: ClassVar[frozenset[str]] = frozenset({CODE_MISSING_SECTION, CODE_EMPTY_DECISION})
+    drafts_exempt: ClassVar[frozenset[str]] = frozenset(
+        {CODE_MISSING_SECTION, CODE_EMPTY_DECISION, CODE_MISSING_GOVERNS}
+    )
 
     def run(self, graph: DocGraph) -> list[Finding]:
         out: list[Finding] = []
@@ -80,6 +99,44 @@ class AdrStructureCheck:
                         doc_id=node.id,
                         line=line,
                         suggestion=suggestion,
+                    )
+                )
+        out.extend(self._governs_findings(graph))
+        return out
+
+    def _governs_findings(self, graph: DocGraph) -> list[Finding]:
+        if graph.config is None or graph.repo_root is None:
+            return []
+        out: list[Finding] = []
+        for node, governs in graph.governs:
+            if not carries_certain_findings(node):
+                continue
+            if not governs.items and not governs.unresolved:
+                out.append(
+                    Finding(
+                        check=self.name,
+                        code=CODE_MISSING_GOVERNS,
+                        severity=Severity.error,
+                        message="the record's `governs:` names nothing it decides about",
+                        path=node.path,
+                        doc_id=node.id,
+                        suggestion=(
+                            "list under `governs:` the files, parts of files, components, checks "
+                            "and settings the record decides about"
+                        ),
+                    )
+                )
+            for failed in governs.unresolved:
+                out.append(
+                    Finding(
+                        check=self.name,
+                        code=CODE_UNRESOLVED_GOVERNS,
+                        severity=Severity.error,
+                        message=f"governs entry '{failed.entry}' {failed.why}",
+                        path=node.path,
+                        doc_id=node.id,
+                        line=entry_line(graph.repo_root / node.path, "governs", failed.entry),
+                        suggestion=failed.suggestion,
                     )
                 )
         return out

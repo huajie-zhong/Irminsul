@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
 from irminsul.checks.globs import is_configured_source_path
-from irminsul.checks.uniqueness import Claim, most_specific_claims, resolve_claims
+from irminsul.checks.uniqueness import Claim, resolve_claims
 from irminsul.config import docs_root_prefix
 from irminsul.declared_tests import matching_paths
 from irminsul.docgraph import DocGraph, DocNode, rfc_nodes
@@ -30,8 +30,8 @@ class Footprint:
     changed_paths: tuple[str, ...]
     touched: dict[str, tuple[str, ...]] = field(default_factory=dict)
     """Component doc id -> changed source files it owns: a test an `owns_tests:` entry names,
-    else the most-specific claim. A file is one of the source walk, or a configured source
-    path no longer on disk."""
+    else every doc whose `describes:` claims the file. A file is one of the source walk, or a
+    configured source path no longer on disk."""
     unowned_source: tuple[str, ...] = ()
     """Changed source files no `owns_tests:` entry names and no doc claims, of the same two
     kinds as `touched`; finalization blocks on each as `unowned-change`."""
@@ -45,9 +45,9 @@ class Footprint:
 
 def file_owners(graph: DocGraph, display: str, claims: Sequence[Claim]) -> list[str]:
     """The ids of the component docs that own `display`: those whose `owns_tests:` entry
-    names it, else the most specific of its `claims`."""
+    names it, else every doc of its `claims`."""
     return [node.id for node in graph.test_owners.owners.get(display, [])] or [
-        node.id for node, _, _ in most_specific_claims(claims)
+        node.id for node, _ in claims
     ]
 
 

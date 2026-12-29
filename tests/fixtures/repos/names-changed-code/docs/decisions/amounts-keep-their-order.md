@@ -4,6 +4,7 @@ title: Amounts keep their order
 status: stable
 summary: The ledger never reorders what was entered.
 describes: []
+governs: [docs/decisions/amounts-keep-their-order.md]
 ---
 
 # Amounts keep their order

@@ -286,19 +286,6 @@ what a sealed record is, read by each check, would end the three readings. Each 
 check reports, so it is the owner's call. A fourth reading, `forbidden-synonym` reading an
 implemented RFC, ended on 2026-12-11 as the owner chose for `unlinked-term`.
 
-### `the-glossary-fix-waits-in-two-places`
-
-Task T11 of `every-warning-hint-has-an-answer` says to link the remaining glossary terms
-with `irminsul fix --confirm`. On 2026-12-09 that was done in 25 docs, and six findings
-of `glossary-discipline/unlinked-term` were left, each at info. Four are closed: the
-detector and the fixer both pass over an implemented RFC, and the owner's word let the
-fix link the three terms in `docs/foundation/anti-patterns.md` and
-`docs/foundation/principles.md`. Two are uses of "specificity", in
-`docs/rfcs/a-source-file-has-one-claim.md` and in the Decision of
-`docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md`: that accepted RFC
-deletes the glossary entry, so a link written now breaks when it lands. Until then the fix
-stays held for those two.
-
 ### `the-sentence-reader-splits-table-rows-by-hand`
 
 `prose_sentences` in `src/irminsul/sentences.py` reads a table row on its own: a line that
@@ -473,7 +460,7 @@ rules, per section and per changed definition, were considered and deferred by
 
 ### `governed-code-does-not-re-ask-its-record`
 
-A decision record's `governs:` names the code it decides, and nothing reads that list yet. The
+A decision record's `governs:` names the code it decides, and the checks read that list. The
 accepted RFC `decision-records-govern-what-they-decide` makes `irminsul context <path>` name the
 governing record before an edit; it does not re-ask the record's Decision when that code
 changes. A Decision that names a function or class in a code span is queued by
@@ -483,6 +470,13 @@ and the case `decision-governs-the-function` of `tests/test_seeded_rot.py` pins 
 2026-11-25 every one of the 14 records named code somewhere in its Decision, and 167 of the 339
 Decision sentences named code the queue resolves (a review). Queue a record's Decision when a
 change touches what the record governs.
+
+### `governs-on-another-doc-is-ignored`
+
+A `governs:` list on a doc that is not a decision record is read by no check: `DocGraph.governs`
+resolves decision records alone. The accepted RFC `decision-records-govern-what-they-decide`
+answers that such a key is reported and names no finding code for it. Choose the code and report
+it.
 
 ### `defined-means-two-things`
 
@@ -1068,21 +1062,49 @@ means, in `resolve_owns_tests`, so that every reader names it at once. Either ch
 answers another question, which docs to read when a test changes, and matches a pattern or a
 directory on purpose, so `resolve_owns_tests` does not serve it.
 
-### `context-gives-a-recorded-test-no-useful-next-step-in-two-cases`
+### `a-pattern-that-does-not-compile-ends-the-run`
 
-Found by the review of the test-ownership change on 2026-12-10. `irminsul context` now
-warns before an edit to a recorded test that no `owns_tests:` entry names, but not in two
-cases. A tie: two docs claim `src/*.py`, the adoption record holds `src/test_x.py`, and no
-entry names it; `context src/test_x.py` prints "ambiguous ownership" with no note, since
-the note is withheld whenever there are candidates (`src/irminsul/context.py`, the code
-that builds `UnmatchedPath.recorded_debt`), and its docstring's "owned as far as
-`diff-integrity` is concerned" is no longer true of a test, yet `check --diff` on an edit
-fails `diff-integrity/adoption-debt-touched` (the repository already fails
-`uniqueness/duplicate-claim` there, so it is rare). And the next action an unmatched test
-brings is `irminsul list undocumented --all`, which never lists a test and printed
+A `describes:` entry gitignore cannot read, such as `"!"` or one that ends in a backslash, ends
+`irminsul check` in a `GitIgnorePatternError` traceback from `claims_for` in
+`src/irminsul/checks/uniqueness.py` (run on 2026-12-28; it did so before exclusions too), and an
+inverted range such as `src/[z-a].py` in a `PatternError`. `test_reference_spec` in
+`src/irminsul/declared_tests.py` already has the rule for a test entry: one that does not
+compile matches nothing. With the same reading, `globs/empty-describes-pattern` would report a
+glob that does not compile; an entry that starts with `!` and does not compile would exclude
+nothing and go unreported, as one that matches nothing does.
+
+### `an-exclusion-can-leave-a-folder-with-no-doc-unreported`
+
+A doc claims `src/**` and leaves out `!src/foo/**`, `src/` holds only folders, and no other doc
+claims `src/foo/c.py`: the run is green, and only `irminsul list undocumented --all` says that the
+folder has no doc (a review, 2026-12-28). `uniqueness/undocumented-file` reports a file only where a claimed file sits in its
+folder, at any depth, or directly in a folder above it, and narrowing a glob always had the same
+effect. A repository with an adoption record is told. Reporting every file an exclusion leaves
+with no owner would widen what the check reports, so it is the owner's call.
+
+### `a-file-added-and-handed-over-reads-as-claimed-at-the-base`
+
+`owner_moves` in `src/irminsul/ownership_moves.py` matches the base's `describes:` against the
+files of today. A change that adds `src/a.py` under a doc's glob, gives it to a new doc and leaves
+it out of the first is told that the first claimed it at the base, where the file did not exist (a
+review, 2026-12-28). It is reported only when the first doc names the file, and a trailer answers
+it. Asking only about files the base held would close it.
+
+### `new-component-keeps-a-glob-path-into-a-sibling-repo`
+
+In a siblings layout, `irminsul new component --describes '../code/src/app/*.py'` writes the glob
+as typed, where the walk spells that file `app/a.py`, so the entry matches nothing (run on
+2026-12-28). `claim` in `src/irminsul/cli.py` respells a path through
+`external_display_for_path`, which leaves a glob as it is. A plain glob then fails
+`globs/empty-describes-pattern`; one that starts with `!` excludes nothing and is not reported.
+
+### `context-sends-an-unmatched-test-to-a-list-of-source`
+
+Found by the review of the test-ownership change on 2026-12-10. The next action an unmatched
+test brings is `irminsul list undocumented --all`, which never lists a test and printed
 "(none)" in a Go repository (`_has_unowned_source` in `src/irminsul/context.py`); the same
-happened on `main` for a colocated test no doc claims. Each changes what `context` prints,
-so it is the owner's call.
+happened on `main` for a colocated test no doc claims. A different action changes what
+`context` prints, so it is the owner's call.
 
 ### `a-recorded-test-still-gets-the-ungoverned-test-file-hint`
 
@@ -1196,9 +1218,6 @@ check or a command reports, so they wait for the owner.
   `rfc-follow-through/missing-required-update-path` item `create`, from `_KIND_MAP` in
   `src/irminsul/listing/command.py`, also where its reason says the required update is
   not loaded and the work is to repair it.
-- **`parent-child` and an `INDEX.md`'s siblings.** The check counts the docs beside an
-  `INDEX.md` from the loaded docs, so an `INDEX.md` with a wildcard `describes:` whose
-  siblings all fail to load is not `parent-child/wildcard-with-children`.
 
 ### `doc-evidence-pins-the-whole-file`
 
@@ -1284,8 +1303,9 @@ out, and each time the claim went unasked:
 `irminsul fix --confirm` applies every held fix at once. An agent confirming the one fix its
 change needed also wrote 60 glossary links into 40 files, stable decision records among them,
 and had to restore `docs` and redo its edits (PR 10c lane, 2026-10-28). On 2026-11-25 a clean
-tree holds 33 such fixes, every one a glossary link for an info finding; since 2026-12-09,
-when the terms were linked, it holds the two of `the-glossary-fix-waits-in-two-places`.
+tree holds 33 such fixes, every one a glossary link for an info finding; when the terms were linked on
+2026-12-09 it held two, both links to the term *Specificity*, and since 2026-12-28, when that
+term was removed, it holds none.
 Let `--confirm` leave info-level fixes alone unless `--only` names their check, or apply
 only the fixes in the files the change touched. The other half of this entry, the held fixes printed one line each, was
 closed on 2026-10-31: `fix` prints one summary line and `--dry-run --confirm` lists them.
@@ -1717,7 +1737,7 @@ TypeScript or Go one through a directory's listing, each read from disk
 (`SourceAtCommit`, `src/irminsul/listing/changed_code.py`), so the `new-dependency` pass reads
 a changed file's old imports against the manifests and directories of the working tree: an
 import of a file the change renamed is not found on the old side and is reported as new
-(2026-11-27, by reading; Python has the same blind spot through `owner_of`, which asks the
+(2026-11-27, by reading; Python has the same blind spot through `owners_of`, which asks the
 disk whether a candidate exists).
 
 ### `python-standard-library-and-program-manifests-are-listed-outside-a-profile`

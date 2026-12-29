@@ -81,6 +81,16 @@ retires:
       - fingerprint-unresolved
       - fingerprint-drift
     guidance: Bind the symbol with an anchor, which pins its normalized shape; `irminsul anchors --suggest` names the file.
+  - id: unlinked-overlap
+    kind: concept
+    matches:
+      - unlinked-overlap
+    guidance: A file two docs claim is the error `uniqueness/duplicate-claim`, which a link does not answer; narrow one claim, or leave the file out of it with a `describes` entry that starts with `!`.
+  - id: wildcard-with-children
+    kind: concept
+    matches:
+      - wildcard-with-children
+    guidance: An INDEX with docs beside it may claim a wildcard; `uniqueness/duplicate-claim` reports one that matches a file another doc claims.
 ---
 
 # Docs are atoms in six layers, and code has one owner
@@ -126,8 +136,7 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   it, so there is no `children:` list, an INDEX need not list its folder, and `orphans` counts a
   doc directly in a layer's folder or beside an INDEX as owned. `orphans` exempts no decision record and
   reads no doc's own `resolved_by`. The generated agent manifest is the complete list. A parent
-  INDEX keeping a wildcard `describes` beside child docs is `parent-child/wildcard-with-children`,
-  a hint.
+  INDEX may claim a wildcard beside child docs, as long as the two claim no file twice.
 - **Replacement is declared once:** the newer doc lists the older in `supersedes`, the older is
   `status: deprecated`, and `supersession` reports either half wrong.
 - **Layers carry the rules.** A layer's `require_tests` and `require_scope_section` decide
@@ -138,8 +147,12 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
 - **The glossary is opt-in per term:** a heading may declare `match`, `forbidden_synonyms` and
   `case_sensitive`, and `glossary-discipline` reports a forbidden synonym as certain and an
   unused term or unlinked first use as hints.
-- **Every source file has one owner.** Two docs claiming a file at the same specificity is
-  `uniqueness/duplicate-claim`; otherwise the most specific claim wins. A source file in
+- **Every source file has one owner.** A source file that two or more docs' `describes:` match
+  is `uniqueness/duplicate-claim`, certain, naming every doc and the patterns that matched, and
+  is answered by narrowing the broader claim. A `describes:` entry that starts with `!` takes the
+  files it matches out of its own doc's claim, as a negated gitignore pattern does, and no
+  ranking picks between two claims: every reader that asks who owns a file gets every doc that
+  claims it. A source file in
   documented territory that no doc claims is `uniqueness/undocumented-file`, certain. Territory
   is a directory that holds claimed code, or one added inside such a directory, so an
   undocumented sibling tree can be adopted later while a new subdirectory of documented code
@@ -151,16 +164,8 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   `--split-from <doc-id>`; the new doc opens with a `Split from` link, and the command prints
   which files to remove from the owner. Under a diff, a file moved to another owner is
   `diff-integrity/owner-changed`, a hint, and `list review --changed` queues the old owner's
-  sentences about it. A narrower claim on files a broader claim elsewhere matches, with neither
-  doc linking the other, is `uniqueness/unlinked-overlap`, a hint.
-- **One claim per source file** (accepted, not yet implemented). A source file that two or more
-  docs' `describes:` match is `uniqueness/duplicate-claim`, certain whatever the specificity,
-  naming every doc and pattern, and is answered by narrowing the broader claim; a `describes:`
-  entry that starts with `!` removes files from its own doc's claim, as a negated gitignore
-  pattern. Every reader that asks who owns a file gets every claimant, the specificity ranking
-  goes, and `uniqueness/unlinked-overlap` and `parent-child/wildcard-with-children` are retired.
-  This replaces "otherwise the most specific claim wins" above.
-- **One record governs each item** (accepted, not yet implemented). A file, a part of a file or
+  sentences about it.
+- **One record governs each item.** A file, a part of a file or
   a setting that two stable decision records' `governs:` cover is
   `uniqueness/duplicate-governance`, certain, through the same matcher and `!` exclusions as one
   claim per source file.
@@ -204,8 +209,8 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   `frontmatter/retired-field` is their only guard.
 - Adding a directory of code means saying, in the same change, which doc describes it, and
   `list undocumented` selects the finding by its code.
-- An overlap made by editing frontmatter by hand, not through `new`, is caught only by the two
-  hints.
+- An overlap blocks the build however it was made, through `new` or by hand, and a project whose
+  docs overlapped before the rule narrows them when it upgrades.
 
 ## Changes
 
@@ -221,6 +226,10 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
 - 2026-12-10: Accepted [A layer's folder places the docs directly in it](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md):
   a doc directly in a layer's folder is placed by the folder, the scaffold writes the decisions
   index alone, and `orphans` exempts no decision record and reads no doc's own `resolved_by`.
+- 2026-12-28: One claim per source file, accepted on 2026-10-29, is implemented: an overlap is an
+  error whatever its patterns, a `!` entry leaves files out of a claim, the ranking is gone, and
+  `unlinked-overlap` and `wildcard-with-children` are retired.
+- 2026-12-28: Two records that govern one item are reported.
 - 2026-12-29: Carried out [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
   the Decision says how a file outside the tree is read, and this record governs `paths.extra_docs`
   and `paths.history_docs`. As the owner answered that day, a doc or a guidance file that

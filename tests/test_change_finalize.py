@@ -295,7 +295,7 @@ def test_finalize_non_code_requirement_promotes_without_anchors(edges: Path) -> 
     assert promotion.anchors == ()
 
 
-def test_finalize_nested_owner_uses_most_specific_claim(edges: Path) -> None:
+def test_finalize_promotes_to_the_doc_a_parent_left_the_file_to(edges: Path) -> None:
     graph, config = _graph(edges)
     plan = plan_finalize(
         graph,

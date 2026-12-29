@@ -111,6 +111,15 @@ def test_source_defaults_to_describes(tmp_path: Path) -> None:
 # --- Watched surfaces ---------------------------------------------
 
 
+def test_a_describes_of_exclusions_alone_is_no_source(tmp_path: Path) -> None:
+    repo = _repo(tmp_path, items=["alpha"], source=None)
+    doc = repo / "docs" / "components" / "cli.md"
+    text = doc.read_text(encoding="utf-8")
+    write(repo, "docs/components/cli.md", text.replace("[src/cli.py]", '["!src/cli.py"]'))
+
+    assert [f.code for f in _run(repo)] == ["inventory-drift/no-source-glob"]
+
+
 def test_complete_flags_new_uncovered(tmp_path: Path) -> None:
     findings = _run(_repo(tmp_path, items=["alpha"], complete=True))
     assert all(f.severity == Severity.error for f in findings)

@@ -7,4 +7,4 @@ summary: Widget Internals.
 
 # Widget Internals
 
-Listed in INDEX.children, exists on disk — fine.
+A second sibling of the INDEX.

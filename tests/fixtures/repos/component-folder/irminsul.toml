@@ -1,4 +1,4 @@
-project_name = "specificity-fixture"
+project_name = "component-folder-fixture"
 
 [paths]
 docs_root = "docs"

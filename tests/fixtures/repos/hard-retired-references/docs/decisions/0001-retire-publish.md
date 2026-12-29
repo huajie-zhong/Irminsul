@@ -11,6 +11,7 @@ retires:
     matches:
       - demo publish
     guidance: Use the release workflow instead.
+governs: [docs/decisions/0001-retire-publish.md]
 ---
 
 # ADR-0001: Retire the publish command

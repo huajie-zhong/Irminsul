@@ -143,6 +143,18 @@ def write_doc(
     )
 
 
+def write_record(root: Path, doc_id: str, *entries: str, status: str = "stable") -> None:
+    """Write a decision record that lists `entries` under `governs:`."""
+    write_doc(
+        root,
+        f"docs/decisions/{doc_id}.md",
+        doc_id=doc_id,
+        body="## Decision\n\nIt is so.\n",
+        status=status,
+        frontmatter_extra=["governs:", *(f"  - '{entry}'" for entry in entries)],
+    )
+
+
 def git(root: Path, *args: str, when: _dt.datetime | str | None = None) -> str:
     """Run `git -C root <args>` under a fixed identity and return its stripped stdout.
 

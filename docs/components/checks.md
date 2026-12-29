@@ -57,6 +57,7 @@ owns_tests:
   - tests/test_checks_stale_reaper.py
   - tests/test_checks_supersession.py
   - tests/test_checks_uniqueness.py
+  - tests/test_source_ownership_readers.py
   - tests/test_diff_base_semantics.py
   - tests/test_diff_integrity.py
   - tests/test_diff_integrity_bypasses.py
@@ -76,6 +77,8 @@ implements:
   - every-warning-hint-has-an-answer
   - a-layers-folder-places-the-docs-directly-in-it
   - a-doc-is-read-through-its-one-parse
+  - a-source-file-has-one-claim
+  - a-change-to-the-foundation-asks-for-the-owners-sign-off
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -170,10 +173,12 @@ An explained inventory entry of a kind with a mention pattern, as `cli-options`,
 <!-- anchor: tests/test_a_line_is_code_when_commonmark_reads_it_as_code.py#test_an_indented_code_block_is_read_as_an_unlabelled_fence_is @sha256:14716621799d -->
 <!-- anchor: tests/test_a_line_is_code_when_commonmark_reads_it_as_code.py#test_a_comment_above_an_indented_code_block_covers_every_line_of_it @sha256:328e6531338c -->
 
-`adr-structure` and `rfc-structure` each name the sections their record requires and read them through `section_gaps` in `src/irminsul/checks/sections.py`, which reports a required level-2 section that is absent, repeated, or, when the list says it must be substantive, empty apart from comments and marked prompts. A heading is read as CommonMark reads it, so a section may be underlined with `===` or `---`, and its substance is cut from the lines under that heading, a fenced or an indented code block left out: a required section that holds only one is empty, `adr-structure/empty-decision` for the Decision and `rfc-structure/missing-section` for an owner's section. `adr-structure` requires substance of `## Decision` alone, so a record may leave the other four to the template's comments; `rfc-structure` requires it of every owner's section its weight asks for, and does not report a repeated one.
+`adr-structure` and `rfc-structure` each name the sections their record requires and read them through `section_gaps` in `src/irminsul/checks/sections.py`, which reports a required level-2 section that is absent, repeated, or, when the list says it must be substantive, empty apart from comments and marked prompts. A heading is read as CommonMark reads it, so a section may be underlined with `===` or `---`, and its substance is cut from the lines under that heading, a fenced or an indented code block left out: a required section that holds only one is empty, `adr-structure/empty-decision` for the Decision and `rfc-structure/missing-section` for an owner's section. `adr-structure` requires substance of `## Decision` alone, so a record may leave the other four to the template's comments; `rfc-structure` requires it of every owner's section its weight asks for, and does not report a repeated one. `adr-structure` also reads each record's `governs:`. A stable record whose list is absent, empty or emptied by its own `!` entries is `adr-structure/missing-governs`, and an entry of a stable or draft record that names nothing is `adr-structure/unresolved-governs`; a superseded record is asked neither.
 <!-- anchor: tests/test_headings_are_read_from_the_parse.py#test_a_decision_under_an_underlined_heading_is_read @sha256:157e2476759e -->
-<!-- anchor: tests/test_checks_adr_structure.py#test_a_decision_holding_only_a_code_block_is_empty @sha256:f22bc8c3c0df -->
+<!-- anchor: tests/test_checks_adr_structure.py#test_a_decision_holding_only_a_code_block_is_empty @sha256:fb7e8b9b7543 -->
 <!-- anchor: tests/test_checks_rfc_structure.py#test_an_owners_section_holding_only_a_code_block_is_empty @sha256:ad9ada646663 -->
+<!-- anchor: tests/test_checks_adr_structure.py#test_a_stable_record_with_no_list_is_reported @sha256:5482c01069ef -->
+<!-- anchor: tests/test_checks_adr_structure.py#test_a_draft_with_no_list_is_warned_and_a_superseded_record_is_not_asked @sha256:c80dbb13ff99 -->
 
 ## What a run consists of
 
@@ -245,6 +250,20 @@ A base configuration that does not load is read back through its history. `_base
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_line_above_a_rule_does_not_hide_a_rewrite_of_the_decision @sha256:54c9f79c1dc5 -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_on_the_decision_heading_does_not_hide_a_rewrite_of_the_decision @sha256:5c48c08fe84e -->
 
+`diff-integrity/foundation-changed` compares the body of each doc in the foundation layer at the merge base with where the change ends. `_foundation_changes` reads both through `_body_wording`, which leaves out frontmatter and comments, so an anchor added, retargeted or re-pinned is no change, and then, as `decision-rewritten` does, white space, backticks and an inline link's target. A doc added, deleted, or moved into or out of the layer is reported, except a doc that the change that adopts Irminsul, as `_adopting` judges it, adds to the layer or moves into it: that change is still told of an edit or removal of a foundation doc its base held. A rename inside the layer, once git sees it, is read at its old path, and a doc written where the renamed one was is compared with what the base held there.
+<!-- anchor: tests/test_diff_integrity.py#test_prose_put_inside_a_comment_is_reported @sha256:6000a58014f6 -->
+<!-- anchor: tests/test_diff_integrity.py#test_adopting_irminsul_is_not_told_of_the_foundation_docs_it_adds @sha256:ab573a68dbe7 -->
+<!-- anchor: tests/test_diff_integrity.py#test_adopting_irminsul_is_not_told_of_a_doc_it_moves_into_the_foundation @sha256:d4186c991ead -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_repository_that_already_uses_irminsul_is_told_of_a_new_foundation_doc @sha256:b698d4fa8246 -->
+<!-- anchor: tests/test_diff_integrity.py#test_adopting_irminsul_is_told_of_a_change_to_a_foundation_doc_it_found @sha256:89e14e59111f -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_doc_written_where_a_renamed_foundation_doc_was_is_reported @sha256:4ddac290d4a8 -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_narrowed_non_goal_is_a_hint_naming_the_doc @sha256:16660e2f1c60 -->
+<!-- anchor: tests/test_diff_integrity.py#test_an_edit_that_leaves_the_body_prose_is_not_reported @sha256:dfb739113630 -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_new_foundation_doc_is_reported @sha256:9a5c15bc3e91 -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_deleted_foundation_doc_is_reported @sha256:e9fa665a67bb -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_doc_moved_across_the_foundation_boundary_is_reported @sha256:4d81dbb6c33a -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_foundation_doc_renamed_inside_the_layer_is_not_reported @sha256:583963e538b6 -->
+
 Three removal seals are answered by a trailer, and each names what was removed as its subject, because the trailer step matches a finding by its path and its subject, and one doc can lose two things in one change. `diff-integrity/anchor-removed` names the anchor as `path#symbol`, or as the bare path when it bound a whole file. `diff-integrity/inventory-removed` names the entry as `source#kind`, since a doc may hold two entries on one source. `diff-integrity/implemented-rfc-removed` names the RFC's own path, which is the trailer's path too, so folding an implemented RFC into a decision record has an answer. Without a trailer each stays an error, and a trailer that names one of two removed anchors leaves the other one.
 <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_pruned_paragraph_is_info_quoting_its_reason @sha256:bf7bb4ab1528 -->
 <!-- anchor: tests/test_acknowledgement.py#test_the_same_pruned_paragraph_with_no_trailer_is_an_error @sha256:70be5d9a38c0 -->
@@ -264,14 +283,14 @@ Three removal seals are answered by a trailer, and each names what was removed a
 <!-- anchor: tests/test_diff_integrity.py#test_removing_an_anchor_on_a_directory_is_allowed @sha256:6c9b84eaf0ac -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_trailer_answers_an_anchor_whose_code_went_from_a_file_that_cannot_be_read @sha256:e51066c2e296 -->
 
-`diff-integrity/owner-changed` is reported while a doc that owned a file the change moved to another doc still names it. `leftovers` in `src/irminsul/ownership_moves.py` reads the old owner's body sentence by sentence, with `prose_sentences`, the reader of the review queue, and gives each sentence that names the file by its path or its file name, so the check and the `moved-file` items of `list review --changed` are the same sentences ([new, list and fix](new-list-regen.md)). The finding stands on the old owner at the first such sentence, which it quotes, one for each moved file, with the file as its subject. It stands while any sentence of the old owner names the file, so only taking the name out clears it: a sentence corrected to say where the file went still names it, and is acknowledged by a trailer that names the file, as is any mention that is right. The reading is by name, so it also reports a sentence that uses the file's bare name for another file, as `__init__.py` is every package's, one that names a longer file the name opens, as `a.py.bak`, and a name inside a comment that does not open its line; each takes the same trailer. A split that moves the prose with the file reports nothing, and a link between the two docs answers nothing, since a link says nothing about the prose the old doc kept ([Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md)).
-<!-- anchor: tests/test_diff_integrity.py#test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed @sha256:dcab840a2251 -->
-<!-- anchor: tests/test_diff_integrity.py#test_a_moved_file_the_old_owner_no_longer_names_is_not_reported @sha256:7e66b352fa7d -->
-<!-- anchor: tests/test_diff_integrity.py#test_a_sentence_corrected_to_say_where_the_file_went_still_names_it @sha256:315aaf29f934 -->
+`diff-integrity/owner-changed` is reported while a doc that claimed a file at the base, and no longer does while another doc does, still names it: a file the change moved, or one a second claim was narrowed away from, as when an overlap is fixed. <!-- anchor: tests/test_diff_integrity.py#test_a_second_claim_narrowed_away_is_not_reported_as_a_move @sha256:22c9841dd603 --> `leftovers` in `src/irminsul/ownership_moves.py` reads the old owner's body sentence by sentence, with `prose_sentences`, the reader of the review queue, and gives each sentence that names the file by its path or its file name, so the check and the `moved-file` items of `list review --changed` are the same sentences ([new, list and fix](new-list-regen.md)). The finding stands on the old owner at the first such sentence, which it quotes, one for each moved file, with the file as its subject. It stands while any sentence of the old owner names the file, so only taking the name out clears it: a sentence corrected to say where the file went still names it, and is acknowledged by a trailer that names the file, as is any mention that is right. The reading is by name, so it also reports a sentence that uses the file's bare name for another file, as `__init__.py` is every package's, one that names a longer file the name opens, as `a.py.bak`, and a name inside a comment that does not open its line; each takes the same trailer. A split that moves the prose with the file reports nothing, and a link between the two docs answers nothing, since a link says nothing about the prose the old doc kept ([Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md)).
+<!-- anchor: tests/test_diff_integrity.py#test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed @sha256:5ea8e0896870 -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_moved_file_the_old_owner_no_longer_names_is_not_reported @sha256:f568c9a1740e -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_sentence_corrected_to_say_where_the_file_went_still_names_it @sha256:791866759e7f -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_name_shared_with_another_file_or_opening_a_longer_one_is_reported @sha256:415ff2f79ca6 -->
-<!-- anchor: tests/test_diff_integrity.py#test_a_link_between_the_two_docs_does_not_answer_a_leftover_mention @sha256:51314ada7193 -->
-<!-- anchor: tests/test_diff_integrity.py#test_a_trailer_that_names_the_moved_file_acknowledges_the_old_owners_mention @sha256:6419ee4c69bf -->
-<!-- anchor: tests/test_diff_integrity.py#test_each_moved_file_the_old_owner_names_is_reported_once_at_its_first_sentence @sha256:c78f261c01bf -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_link_between_the_two_docs_does_not_answer_a_leftover_mention @sha256:c253555b7ffb -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_trailer_that_names_the_moved_file_acknowledges_the_old_owners_mention @sha256:070884c41025 -->
+<!-- anchor: tests/test_diff_integrity.py#test_each_moved_file_the_old_owner_names_is_reported_once_at_its_first_sentence @sha256:065f586c302f -->
 
 `diff-integrity/implemented-rfc-changed` asks whether a pin, and the form a re-pin writes one in, are all that tell an implemented RFC from what it was: `with_pins_of` gives the old version the pins of the new one as `anchors --re-pin` would have written them, and the two are then compared whole. So running the re-pin inside one is no change to the record: a re-pin says someone re-read the prose and changes no word of it, and a claim there that drifted would otherwise have no answer. The re-pin writes more than a hash, and each of these is passed over: a claim's `pinned` map, with the whole frontmatter as the YAML writer writes it where a map changed; a marker in the re-pin's own form, which it gives every marker it resolves whether or not the pin moved ([anchors](anchors.md)). Any other edit is still an error, which no trailer answers: a word of prose, a marker spaced any other way, frontmatter laid out again where no claim's pin changed, which is what two re-pins leave when the second brings a pin back to the hash it had. `without_pins`, the reading a pin hashes a doc through and `decision-rewritten` reads a `## Decision` through, compares words and would not do here: under it an anchor marker reads as the words that spell it, so a marker swapped for those words would read as the same record, and so would a comment added under a claim's pins.
 <!-- anchor: src/irminsul/anchors.py#with_pins_of @sha256:54a321bb749f -->
@@ -300,7 +319,10 @@ The rules `rfc-lifecycle`, `rfc-follow-through` and `change-binding` share with 
 
 ## Source inventory and glob resolution
 
-A run walks each scope once — the configured source roots, and the declared test roots under the same policy — and every check reads that walk from the graph's [source tree](docgraph.md) rather than walking for itself. Ownership has one matcher too: `claims_for` in `checks/uniqueness.py` matches `describes` patterns against files and scores their [specificity](../GLOSSARY.md#specificity) for `uniqueness`, both import checks, `co-change`, `context`, and the owner moves `diff-integrity` and `list review` compare across refs. A test file is owned by `owns_tests:` alone, through `resolve_owns_tests` in `declared_tests.py`, which `test-ownership` and the adoption seal read; the readers that ask which doc to read or re-read, such as `co-change`, keep reading `describes:` for a test, and [frontmatter](frontmatter.md) lists them.
+A run walks each scope once — the configured source roots, and the declared test roots under the same policy — and every check reads that walk from the graph's [source tree](docgraph.md) rather than walking for itself. Ownership has one matcher too: `claims_for` in `checks/uniqueness.py` matches each doc's `describes` entries against files as one gitignore list, so an entry that starts with `!` takes files out of its own doc's claim, for `uniqueness`, both import checks, `co-change`, `context`, and the owner moves `diff-integrity` and `list review` compare across refs. It ranks no claim: a reader is given every doc that claims a file, and while there are two `uniqueness/duplicate-claim` is an error. <!-- anchor: tests/test_source_ownership_readers.py#test_every_reader_names_both_docs_that_claim_a_file @sha256:f43a228299e2 --> A test file is owned by `owns_tests:` alone, through `resolve_owns_tests` in `declared_tests.py`, which `test-ownership` and the adoption seal read; the readers that ask which doc to read or re-read, such as `co-change`, keep reading `describes:` for a test, and [frontmatter](frontmatter.md) lists them. `uniqueness` asks the same of decision records: a file, a part of a file or a setting that two stable records' `governs:` cover is `uniqueness/duplicate-governance`, on the later record by path, with the edit that leaves it to either. A part that the record keeping it takes out with a `!` entry is governed after that edit only where some record lists it, and nothing reports one that none does. Two parts of one file overlap when one is inside the other by its dotted name, or, where their finders give lines, when the lines meet.
+<!-- anchor: tests/test_checks_uniqueness.py#test_a_part_inside_a_file_another_record_governs_is_reported @sha256:d66d245044cc -->
+<!-- anchor: tests/test_checks_uniqueness.py#test_two_records_that_share_nothing_are_not_reported @sha256:b70df58fa5bc -->
+<!-- anchor: tests/test_checks_uniqueness.py#test_the_suggested_edit_leaves_only_the_shared_item @sha256:0f5261bf3dc5 -->
 
 No check names a language. What the source walk leaves out of a language's tools, the files `uniqueness` asks no doc to claim, the installed code the file index leaves out and the launchers of its tools that `inventory-drift` looks past are each a list of the language's [profile](languages.md), read from the registry, so a language registered there is known to every check with none edited. The shell's own launchers, such as `sudo` and `env`, are no language's and stay with that check.
 <!-- anchor: tests/test_languages.py#test_no_check_holds_a_name_a_profile_lists @sha256:29c2646a5de0 -->
@@ -310,6 +332,8 @@ No check names a language. What the source walk leaves out of a language's tools
 `diff-integrity/implemented-rfc-changed` follows a re-pin through two texts, each read with every line ending as a newline, and still reports three rare re-pins of an implemented RFC. A record that ends its lines with a carriage return alone and still holds a newline, as after its last line, reaches the re-pin with its carriage returns, and a re-pin that writes a claim's pin and rewrites no marker then lays the frontmatter out without its indentation, where rewriting a marker writes every carriage return back as a newline; writing the record's line endings as newlines first is no change to it, and the re-pin after that is none either. Where a YAML comment after a claim's pins holds an anchor marker, the re-pin pins the marker and then deletes it with the comment, so the two versions hold different markers and no pin is paired, which nothing answers. Two re-pins, the second of which brings a claim's pin back to the hash it had, leave the frontmatter laid out again where no claim's pin changed, which restoring the record's text answers.
 
 Checks do not apply fixes; `irminsul fix` remediates. They do not evaluate prose quality or writing style, and they do not modify source files or docs. Neither the source walk nor the doc walk follows a directory symlink.
+
+Where the lines of two marked regions only partly meet, `uniqueness/duplicate-governance` names the later record's whole region as what both govern, so the edit that removes it from that record leaves its other lines to neither.
 
 `import-deps` reports a `depends_on` that no import backs only where a missing import means something: the two docs own code of a language in common, and every file the depending doc owns of each such language has all its imports placed, which its [reading](languages.md#readers) says. A file whose imports are only partly placed, because a path alias, another package or a missing manifest may stand between two files, or because the file does not parse whole or is not UTF-8, backs the dependencies it finds and denies none, so two components that each own a JavaScript file beside their Python are not judged ([Surface rules and language profiles are data](../decisions/surface-rules-and-language-profiles-are-data.md)).
 <!-- anchor: tests/test_languages_go_reader.py#test_a_depends_on_no_import_backs_is_reported_once_and_one_backed_is_not @sha256:fb06c34dcf38 -->
@@ -353,7 +377,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
 ## Implemented requirements
 
 - **acknowledge-a-reviewed-co-change-or-evidence-drift#trailer-acknowledges-co-change** — A `co-change` warning on a doc SHALL NOT be reported as a warning when a commit in the diff range carries an `Irminsul-Reviewed: co-change <doc> reason="..."` trailer naming that doc with a non-empty reason, unless a later commit in the range changed one of the files the warning lists, and SHALL be reported as an info finding that quotes the reason. (provenance: code; [RFC](../rfcs/acknowledge-a-reviewed-co-change-or-evidence-drift.md))
-  <!-- anchor: src/irminsul/checks/co_change.py#run_co_change @sha256:47b228ca6f0d -->
+  <!-- anchor: src/irminsul/checks/co_change.py#run_co_change @sha256:0ca086a99d38 -->
   <!-- anchor: src/irminsul/checks/acknowledgement.py#acknowledge @sha256:9ef4dde1ac66 -->
 - **acknowledge-a-reviewed-co-change-or-evidence-drift#acknowledgement-needs-reason** — A trailer without a reason, naming no doc, or naming a doc `co-change` does not warn on SHALL acknowledge nothing and SHALL be reported as an info finding. (provenance: code; [RFC](../rfcs/acknowledge-a-reviewed-co-change-or-evidence-drift.md))
   <!-- anchor: src/irminsul/checks/acknowledgement.py#parse @sha256:50dbb5f28023 -->
@@ -405,7 +429,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
 - **every-warning-hint-has-an-answer#every-hint-declares-answer** — Every hint and time code a check explains, info included, SHALL be declared `line`, `trailer`, `pin` or `fix`, and a certain code SHALL be declared `trailer` or not at all; every finding of a code declared `line` SHALL carry a line in a file the ignore-comment pass reads, and every finding of a code declared `trailer` SHALL carry a subject. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
   <!-- anchor: src/irminsul/checks/base.py#Answer @sha256:f32983f141d1 -->
   <!-- anchor: src/irminsul/checks/pipeline.py#answer_of @sha256:2215b944043e -->
-  <!-- anchor: tests/test_finding_codes.py#test_every_code_declares_its_answer @sha256:682bca616d12 -->
+  <!-- anchor: tests/test_finding_codes.py#test_every_code_declares_its_answer @sha256:a1d6b8f5c41e -->
   <!-- anchor: tests/test_finding_codes.py#test_the_declaration_test_catches_a_planted_gap @sha256:7a735c9c7c99 -->
   <!-- anchor: tests/test_check_runner.py#test_the_guard_records_a_line_code_off_every_line_a_comment_covers @sha256:94201683cebf -->
   <!-- anchor: tests/test_check_runner.py#test_the_guard_records_a_trailer_code_without_a_subject @sha256:b5a2631112d4 -->
@@ -470,7 +494,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_cli_check.py#test_a_doc_whose_source_was_committed_forty_days_after_it_is_not_asked_about @sha256:670a178fb7e6 -->
 - **every-warning-hint-has-an-answer#co-change-source-range** — When a run is given `--source-diff` beside `--diff`, `co-change` SHALL also read the source repository's range and report `co-change/unreflected-change` on a doc that claims a file that range changed, as it does for a file the docs repository's range changed, and a trailer on a commit of the source repository's range SHALL acknowledge it. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
   <!-- anchor: src/irminsul/checks/co_change.py#CoChangePass.run @sha256:feee570191fe -->
-  <!-- anchor: src/irminsul/checks/co_change.py#run_co_change @sha256:47b228ca6f0d -->
+  <!-- anchor: src/irminsul/checks/co_change.py#run_co_change @sha256:0ca086a99d38 -->
   <!-- anchor: tests/test_private_docs_siblings.py#test_a_code_change_in_the_other_repository_asks_the_doc_that_claims_it @sha256:357cf5b41157 -->
   <!-- anchor: tests/test_private_docs_siblings.py#test_a_trailer_on_a_commit_of_the_code_repository_answers_its_change @sha256:b887d6663d7a -->
 - **every-warning-hint-has-an-answer#fenced-lines-ignorable** — A standalone ignore comment directly above a fenced block SHALL cover every line of that block, and an `ignore-start` and `ignore-end` pair SHALL cover the fenced lines between them; a comment written inside a fence SHALL NOT be read. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
@@ -480,12 +504,12 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_ignore_comments.py#test_a_comment_inside_a_fence_covers_nothing_and_is_not_reported @sha256:ca8afbb6485a -->
 - **every-warning-hint-has-an-answer#line-less-warnings-answered** — `diff-integrity/decision-rewritten` SHALL be acknowledged by a trailer naming the record; `diff-integrity/owner-changed` SHALL be reported only while the old owner's body still names the moved file, on that doc, and SHALL be acknowledged by a trailer naming the file; `rfc-follow-through/stable-doc-links-draft-rfc` SHALL carry the line of its link; and `import-deps` SHALL count a call of `importlib.import_module` with a string literal as an import. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:79fffc62228e -->
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_owner_changes @sha256:23d29efb3219 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_owner_changes @sha256:18e4fd0b59cc -->
   <!-- anchor: src/irminsul/checks/rfc_follow_through.py#RfcFollowThroughCheck._check_draft @sha256:9fe3c7496b7c -->
   <!-- anchor: src/irminsul/languages/python_reader.py#_dynamic_imports @sha256:36a66cce2b3f -->
   <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_typo_fix_in_a_decision_is_info_under_its_own_code @sha256:9c3e7ce88630 -->
-  <!-- anchor: tests/test_diff_integrity.py#test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed @sha256:dcab840a2251 -->
-  <!-- anchor: tests/test_diff_integrity.py#test_a_trailer_that_names_the_moved_file_acknowledges_the_old_owners_mention @sha256:6419ee4c69bf -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed @sha256:5ea8e0896870 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_trailer_that_names_the_moved_file_acknowledges_the_old_owners_mention @sha256:070884c41025 -->
   <!-- anchor: tests/test_checks_rfc_lifecycle.py#test_an_ignore_comment_answers_a_link_to_a_draft_rfc_until_the_rfc_is_decided @sha256:69dae2893519 -->
   <!-- anchor: tests/test_checks_dependency.py#test_every_python_import_form_backs_a_dependency @sha256:27e36f5d464b -->
 - **every-warning-hint-has-an-answer#narrowing-of-present-files-is-certain** — `diff-integrity/files-dropped`, certain, SHALL be reported when a change removes a source root that still holds files, removes a test root or empties `paths.test_patterns` while test files exist, or removes an `extra_docs` entry whose file still exists, and a trailer naming the setting's dotted name SHALL accept it. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
@@ -514,3 +538,21 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: src/irminsul/checks/code_spans.py#code_spans @sha256:7c660f903663 -->
   <!-- anchor: tests/test_checks_inventory_drift.py#test_a_command_across_two_lines_is_one_span_judged_on_the_line_it_opens_on @sha256:0bafed83e2a1 -->
   <!-- anchor: tests/test_checks_code_references.py#test_a_code_name_inside_a_comment_is_still_checked @sha256:d240b8237211 -->
+- **a-source-file-has-one-claim#a-file-two-docs-claim-is-an-error** — `uniqueness` SHALL report `uniqueness/duplicate-claim` for each source file that the `describes:` of two or more docs match, naming every such doc and the pattern that matched, and SHALL NOT report a file exactly one doc's claim matches. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
+  <!-- anchor: src/irminsul/checks/uniqueness.py#UniquenessCheck.run @sha256:cde3249d5e55 -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_a_parent_wildcard_over_a_childs_file_is_an_error_that_names_both_docs @sha256:7520162bb27a -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_a_wildcard_that_overlaps_nothing_is_not_reported @sha256:dd44930a6cd4 -->
+- **a-source-file-has-one-claim#an-exclusion-removes-files-from-its-docs-claim** — A `describes:` entry that starts with `!` SHALL remove the files it matches from its own doc's claim, read in gitignore order with the other entries, so they count toward neither that doc's ownership nor an overlap. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
+  <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:200f31253f7e -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_a_carve_out_from_a_glob_leaves_the_file_to_the_doc_that_names_it @sha256:d614351df6c9 -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_an_exclusion_no_other_doc_picks_up_leaves_the_file_undocumented @sha256:1e25c49bed25 -->
+- **a-source-file-has-one-claim#ownership-has-no-tie-break** — Every reader that asks which doc owns a source file SHALL get every doc whose claim matches it, with no ranking among them. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
+  <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:200f31253f7e -->
+  <!-- anchor: tests/test_source_ownership_readers.py#test_every_reader_names_both_docs_that_claim_a_file @sha256:f43a228299e2 -->
+- **a-change-to-the-foundation-asks-for-the-owners-sign-off#foundation-edit-is-reported** — Under `--diff`, a foundation doc whose body prose differs between the merge base and the working tree SHALL be reported as `diff-integrity/foundation-changed`, a hint, naming the doc, and so SHALL a foundation doc the change deletes or moves out of the layer. A change to a doc's frontmatter alone SHALL NOT be reported, nor SHALL a doc added to the layer by a change whose merge base holds neither an Irminsul config nor a baseline. (provenance: code; [RFC](../rfcs/a-change-to-the-foundation-asks-for-the-owners-sign-off.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_foundation_changes @sha256:9e6cc3efc0e6 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_narrowed_non_goal_is_a_hint_naming_the_doc @sha256:16660e2f1c60 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_an_edit_that_leaves_the_body_prose_is_not_reported @sha256:dfb739113630 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_adopting_irminsul_is_not_told_of_the_foundation_docs_it_adds @sha256:ab573a68dbe7 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_deleted_foundation_doc_is_reported @sha256:e9fa665a67bb -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_doc_moved_across_the_foundation_boundary_is_reported @sha256:4d81dbb6c33a -->
