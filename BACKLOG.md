@@ -718,6 +718,14 @@ and `Path.is_file` raise what the functions of `os.path` answer with False; Pyth
 False too. `context` asks them in several modules, the first in `_repo_relative` of
 `src/irminsul/context.py`.
 
+### `the-doc-walk-skips-a-junction-that-git-and-the-source-walk-enter`
+
+On Windows the doc walk (`_walk_docs` in `src/irminsul/docgraph.py`) enters no directory
+junction, while the source walk does and git lists the files under one (run on 2026-12-29). A doc
+behind a junction is therefore unread on that machine and read in a clone, which holds it in an
+ordinary folder. The skip is there for a junction that leads back to a folder above it: with one, the
+source walk read one file 64 times, until Windows refused the path, and `git add` failed.
+
 ### `other-checks-still-ask-the-disk-about-a-named-path`
 
 `path_exists` in `src/irminsul/checks/file_paths.py` decides from what git lists and the source
