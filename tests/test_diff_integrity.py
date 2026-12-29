@@ -2924,7 +2924,9 @@ def test_repointing_the_foundation_layer_takes_no_doc_out_of_it(tmp_path: Path) 
 
     assert _foundation_reports(tmp_path, base) == []
     write(tmp_path, _FOUNDATION, _narrowed())
-    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+    (found,) = findings_of(tmp_path, _FOUNDATION_CHANGED, "--diff", base)
+    assert found["path"] == _FOUNDATION
+    assert "had its body prose changed" in found["message"]
 
 
 def test_a_trailer_naming_the_doc_accepts_its_foundation_edit(tmp_path: Path) -> None:
