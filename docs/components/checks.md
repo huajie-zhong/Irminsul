@@ -522,7 +522,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_checks_inventory_drift.py#test_a_command_across_two_lines_is_one_span_judged_on_the_line_it_opens_on @sha256:0bafed83e2a1 -->
   <!-- anchor: tests/test_checks_code_references.py#test_a_code_name_inside_a_comment_is_still_checked @sha256:d240b8237211 -->
 - **a-source-file-has-one-claim#a-file-two-docs-claim-is-an-error** — `uniqueness` SHALL report `uniqueness/duplicate-claim` for each source file that the `describes:` of two or more docs match, naming every such doc and the pattern that matched, and SHALL NOT report a file exactly one doc's claim matches. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
-  <!-- anchor: src/irminsul/checks/uniqueness.py#UniquenessCheck.run @sha256:7f5795632d31 -->
+  <!-- anchor: src/irminsul/checks/uniqueness.py#UniquenessCheck.run @sha256:cde3249d5e55 -->
   <!-- anchor: tests/test_checks_uniqueness.py#test_a_parent_wildcard_over_a_childs_file_is_an_error_that_names_both_docs @sha256:7520162bb27a -->
   <!-- anchor: tests/test_checks_uniqueness.py#test_a_wildcard_that_overlaps_nothing_is_not_reported @sha256:dd44930a6cd4 -->
 - **a-source-file-has-one-claim#an-exclusion-removes-files-from-its-docs-claim** — A `describes:` entry that starts with `!` SHALL remove the files it matches from its own doc's claim, read in gitignore order with the other entries, so they count toward neither that doc's ownership nor an overlap. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
