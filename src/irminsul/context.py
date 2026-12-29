@@ -26,7 +26,7 @@ from irminsul.checks.globs import (
     external_display_for_path,
     inclusions,
     is_configured_source_path,
-    resolve_display_path,
+    on_disk,
 )
 from irminsul.checks.pipeline import RunResult, failing_findings, run_checks, run_delta
 from irminsul.checks.uniqueness import resolve_claims
@@ -471,9 +471,7 @@ def build_context_report(
             )
         pending, unmatched = _pending_for_changed(graph, list(changed))
         touched = changed
-        ends = EvidenceReader(
-            _sides(graph, committed_only), config.paths.source_roots, graph.source
-        )
+        ends = EvidenceReader(_sides(graph, committed_only), graph)
 
     # Topic mode's inputs are query terms, not paths, so it has no subject files.
     subjects: set[str] = set()
@@ -735,8 +733,7 @@ def _pending_for_path(
     graph: DocGraph,
     target_path: Path,
 ) -> tuple[list[_PendingResult], list[UnmatchedPath]]:
-    source_roots = graph.config.paths.source_roots if graph.config is not None else []
-    rel, exists = _repo_relative(repo_root, target_path, source_roots)
+    rel, exists = _repo_relative(repo_root, graph, target_path)
     display = rel.as_posix()
     missing = () if exists else (display,)
 
@@ -988,7 +985,7 @@ def _declared_test_routes(
     }
 
 
-def _repo_relative(repo_root: Path, raw_path: Path, source_roots: list[str]) -> tuple[Path, bool]:
+def _repo_relative(repo_root: Path, graph: DocGraph, raw_path: Path) -> tuple[Path, bool]:
     """The display spelling of a path, whether the file is there, or a `ContextError`.
 
     A path inside the invocation root answers repo-relative. Failing that, the value is
@@ -1015,19 +1012,19 @@ def _repo_relative(repo_root: Path, raw_path: Path, source_roots: list[str]) -> 
         try:
             rel = resolved.relative_to(repo_root.resolve())
         except ValueError as exc:
-            display_spelling = external_display_for_path(repo_root, source_roots, resolved)
+            display_spelling = external_display_for_path(graph, resolved)
             if display_spelling is not None:
                 return Path(PurePosixPath(display_spelling)), True
             raise ContextError(f"path is outside the repo: {raw_path}") from exc
         return Path(PurePosixPath(*rel.parts)), True
 
     display = PurePosixPath(raw_path.as_posix())
-    if not raw_path.is_absolute() and resolve_display_path(repo_root, source_roots, str(display)):
+    if not raw_path.is_absolute() and on_disk(graph, str(display)):
         return Path(display), True
     repo_abs = repo_root.resolve()
     if resolved.is_relative_to(repo_abs):
         return Path(PurePosixPath(*resolved.relative_to(repo_abs).parts)), False
-    not_yet = external_display_for_path(repo_root, source_roots, resolved, not_yet_created=True)
+    not_yet = external_display_for_path(graph, resolved, not_yet_created=True)
     if not_yet is not None:
         return Path(PurePosixPath(not_yet)), False
     raise ContextError(f"path is outside the repo: {raw_path}")
@@ -1694,7 +1691,9 @@ def _resolve_base(repo_root: Path, base_ref: str | None, committed_only: bool) -
     """Where the change starts, as `resolve_base` answers it."""
     from irminsul.change.report import resolve_base
 
-    return resolve_base(GitReader(), repo_root, base_ref, committed_only=committed_only)
+    return resolve_base(
+        GitReader(project=repo_root), repo_root, base_ref, committed_only=committed_only
+    )
 
 
 def _change_range(base: ResolvedBase | None, committed_only: bool) -> ChangeRange | None:

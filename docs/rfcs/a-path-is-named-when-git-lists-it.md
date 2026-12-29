@@ -3,9 +3,18 @@ id: a-path-is-named-when-git-lists-it
 title: "A path is named when git lists it"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
+  - adoption-record
+  - anchors
+  - baseline
   - checks
+  - cli
+  - context
+  - docgraph
+  - git
+  - init
+  - new-list-regen
 resolved_by: docs/decisions/code-is-named-in-code-spans-and-bound-by-anchors.md
 summary: A path a doc names exists when git lists it or the source walk holds it, not when a file happens to be on one machine's disk, so the same tree gives the same findings everywhere.
 required_updates: []
@@ -42,8 +51,8 @@ Answered by the owner on 2026-10-29:
   (`evidence-path-missing`, through `resolve_display_path` in `checks/globs.py`, which calls
   `.exists()` today). One listing per repository serves both: a sibling source repository is
   listed in its own repository. `resolve_display_path` also serves `checks/globs.py` itself and
-  `_evidence_exists` in `checks/diff_integrity.py`, which asks whether a removed claim's
-  evidence survives, so both follow the same listing. Other probes of the disk for a path a doc
+  `EvidenceReader` in `src/irminsul/evidence.py`, which `diff-integrity` asks whether a removed
+  claim's evidence survives, so both follow the same listing. Other probes of the disk for a path a doc
   names, behind `links/broken-link`, `coverage/tests-path-missing` and
   `claim-anchor/missing-file`, are outside this RFC.
 - **The record it corrects.** `code-is-named-in-code-spans-and-bound-by-anchors` says a path is
@@ -105,6 +114,6 @@ Outside a git repository, a named path SHALL exist when it is on disk.
 ## Resolution
 
 Accepted by the owner on 2026-10-29, with the answer recorded under Decisions, and resolved by
-[Code is named in code spans and bound by anchors](../decisions/code-is-named-in-code-spans-and-bound-by-anchors.md), which states the rule as accepted and not yet implemented beside the clause it replaces,
+[Code is named in code spans and bound by anchors](../decisions/code-is-named-in-code-spans-and-bound-by-anchors.md), which at acceptance stated the rule as accepted and not yet implemented beside the clause it replaces,
 with a dated item under its Changes. It was accepted at the second history reset, so the
 correction is an edit of that record in place rather than a new record.

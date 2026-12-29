@@ -8,7 +8,7 @@ is split, resolved and compared by one rule, at the head of a change and at its 
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path, PurePosixPath
@@ -20,8 +20,8 @@ from irminsul.git.changes import GitChangesError, exists_at_ref, file_at_ref, re
 from irminsul.parts import split_part
 
 if TYPE_CHECKING:
+    from irminsul.docgraph import DocGraph
     from irminsul.git.reader import GitReader
-    from irminsul.inventory.base import SourceReader
 
 UNRESOLVED = ("missing_symbol", "unsupported", "missing_file")
 """What a part that names nothing resolves as: a name its file's finder does not know, a
@@ -54,16 +54,14 @@ class Entry:
         return None if self.found is None else pin_of(self.found)
 
 
-def resolve_entry(
-    repo_root: Path, source_roots: Sequence[str], spelling: str, reader: SourceReader
-) -> Entry:
+def resolve_entry(graph: DocGraph, spelling: str) -> Entry:
     """An entry split at its first `#`: the path is what exists, is of a state and has an
     owner, and the part is found in the file as an anchor's part is."""
     from irminsul.checks.globs import resolve_display_path
 
     path, part = split_part(spelling)
-    file = resolve_display_path(repo_root, list(source_roots), path)
-    found = None if part is None or file is None else resolve_evidence(file, part, reader)
+    file = resolve_display_path(graph, path)
+    found = None if part is None or file is None else resolve_evidence(file, part, graph.source)
     return Entry(Path(path), file, part, found)
 
 
@@ -123,36 +121,37 @@ class Sides:
 
 @dataclass(frozen=True)
 class EvidenceReader:
-    """Reads what an entry names at each end of a change, with the run's reader of sources."""
+    """Reads what an entry names at each end of a change, with the graph's reader of sources."""
 
     sides: Sides
-    source_roots: Sequence[str]
-    reader: SourceReader
-
-    def _outside(self, path: str) -> Path | None:
-        """Where `path` leads when that is outside this repository: a file of a sibling
-        source root, which no commit of this repository holds, so only the disk has it."""
-        from irminsul.checks.globs import resolve_display_path
-
-        located = resolve_display_path(self.sides.repo_root, list(self.source_roots), path)
-        if located is None or located.is_relative_to(self.sides.repo_root):
-            return None
-        return located
+    graph: DocGraph
 
     def after(self, entry: str) -> Resolution:
         """What `entry` resolves to as the change leaves it. A bare path resolves where a
         file or a directory is there; a part is found in the file's text at that end. A
         path is read as `resolve_display_path` reads one: with either slash, and naming
-        nothing where it is absolute or climbs out of the repository."""
+        nothing where it is absolute or climbs out of the repository. In the working tree
+        that function also says whether the path is there, so a file git ignores is not, as
+        it is not at a commit."""
+        from irminsul.checks.globs import resolve_display_path
+
         spelled, part = split_part(entry)
-        outside = self._outside(spelled)
-        if outside is not None and part is None:
-            return Resolution("ok" if outside.exists() else "missing_file")
-        if outside is not None:
-            return resolve_evidence(outside, part, self.reader)
         relative = PurePosixPath(spelled.replace("\\", "/"))
         path = relative.as_posix()
-        if relative.is_absolute() or ".." in relative.parts or not self.sides.holds(path):
+        located = resolve_display_path(self.graph, spelled)
+        if located is not None and not located.is_relative_to(self.sides.repo_root):
+            return (
+                Resolution("ok")
+                if part is None
+                else resolve_evidence(located, part, self.graph.source)
+            )
+        if self.sides.head is None:
+            held = located is not None
+        else:
+            held = (
+                not relative.is_absolute() and ".." not in relative.parts and self.sides.holds(path)
+            )
+        if not held:
             return Resolution("missing_file")
         if part is None:
             return Resolution("ok")
@@ -160,7 +159,7 @@ class EvidenceReader:
         text = self.sides.after(path)
         if text is None and not target.is_dir():
             return Resolution("unreadable")
-        return resolve_revision(target, text, part, self.reader)
+        return resolve_revision(target, text, part, self.graph.source)
 
     def gone(self, entry: str) -> bool:
         """Whether it is known that nothing is left for `entry` to name after the change,
@@ -177,7 +176,7 @@ class EvidenceReader:
         spelled, part = split_part(entry)
         path = PurePosixPath(spelled.replace("\\", "/")).as_posix()
         target = self.sides.repo_root / path
-        before = resolve_revision(target, self.sides.before(path), part, self.reader)
+        before = resolve_revision(target, self.sides.before(path), part, self.graph.source)
         after = self.after(entry)
         if "unreadable" in (before.status, after.status):
             return True

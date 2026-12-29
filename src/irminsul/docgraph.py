@@ -336,31 +336,19 @@ class DocGraph:
         the base side of `--delta`, asks for itself without discarding what this one read.
         """
         if self._git is None:
-            self._git = GitReader(pending=None if self.committed_only else pending_time(self.now))
+            pending = None if self.committed_only else pending_time(self.now)
+            self._git = GitReader(pending, project=self.repo_root)
         return self._git
 
     @cached_property
-    def listed_files(self) -> frozenset[str]:
-        """The files git lists, tracked or not yet ignored, or those on disk where git answers
-        nothing, and the files the source and test walks hold."""
-        from irminsul.checks.file_paths import files_on_disk
+    def present_files(self) -> frozenset[str]:
+        """The files of the project that are there: of those of `files_held`, each that
+        `holds_file` holds, and those the source and test walks hold."""
+        from irminsul.checks.file_paths import files_held
 
         assert self.repo_root is not None
-        listing = self.git.text_live(
-            self.repo_root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"
-        )
-        if listing is None:
-            files = set(files_on_disk(self.repo_root))
-        else:
-            files = {display for display in listing.split("\0") if display}
-        files.update(self._managed_displays)
-        return frozenset(files)
-
-    @cached_property
-    def present_files(self) -> frozenset[str]:
-        """The listed files that are there: git still lists one that was deleted and not
-        staged."""
-        return frozenset(filter(self.holds_file, self.listed_files))
+        files = files_held(self.git, self.repo_root)
+        return self._managed_displays.union(filter(self.holds_file, files))
 
     @cached_property
     def _managed_displays(self) -> frozenset[str]:

@@ -681,13 +681,55 @@ with `resolve`, which reads the file on disk, and asks the two seals on claims t
 file is then deleted and not committed, and `check --diff <base> --committed-only` reports
 nothing, where the same steps with a claim report `diff-integrity/claim-removed`. It was
 so before the seal asked `Resolution.gone`, and the reviewer of pull request #40 found it.
-`EvidenceReader.after` is not a drop-in, in three ways. It reads a directory and a whole file
+`EvidenceReader.after` is not a drop-in, in four ways. It reads a directory and a whole file
 that does not parse as there, where `resolve` reads the first as missing and the second as
 unreadable. It reads a path that climbs out of the repository with `..` as missing, since
 `resolve_display_path` in `src/irminsul/checks/globs.py` names nothing for one, where
 `resolve` joins the path to the repository root and reads the file, so the seal reports
-that removal today and would let it go. One reader for both seals has to settle those
-three first.
+that removal today and would let it go. And it reads a file git ignores as missing, where
+`resolve` reads the copy on disk. One reader for both seals has to settle those four first.
+
+### `a-path-written-with-backslashes-is-named-on-windows-only`
+
+A code span `src\a.py` names the file on Windows and is `code-references/unknown-path` on Linux
+(run on 2026-12-29), because `FileIndex.holds` in `src/irminsul/checks/file_paths.py` joins the
+span as the machine's own paths are joined. Reading a backslash as a slash everywhere, or nowhere,
+changes what the check reports.
+
+### `governs-cannot-name-a-submodule-or-a-file-in-it`
+
+A code span and a claim's evidence name a file of a checked-out submodule, and a decision record's
+`governs: vendor/s.txt` is `adr-structure/unresolved-governs` for the same file (run on
+2026-12-29). `DocGraph.present_files` holds what the project's own repository lists, where a
+submodule is one entry that is no file, so `vendor` and `vendor/**` resolve to nothing either.
+
+### `a-part-of-a-file-a-sparse-checkout-leaves-out-is-said-to-be-no-file`
+
+Git lists a tracked file that a sparse checkout leaves off the disk, so a claim's evidence
+`lib/m.py` exists there and `lib/m.py#f` is `claim-provenance/evidence-part-unsupported` with "it
+is not a file" and advice to mark the lines (run on 2026-12-29). The message could say that the
+file is not checked out.
+
+### `context-ends-on-a-path-it-cannot-read`
+
+On Python 3.12 and 3.13, `irminsul context` ends in a traceback for a path longer than a file name
+may be and for one in a folder that cannot be read (run on Linux on 2026-12-29). There `Path.exists`
+and `Path.is_file` raise what the functions of `os.path` answer with False; Python 3.14's answer
+False too. `context` asks them in several modules, the first in `_repo_relative` of
+`src/irminsul/context.py`.
+
+### `other-checks-still-ask-the-disk-about-a-named-path`
+
+`path_exists` in `src/irminsul/checks/file_paths.py` decides from what git lists and the source
+walk holds whether a path in a code span or a claim's evidence exists. `links/broken-link` in
+`src/irminsul/checks/links.py`, `coverage/tests-path-missing` in
+`src/irminsul/checks/coverage.py`, `claim-anchor/missing-file`, through `resolve` in
+`src/irminsul/anchors.py`, and `test-ownership/owned-test-missing` for an `owns_tests:`
+entry, through `test_owners` in `src/irminsul/docgraph.py`, still ask the disk, which the RFC
+that wrote the rule left out or did not name. So a
+link to a generated file git ignores passes on the machine that built it and is an error in a
+fresh clone. Read in the code on 2026-12-28, not run. All four codes are certain, so moving them
+to the rule changes what the gate fails on, and that is the owner's call.
 
 ### `drift-findings-carry-no-subject`
 
@@ -2168,10 +2210,10 @@ With `source_roots = ["../code"]`, `source_excludes = ["*.md"]` and a `README.md
 repositories, a claim's evidence `README.md#install` is looked for in the code repository's file,
 which the source walk leaves out, so a part this repository's file holds is
 `claim-provenance/evidence-part-missing` (run on 2026-12-29). `resolve_display_path` in
-`src/irminsul/checks/globs.py` knows the built-in excludes and not the configured ones, or what
-git ignores. `locate_display` there asks the walk first, as `context` and `governs:` do. It asks
-`resolve_display_path` for a test, so a file of the source root that git ignores hides a test of
-the same name under a sibling test root.
+`src/irminsul/checks/globs.py` knows the built-in excludes and what git ignores, and not the
+configured excludes. `locate_display` there asks the walk first, as `context` and `governs:` do.
+After it, `locate_display` asks the disk, so a file of the source root that git ignores hides a
+test of the same name under a sibling test root.
 
 ### `siblings-a-test-is-said-not-to-exist`
 

@@ -43,6 +43,7 @@ from irminsul.checks.globs import (
     external_display_for_path,
     inclusions,
     is_exclusion,
+    on_disk,
     resolve_display_path,
 )
 from irminsul.checks.render import (
@@ -1687,7 +1688,7 @@ def _re_pin(
             return 2
 
     def locate(spelling: str) -> Path | None:
-        return resolve_display_path(repo_root, config.paths.source_roots, spelling)
+        return resolve_display_path(graph, spelling)
 
     moved: dict[Path, tuple[list[str], list[str], list[str]]] = {}
 
@@ -2075,7 +2076,7 @@ def change_finalize(
     from irminsul.change.finalize import parse_binding_flags, plan_finalize, refuse_uncommitted_work
 
     repo_root, config = _load_repo(path)
-    refuse_uncommitted_work(GitReader(), repo_root)
+    refuse_uncommitted_work(GitReader(project=repo_root), repo_root)
     graph = build_graph(repo_root, config)
     bindings = parse_binding_flags(anchor or [], "--anchor")
     owners = parse_binding_flags(owner or [], "--owner")
@@ -2268,13 +2269,13 @@ def new_component(
 
     repo_root, config = _load_repo(path)
 
-    roots = config.paths.source_roots
+    graph = build_graph(repo_root, config)
 
     def claim(value: str) -> str:
         if is_exclusion(value):
             return f"!{claim(value[1:])}"
         rel = normalize_claim_path(repo_root, value)
-        external = external_display_for_path(repo_root, roots, repo_root / rel)
+        external = external_display_for_path(graph, repo_root / rel)
         return external if external is not None and rel.startswith("../") else rel
 
     describes_rel = [claim(value) for value in describes or []]
@@ -2284,7 +2285,7 @@ def new_component(
         # check would false-warn on every wildcard.
         if (
             not (repo_root / rel).exists()
-            and resolve_display_path(repo_root, roots, rel) is None
+            and not on_disk(graph, rel)
             and not glob.glob(str(repo_root / rel), recursive=True)
         ):
             typer.echo(typer.style(f"warning: path does not exist: {rel}", fg="yellow"))
@@ -2294,7 +2295,6 @@ def new_component(
     # `resolve_destination` here first and must be reported as a usage error, as `new adr`
     # reports it.
     resolve_destination(repo_root, probe, config)
-    graph = build_graph(repo_root, config)
     owned = current_owners(graph, describes_rel)
     owned.pop(resolve_id(resolve_destination(repo_root, probe, config)), None)
     unnamed = {doc: files for doc, files in owned.items() if doc not in (split_from or [])}
@@ -2331,9 +2331,7 @@ def new_component(
                     seen.add(item.identity)
                     contributing.add(rel)
                     display = item.display or rel
-                    target = resolve_display_path(repo_root, roots, display) or (
-                        repo_root / display
-                    )
+                    target = resolve_display_path(graph, display) or repo_root / display
                     rows.append(
                         {
                             "identity": item.identity,
@@ -2512,7 +2510,7 @@ def list_review(
         )
     repo_root, config = _load_repo(path)
 
-    git = GitReader()
+    git = GitReader(project=repo_root)
     changed_lines = None
     since: str | None = None
     compared_with: str | None = None

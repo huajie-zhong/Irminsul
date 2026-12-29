@@ -16,6 +16,13 @@ from typing import TYPE_CHECKING, cast
 if TYPE_CHECKING:
     from irminsul.git.mtime import GitTime
 
+_NAMES_ONE_REPOSITORY = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")
+
+
+def _without(*names: str) -> dict[str, str]:
+    """This process's environment without `names`."""
+    return {name: value for name, value in os.environ.items() if name not in names}
+
 
 class GitReader:
     """Runs git, keeping the answers that cannot change while one invocation runs.
@@ -24,7 +31,8 @@ class GitReader:
     commit, a ref or the history holds, and where a directory sits in its repository, are
     fixed for the life of an invocation. `run_live` and `text_live` keep nothing, for the
     questions whose answer is the working tree — its status, a diff against it, its untracked
-    files — which change when a file is written.
+    files — which change when a file is written. `remember` keeps what a caller derives, from
+    either kind.
 
     A ref name such as `HEAD` is assumed not to move during an invocation, because nothing
     in Irminsul commits in-process; code that commits must use a new graph or `run_live`.
@@ -35,7 +43,10 @@ class GitReader:
     `ResourceWarning`, which this project's `filterwarnings = ["error"]` turns into a failure.
     """
 
-    def __init__(self, pending: GitTime | None = None) -> None:
+    def __init__(self, pending: GitTime | None = None, project: Path | None = None) -> None:
+        """`project` is the folder of the project the command runs on, so that what a hook says
+        about its repository is read as that repository's alone (`_environment`)."""
+        self._project = project
         self.pending = pending
         """The instant a path with uncommitted changes reads as last changed, for every
         reader of history; None reads commits alone."""
@@ -51,8 +62,51 @@ class GitReader:
 
     def run_live(self, repo_root: Path, *args: str) -> subprocess.CompletedProcess[str]:
         """`git -C repo_root args`, asked every time."""
+        return self._run(repo_root, args, self._environment(repo_root))
+
+    def _environment(self, directory: Path) -> dict[str, str] | None:
+        """The environment for git at `directory`, or None to inherit this process's whole.
+
+        A git hook, or a user, may name the project's repository, work tree or index in the
+        environment, and git then answers from that one wherever it is asked. A directory of
+        another repository, below the project or outside it, is therefore asked without them.
+        """
+        if self._project is None or not any(name in os.environ for name in _NAMES_ONE_REPOSITORY):
+            return None
+        project = self._project
+        tree, env = self.remember("project-tree", lambda: self._work_tree_of(project))
+        at = directory.resolve()
+        for folder in (at, *at.parents):
+            if folder == tree:
+                return env
+            if (folder / ".git").exists():
+                break
+        return _without(*_NAMES_ONE_REPOSITORY)
+
+    def _work_tree_of(self, project: Path) -> tuple[Path, dict[str, str] | None]:
+        """The root of the project's work tree, and the environment for git inside it.
+
+        `GIT_DIR` alone, as git gives it to a hook in a linked worktree, makes git take the
+        directory it is asked in for that root. It is left out where git finds the same
+        repository without it.
+        """
+        env = None
+        if "GIT_DIR" in os.environ and "GIT_WORK_TREE" not in os.environ:
+            found = self._run(project, ("rev-parse", "--absolute-git-dir"), _without("GIT_DIR"))
+            named = Path(os.environ["GIT_DIR"]).resolve()
+            if not found.returncode and Path(found.stdout.rstrip("\r\n")).resolve() == named:
+                env = _without("GIT_DIR")
+        top = self._run(project, ("rev-parse", "--show-toplevel"), env)
+        root = project if top.returncode else Path(top.stdout.rstrip("\r\n"))
+        return root.resolve(), env
+
+    @staticmethod
+    def _run(
+        directory: Path, args: tuple[str, ...], env: dict[str, str] | None
+    ) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
-            ["git", "-C", str(repo_root), *args],
+            ["git", "-C", str(directory), *args],
+            env=env,
             check=False,
             capture_output=True,
             text=True,

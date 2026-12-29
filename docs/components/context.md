@@ -39,7 +39,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:47bb2bd80ed8
+      src/irminsul/context.py: sha256:86f1421cd37b
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs, governing records, sign-offs and next commands before an edit, findings after it.
 implements:
@@ -54,7 +54,7 @@ implements:
 `irminsul context` tells an agent what governs a file before and after it edits one: the doc that owns the path, the tests that doc declares and the ones that import the file, the dependencies that doc declares, active [RFCs](../GLOSSARY.md#rfc) that affect it, the decision records that govern it, the docs that name the file's code, the sign-offs on it, and the next commands to run. After the edit it says less, because an edit's packet is about the change: each owning doc with the changed files it owns, and the findings the change caused. It is a runtime lookup over the current [DocGraph](docgraph.md), not a generated artifact, and it is a starting map rather than the documentation itself: its excerpts are bounded, so read the owning doc it names before changing code.
 
 The command takes exactly one input mode, and `irminsul context --help` says what each takes: `<path...>` is the packet to read before editing, `--topic` finds the docs for a concept, and `--after-edit` maps the change made and is the one mode that runs checks. That change is the one `check --diff` judges ([A change is judged from its merge base to the working tree](../decisions/a-change-is-judged-from-its-merge-base-to-the-working-tree.md)). A source file under a configured root outside the repository, such as the sibling code repository of the [private-docs layout](../guides/private-docs.md), is named by the display spelling `describes:` uses, and its filesystem path maps to that spelling. A path that is not on disk yet is answered too, because that is when an agent asks which doc a new file belongs to: `_repo_relative` gives it the spelling it would have, the owner is the doc whose `describes` glob covers it, and `ContextResult.missing_inputs` (or `UnmatchedPath.missing`, where no glob does) says the file does not exist. A path outside the repository and every configured root is refused whether or not it exists.
-<!-- anchor: src/irminsul/context.py#_repo_relative @sha256:5ce500137ae9 -->
+<!-- anchor: src/irminsul/context.py#_repo_relative @sha256:1ee947247a89 -->
 <!-- anchor: src/irminsul/context.py#ContextResult.missing_inputs @sha256:244fe8cd607f -->
 <!-- anchor: src/irminsul/context.py#UnmatchedPath.missing @sha256:7f726f922998 -->
 
@@ -312,7 +312,7 @@ Content extraction does not rank relationships, estimate tokens, perform semanti
   <!-- anchor: tests/test_cli_context.py#test_an_option_two_commands_declare_counts_only_beside_its_command @sha256:31f54dc7e6eb -->
 - **claim-evidence-names-a-part#review-matches-evidence-by-path** — `irminsul context` and `irminsul list review` SHALL match an evidence entry to a file by its path. In after-change mode, an entry that names a part SHALL keep its claim only when the part hashes differently at the base than in the working tree, resolves on one side only, or could not be read on a side. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
   <!-- anchor: src/irminsul/context.py#claim_reviews_for_paths @sha256:eb101cc2588c -->
-  <!-- anchor: src/irminsul/evidence.py#EvidenceReader.part_changed @sha256:d32f7851f93a -->
+  <!-- anchor: src/irminsul/evidence.py#EvidenceReader.part_changed @sha256:fd4f652e2d13 -->
   <!-- anchor: tests/test_part_review.py#test_a_change_to_another_part_of_the_file_asks_nothing @sha256:b421a6d4e2e0 -->
   <!-- anchor: tests/test_part_review.py#test_a_change_to_the_cited_part_asks_and_names_it @sha256:1208f377d45c -->
   <!-- anchor: tests/test_part_review.py#test_before_an_edit_a_file_lists_the_claims_on_its_parts @sha256:d42a082c68ee -->

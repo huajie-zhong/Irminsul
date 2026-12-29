@@ -1060,7 +1060,7 @@ def source_ranges(
     from irminsul.source_map import build_source_map
     from irminsul.source_tree import SourceTree
 
-    git = GitReader()
+    git = GitReader(project=repo_root)
     failed: dict[str, str] = {}
     asked: dict[tuple[Path, str], list[SourceBoundary]] = {}
     resolution = build_source_map(SourceTree(repo_root, config), AdoptionRecord())

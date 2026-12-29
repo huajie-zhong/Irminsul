@@ -185,7 +185,7 @@ def base_is_the_working_tree(repo_root: Path, config: IrminsulConfig, base_rev: 
     """
     if reads_as_option(base_rev):
         return False
-    git = GitReader()
+    git = GitReader(project=repo_root)
     base_tree = git.text(repo_root, "rev-parse", f"{base_rev}^{{tree}}")
     head_tree = git.text(repo_root, "rev-parse", "HEAD^{tree}")
     if base_tree is None or base_tree.strip() != (head_tree or "").strip():

@@ -576,7 +576,7 @@ def write_scaffold(target_root: Path, answers: InitAnswers, *, force: bool = Fal
     see `_merge_root_router`. It is read before anything is written, so one whose
     markers do not pair stops the run with nothing scaffolded."""
     router = _read_root_router(target_root / _ROOT_ROUTER_PATH)
-    git = GitReader()
+    git = GitReader(project=target_root)
     context = {
         "project_name": answers.project_name,
         "languages": answers.languages,

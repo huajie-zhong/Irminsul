@@ -2,7 +2,7 @@
 id: git
 title: Git helpers
 status: stable
-summary: Git helpers for the base a change starts from, the paths it changed, commit times, and blame.
+summary: Git helpers for the base a change starts from, the paths it changed, the paths a repository lists, commit times, and blame.
 depends_on:
   - user-errors
 describes:
@@ -10,6 +10,7 @@ describes:
 owns_tests:
   - tests/test_git_blame.py
   - tests/test_git_changed_since.py
+  - tests/test_git_listed.py
   - tests/test_git_mtime.py
   - tests/test_git_reader.py
   - tests/test_mtime_cross_repo.py
@@ -121,11 +122,58 @@ that begins with a dash.
 <!-- anchor: tests/test_adoption_siblings.py#test_a_source_ref_that_begins_with_a_dash_is_refused_and_not_read_as_an_option @sha256:d06449d86c3b -->
 <!-- anchor: tests/test_cli_check_delta.py#test_delta_base_that_begins_with_a_dash_is_refused_before_a_worktree_is_made @sha256:cc162fcf75ed -->
 
+`listed.py` answers which paths a repository holds in its working tree: the files git
+tracks and the untracked ones it does not ignore, without those deleted from disk, which
+is what the next commit could hold. `git_lists` is told which repositories answer for
+themselves, the project's and one that holds a configured root outside it, and goes from
+one into a repository in a folder below only where the outer one lists that folder and not the
+path itself. A submodule that is checked out is therefore asked for its files, one that is not
+is one entry, and a clone in an ignored folder adds nothing. A link is not entered: git lists a symlink to a
+folder as one entry, so a path through it is not listed. Git reads a Windows junction as a
+folder and lists the files under it, but `git_lists` asks no repository behind one, as it
+asks none behind a symlink, because either leads to another checkout on this machine. So it
+lists no file of a submodule whose folder was replaced by a junction, where a clone that checks
+the submodule out has them listed. A directory is listed when a file under it is. Letter case
+counts, in the folders that lead to a repository as below it, so a path spelled in
+another case than git's is not listed on Windows and macOS either. Where the path lies
+in none of those repositories, or git cannot read the one it has to ask, there is no answer,
+and the caller decides. `repository_of` asks git where a directory's working tree starts, so
+one named by `GIT_DIR` is found whatever lies above it, and `listed_under` gives the files
+below a directory, relative to it, from that repository's listing, and has no answer where the
+directory lies outside the work tree git names.
+<!-- anchor: tests/test_git_listed.py#test_a_file_the_outer_repository_tracks_is_listed_though_a_nested_one_ignores_it @sha256:c7b3c55111e7 -->
+<!-- anchor: tests/test_git_listed.py#test_a_directory_outside_the_work_tree_git_names_has_no_listing @sha256:0999cde65fd7 -->
+<!-- anchor: tests/test_git_listed.py#test_the_listing_holds_what_the_next_commit_could @sha256:c4f32d96a372 -->
+<!-- anchor: tests/test_git_listed.py#test_a_path_is_listed_as_git_spells_it @sha256:e45341ba0d66 -->
+<!-- anchor: tests/test_git_listed.py#test_a_submodule_is_one_entry_and_its_files_are_asked_of_it @sha256:6079bc051a76 -->
+<!-- anchor: tests/test_git_listed.py#test_git_has_no_answer_without_a_repository_it_can_read @sha256:4a1ea16e9f68 -->
+<!-- anchor: tests/test_git_listed.py#test_a_repository_in_an_ignored_folder_adds_nothing_to_the_one_around_it @sha256:cacace658fab -->
+<!-- anchor: tests/test_git_listed.py#test_a_repository_reached_through_a_link_is_not_asked @sha256:29e125c2e8d9 -->
+<!-- anchor: tests/test_git_listed.py#test_a_path_under_no_named_repository_has_no_answer @sha256:1d5cf9fa30f3 -->
+<!-- anchor: tests/test_git_listed.py#test_a_repository_nested_in_a_nested_one_is_asked_where_each_is_listed @sha256:a59215928351 -->
+<!-- anchor: tests/test_git_listed.py#test_git_is_asked_where_it_finds_the_repository @sha256:667d319f56f0 -->
+
 `reader.py` holds `GitReader`, which every helper here asks through. It runs a git command
-at most once per reader and keeps only the answers a run cannot change (what a commit, a
-ref or the history holds), while what the working tree holds is asked every time, because
-writing a file changes it. A graph owns one, `graph.git`, so a run's checks share answers
-and the next graph asks again; a command with no graph makes its own.
+at most once per reader and keeps the answers a run cannot change (what a commit, a ref or
+the history holds), while a command about the working tree runs every time it is asked,
+because writing a file changes its answer. Two answers that read the working tree are kept
+for the life of the reader all the same, through `GitReader.remember`, because many callers
+in one run ask for them: when each path last changed, and the files `listed.py` lists. A
+graph owns one, `graph.git`, so a run's checks share answers and the next graph asks again;
+a command with no graph makes its own. A git hook names the project's repository or index in
+`GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE`, and git would answer from that one in a
+sibling repository too. A reader is given its project, and therefore asks without the three in a
+directory outside the project's work tree, or in one that a `.git` below that tree's root
+holds. In a linked worktree a hook is given `GIT_DIR` without `GIT_WORK_TREE`, and git then
+takes the folder it is asked in for the top of the work tree. Inside the project's work tree
+the reader leaves `GIT_DIR` out where git finds the same repository without it, so a project in
+a sub-folder is answered as it is outside the hook.
+<!-- anchor: tests/test_git_reader.py#test_a_hook_in_a_linked_worktree_does_not_answer_for_a_sibling_repository @sha256:7a7964adb2d1 -->
+<!-- anchor: tests/test_git_reader.py#test_a_hook_in_a_linked_worktree_finds_the_top_of_a_project_in_a_folder @sha256:ad7c3a490868 -->
+<!-- anchor: tests/test_git_reader.py#test_a_folder_beside_the_project_in_one_work_tree_shares_its_named_repository @sha256:792cbeabb5f6 -->
+<!-- anchor: tests/test_private_docs_siblings.py#test_a_source_range_is_read_from_its_own_repository_inside_a_hook @sha256:38ee2ae8f180 -->
+<!-- anchor: tests/test_private_docs_siblings.py#test_sibling_evidence_nobody_changed_has_not_drifted_inside_a_hook @sha256:3d385f7bc09b -->
+<!-- anchor: tests/test_git_listed.py#test_a_repository_is_listed_once_for_every_path_asked @sha256:c7594e275875 -->
 
 `blame.py` answers when each line of a file last changed, for the review queue's
 per-definition freshness; an uncommitted line reads as changed at the reader's pending

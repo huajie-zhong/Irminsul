@@ -43,7 +43,10 @@ CODE_OPTION_NOT_ON_COMMAND = "code-references/option-not-on-command"
 CODE_UNKNOWN_ENV_VAR = "code-references/unknown-env-var"
 CODE_UNKNOWN_PATH = "code-references/unknown-path"
 
-_PATH_SUGGESTION = "correct the path"
+_PATH_SUGGESTION = (
+    "correct the path; in a git repository a file counts when git lists it or the source walk "
+    "holds it, not for being on your disk"
+)
 _NAME_SUGGESTION = (
     "name what exists now; delete the sentence only if the behaviour it documents is gone"
 )
@@ -79,10 +82,15 @@ class CodeReferencesCheck:
             "stopped reading it, or the name is wrong."
         ),
         CODE_UNKNOWN_PATH: (
-            "A code span written like a file path names no file: none is tracked or on disk "
-            "under that path or ending with it, and none is at it from the doc's own "
-            "directory. The file was renamed or deleted, or the path is wrong; correct the "
-            "span."
+            "A code span written like a file path names no file: none is at that path or "
+            "ends with it, and none is at it from the doc's own directory. In a git "
+            "repository the files are the ones git tracks or would add and the ones the walk "
+            "of the source roots holds, so the copy on your disk of a file git ignores does "
+            "not count: a fresh clone does not have it. Nor does a file outside the "
+            "repository, unless a repository that holds a configured source or test root "
+            "lists it, or it is under such a root where git finds no repository. The file "
+            "was renamed or deleted, or the path is wrong; correct the span. For a generated "
+            "file, name what generates it or the committed file it is generated from."
         ),
     }
     drafts_exempt: ClassVar[frozenset[str]] = frozenset(

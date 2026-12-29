@@ -690,6 +690,37 @@ making a feature, a refactor and an RFC-driven change in it.
   neither as a doc nor as a guidance file, is `diff-integrity/files-dropped`, an error answered
   by the trailer it prints, as for `paths.extra_docs`. Once the file is gone, or while it is
   still read so, it is the hint `diff-integrity/extra-doc-removed`. Both name the setting.
+- `code-references/unknown-path` reads a path in a code span as existing when git lists it,
+  tracked or untracked and not ignored, or when the walk of the source roots holds it, and no
+  longer because a file is on your disk. It now reports on every machine: a generated file git
+  ignores, which only a fresh clone reported; a file in a clone or worktree that sits in an
+  ignored folder; a file deleted from disk that the index still holds; a path in another letter
+  case than git's, which Windows and macOS let pass; a path through a symlinked folder, or into
+  another repository that a Windows junction leads to, unless the config spells a source or test
+  root outside the project through that link; an absolute path to a file on your disk; a
+  file outside the repository that no configured root covers and that no sibling repository
+  holding a configured root lists; a test file git ignores that only the walk of the test roots
+  holds; and the bare name of a file inside a submodule that no configured root covers, whose
+  whole path still names it. A span that names a directory holding a listed file, such as
+  `docs/v1.2`, is no longer reported. A path into a sibling repository that holds a configured
+  root is looked up in what that repository lists, also where it ignores the root. The disk
+  answers, now for a directory too, where git finds no repository, or finds only one around the
+  project that ignores it.
+- `claim-provenance/evidence-path-missing` reads a claim's evidence path by the same rule, so a
+  generated file git ignores, or a path in another letter case than git's, is missing evidence on
+  every machine, and so is a test file git ignores that only the walk of the test roots holds.
+  A directory is evidence when git lists a file under it, so an empty one, or one that holds
+  ignored files only, is not. What reads evidence in the working tree follows: the seals of
+  `diff-integrity`, `list review --changed`, `context --after-edit`, and
+  `irminsul anchors --re-pin` and `--stale`. `globs/ambiguous-source-display` no longer counts a
+  file of the docs repository that git ignores among the files one display path names.
+- In a git hook, `irminsul check` asks a sibling repository, or one below the project, about its
+  own history and files. The `GIT_DIR` and `GIT_INDEX_FILE` git gives a hook made it answer from
+  the project's repository, so `claim-provenance/evidence-drift` reported evidence nobody had
+  changed, and `--source-diff` said a base the sibling holds did not exist. In a linked worktree, a
+  project in a sub-folder is answered as it is outside the hook.
+- A code span longer than a file name may be, or one that leads into a folder that cannot be read,
+  no longer ends `irminsul check` in a traceback on Python 3.12 and 3.13.
 
 **Queries.**
 - `irminsul context <path>` and the MCP tool `context_for_path` name under `governing_records`,
@@ -1074,6 +1105,12 @@ making a feature, a refactor and an RFC-driven change in it.
   and `irminsul list review --changed` lists each such sentence. An overlap a baseline held is
   reported again, since its message changed; once it is fixed, `irminsul baseline update` removes
   the old entry.
+- A doc that names a generated file git ignores can report `code-references/unknown-path`, a
+  hint, or `claim-provenance/evidence-path-missing`, an error, on the machine that holds the
+  file, as it did in a fresh clone. Name what generates the file or the committed file it is
+  generated from; a code span can also keep the name with
+  `<!-- irminsul:ignore code-references/unknown-path reason="..." -->` on its line, which no
+  longer turns into an unused comment where the file is on disk.
 - The hash of a Markdown file that a file-level anchor or a claim's evidence names, and a heading's
   section of one, now keeps an anchor marker it shows in a code span, a code block or its
   frontmatter, pin included, where it read as the words that spell it, so a pin on such a file
@@ -1397,7 +1434,8 @@ is `path`, `topic` or `after-edit`; `change status` and `verify` rename `test_ev
   `code-references/unknown-path` hints on the scaffold's examples, `components/foo.md` in
   `docs/CONTRIBUTING.md` and `@AGENTS.md` in `AGENTS.md`, as 0.4.0's scaffold does.
 - A link that climbs out of its repository is now `links/broken-link`: link a file in another
-  repository by its full URL, or name it in a code span.
+  repository by its full URL, or, where that repository holds a source or test root of the
+  project, name it in a code span.
 - `foundation-readiness` reads a marker 0.3.0 scaffolds lack, so it no longer reports an
   unedited 0.3.0 principles doc or overview. Re-read them.
 - `baseline update` drops entries for removed checks. To hold the new findings instead, delete

@@ -80,6 +80,7 @@ implements:
   - a-source-file-has-one-claim
   - a-change-to-the-foundation-asks-for-the-owners-sign-off
   - a-history-file-is-checked-for-its-links
+  - a-path-is-named-when-git-lists-it
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -231,7 +232,7 @@ The trailer step is the one place an `Irminsul-Reviewed` commit trailer accepts 
 
 **A check may delegate error reporting only where the calling execution path guarantees that the responsible validation runs.** `uniqueness` and `test-ownership` say nothing about an unreadable adoption record because the `adoption-record` pass reports it, and that holds only while every path runs the pass. So a test replaces every entry in `PASSES` with a sentinel and asserts each entry point fired all of them, and another reads the source so that nothing outside `checks/pipeline.py` calls a check's `run`.
 
-The range every diff pass reads is resolved once, by `resolve_change_range` in `checks/change_range.py`, and carried on the graph: git supplies the merge base and the changed paths, from a base that `resolve_change_base` accepts, or refuses with the one sentence every command prints for it ([Git helpers](git.md)), and `after_text` and `after_paths` there give `co-change`, `diff-integrity`, `new-dependency` and the review queue the same after side — the working-tree text and the files git tracks or would add, or `HEAD` under `--committed-only` — while under `--source-diff` `source_ranges` in `adoption.py` reads each sibling source repository's own range by the same rule, and names each root it cannot read with that sentence. So this component depends on `git` and `adoption-record`.
+The range every diff pass reads is resolved once, by `resolve_change_range` in `checks/change_range.py`, and carried on the graph: git supplies the merge base and the changed paths, from a base that `resolve_change_base` accepts, or refuses with the one sentence every command prints for it ([Git helpers](git.md)), and `after_text` and `after_paths` there give `co-change`, `diff-integrity`, `new-dependency` and the review queue the same after side — the working-tree text and the files `listed.py` lists, or `HEAD` under `--committed-only` — while under `--source-diff` `source_ranges` in `adoption.py` reads each sibling source repository's own range by the same rule, and names each root it cannot read with that sentence. So this component depends on `git` and `adoption-record`.
 
 **`diff-integrity` reads protection from the base, never from the change under review.** Which folders hold sealed records, where the baseline lives, and whether a claim governs its evidence all come from the merge base; otherwise a change could lower its own protection in one commit and edit freely in the next ([RFCs have four states, and git history seals decided records](../decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md)). `JudgedChange` in `checks/judged_change.py` is the change as every seal reads it, the configuration the merge base holds beside the change's own, so that rule is written once. The seal on the adoption record, in `checks/adoption_seal.py`, reads the change through it and imports nothing else of the pass, which is what lets the record's claims cite that seal without the others ([adoption record](adoption-record.md)). Every setting is sealed under its dotted name: `_SEALS` in `checks/diff_integrity.py` says which way each known setting weakens, and the schema is walked rather than listed, so a setting outside the map is still reported from the day it is added rather than sealed by somebody remembering to ([A change may not lower its own gates](../decisions/a-change-may-not-lower-its-own-gates.md)).
 <!-- anchor: src/irminsul/checks/diff_integrity.py#_SEALS @sha256:62e9d66dc316 -->
@@ -398,6 +399,34 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
 <!-- anchor: tests/test_checks_code_references.py#test_a_fenced_line_in_a_quote_is_the_code_line_itself @sha256:2b26a50a3a68 -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_fenced_line_in_a_comment_in_a_quote_is_the_code_line_itself @sha256:a4bc2c1f462a -->
 <!-- anchor: tests/test_checks_inventory_drift.py#test_a_span_inside_a_comment_is_judged_like_one_outside_it @sha256:593719485bd6 -->
+
+A path a doc names, in a code span or as a claim's evidence, exists by one rule, `path_exists` in `checks/file_paths.py` ([Code is named in code spans and bound by anchors](../decisions/code-is-named-in-code-spans-and-bound-by-anchors.md)): git lists it or a file under it ([Git helpers](git.md)), or the walk of the source roots holds it. So a generated file git ignores is reported on the machine that built it as it is in a fresh clone, and so is a file deleted from disk that the index still holds. `_repositories` there says who answers for the project and for each configured source or test root outside it. A repository answers for a root it ignores too, whether it is the project's own or a sibling's, so a file there that the source walk does not hold is missing on every machine. The disk answers for the project or such a root where git finds no repository, as in an extracted tarball, or finds only one around the project that lists no file of either, as a home folder's repository that ignores its projects. The project's repository and one that holds a configured root outside the project answer for every path in them. So in a project git holds, a path outside those repositories and outside every configured root names nothing, whether or not another checkout lies there, since another clone of the project need not have it. Where the config spells the way to a root outside the project through a symlink or a Windows junction, as a docs worktree reaches the code checkout, `path_exists` looks a path spelled the same way up where the link leads. `FileIndex` asks the rule about the span read from the root and from the doc's directory, and finds the end of a path among the files git lists for the project, the walked source files and those walked test files the rule holds, so a code span and claim evidence agree about a test file git ignores. So a file of a submodule that no configured root covers is named by its whole path and not by its end. In a git repository an absolute path names nothing. `resolve_display_path` in `checks/globs.py` asks the rule at each place a display path may lead, so `claim-provenance`, the review queue, the seals on claims and `irminsul anchors` agree about what an entry names in the working tree.
+<!-- anchor: tests/test_checks_claim_provenance.py#test_evidence_git_does_not_list_is_missing_though_it_is_on_disk @sha256:5077bb55fe65 -->
+<!-- anchor: tests/test_checks_claim_provenance.py#test_a_directory_is_evidence_when_git_lists_a_file_under_it @sha256:e932e9146b49 -->
+<!-- anchor: tests/test_checks_claim_provenance.py#test_evidence_in_a_sibling_repository_is_what_that_repository_lists @sha256:fb4da20e7125 -->
+<!-- anchor: tests/test_part_review.py#test_evidence_git_no_longer_lists_is_gone_though_it_is_on_disk @sha256:05a58c1ed73e -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_generated_file_git_ignores_is_not_named_by_its_copy_on_disk @sha256:bc187eb76714 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_deleted_file_is_not_named_while_the_index_still_holds_it @sha256:ef868294bfc5 -->
+<!-- anchor: tests/test_checks_code_references.py#test_without_git_the_disk_names_a_file @sha256:1999c011d0b0 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_project_an_enclosing_repository_ignores_is_read_from_disk @sha256:9ed56618361d -->
+<!-- anchor: tests/test_checks_code_references.py#test_an_absolute_path_on_disk_is_named_only_without_git @sha256:a73a373433b2 -->
+<!-- anchor: tests/test_checks_code_references.py#test_an_absolute_path_to_a_listed_file_is_not_named @sha256:020c836dcb32 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_sibling_repository_that_holds_a_test_root_alone_names_its_files @sha256:5c7d6c241c36 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_sibling_repository_answers_for_a_project_git_does_not_hold @sha256:ce7e29121f0a -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_clone_in_an_ignored_folder_names_no_file @sha256:da1ab3035b4a -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_file_no_repository_holds_is_not_named_from_a_project_in_git @sha256:7fb9b3be6a9b -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_sibling_folder_in_another_letter_case_is_not_named @sha256:dc31d42534d4 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_repository_answers_for_a_configured_root_it_ignores @sha256:5156959c9d95 -->
+<!-- anchor: tests/test_checks_claim_provenance.py#test_evidence_under_a_root_a_sibling_repository_ignores_is_missing @sha256:82bfde215cf8 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_configured_root_is_reached_through_the_link_the_config_spells @sha256:acbc6ff371f8 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_sibling_repository_behind_a_link_lists_its_files_outside_the_configured_root @sha256:2449bb378280 -->
+<!-- anchor: tests/test_checks_claim_provenance.py#test_evidence_in_an_ignored_clone_is_missing @sha256:23d0275ead04 -->
+<!-- anchor: tests/test_checks_claim_provenance.py#test_an_ignored_file_a_declared_test_root_holds_is_not_evidence @sha256:bec3eaecad00 -->
+<!-- anchor: tests/test_checks_code_references.py#test_an_ignored_test_file_is_not_named_by_the_walk_of_the_test_roots @sha256:03465d9987e6 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_repository_that_holds_no_configured_root_names_no_file @sha256:1635ef75c7c7 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_worktree_in_an_ignored_folder_does_not_name_the_checkout_around_it @sha256:610eb3db7981 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_sibling_folder_beside_an_ignored_project_is_read_from_disk @sha256:bb7af7bfd4a5 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_clone_that_holds_a_source_root_inside_the_project_names_only_walked_files @sha256:4df575507b55 -->
 
 `schema-leak` and `duplicate-block` read a body's lines as the parse numbers them, so a line ends at a line feed or a carriage return and not at U+2028, U+2029 or U+0085. A finding of either is on the line the parse gives it, which is where an ignore comment looks, and `duplicate-block` no longer splits a block at such a character: a paragraph that holds one before a list marker or a `#` is one block.
 <!-- anchor: tests/test_checks_doc_structure.py#test_a_line_separator_before_a_list_marker_does_not_split_a_block @sha256:e574a62ea306 -->
@@ -594,3 +623,16 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
 - **a-history-file-is-checked-for-its-links#history-file-removal-sealed** — Under `--diff`, a change that removes a file from `paths.history_docs` SHALL be reported, naming `paths.history_docs`: as `diff-integrity/files-dropped` while the file is still on disk and is read neither as a doc nor as a guidance file, and as `diff-integrity/extra-doc-removed` otherwise. (provenance: code; [RFC](../rfcs/a-history-file-is-checked-for-its-links.md))
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_Disk.history_doc @sha256:d4accd7bf9e4 -->
   <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_file_taken_off_the_history_list_is_reported_under_the_name_of_the_list @sha256:23fb860da74e -->
+- **a-path-is-named-when-git-lists-it#a-named-path-exists-when-git-lists-it** — In a git repository, `code-references` and `claim-provenance` SHALL treat a named path as existing only when git lists it as tracked or as untracked and not ignored, or when the configured source walk holds it, and SHALL NOT treat a file as existing because it is on disk. (provenance: code; [RFC](../rfcs/a-path-is-named-when-git-lists-it.md))
+  <!-- anchor: src/irminsul/checks/file_paths.py#path_exists @sha256:3cad95329527 -->
+  <!-- anchor: tests/test_checks_code_references.py#test_a_generated_file_git_ignores_is_not_named_by_its_copy_on_disk @sha256:bc187eb76714 -->
+  <!-- anchor: tests/test_checks_code_references.py#test_a_new_file_the_change_adds_is_named @sha256:89402b3a86fa -->
+  <!-- anchor: tests/test_checks_code_references.py#test_an_ignored_file_the_source_walk_holds_is_named @sha256:7973e81401de -->
+  <!-- anchor: tests/test_checks_claim_provenance.py#test_evidence_git_does_not_list_is_missing_though_it_is_on_disk @sha256:5077bb55fe65 -->
+- **a-path-is-named-when-git-lists-it#a-directory-is-named-when-git-lists-a-file-under-it** — A named path that is a directory SHALL exist when git lists at least one file under it. (provenance: code; [RFC](../rfcs/a-path-is-named-when-git-lists-it.md))
+  <!-- anchor: src/irminsul/checks/file_paths.py#path_exists @sha256:3cad95329527 -->
+  <!-- anchor: tests/test_checks_claim_provenance.py#test_a_directory_is_evidence_when_git_lists_a_file_under_it @sha256:e932e9146b49 -->
+  <!-- anchor: tests/test_checks_code_references.py#test_a_directory_with_a_dot_in_its_name_is_named_by_a_listed_file @sha256:8fec11ff3d57 -->
+- **a-path-is-named-when-git-lists-it#without-git-the-disk-answers** — Outside a git repository, a named path SHALL exist when it is on disk. (provenance: code; [RFC](../rfcs/a-path-is-named-when-git-lists-it.md))
+  <!-- anchor: src/irminsul/checks/file_paths.py#path_exists @sha256:3cad95329527 -->
+  <!-- anchor: tests/test_checks_code_references.py#test_without_git_the_disk_names_a_file @sha256:1999c011d0b0 -->

@@ -498,8 +498,7 @@ def _governing_claims_over_changed_code(
     """
     from irminsul.context import claim_reviews_for_paths
 
-    assert graph.config is not None
-    ends = EvidenceReader(sides, graph.config.paths.source_roots, graph.source)
+    ends = EvidenceReader(sides, graph)
     reviews = claim_reviews_for_paths(
         graph, changed, after_change=True, ends=ends, rewritten_in=changed
     )

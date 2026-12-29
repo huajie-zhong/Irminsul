@@ -32,6 +32,7 @@ from irminsul.git.changes import (
     resolve_change_base,
     unmeasured_reason,
 )
+from irminsul.git.listed import listed_under
 from irminsul.git.reader import GitReader
 
 
@@ -51,7 +52,7 @@ def resolve_change_range(
     """The range from the merge base of `base` and `HEAD` to the working tree, or to `HEAD`
     under `committed_only`, plus each sibling source repository's own range when
     `source_refs` names one."""
-    git = GitReader()
+    git = GitReader(project=repo_root)
     resolved = resolve_change_base(git, repo_root, base, env={}, committed_only=committed_only)
     if isinstance(resolved, RefusedBase):
         raise ChangeRangeError(resolved.reason)
@@ -128,11 +129,8 @@ def after_paths(git: GitReader, repo_root: Path, head: str | None, directory: st
             return files_at_ref(git, repo_root, head, folder)
         except GitChangesError:
             return []
-    if not folder:
-        return []
-    listing = git.text_live(
-        repo_root, "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", folder
+    return sorted(
+        path
+        for path in listed_under(git, repo_root) or ()
+        if path.startswith(f"{folder}/") and (repo_root / path).is_file()
     )
-    if listing is None:
-        return []
-    return sorted({path for path in listing.split("\0") if path and (repo_root / path).is_file()})

@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import ClassVar, Literal
 
 from pathspec import GitIgnoreSpec
 
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
+from irminsul.checks.file_paths import external_roots, path_exists
 from irminsul.config import IrminsulConfig
 from irminsul.declared_tests import readable_pattern
 from irminsul.docgraph import DocGraph
@@ -150,7 +152,7 @@ def _display_path(path: Path, repo_abs: Path, source_root: Path) -> str:
     return PurePosixPath(*relative.parts).as_posix()
 
 
-def resolve_display_path(repo_root: Path, source_roots: list[str], display: str) -> Path | None:
+def resolve_display_path(graph: DocGraph, display: str) -> Path | None:
     """Absolute path for a `display_posix` spelling, or None when it names nothing.
 
     A left inverse of `_display_path` — exact wherever the display is
@@ -163,69 +165,78 @@ def resolve_display_path(repo_root: Path, source_roots: list[str], display: str)
 
     It decodes the one spelling the whole tool speaks from the names of the
     roots alone, and `locate_display` asks a graph's walk before it. A file the
-    walk returns from a root
-    outside `repo_root` — the code repo of the `siblings` layout — is what its
-    source-root-relative display means, even when the docs repo holds a file
-    of the same name that no root covers: `describes:` and `coverage`
-    already read the walked file, and `claims[].evidence` has to
-    mean the same one. A spelling the walk never emits — the docs tree,
-    `irminsul.toml`, a workflow under `.github/`, which the walk prunes even
-    inside a sibling root — is repo-relative. A sibling file under a folder
-    the walk leaves out of every repository resolves last. One that
-    `source_excludes` or git leaves out is taken for a walked one.
+    walk returns from a root outside the repository — the code repo of the
+    `siblings` layout — is what its source-root-relative display means, even
+    when the docs repo holds a file of the same name that no root covers:
+    `describes:` and `coverage` already read the walked file, and
+    `claims[].evidence` has to mean the same one. A spelling the walk never
+    emits — the docs tree, `irminsul.toml`, a workflow under `.github/`, which
+    the walk prunes even inside a sibling root — is repo-relative. A sibling
+    file under a folder the walk leaves out of every repository resolves last.
+    One that `source_excludes` leaves out is taken for a walked one.
 
-    Roots inside `repo_root` are not searched: their files already display
+    Roots inside the repository are not searched: their files already display
     repo-relative, so searching them would make a second spelling resolve.
+
+    A spelling names something only where `path_exists` says so, so a file git
+    ignores resolves to nothing although it is on disk.
     """
+    assert graph.config is not None
+    return _decode(graph, display, graph.config.paths.source_roots, partial(path_exists, graph))
+
+
+def _decode(
+    graph: DocGraph, display: str, roots: Sequence[str], exists: Callable[[Path], bool]
+) -> Path | None:
+    """What `display` leads to in the order `resolve_display_path` gives, with `roots` as the
+    source roots and `exists` saying what is there."""
     relative = Path(*PurePosixPath(display.replace("\\", "/")).parts)
     if relative.is_absolute() or ".." in relative.parts:
         return None
 
-    external = _external_candidates(repo_root, source_roots, relative)
+    assert graph.repo_root is not None
+    repo_root = graph.repo_root
+    external = [
+        root / relative for root in external_roots(repo_root, roots) if exists(root / relative)
+    ]
     if relative.parts and not _is_excluded(relative.parts):
         for candidate in external:
             if candidate.is_file():
                 return candidate
 
-    candidate = repo_root / relative
-    if candidate.exists():
-        return candidate
+    if exists(repo_root.resolve() / relative):
+        return repo_root / relative
+    return external[0] if external else None
 
-    for candidate in external:
-        if candidate.exists():
-            return candidate
-    return None
+
+def on_disk(graph: DocGraph, display: str) -> bool:
+    """Whether the disk holds what `display` names, here or under a source root outside the
+    repository: the question for a path a user types, where `resolve_display_path` answers for
+    one a doc names."""
+    assert graph.config is not None
+    return _decode(graph, display, graph.config.paths.source_roots, Path.exists) is not None
 
 
 def locate_display(graph: DocGraph, display: str) -> Path | None:
-    """Where the file or folder `display` names is, for a display that may name a test: the
-    file the source walk gives it, or what this repository holds there, or what a source or
-    test root outside it does. A file here is therefore not taken for one of the same name
-    that the source walk leaves out, or that a test root outside this repository holds."""
-    assert graph.repo_root is not None and graph.config is not None
+    """Where on disk the file or folder `display` names is, for a display that may name a
+    test: the file the source walk gives it, or what this repository holds there, or what a
+    source or test root outside it does. A file here is therefore not taken for one of the
+    same name that the source walk leaves out, or that a test root outside this repository
+    holds. A file git ignores is found too, so a caller that must not read one asks what is
+    listed."""
+    assert graph.config is not None
     walked = graph.source.located.get(display)
     if walked is not None:
         return walked
-    here = resolve_display_path(graph.repo_root, [], display)
+    here = _decode(graph, display, [], Path.exists)
     if here is not None:
         return here
     roots = [*graph.config.paths.source_roots, *graph.config.paths.test_roots]
-    return resolve_display_path(graph.repo_root, roots, display)
-
-
-def _external_candidates(repo_root: Path, source_roots: list[str], relative: Path) -> list[Path]:
-    repo_abs = repo_root.resolve()
-    out: list[Path] = []
-    for root in source_roots:
-        abs_root = (repo_root / root).resolve()
-        if abs_root.is_relative_to(repo_abs):
-            continue
-        out.append(abs_root / relative)
-    return out
+    return _decode(graph, display, roots, Path.exists)
 
 
 def external_display_for_path(
-    repo_root: Path, source_roots: list[str], resolved: Path, *, not_yet_created: bool = False
+    graph: DocGraph, resolved: Path, *, not_yet_created: bool = False
 ) -> str | None:
     """The display spelling of an on-disk file under an external source root.
 
@@ -239,21 +250,19 @@ def external_display_for_path(
     first root's file, and mapping the second root's file to it would silently
     answer about the wrong one.
 
-    A file that is not there yet has no file to decode to, so with `not_yet_created` a
-    spelling that decodes to nothing is accepted, and one that decodes to any file is not.
+    A spelling that decodes to nothing is accepted for a file on disk, which git ignores,
+    and with `not_yet_created` for one that is not there yet; one that decodes to another
+    file is not.
     """
+    assert graph.repo_root is not None and graph.config is not None
     resolved_abs = resolved.resolve()
-    repo_abs = repo_root.resolve()
-    for root in source_roots:
-        abs_root = (repo_root / root).resolve()
-        if abs_root.is_relative_to(repo_abs):
+    for root in external_roots(graph.repo_root, graph.config.paths.source_roots):
+        if not resolved_abs.is_relative_to(root):
             continue
-        if not resolved_abs.is_relative_to(abs_root):
-            continue
-        display = PurePosixPath(*resolved_abs.relative_to(abs_root).parts).as_posix()
-        decoded = resolve_display_path(repo_root, source_roots, display)
+        display = PurePosixPath(*resolved_abs.relative_to(root).parts).as_posix()
+        decoded = resolve_display_path(graph, display)
         if decoded is None:
-            if not_yet_created:
+            if not_yet_created or resolved_abs.exists():
                 return display
         elif decoded.resolve() == resolved_abs:
             return display
@@ -267,7 +276,7 @@ def is_external_source_location(
 
     The `siblings` counterpart to the lexical prefix test that classifies
     in-repo source: a source-root-relative display carries no prefix to match,
-    so membership can only be settled on disk. It takes the resolved location
+    so the resolved location settles membership. It takes that location
     rather than the display because `ClaimProvenanceCheck` resolves each
     evidence spelling once and should not pay for a second resolution.
 
@@ -281,14 +290,10 @@ def is_external_source_location(
     if resolved is None:
         return False
     resolved_abs = resolved.resolve()
-    repo_abs = repo_root.resolve()
-    for root in source_roots:
-        abs_root = (repo_root / root).resolve()
-        if abs_root.is_relative_to(repo_abs):
+    for root in external_roots(repo_root, source_roots):
+        if not resolved_abs.is_relative_to(root):
             continue
-        if not resolved_abs.is_relative_to(abs_root):
-            continue
-        parts = resolved_abs.relative_to(abs_root).parts
+        parts = resolved_abs.relative_to(root).parts
         if parts and not _is_excluded(parts):
             return True
     return False
@@ -491,9 +496,7 @@ def inclusions(entries: Sequence[str]) -> list[str]:
     return [entry for entry in entries if not is_exclusion(entry)]
 
 
-def _ambiguous_display_findings(
-    source_files: list[tuple[Path, str]], repo_root: Path
-) -> list[Finding]:
+def _ambiguous_display_findings(graph: DocGraph) -> list[Finding]:
     """Warn when one display path names two files.
 
     `_display_path` is not injective, so `resolve_display_path` is only a left
@@ -517,16 +520,17 @@ def _ambiguous_display_findings(
     same file. The resolver has nothing to guess at there, so identical
     resolved paths are collapsed before counting.
     """
-    repo_abs = repo_root.resolve()
+    assert graph.repo_root is not None
+    repo_abs = graph.repo_root.resolve()
     by_display: dict[str, dict[Path, None]] = {}
-    for abs_path, display in source_files:
+    for abs_path, display in graph.source.files:
         resolved = abs_path.resolve(strict=False)
         seen = by_display.setdefault(display, {})
         seen.setdefault(resolved, None)
         if resolved.is_relative_to(repo_abs):
             continue
-        shadowed = repo_root / Path(*PurePosixPath(display).parts)
-        if shadowed.is_file():
+        shadowed = repo_abs / display
+        if shadowed.is_file() and path_exists(graph, shadowed):
             seen.setdefault(shadowed.resolve(strict=False), None)
 
     out: list[Finding] = []
@@ -604,7 +608,6 @@ class GlobsCheck:
             return []
 
         result = graph.source.walk
-        source_files = result.files
 
         out: list[Finding] = []
 
@@ -630,7 +633,7 @@ class GlobsCheck:
                 )
             )
 
-        out.extend(_ambiguous_display_findings(source_files, graph.repo_root))
+        out.extend(_ambiguous_display_findings(graph))
 
         matched = {
             (node.id, pattern)
@@ -638,7 +641,7 @@ class GlobsCheck:
             for node, patterns in claims
             for pattern in patterns
         }
-        displays = [display for _, display in source_files]
+        displays = [display for _, display in graph.source.files]
         for node in graph.nodes.values():
             for pattern in inclusions(node.frontmatter.describes):
                 if (node.id, pattern) not in matched:

@@ -1695,6 +1695,20 @@ def test_removing_a_claim_whose_evidence_survives_is_an_error(tmp_path: Path) ->
     assert "diff-integrity/claim-removed" in check_codes(root, "--diff", base)
 
 
+def test_an_uncommitted_deletion_does_not_excuse_a_claim_removed_in_a_commit(
+    tmp_path: Path,
+) -> None:
+    root, base = _anchored_repo(tmp_path)
+    stripped = (
+        _ANCHORED[: _ANCHORED.index("claims:")] + _ANCHORED[_ANCHORED.index("---\n\n# Widget") :]
+    )
+    write(root, "docs/components/widget.md", stripped)
+    commit_all(root, "drop the claim")
+    (root / "src" / "widget.py").unlink()
+
+    assert "diff-integrity/claim-removed" in check_codes(root, "--diff", base, "--committed-only")
+
+
 def test_removing_a_claim_with_its_evidence_is_allowed(tmp_path: Path) -> None:
     root, base = _anchored_repo(tmp_path)
     stripped = (
@@ -3365,3 +3379,19 @@ def test_a_trailer_naming_the_doc_accepts_its_foundation_edit(tmp_path: Path) ->
     )
 
     assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "info")]
+
+
+def test_a_repository_git_dir_names_keeps_its_records_below_another_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    git_init(tmp_path)
+    write(tmp_path, ".gitignore", "/w/\n")
+    root = _repo(tmp_path / "w" / "project")
+    write(root, "docs/decisions/0001-choice.md", _ADR)
+    base = commit_all(root, "adr")
+    (root / ".git").rename(tmp_path / "w" / "store.git")
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "w" / "store.git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(root))
+    write(root, "README.md", "x\n")
+
+    assert "diff-integrity/accepted-decision-removed" not in check_codes(root, "--diff", base)

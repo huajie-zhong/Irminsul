@@ -61,8 +61,11 @@ class ClaimProvenanceCheck:
             "A claim's evidence path is absolute. Evidence must be a repo-relative path."
         ),
         CODE_EVIDENCE_PATH_MISSING: (
-            "A claim's evidence path does not exist in the repo. Point it at existing "
-            "source, config, CI, or doc evidence."
+            "A claim's evidence path names nothing in the repo: git lists no file at it or "
+            "under it, and the walk of the source roots holds none. The copy on "
+            "your disk of a file git ignores does not count, because a fresh clone does "
+            "not have it; without git, "
+            "the disk answers. Point it at existing source, config, CI, or doc evidence."
         ),
         CODE_EVIDENCE_PART_MISSING: (
             "A claim's evidence entry `path#part` names a part its file does not hold, "
@@ -158,13 +161,10 @@ class ClaimProvenanceCheck:
 
         `_validate_evidence`, `_scan_evidence_drift`, and the source
         classifiers all need the same answer; resolving here keeps it to one
-        disk probe per spelling instead of one per consumer.
+        lookup per spelling instead of one per consumer.
         """
-        assert graph.config is not None
-        assert graph.repo_root is not None
-        root, roots = graph.repo_root, graph.config.paths.source_roots
         return {
-            evidence: resolve_entry(root, roots, evidence, graph.source)
+            evidence: resolve_entry(graph, evidence)
             for claim in node.frontmatter.claims
             for evidence in claim.evidence
         }
@@ -510,8 +510,8 @@ class ClaimProvenanceCheck:
         `src/new.py` still reads as source, and `_validate_evidence` reports
         its absence once rather than twice. Outside the docs repo (`siblings`)
         the display is source-root-relative and carries no prefix at all, so
-        membership is settled on disk instead — on `resolved`, the caller's
-        already-resolved location of the spelling, so nothing resolves twice.
+        membership is settled by `resolved`, the caller's already-resolved
+        location of the spelling, so nothing resolves twice.
         """
         assert graph.config is not None
         assert graph.repo_root is not None

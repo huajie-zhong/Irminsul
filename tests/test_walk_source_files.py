@@ -10,10 +10,18 @@ from irminsul.checks.globs import (
     _is_within_source_root,
     is_configured_source_path,
     is_external_source_location,
+    on_disk,
     resolve_display_path,
     walk_configured_source_files,
 )
 from irminsul.config import IrminsulConfig, Paths
+from irminsul.docgraph import DocGraph, build_graph
+
+from .conftest import git_init
+
+
+def _graph(repo_root: Path, roots: list[str]) -> DocGraph:
+    return build_graph(repo_root, IrminsulConfig(paths=Paths(source_roots=roots)))
 
 
 def _make_tree(base: Path, files: list[str]) -> None:
@@ -25,7 +33,7 @@ def _make_tree(base: Path, files: list[str]) -> None:
 
 def _is_external(repo_root: Path, roots: list[str], display: str) -> bool:
     return is_external_source_location(
-        repo_root, roots, resolve_display_path(repo_root, roots, display)
+        repo_root, roots, resolve_display_path(_graph(repo_root, roots), display)
     )
 
 
@@ -352,7 +360,7 @@ def test_resolve_display_path_round_trips_the_walks_own_spelling(tmp_path: Path)
 
     assert displays == {"src/in_repo.py", "pkg/core.py"}
     for abs_path, display in result.files:
-        assert resolve_display_path(docs, roots, display) == abs_path
+        assert resolve_display_path(_graph(docs, roots), display) == abs_path
 
 
 def test_resolve_display_path_prefers_the_walked_sibling_file(tmp_path: Path) -> None:
@@ -368,7 +376,7 @@ def test_resolve_display_path_prefers_the_walked_sibling_file(tmp_path: Path) ->
     code = tmp_path / "code"
     _make_tree(code, ["src/pkg/core.py"])
 
-    resolved = resolve_display_path(docs, ["../code/src"], "pkg/core.py")
+    resolved = resolve_display_path(_graph(docs, ["../code/src"]), "pkg/core.py")
 
     assert resolved == code / "src" / "pkg" / "core.py"
 
@@ -388,11 +396,11 @@ def test_resolve_display_path_keeps_pruned_spellings_repo_relative(tmp_path: Pat
     bare.mkdir()
 
     assert (
-        resolve_display_path(docs, ["../code"], ".github/workflows/ci.yml")
+        resolve_display_path(_graph(docs, ["../code"]), ".github/workflows/ci.yml")
         == docs / ".github" / "workflows" / "ci.yml"
     )
     assert (
-        resolve_display_path(bare, ["../code"], ".github/workflows/ci.yml")
+        resolve_display_path(_graph(bare, ["../code"]), ".github/workflows/ci.yml")
         == code / ".github" / "workflows" / "ci.yml"
     )
 
@@ -481,6 +489,22 @@ def test_globs_stays_quiet_when_every_display_is_unique(tmp_path: Path) -> None:
     assert [f for f in findings if f.code == "globs/ambiguous-source-display"] == []
 
 
+def test_globs_does_not_count_a_docs_repo_file_git_ignores_as_shadowed(tmp_path: Path) -> None:
+    """The ignored copy exists on one machine and names nothing, so the display names one file."""
+    from irminsul.checks.globs import GlobsCheck
+
+    docs = tmp_path / "docs"
+    (docs / "docs").mkdir(parents=True)
+    _make_tree(docs, ["NOTES.md", "irminsul.toml"])
+    (docs / ".gitignore").write_text("NOTES.md\n", encoding="utf-8")
+    git_init(docs)
+    _make_tree(tmp_path / "code", ["NOTES.md"])
+
+    findings = GlobsCheck().run(_graph(docs, ["../code"]))
+
+    assert [f for f in findings if f.code == "globs/ambiguous-source-display"] == []
+
+
 def test_resolve_display_path_does_not_search_roots_inside_the_repo(tmp_path: Path) -> None:
     """Files under an in-repo source root already display repo-relative, so
     searching that root would make a second spelling resolve: `evidence:
@@ -489,8 +513,8 @@ def test_resolve_display_path_does_not_search_roots_inside_the_repo(tmp_path: Pa
     repo = tmp_path / "repo"
     _make_tree(repo, ["src/core.py"])
 
-    assert resolve_display_path(repo, ["src"], "src/core.py") == repo / "src" / "core.py"
-    assert resolve_display_path(repo, ["src"], "core.py") is None
+    assert resolve_display_path(_graph(repo, ["src"]), "src/core.py") == repo / "src" / "core.py"
+    assert resolve_display_path(_graph(repo, ["src"]), "core.py") is None
 
 
 def test_resolve_display_path_rejects_escapes_and_misses(tmp_path: Path) -> None:
@@ -499,9 +523,9 @@ def test_resolve_display_path_rejects_escapes_and_misses(tmp_path: Path) -> None
     code = tmp_path / "code"
     _make_tree(code, ["src/pkg/core.py"])
 
-    assert resolve_display_path(docs, ["../code/src"], "../code/src/pkg/core.py") is None
-    assert resolve_display_path(docs, ["../code/src"], "pkg/gone.py") is None
-    assert resolve_display_path(docs, ["../code/src"], "/etc/passwd") is None
+    assert resolve_display_path(_graph(docs, ["../code/src"]), "../code/src/pkg/core.py") is None
+    assert resolve_display_path(_graph(docs, ["../code/src"]), "pkg/gone.py") is None
+    assert resolve_display_path(_graph(docs, ["../code/src"]), "/etc/passwd") is None
 
 
 def test_is_external_source_location_applies_the_walks_exclusions(tmp_path: Path) -> None:
@@ -542,8 +566,27 @@ def test_external_display_for_path_encodes_the_walks_spelling(tmp_path: Path) ->
     _make_tree(code, ["src/pkg/core.py"])
 
     roots = ["../code/src"]
-    assert external_display_for_path(docs, roots, code / "src" / "pkg" / "core.py") == "pkg/core.py"
-    assert external_display_for_path(docs, roots, tmp_path / "stray.py") is None
+    assert (
+        external_display_for_path(_graph(docs, roots), code / "src" / "pkg" / "core.py")
+        == "pkg/core.py"
+    )
+    assert external_display_for_path(_graph(docs, roots), tmp_path / "stray.py") is None
+
+
+def test_external_display_for_path_spells_a_sibling_file_git_ignores(tmp_path: Path) -> None:
+    """A user holds its real path, and no doc names it, so it has a spelling and names nothing."""
+    from irminsul.checks.globs import external_display_for_path
+
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    code = tmp_path / "code"
+    _make_tree(code, ["src/core.py", "src/gen/client.py"])
+    (code / ".gitignore").write_text("gen/\n", encoding="utf-8")
+    git_init(code)
+    graph = _graph(docs, ["../code/src"])
+
+    assert resolve_display_path(graph, "gen/client.py") is None
+    assert external_display_for_path(graph, code / "src" / "gen" / "client.py") == "gen/client.py"
 
 
 def test_external_display_for_path_refuses_a_colliding_spelling(tmp_path: Path) -> None:
@@ -561,8 +604,11 @@ def test_external_display_for_path_refuses_a_colliding_spelling(tmp_path: Path) 
     _make_tree(code2, ["src/pkg/core.py"])
     roots = ["../code/src", "../code2/src"]
 
-    assert external_display_for_path(docs, roots, code / "src" / "pkg" / "core.py") == "pkg/core.py"
-    assert external_display_for_path(docs, roots, code2 / "src" / "pkg" / "core.py") is None
+    assert (
+        external_display_for_path(_graph(docs, roots), code / "src" / "pkg" / "core.py")
+        == "pkg/core.py"
+    )
+    assert external_display_for_path(_graph(docs, roots), code2 / "src" / "pkg" / "core.py") is None
 
 
 def test_external_display_for_path_maps_a_file_not_created_yet_only_when_nothing_collides(
@@ -579,17 +625,21 @@ def test_external_display_for_path_maps_a_file_not_created_yet_only_when_nothing
     roots = ["../code/src"]
     fresh = code / "src" / "pkg" / "fresh.py"
 
-    assert external_display_for_path(docs, roots, fresh) is None
-    assert external_display_for_path(docs, roots, fresh, not_yet_created=True) == "pkg/fresh.py"
+    assert external_display_for_path(_graph(docs, roots), fresh) is None
+    assert (
+        external_display_for_path(_graph(docs, roots), fresh, not_yet_created=True)
+        == "pkg/fresh.py"
+    )
     other = tmp_path / "code2" / "src" / "pkg" / "core.py"
     assert (
         external_display_for_path(
-            docs, ["../code/src", "../code2/src"], other, not_yet_created=True
+            _graph(docs, ["../code/src", "../code2/src"]), other, not_yet_created=True
         )
         is None
     )
     assert (
-        external_display_for_path(docs, roots, tmp_path / "stray.py", not_yet_created=True) is None
+        external_display_for_path(_graph(docs, roots), tmp_path / "stray.py", not_yet_created=True)
+        is None
     )
 
 
@@ -607,3 +657,16 @@ def test_is_external_source_location_only_covers_roots_outside_the_repo(tmp_path
     assert _is_external(docs, roots, "pkg/core.py")
     assert not _is_external(docs, roots, "src/in_repo.py")
     assert not _is_external(docs, roots, "notes/thing.md")
+
+
+def test_a_path_that_climbs_or_is_absolute_is_no_display(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    _make_tree(tmp_path / "code", ["src/a.py", "README.md"])
+    _make_tree(docs, ["notes.md"])
+    graph = _graph(docs, ["../code/src"])
+
+    assert on_disk(graph, "a.py")
+    assert on_disk(graph, "notes.md")
+    assert not on_disk(graph, "../README.md")
+    assert not on_disk(graph, "../code/README.md")
+    assert not on_disk(graph, (docs / "notes.md").as_posix())
