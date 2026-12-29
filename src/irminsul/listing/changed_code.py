@@ -72,7 +72,7 @@ class SourceAtCommit(SourceTree):
         tracked: frozenset[str],
         differs: frozenset[str],
     ) -> None:
-        super().__init__(live.repo_root, live.config, live.history)
+        super().__init__(live.repo_root, live.config, live.judged)
         self._live = live
         self._git = git
         self._ref = ref

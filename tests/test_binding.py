@@ -21,7 +21,6 @@ from irminsul.source_tree import SourceTree
 from .conftest import (
     invoke,
     invoke_json,
-    load_graph,
     replace_text,
     run_check,
     seed_repo,
@@ -330,7 +329,7 @@ def test_a_history_file_a_source_root_holds_is_not_offered(tmp_path: Path) -> No
     write(root, "src/CHANGELOG.md", "Removed `lonely_name`.\n")
 
     def offered() -> list[str]:
-        sources = load_sources(load_graph(root).source)
+        sources = load_sources(SourceTree(root, load(root / "irminsul.toml")))
         return [found.path for found in suggest(root, sources, "lonely_name").candidates]
 
     assert offered() == ["src/CHANGELOG.md"]

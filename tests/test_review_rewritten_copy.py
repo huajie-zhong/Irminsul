@@ -296,6 +296,8 @@ def test_a_history_file_is_not_searched_where_a_source_root_holds_it(
     _rewrite(root, _guide(NEW, KEPT))
 
     assert [item["path"] for item in _copies(root, base)] == ["NOTES.md"]
+    (code / "CHANGELOG.md").unlink()
+    assert [item["path"] for item in _copies(root, base)] == ["NOTES.md"]
 
 
 @pytest.mark.parametrize("name", ["docs/rfcs/plan.md", "docs/CONTRIBUTING.md"])
