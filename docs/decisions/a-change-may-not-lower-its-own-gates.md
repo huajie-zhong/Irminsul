@@ -99,8 +99,7 @@ exit status cannot be listed.
   way and nothing the other. `checks.schema_leak.protected_paths` has none: unset reads the
   components layer alone, so a list can read more than the default as well as less, and a
   change to it is `unreviewed-setting-change`, answered by a trailer. A narrowing that drops
-  files still on disk is `diff-integrity/files-dropped`, certain. A file taken out of
-  `paths.history_docs` is `extra-doc-removed` whether or not it is still on disk.
+  files still on disk is `diff-integrity/files-dropped`, certain.
 - **A base config that does not load is compared through the newest earlier one that loads**,
   read back through the commits that changed `irminsul.toml`;
   only when none loads is `base-config-unreadable` reported, at info, and
@@ -152,8 +151,7 @@ exit status cannot be listed.
   `checks.schema_leak.protected_paths` has no direction, since unset reads the components
   layer alone and a list can read more as well as less, so three settings have one and a
   change to it is `unreviewed-setting-change`.
-- 2026-12-28: Carried out [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
-  a file dropped from `paths.history_docs` is `extra-doc-removed`, on disk or not, the code the
-  RFC's requirement names. Its acceptance, on 2026-10-29, came while a dropped guidance file was
-  that hint too; one still on disk has since become `files-dropped`, so the two are no longer
-  sealed alike.
+- 2026-12-29: Carried out [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
+  as the owner answered that day, a file taken out of `paths.history_docs` while it is still on
+  disk and read neither as a doc nor as a guidance file is `files-dropped`, as one taken out of
+  `paths.extra_docs` is, and otherwise it is `extra-doc-removed`.

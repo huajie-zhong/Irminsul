@@ -602,9 +602,10 @@ making a feature, a refactor and an RFC-driven change in it.
   that only the changelog still holds is now `code-references/unknown-symbol` or
   `code-references/unknown-env-var` in a doc that names it, `anchors --suggest` does not offer the
   changelog as the place to bind it, and `list review --changed` lists no `rewritten-copy` there.
-- Under `--diff`, taking a file out of `paths.history_docs` is `diff-integrity/extra-doc-removed`,
-  a hint that names the setting, also while the file is still on disk, answered by the trailer it
-  prints.
+- Under `--diff`, taking a file out of `paths.history_docs` while it is still on disk, and read
+  neither as a doc nor as a guidance file, is `diff-integrity/files-dropped`, an error answered
+  by the trailer it prints, as for `paths.extra_docs`. Once the file is gone, or while it is
+  still read so, it is the hint `diff-integrity/extra-doc-removed`. Both name the setting.
 
 **Queries.**
 - The meaning `list review` gives for `names-changed-code`, in the plain legend and in the JSON
@@ -1078,8 +1079,10 @@ making a feature, a refactor and an RFC-driven change in it.
   holds such a path deletes it or names the folder; `diff-integrity` reads `./components` and
   `components` as one folder, so a respelling reports nothing.
 - A changelog with a broken local link fails `irminsul check`: repair the link, or set
-  `history_docs = []` under `[paths]` to check no history file. A relative link that climbs out of
-  the repository, such as `../../compare/v1...v2`, is broken too: write its full URL.
+  `history_docs = []` under `[paths]` to check no history file. Under `--diff`, that setting is
+  `diff-integrity/files-dropped` while `CHANGELOG.md` is there, also in a project that never set
+  `history_docs`, so give the commit the trailer the finding prints. A relative link that climbs
+  out of the repository, such as `../../compare/v1...v2`, is broken too: write its full URL.
 - A config whose `paths.extra_docs` names `CHANGELOG.md` no longer loads, exit 2, because
   `paths.history_docs` names it too when it is not set. Take it out of `paths.extra_docs` to have
   its links checked and nothing else, or set `history_docs = []` to keep it as guidance. Under

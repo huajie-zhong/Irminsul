@@ -62,7 +62,7 @@ Under `--diff`, [`diff-integrity`](checks.md) compares every key with its value 
 
 `paths.baseline` and `paths.adoption` must be committable in-repository file paths, because both files are seals judged against their content at the merge base: one written outside the repository reads as absent at the base on every run, and nothing else reports it.
 
-A **history file** records past releases, as a changelog does, so it names removed commands and code on purpose. `links` checks its links as it checks a guidance file's. `code-references`, `retired-references`, `glossary-discipline`, the ignore-comment pass and [`list review`](new-list-regen.md) do not read it, also where a source root holds it, because it describes a past release and not the code. An ignore comment in it therefore covers nothing: repair a broken link, or set `history_docs = []` to name no history file. A listed file that does not exist is skipped, as one under `paths.extra_docs` is.
+A **history file** records past releases, as a changelog does, so it names removed commands and code on purpose. `links` checks its links as it checks a guidance file's. `code-references`, `retired-references`, `glossary-discipline`, the ignore-comment pass and [`list review`](new-list-regen.md) do not read it, also where a source root holds it, because it describes a past release and not the code. An ignore comment in it therefore covers nothing: repair a broken link, or set `history_docs = []` to name no history file, which `check --diff` reports as `diff-integrity/files-dropped` while the file is still there ([`diff-integrity`](checks.md)). A listed file that does not exist is skipped, as one under `paths.extra_docs` is.
 <!-- anchor: tests/test_extra_docs.py#test_a_changelog_is_a_history_file_unless_a_setting_says_otherwise @sha256:bd7204039f22 -->
 <!-- anchor: tests/test_extra_docs.py#test_a_history_files_link_to_a_missing_heading_is_reported @sha256:1470a0b57538 -->
 <!-- anchor: tests/test_extra_docs.py#test_a_history_file_is_judged_by_no_check_of_prose_and_as_guidance_by_each @sha256:6e77e70563a8 -->
@@ -70,7 +70,7 @@ A **history file** records past releases, as a changelog does, so it names remov
 
 A file that `paths.extra_docs` and `paths.history_docs` both name is refused at load with exit 2, because the two are judged differently. A doc of the graph stays a doc when `paths.history_docs` names it, and a guidance file read without a setting, such as `docs/CONTRIBUTING.md`, stays guidance, so naming either there exempts it from no check. A history file that is not UTF-8 is skipped without a finding, where a guidance file is `retired-references/guidance-unreadable`.
 <!-- anchor: tests/test_extra_docs.py#test_a_file_in_both_lists_is_refused_at_load @sha256:95d4f95d5181 -->
-<!-- anchor: tests/test_extra_docs.py#test_a_doc_or_a_guidance_file_named_as_history_is_still_judged_as_one @sha256:a428145163e7 -->
+<!-- anchor: tests/test_extra_docs.py#test_a_doc_or_a_guidance_file_named_as_history_is_still_judged_as_one @sha256:e8823030371c -->
 
 ## Layers
 

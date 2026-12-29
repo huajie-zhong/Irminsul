@@ -5,9 +5,14 @@ status: stable
 describes: []
 rfc_state: accepted
 affects:
+  - anchors
+  - baseline
   - checks
   - config
+  - context
   - docgraph
+  - mcp-server
+  - new-list-regen
   - refs
 resolved_by: docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md
 summary: A file that records history, such as a changelog, is named under `paths.history_docs` and checked for its links alone, so folding a decision record or an RFC no longer breaks a changelog link unseen.
@@ -23,7 +28,7 @@ A changelog's links to decision records and [RFCs](../GLOSSARY.md#rfc) are check
 can no longer leave the changelog pointing at nothing. A new setting names the history
 files, the changelog by default, and they are checked for their links and nothing else.
 An adopter whose changelog already has a broken local link fails on upgrade until it is
-repaired. One decision, answered.
+repaired. Three decisions, answered.
 
 ## Problem
 
@@ -43,13 +48,15 @@ A second list in the config names history files. They are read once, by the same
 guidance, and two things read what they link to: the link check, which reports a link to a file or
 heading that does not exist, and the backlink query, which lists them among the files that
 link to a doc. The checks that judge whether prose matches today's code skip them. Dropping
-a file from the list is sealed in a pull request.
+a file from the list is sealed in a pull request. A doc, or a guidance file read without
+`paths.extra_docs`, that the list names is still judged in full.
 
 ## Cost and risk
 
 A setting, a seal entry, and a flag on the files the guidance reader returns. An adopter
 whose changelog has a broken local link gets a certain finding on upgrade; repairing the
-link answers it, and so does setting the list to empty. Links to issues and pull requests
+link answers it, and so does setting the list to empty, which in a pull request takes a
+trailer while the changelog is there. Links to issues and pull requests
 are web addresses, which the link check does not judge, so most changelogs are unaffected.
 
 ## Decisions
@@ -60,6 +67,15 @@ Answered by the owner on 2026-10-29:
    the changelog as guidance and linking each removed name to its record, or leaving it
    unchecked.
 
+Answered by the owner on 2026-12-29:
+
+2. **Taking a history file off its list while the file is still on disk is certain and
+   answered by a trailer, as for a guidance file**, rather than a hint. Once the file is gone
+   it is a hint.
+3. **A doc of the graph, or a guidance file read without a setting such as
+   `docs/CONTRIBUTING.md`, that `paths.history_docs` names is still judged in full**, rather
+   than left out of the checks of prose, refused, or sealed as an addition to the list.
+
 ## Design detail
 
 - **The setting.** `paths.history_docs`, a list of repo-relative Markdown files, default
@@ -68,16 +84,19 @@ Answered by the owner on 2026-10-29:
   judged differently.
 - **One reader.** `read_guidance` in `src/irminsul/docgraph.py` also reads the history
   files, and each `GuidanceFile` says whether it is history, so links and headings parse
-  once. The guidance checks iterate guidance files only.
+  once. The guidance checks iterate guidance files only. A file that is a doc of the graph,
+  or that is a guidance file as well, is read as that and not as history.
 - **What reads them.** `links` (`broken-link`, `unknown-anchor`, through
   `_guidance_file_findings`) and `refs`, whose weak hits include guidance files. Not
   `code-references`, `retired-references`, `glossary-discipline`, the ignore-comment pass, or
   `list review`: a history file describes a past release, not the code.
-- **The seal.** `diff-integrity` seals `paths.extra_docs` against narrowing with
-  `diff-integrity/extra-doc-removed`; `paths.history_docs` gets an entry in the config seal
-  table with the same code, and the code's message names the list the file left. An extra doc
-  still on disk is `diff-integrity/files-dropped` instead; a history file is
-  `extra-doc-removed`, as the requirement below says.
+- **The seal.** `diff-integrity` seals `paths.extra_docs` against narrowing;
+  `paths.history_docs` gets an entry in the config seal table with the same hint code,
+  `diff-integrity/extra-doc-removed`, and a reader of the disk, as `paths.extra_docs` has one,
+  so a file the change leaves with nothing checking its links is `diff-integrity/files-dropped`.
+  A file moved to `paths.extra_docs`, a doc and a guidance file read without that setting are
+  still link-checked, so they stay the hint. The message names the list the file left. The base
+  config is read with the default, so emptying a list that was never written is judged too.
 - **Governing record.** `docs-are-atoms-in-six-layers-and-code-has-one-owner` governs
   `paths.docs_root`; its `governs:` gains `paths.extra_docs` and `paths.history_docs`, and its
   Decision states which files are read and how. The seal is stated in
@@ -111,11 +130,23 @@ ID: history-file-read-for-links-alone
 Provenance: code
 
 `code-references`, `retired-references`, `glossary-discipline`, the ignore-comment pass and
-`list review` SHALL NOT read a file that `paths.history_docs` names.
+`list review` SHALL NOT read a file that `paths.history_docs` names, unless it is a doc of the
+graph or a file read as guidance without `paths.extra_docs`, which they SHALL read as they do
+when the list does not name it.
 
 #### Scenario: A changelog names a retired command
 - **WHEN** `CHANGELOG.md` says a release removed `list orphans`, and a decision record retires `list orphans`
 - **THEN** the run reports no `retired-references/retired-reference` for `CHANGELOG.md`
+
+#### Scenario: A guidance file named as history
+- **WHEN** `paths.history_docs` names `docs/CONTRIBUTING.md`, which says `list orphans`, and a
+  decision record retires `list orphans`
+- **THEN** the run reports `retired-references/retired-reference` for `docs/CONTRIBUTING.md`
+
+#### Scenario: A doc named as history
+- **WHEN** `paths.history_docs` names a component doc that says `list orphans`, and a decision
+  record retires `list orphans`
+- **THEN** the run reports `retired-references/retired-reference` for that doc
 
 ### Requirement: Refs lists a history file's links
 ID: refs-lists-history-file-links
@@ -143,12 +174,37 @@ with an error naming it.
 ID: history-file-removal-sealed
 Provenance: code
 
-Under `--diff`, a change that removes a file from `paths.history_docs` SHALL be reported as
-`diff-integrity/extra-doc-removed`, naming `paths.history_docs`.
+Under `--diff`, a change that removes a file from `paths.history_docs` SHALL be reported,
+naming `paths.history_docs`: as `diff-integrity/files-dropped` while the file is still on disk
+and is read neither as a doc nor as a guidance file, and as `diff-integrity/extra-doc-removed`
+otherwise.
 
 #### Scenario: The changelog leaves the list
-- **WHEN** the base config's `paths.history_docs` names `CHANGELOG.md` and the head's is empty
-- **THEN** `check --diff` reports `diff-integrity/extra-doc-removed` naming `paths.history_docs`
+- **WHEN** the base config's `paths.history_docs` names `CHANGELOG.md`, the head's is empty and
+  the file is still there
+- **THEN** `check --diff` reports `diff-integrity/files-dropped` naming `paths.history_docs`
+
+#### Scenario: A list that was never written is emptied
+- **WHEN** the base config does not set `paths.history_docs`, the head's is empty and
+  `CHANGELOG.md` is there
+- **THEN** `check --diff` reports `diff-integrity/files-dropped` naming `paths.history_docs`
+
+#### Scenario: The changelog is deleted with its entry
+- **WHEN** a change deletes or renames `CHANGELOG.md` and empties `paths.history_docs`
+- **THEN** `check --diff` reports `diff-integrity/extra-doc-removed` and no `files-dropped`
+
+#### Scenario: The changelog becomes guidance
+- **WHEN** a change takes `CHANGELOG.md` out of `paths.history_docs` and names it in
+  `paths.extra_docs`
+- **THEN** `check --diff` reports `diff-integrity/extra-doc-removed` and no `files-dropped`
+
+#### Scenario: A file that is still read leaves the list
+- **WHEN** a change takes a doc, or `docs/CONTRIBUTING.md`, out of `paths.history_docs`
+- **THEN** `check --diff` reports `diff-integrity/extra-doc-removed` and no `files-dropped`
+
+#### Scenario: An entry is respelled
+- **WHEN** a change writes the entry `CHANGELOG.md` as `./CHANGELOG.md`
+- **THEN** `check --diff` reports nothing about `paths.history_docs`
 
 ## Tasks
 

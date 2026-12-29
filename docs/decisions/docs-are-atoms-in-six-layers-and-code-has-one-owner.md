@@ -221,8 +221,8 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
 - 2026-12-10: Accepted [A layer's folder places the docs directly in it](../rfcs/a-layers-folder-places-the-docs-directly-in-it.md):
   a doc directly in a layer's folder is placed by the folder, the scaffold writes the decisions
   index alone, and `orphans` exempts no decision record and reads no doc's own `resolved_by`.
-- 2026-12-28: Carried out [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
+- 2026-12-29: Carried out [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
   the Decision says how a file outside the tree is read, and this record governs `paths.extra_docs`
-  and `paths.history_docs`. The RFC's requirement keeps the checks of prose and `list review` off
-  every file `paths.history_docs` names; a doc or a navigation file named there is still read by
-  them, so that naming one there exempts it from no check.
+  and `paths.history_docs`. As the owner answered that day, a doc or a guidance file that
+  `paths.history_docs` names is still judged in full, so that naming one there exempts it from
+  no check.

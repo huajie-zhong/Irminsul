@@ -644,43 +644,95 @@ def test_a_narrowing_is_certain_only_while_the_files_it_drops_are_on_disk(
     assert sorted((f["code"].split("/", 1)[1], f["severity"]) for f in found) == expected
 
 
+_DROPPED = ("diff-integrity/files-dropped", "error")
+_REMOVED = ("diff-integrity/extra-doc-removed", "warning")
+_NO_HISTORY = "history_docs = []\n"
+_GUIDANCE = 'extra_docs = ["README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md"]\n'
+
+
+def _lists(name: str) -> str:
+    return f'history_docs = ["{name}"]\n'
+
+
 @pytest.mark.parametrize(
-    ("after", "deleted", "reported"),
+    ("before", "after", "name", "moved_to", "expected"),
     [
-        pytest.param("history_docs = []\n", False, True, id="its-file-still-there"),
-        pytest.param("history_docs = []\n", True, True, id="its-file-gone"),
+        pytest.param("", _NO_HISTORY, "CHANGELOG.md", None, _DROPPED, id="never-set"),
         pytest.param(
-            'extra_docs = ["README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md"]\n'
-            "history_docs = []\n",
-            False,
-            True,
-            id="made-guidance",
+            _lists("./old notes.md"), _NO_HISTORY, "old notes.md", None, _DROPPED, id="set-list"
+        ),
+        pytest.param("", _lists("NEWS.md"), "CHANGELOG.md", None, _DROPPED, id="replaced"),
+        pytest.param("", _NO_HISTORY, "CHANGELOG.md", "", _REMOVED, id="file-deleted"),
+        pytest.param("", _NO_HISTORY, "CHANGELOG.md", "HISTORY.md", _REMOVED, id="file-renamed"),
+        pytest.param(
+            "", _lists("HISTORY.md"), "CHANGELOG.md", "HISTORY.md", _REMOVED, id="renamed-listed"
+        ),
+        pytest.param("", _GUIDANCE + _NO_HISTORY, "CHANGELOG.md", None, _REMOVED, id="guidance"),
+        pytest.param(
+            "",
+            _GUIDANCE.replace('"CHANGELOG.md"', '".\\\\CHANGELOG.md"') + _NO_HISTORY,
+            "CHANGELOG.md",
+            None,
+            _REMOVED,
+            id="guidance-respelled",
         ),
         pytest.param(
-            'history_docs = ["./CHANGELOG.md", "NEWS.md"]\n', False, False, id="respelled"
+            _lists("./docs/CONTRIBUTING.md"),
+            _NO_HISTORY,
+            "docs/CONTRIBUTING.md",
+            None,
+            _REMOVED,
+            id="navigation-file",
         ),
+        pytest.param(
+            _lists("docs/components/log.md"),
+            _NO_HISTORY,
+            "docs/components/log.md",
+            None,
+            _REMOVED,
+            id="doc",
+        ),
+        pytest.param(
+            _lists("docs/components/draft.md"),
+            _NO_HISTORY,
+            "docs/components/draft.md",
+            None,
+            _DROPPED,
+            id="doc-that-does-not-parse",
+        ),
+        pytest.param("", _lists("./CHANGELOG.md"), "CHANGELOG.md", None, None, id="respelled"),
     ],
 )
-def test_a_file_taken_off_the_history_list_is_a_hint_that_names_the_list(
-    tmp_path: Path, after: str, deleted: bool, reported: bool
+def test_a_file_taken_off_the_history_list_is_reported_under_the_name_of_the_list(
+    tmp_path: Path,
+    before: str,
+    after: str,
+    name: str,
+    moved_to: str | None,
+    expected: tuple[str, str] | None,
 ) -> None:
     _repo(tmp_path)
-    write(tmp_path, "CHANGELOG.md", "# Changelog\n")
-    write(tmp_path, "irminsul.toml", _paths_config(_SRC))
+    doc = "---\nid: log\ntitle: Log\nstatus: stable\nsummary: A log.\n---\n\n# Log\n"
+    write(tmp_path, name, doc if name.endswith("log.md") else "# Changelog\n")
+    write(tmp_path, "irminsul.toml", _paths_config(_SRC + before))
     base = commit_all(tmp_path, "base")
-    if deleted:
-        (tmp_path / "CHANGELOG.md").unlink()
+    if moved_to:
+        (tmp_path / name).rename(tmp_path / moved_to)
+    elif moved_to == "":
+        (tmp_path / name).unlink()
     write(tmp_path, "irminsul.toml", _paths_config(_SRC + after))
     commit_all(tmp_path, "narrow")
 
     found = [f for f in check_findings(tmp_path, "--diff", base) if f["path"] == "irminsul.toml"]
 
-    assert [(f["code"], f["severity"]) for f in found] == (
-        [("diff-integrity/extra-doc-removed", "warning")] if reported else []
-    )
+    assert [(f["code"], f["severity"]) for f in found] == ([expected] if expected else [])
     for f in found:
-        assert f["message"].startswith("'CHANGELOG.md' was removed from paths.history_docs since")
-        assert "extra-doc-removed irminsul.toml paths.history_docs" in f["suggestion"]
+        code = f["code"].split("/", 1)[1]
+        removed = f"'{before.split(chr(34))[1] if before else name}' was removed from"
+        assert f["message"].startswith(f"{removed} paths.history_docs since")
+        assert f"{code} irminsul.toml paths.history_docs" in f["suggestion"]
+        if expected == _DROPPED:
+            assert f["message"].endswith(f", leaving {name} on disk")
 
 
 def test_a_changelog_moved_from_guidance_to_history_is_files_dropped(tmp_path: Path) -> None:

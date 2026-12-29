@@ -192,8 +192,16 @@ def test_a_doc_or_a_guidance_file_named_as_history_is_still_judged_as_one(tmp_pa
     repo = _docs_repo(
         tmp_path, 'history_docs = ["docs/components/INDEX.md", "docs/CONTRIBUTING.md"]\n'
     )
-    write_doc(repo, "docs/components/INDEX.md", doc_id="components", body="[x](gone.md)\n")
-    write(repo, "docs/CONTRIBUTING.md", "[x](gone.md)\n")
+    judged = "`list orphans` [x](gone.md)\n"
+    write_doc(repo, "docs/components/INDEX.md", doc_id="components", body=judged)
+    write(repo, "docs/CONTRIBUTING.md", judged)
+    write_doc(
+        repo,
+        "docs/decisions/a.md",
+        doc_id="a",
+        body="## Status\n\nAccepted, 2024-01-01.\n",
+        frontmatter_extra=_RETIRES_LIST_ORPHANS,
+    )
     graph = load_graph(repo)
 
     assert [file.display for file in graph.guidance_files] == ["docs/CONTRIBUTING.md"]
@@ -202,3 +210,8 @@ def test_a_doc_or_a_guidance_file_named_as_history_is_still_judged_as_one(tmp_pa
         Path("docs/components/INDEX.md"),
         Path("docs/CONTRIBUTING.md"),
     ]
+    assert sorted(
+        f["path"]
+        for f in check_findings(repo)
+        if f["code"] == "retired-references/retired-reference"
+    ) == ["docs/CONTRIBUTING.md", "docs/components/INDEX.md"]

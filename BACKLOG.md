@@ -1961,6 +1961,14 @@ and none of its links were checked (run on 2026-12-28). A guidance file in that 
 file. Reporting one takes a new finding code that can fail an upgrade, so it is the owner's
 call.
 
+### `a-guidance-file-read-anyway-is-files-dropped`
+
+A file taken out of `paths.extra_docs` that is read as guidance without it, such as
+`docs/CONTRIBUTING.md`, is `diff-integrity/files-dropped`, though the checks that read guidance
+still read it (run on 2026-12-29). The reader for that setting, `_Disk.extra_doc`, asks only
+whether the file is on disk; `_Disk.history_doc` beside it asks what still reads the file. The
+same reader answers for a doc of the graph named there.
+
 ### `manifest-table-is-the-working-tree`
 
 `irminsul fix --only agents-manifest` renders the `docs/AGENTS.md` table from the whole
