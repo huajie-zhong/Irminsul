@@ -1172,9 +1172,6 @@ check or a command reports, so they wait for the owner.
   `rfc-follow-through/missing-required-update-path` item `create`, from `_KIND_MAP` in
   `src/irminsul/listing/command.py`, also where its reason says the required update is
   not loaded and the work is to repair it.
-- **`parent-child` and an `INDEX.md`'s siblings.** The check counts the docs beside an
-  `INDEX.md` from the loaded docs, so an `INDEX.md` with a wildcard `describes:` whose
-  siblings all fail to load is not `parent-child/wildcard-with-children`.
 
 ### `doc-evidence-pins-the-whole-file`
 

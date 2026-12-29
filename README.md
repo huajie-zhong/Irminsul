@@ -84,7 +84,7 @@ Every check is deterministic and makes no LLM call. Each finding has a class: a 
 - **orphans** — docs that nothing links to or claims
 - **stale-reaper** — deprecated docs that have aged past the staleness threshold
 - **supersession** — a doc another one `supersedes` is deprecated
-- **parent-child** — INDEX.md invariants: no broad globs over children, length cap
+- **parent-child** — an INDEX.md body stays under a length cap
 - **glossary-discipline** — no doc uses a synonym the glossary forbids, and a term's first use links its entry
 - **external-links** — http(s) link reachability, cached (opt-in)
 

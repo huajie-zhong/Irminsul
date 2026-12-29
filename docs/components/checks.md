@@ -404,7 +404,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
 - **every-warning-hint-has-an-answer#every-hint-declares-answer** — Every hint and time code a check explains, info included, SHALL be declared `line`, `trailer`, `pin` or `fix`, and a certain code SHALL be declared `trailer` or not at all; every finding of a code declared `line` SHALL carry a line in a file the ignore-comment pass reads, and every finding of a code declared `trailer` SHALL carry a subject. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
   <!-- anchor: src/irminsul/checks/base.py#Answer @sha256:f32983f141d1 -->
   <!-- anchor: src/irminsul/checks/pipeline.py#answer_of @sha256:2215b944043e -->
-  <!-- anchor: tests/test_finding_codes.py#test_every_code_declares_its_answer @sha256:682bca616d12 -->
+  <!-- anchor: tests/test_finding_codes.py#test_every_code_declares_its_answer @sha256:a1d6b8f5c41e -->
   <!-- anchor: tests/test_finding_codes.py#test_the_declaration_test_catches_a_planted_gap @sha256:7a735c9c7c99 -->
   <!-- anchor: tests/test_check_runner.py#test_the_guard_records_a_line_code_off_every_line_a_comment_covers @sha256:94201683cebf -->
   <!-- anchor: tests/test_check_runner.py#test_the_guard_records_a_trailer_code_without_a_subject @sha256:b5a2631112d4 -->

@@ -15,11 +15,14 @@ def _findings(repo: Path) -> list:
     return run_check(ParentChildCheck, repo)
 
 
-def test_broad_glob_with_children_warns(fixture_repo: Callable[[str], Path]) -> None:
-    repo = fixture_repo("soft-parent-child")
-    findings = _findings(repo)
-    warnings = [f for f in findings if f.severity == Severity.warning]
-    assert any("wildcard" in f.message for f in warnings)
+def test_an_index_over_its_length_threshold_is_reported_once(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    """Its body is two lines over the fixture's threshold, and its wildcard claim, with two
+    sibling docs beside it, is nobody's concern: `uniqueness` judges a claim that overlaps."""
+    [finding] = _findings(fixture_repo("soft-parent-child"))
+
+    assert (finding.code, finding.severity) == ("parent-child/index-too-long", Severity.warning)
 
 
 def test_index_auto_owns_siblings_no_warnings(tmp_path: Path) -> None:

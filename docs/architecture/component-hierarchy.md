@@ -9,12 +9,12 @@ claims:
     state: available
     kind: advisory_check
     relation: follows-evidence
-    claim: The parent-child check validates broad INDEX globs and long INDEX bodies.
+    claim: The parent-child check reports an INDEX body over its length threshold.
     evidence:
       - src/irminsul/checks/parent_child.py
       - docs/components/checks.md#the-checks-by-what-they-govern
     pinned:
-      src/irminsul/checks/parent_child.py: sha256:c79956270f83
+      src/irminsul/checks/parent_child.py: sha256:89b577334511
       docs/components/checks.md#the-checks-by-what-they-govern: sha256:f8eed465376d
   - id: schema-leak-enabled
     state: enabled
@@ -35,7 +35,7 @@ A component is a single Markdown file by default. **The hierarchical structure (
 
 Most components in most codebases stay single-file forever. For those, none of the folder machinery below applies at all. The single file owns its `describes` claim, runs through normal staleness checks, and that's it.
 
-The system never forces the split; the only length warning is for an index doc whose body runs over `length_warning_lines`, because an index is navigation. <!-- anchor: src/irminsul/config.py#ParentChildSettings.length_warning_lines @sha256:3e6ded1bf66c --> Promotion to a folder is a human judgment call:
+The system never forces the split; the only length warning is for an index doc whose body runs over `length_warning_lines`, because an index is navigation. <!-- anchor: src/irminsul/config.py#ParentChildSettings.length_warning_lines @sha256:3e6ded1bf66c --> <!-- claim:parent-child-check-available --> Promotion to a folder is a human judgment call:
 
 ```
 components/
@@ -83,10 +83,7 @@ Without doctrine, no mechanical check rescues this — every parent accumulates 
 
 ### Mechanical Enforcement of the Doctrine
 
-Two checks make the highest-frequency doctrine violations costly and visible:
-
-1. **Schema/code-leak detection.** `schema-leak` flags type and schema definitions in any components doc, parent or child, and it is enabled here. Its findings are hints, since only a reader can tell a leaked definition from an example of what a user writes, and CI fails on one because this repository's gate runs with `--fail-on hint`. An unlabelled fence is read rather than skipped, because that is exactly where a leaked schema would hide. <!-- claim:schema-leak-enabled -->
-2. **No broad globs in a parent.** A parent index doc lists explicit files, so the parent-child check reports a directory wildcard in its `describes` as a hint. <!-- claim:parent-child-check-available -->
+One check makes the highest-frequency doctrine violation costly and visible, **schema and code leaks**: `schema-leak` flags type and schema definitions in any components doc, parent or child, and it is enabled here. Its findings are hints, since only a reader can tell a leaked definition from an example of what a user writes, and CI fails on one because this repository's gate runs with `--fail-on hint`. An unlabelled fence is read rather than skipped, because that is exactly where a leaked schema would hide. <!-- claim:schema-leak-enabled -->
 
 ### The Honest Limit
 

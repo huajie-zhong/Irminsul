@@ -84,6 +84,11 @@ retires:
     matches:
       - unlinked-overlap
     guidance: A file two docs claim is the error `uniqueness/duplicate-claim`, which a link does not answer; narrow one claim, or leave the file out of it with a `describes` entry that starts with `!`.
+  - id: wildcard-with-children
+    kind: concept
+    matches:
+      - wildcard-with-children
+    guidance: An INDEX with docs beside it may claim a wildcard; `uniqueness/duplicate-claim` reports one that matches a file another doc claims.
 ---
 
 # Docs are atoms in six layers, and code has one owner
@@ -121,8 +126,7 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   it, so there is no `children:` list, an INDEX need not list its folder, and `orphans` counts a
   doc directly in a layer's folder or beside an INDEX as owned. `orphans` exempts no decision record and
   reads no doc's own `resolved_by`. The generated agent manifest is the complete list. A parent
-  INDEX keeping a wildcard `describes` beside child docs is `parent-child/wildcard-with-children`,
-  a hint.
+  INDEX may claim a wildcard beside child docs, as long as the two claim no file twice.
 - **Replacement is declared once:** the newer doc lists the older in `supersedes`, the older is
   `status: deprecated`, and `supersession` reports either half wrong.
 - **Layers carry the rules.** A layer's `require_tests` and `require_scope_section` decide
@@ -210,5 +214,5 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   a doc directly in a layer's folder is placed by the folder, the scaffold writes the decisions
   index alone, and `orphans` exempts no decision record and reads no doc's own `resolved_by`.
 - 2026-12-28: One claim per source file, accepted on 2026-10-29, is implemented: an overlap is an
-  error whatever its patterns, a `!` entry leaves files out of a claim, the ranking is gone and
-  `unlinked-overlap` is retired.
+  error whatever its patterns, a `!` entry leaves files out of a claim, the ranking is gone, and
+  `unlinked-overlap` and `wildcard-with-children` are retired.
