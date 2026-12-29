@@ -447,11 +447,12 @@ rules, per section and per changed definition, were considered and deferred by
 ### `governed-code-does-not-re-ask-its-record`
 
 A decision record's `governs:` names the code it decides, the checks read that list, and
-`irminsul context <path>` names the record before an edit. Nothing asks about the record's
-Decision when that code changes. A Decision that names a function or class in a code span is queued by
-`list review --changed` when the change touches it, marked `names-changed-code`. One that names
-only a command, an option or a file, or states the rule in plain words, is reached by neither,
-and the case `decision-governs-the-function` of `tests/test_seeded_rot.py` pins the last. On
+`irminsul context <path>` names the record before an edit. The list alone makes nothing ask
+about the record's Decision when that code changes. A Decision that names a function or class in a
+code span is queued by `list review --changed` when the change touches it, marked
+`names-changed-code`, and a paragraph of it anchored to the code is asked about through its pin.
+One that names only a command, an option or a file, or states the rule in plain words, and has no
+anchor, is reached by neither, and the case `decision-governs-the-function` of `tests/test_seeded_rot.py` pins the last. On
 2026-11-25 every one of the 14 records named code somewhere in its Decision, and 167 of the 339
 Decision sentences named code the queue resolves (a review). Queue a record's Decision when a
 change touches what the record governs.
