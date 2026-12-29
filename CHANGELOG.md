@@ -88,6 +88,11 @@ making a feature, a refactor and an RFC-driven change in it.
 - `retired-references/retirement-still-live` says to take the entry out of the record's
   `retires:` when a command was restored on purpose. It said to retire the tombstone in a new
   decision record, which left the finding standing.
+- Under `--diff`, a doc in the foundation layer whose body prose changed, or that was added,
+  deleted or moved into or out of the layer, is `diff-integrity/foundation-changed`, a hint. A
+  commit trailer naming the doc answers it, once the owner agreed to the change. A change to
+  frontmatter or comments alone, such as a re-pin or a new anchor, is not reported, nor is a doc
+  added to the layer, or moved into it, by the change that adopts Irminsul.
 - A decision record lists what it decides about under `governs:`: a path or glob, `path#part`,
   `component:<id>`, `check:<name>` or a setting's dotted name, with `!` to take files or a part
   out. `adr-structure/missing-governs` fails the run on a stable record whose list is absent, empty or
@@ -633,6 +638,21 @@ making a feature, a refactor and an RFC-driven change in it.
 - The refusal of a `--delta-base` that cannot be checked out, which `context --after-edit` also
   prints in a repository with no commit, gives git's own error and no longer the command line,
   whose temporary folder had another name on each run.
+- `links` checks the links of a history file, one that records past releases, for a missing file
+  and a missing heading. The new setting `paths.history_docs` names them and is
+  `["CHANGELOG.md"]` when it is not set, so a changelog that links a removed decision record is
+  now `links/broken-link`. A history file names removed commands and code on purpose, so the
+  checks that judge prose against today's code and `list review` do not read it
+  ([Docs are atoms in six layers, and code has one owner](docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md)).
+  `check --delta` counts a changed history file as a change to judge.
+- A history file that a source root holds is left out of a search for words in the source. A name
+  that only the changelog still holds is now `code-references/unknown-symbol` or
+  `code-references/unknown-env-var` in a doc that names it, `anchors --suggest` does not offer the
+  changelog as the place to bind it, and `list review --changed` lists no `rewritten-copy` there.
+- Under `--diff`, taking a file out of `paths.history_docs` while it is still on disk, and read
+  neither as a doc nor as a guidance file, is `diff-integrity/files-dropped`, an error answered
+  by the trailer it prints, as for `paths.extra_docs`. Once the file is gone, or while it is
+  still read so, it is the hint `diff-integrity/extra-doc-removed`. Both name the setting.
 
 **Queries.**
 - The meaning `list review` gives for `names-changed-code`, in the plain legend and in the JSON
@@ -685,9 +705,10 @@ making a feature, a refactor and an RFC-driven change in it.
   read. The item gives the doc and the line of the sentence that replaced the old one, or
   the line the old one had when the change deleted it, then the old sentence and the new
   one, and is a reminder and no finding. A run its own file still holds is not counted, and
-  a place the change touched is not listed. An RFC, `CHANGELOG.md`, `BACKLOG.md` and a test
-  file are not searched unless a setting adds the file, such as a source root that covers
-  it or `paths.extra_docs` naming `CHANGELOG.md`. `--written` and a queue without a change
+  a place the change touched is not listed. An RFC, `BACKLOG.md` and a test file are not
+  searched unless a setting adds the file, such as a source root that covers it, and a
+  history file such as `CHANGELOG.md` is not searched even then. `--written` and a queue
+  without a change
   do not carry the marker. Every item of the JSON gains `rewritten_from`, `null` for the
   other kinds, and `version` stays 2.
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has
@@ -833,6 +854,11 @@ making a feature, a refactor and an RFC-driven change in it.
   when `uniqueness` is off), so `"warning"` was true of no row. A row keeps
   `message`, `path`, `dir`, `doc_id` and `recorded_debt`; `list undocumented --format json`,
   which prints findings, keeps its keys.
+- `irminsul refs <doc>` lists the links a history file, such as `CHANGELOG.md`, holds to the doc
+  among its weak hits, with a null `doc_id`, so the changelog lines to retarget are listed
+  before a decision record is folded into another.
+- `context --after-edit` no longer lists a changed history file, such as `CHANGELOG.md`, among
+  the files no doc owns, as it lists no guidance file there, because no doc is meant to own one.
 
 **Reading code.**
 - In Python a call of `importlib.import_module` on a string literal that names a module in
@@ -1112,6 +1138,15 @@ making a feature, a refactor and an RFC-driven change in it.
   inside the repository`, since `docs/../notes` stays inside. A repository that
   holds such a path deletes it or names the folder; `diff-integrity` reads `./components` and
   `components` as one folder, so a respelling reports nothing.
+- A changelog with a broken local link fails `irminsul check`: repair the link, or set
+  `history_docs = []` under `[paths]` to check no history file. Under `--diff`, that setting is
+  `diff-integrity/files-dropped` while `CHANGELOG.md` is there, also in a project that never set
+  `history_docs`, so give the commit the trailer the finding prints. A relative link that climbs
+  out of the repository, such as `../../compare/v1...v2`, is broken too: write its full URL.
+- A config whose `paths.extra_docs` names `CHANGELOG.md` no longer loads, exit 2, because
+  `paths.history_docs` names it too when it is not set. Take it out of `paths.extra_docs` to have
+  its links checked and nothing else, or set `history_docs = []` to keep it as guidance. Under
+  `--diff` either edit is a finding that prints the trailer to answer it with.
 - Irminsul requires `markdown-it-py` 4.0 or later, up from 3.0, and sets no upper bound: 3.0
   reads a mid-line comment that holds `--`, such as `Text <!-- the --diff flag --> more`, as
   text, so whether a marker in it is read would depend on the installed version. Irminsul cannot be

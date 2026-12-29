@@ -9,7 +9,6 @@ holds, so a change cannot move them out of its own way.
 
 from __future__ import annotations
 
-import posixpath
 import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -20,7 +19,7 @@ from typing import Final
 from ruamel.yaml import YAML
 
 from irminsul.checks.base import Finding, Severity
-from irminsul.config import CONFIG_FILENAME, IrminsulConfig, parse_snapshot
+from irminsul.config import CONFIG_FILENAME, IrminsulConfig, parse_snapshot, repo_path
 from irminsul.docgraph import ChangeRange, DocGraph
 from irminsul.evidence import Sides
 from irminsul.frontmatter_edit import split_frontmatter
@@ -131,10 +130,6 @@ def joined[Row](own: Mapping[str, Row], other: Mapping[str, Row]) -> dict[str, R
     if both:
         raise ValueError(f"two seals of {CHECK_NAME} declare {', '.join(both)}")
     return {**own, **other}
-
-
-def repo_path(raw: str) -> str:
-    return posixpath.normpath(raw.replace("\\", "/"))
 
 
 def parsed_config(text: str | None) -> IrminsulConfig | None:

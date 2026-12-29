@@ -460,3 +460,15 @@ def test_the_delta_base_pass_reads_commits_alone(
     invoke(tmp_path, "check", "--delta")
 
     assert built == [True]
+
+
+def test_delta_judges_a_change_to_a_history_file(fixture_repo: Callable[[str], Path]) -> None:
+    repo = fixture_repo("good")
+    (repo / "CHANGELOG.md").write_text("# Changelog\n", encoding="utf-8")
+    seed_repo(repo)
+    (repo / "CHANGELOG.md").write_text("# Changelog\n\n[x](gone.md)\n", encoding="utf-8")
+
+    code, out = invoke(repo, "check", "--delta")
+
+    assert code == 1
+    assert "CHANGELOG.md:3" in out and "[links/broken-link]" in out

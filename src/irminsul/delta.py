@@ -209,6 +209,7 @@ def _changes_the_checks_can_see(git: GitReader, repo_root: Path, config: Irminsu
         ".github/workflows",
         *config.paths.source_roots,
         *config.paths.extra_docs,
+        *config.paths.history_docs,
     }
     try:
         changed = working_tree_changed_paths(git, repo_root)

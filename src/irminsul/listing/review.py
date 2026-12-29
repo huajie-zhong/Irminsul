@@ -607,7 +607,8 @@ def _searched_texts(
     guidance: set[str],
 ) -> Iterator[tuple[str, str]]:
     """(path, text) of each file a copy is looked for in: the files the queue reads, as it
-    reads them, then each file of `tree`, which is the source as the change leaves it.
+    reads them, then each file a search of `tree` reads, which is the source as the change
+    leaves it.
 
     A source file that `tree` cannot read as text is skipped.
     """
@@ -615,7 +616,7 @@ def _searched_texts(
         text = read(path)
         if text is not None:
             yield path, _reviewed_text(text, path, guidance, config)
-    for abs_path, display in tree.files:
+    for abs_path, display in tree.searched_files:
         if display in sentences:
             continue
         text = tree.text(abs_path)
