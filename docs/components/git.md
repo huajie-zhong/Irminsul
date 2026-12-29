@@ -131,9 +131,9 @@ path itself. A submodule that is checked out is therefore asked for its files, o
 is one entry, and a clone in an ignored folder adds nothing. A link is not entered: git lists a symlink to a
 folder as one entry, so a path through it is not listed. Git reads a Windows junction as a
 folder and lists the files under it, but `git_lists` asks no repository behind one, as it
-asks none behind a symlink, because either leads to another checkout on this machine. So a
-submodule whose folder was replaced by a junction names no file there, where a clone that
-checks the submodule out names them. A directory is listed when a file under it is. Letter case
+asks none behind a symlink, because either leads to another checkout on this machine. So it
+lists no file of a submodule whose folder was replaced by a junction, where a clone that checks
+the submodule out has them listed. A directory is listed when a file under it is. Letter case
 counts, in the folders that lead to a repository as below it, so a path spelled in
 another case than git's is not listed on Windows and macOS either. Where the path lies
 in none of those repositories, or git cannot read the one it has to ask, there is no answer,
