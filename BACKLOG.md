@@ -265,6 +265,25 @@ review on 2026-12-09, 3 of 28 items were such summaries, those of `cli.md`,
 `context.md` and `init.md`. A glossary link written into a body does the same, though
 it changes no word: the change that linked the terms queued 25 summaries.
 
+### `a-finding-can-ask-for-an-edit-the-rfc-seal-refuses`
+
+An error that stands in an implemented RFC can ask for an edit there, and that edit is
+`diff-integrity/implemented-rfc-changed`, which no trailer answers. Two cases were run on
+2026-12-29, on an RFC `irminsul check` passed before:
+
+- A function an anchor in the RFC names is renamed. `claim-anchor/missing-symbol` asks for the
+  new name, and both respelling the anchor and removing it are refused. 0.4.1 did the same.
+- An ignore comment names `claim-anchor`, a check with no `line` code. 0.4.1 let it waive a hint,
+  and it is now `ignore-comment/unused`, which `baseline init` does not record. Removing it is
+  refused.
+
+What is left is merging that change past the gate, or deleting the RFC with a trailer. The seal
+on a foundation doc, `diff-integrity/foundation-changed`, reads the body without its comments,
+where both an anchor and an ignore comment are written; an implemented RFC read that way would
+end both cases, and `diff-integrity/anchor-removed` would still report an anchor that goes. The
+requirement `implemented-rfc-removal-answered` says any other edit is reported, so this is the
+owner's decision. Found by a trial upgrade from 0.4.1.
+
 ### `three-checks-treat-a-sealed-rfc-by-rules-of-their-own`
 
 `diff-integrity/implemented-rfc-changed` seals an implemented RFC's text, and
