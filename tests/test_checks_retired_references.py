@@ -8,7 +8,7 @@ import pytest
 
 from irminsul.checks.retired_references import RetiredReferencesCheck, _guidance_sources
 
-from .conftest import load_graph, run_check, write_config, write_doc
+from .conftest import load_graph, run_check, write, write_config, write_doc
 
 
 def _write_config(repo: Path) -> None:
@@ -476,6 +476,25 @@ def test_live_cli_identity_disables_retirement_tombstone(tmp_path: Path) -> None
         "retirement-id": "render-command",
         "surface-identity": "render",
     }
+
+
+def test_taking_a_restored_command_out_of_retires_clears_the_finding(tmp_path: Path) -> None:
+    _write_config(tmp_path)
+    _write_retirement_adr(tmp_path)
+    write(
+        tmp_path,
+        "src/app.py",
+        "import typer\n\napp = typer.Typer()\n\n@app.command()\ndef render():\n    pass\n",
+    )
+
+    [finding] = _findings(tmp_path)
+
+    assert finding.suggestion is not None
+    assert "take the entry out of this record's `retires:`" in finding.suggestion
+    record = tmp_path / "docs/decisions/0001-retire-render.md"
+    head, _, rest = record.read_text(encoding="utf-8").partition("retires:\n")
+    record.write_text(head + rest[rest.index("---\n") :], encoding="utf-8")
+    assert _findings(tmp_path) == []
 
 
 def test_reports_inactive_retirement_owner(tmp_path: Path) -> None:

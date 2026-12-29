@@ -27,7 +27,7 @@ from .conftest import (
     load_graph,
     write,
     write_config,
-    write_doc,
+    write_record,
 )
 
 runner = CliRunner()
@@ -1003,17 +1003,6 @@ def test_every_new_help_says_it_also_rewrites_the_generated_map(command: list[st
 _AGENTS_RECORD = "agents-get-stateless-read-only-queries-and-one-written-loop"
 
 
-def _record(repo: Path, doc_id: str, *entries: str, status: str = "stable") -> None:
-    write_doc(
-        repo,
-        f"docs/decisions/{doc_id}.md",
-        doc_id=doc_id,
-        body="## Decision\n\nIt is so.\n",
-        status=status,
-        frontmatter_extra=["governs:", *(f"  - '{entry}'" for entry in entries)],
-    )
-
-
 def _governed_repo(tmp_path: Path) -> Path:
     repo = tmp_path / "r"
     write_config(repo, source_roots=["src"])
@@ -1035,7 +1024,7 @@ def _governs_of(doc: Path) -> object:
 
 def test_new_adr_refuses_an_area_a_record_governs(tmp_path: Path) -> None:
     repo = _governed_repo(tmp_path)
-    _record(repo, _AGENTS_RECORD, "checks.external_links.ttl_hours")
+    write_record(repo, _AGENTS_RECORD, "checks.external_links.ttl_hours")
     before = file_bytes(repo)
 
     code, output = _new_adr(
@@ -1050,8 +1039,8 @@ def test_new_adr_refuses_an_area_a_record_governs(tmp_path: Path) -> None:
 
 def test_new_adr_writes_what_it_governs(tmp_path: Path) -> None:
     repo = _governed_repo(tmp_path)
-    _record(repo, "cache", "checks.external_links.ttl_hours")
-    _record(repo, "proposed", "src/irminsul/export/**", status="draft")
+    write_record(repo, "cache", "checks.external_links.ttl_hours")
+    write_record(repo, "proposed", "src/irminsul/export/**", status="draft")
 
     code, output = _new_adr(repo, "Export", "--governs", "src/irminsul/export/**")
 
@@ -1086,8 +1075,8 @@ def test_new_adr_refuses_an_entry_that_names_nothing(tmp_path: Path, entry: str)
 
 def test_a_split_prints_the_edit_each_old_record_needs(tmp_path: Path) -> None:
     repo = _governed_repo(tmp_path)
-    _record(repo, "sources", "src/**", "!src/irminsul/**")
-    _record(repo, "cache", "checks.external_links.ttl_hours")
+    write_record(repo, "sources", "src/**", "!src/irminsul/**")
+    write_record(repo, "cache", "checks.external_links.ttl_hours")
     before = file_bytes(repo)
 
     refused, output = _new_adr(
@@ -1137,7 +1126,7 @@ def test_a_record_that_covers_two_entries_is_named_once_with_an_edit_for_each(
     tmp_path: Path,
 ) -> None:
     repo = _governed_repo(tmp_path)
-    _record(repo, "links", "checks.external_links")
+    write_record(repo, "links", "checks.external_links")
     args = (
         "--governs",
         "checks.external_links.ttl_hours",
@@ -1167,7 +1156,7 @@ def test_a_record_that_covers_two_entries_is_named_once_with_an_edit_for_each(
 
 def test_an_edit_two_files_share_is_printed_once(tmp_path: Path) -> None:
     repo = _governed_repo(tmp_path)
-    _record(repo, "sources", "src/*.py")
+    write_record(repo, "sources", "src/*.py")
     write(repo, "src/b.py", "y = 1\n")
 
     code, output = _new_adr(repo, "Export", "--governs", "src/*.py", "--split-from", "sources")
@@ -1204,7 +1193,7 @@ def test_new_adr_quotes_an_exclusion(tmp_path: Path) -> None:
 
 def test_force_lets_a_record_keep_its_own_area(tmp_path: Path) -> None:
     repo = _governed_repo(tmp_path)
-    _record(repo, "export", "src/a.py")
+    write_record(repo, "export", "src/a.py")
 
     code, output = _new_adr(repo, "Export", "--governs", "src/a.py")
     assert code == 1, output
