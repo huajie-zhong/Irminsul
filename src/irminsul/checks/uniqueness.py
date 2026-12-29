@@ -161,7 +161,8 @@ class UniquenessCheck:
             "it, and take it out of the other's `governs:` as the suggestion says: remove the "
             "entry, or add a quoted `!path` or `!path#part` after the entry that covers it. A "
             "setting takes no `!` entry, so list the settings that stay in place of each entry "
-            "that covers it."
+            "that covers it. Where the record that keeps it takes a part of it out, the "
+            "suggestion also keeps that part governed."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
@@ -268,8 +269,8 @@ class UniquenessCheck:
                         ),
                         suggestion=(
                             "keep it in the record that decides about it, and take it out of the "
-                            f"other: in {one}, {give_up(held, also, item)}; or in {two}, "
-                            f"{give_up(also, held, item)}"
+                            f"other: in {one}, {give_up(held, also, item, mine, theirs)}; "
+                            f"or in {two}, {give_up(also, held, item, theirs, mine)}"
                         ),
                     )
                 )

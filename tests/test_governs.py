@@ -16,21 +16,7 @@ from irminsul.governs import (
     resolve_governs,
 )
 
-from .conftest import component_doc, git_init, load_graph, write, write_config, write_doc
-
-_DECIDED = "## Decision\n\nIt is so.\n"
-
-
-def _record(root: Path, doc_id: str, *entries: str, status: str = "stable") -> None:
-    listed = [f"  - '{entry}'" for entry in entries]
-    write_doc(
-        root,
-        f"docs/decisions/{doc_id}.md",
-        doc_id=doc_id,
-        body=_DECIDED,
-        status=status,
-        frontmatter_extra=["governs:", *listed],
-    )
+from .conftest import component_doc, git_init, load_graph, write, write_config, write_record
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -102,6 +88,36 @@ def test_an_entry_that_names_nothing_says_why(tmp_path: Path, entry: str, why: s
     assert governs.items == () and governs.excluded == ()
     assert [failed.entry for failed in governs.unresolved] == [entry]
     assert governs.unresolved[0].why.startswith(why)
+
+
+@pytest.mark.parametrize("entry", ["src/[z-a].py", "!src/[z-a].py"])
+def test_a_pattern_git_cannot_read_names_nothing(tmp_path: Path, entry: str) -> None:
+    governs = _resolve(_repo(tmp_path), entry)
+
+    assert governs.items == ()
+    assert [failed.entry for failed in governs.unresolved] == [entry]
+    assert governs.unresolved[0].why.startswith("matches no file")
+
+
+@pytest.mark.parametrize(
+    ("path", "written"),
+    [
+        ("src/app/[id]/page.tsx", "src/app/[id]/page.tsx"),
+        ("src/app/[id]/page.tsx", "src/app/[id]/pag.tsx"),
+        ("[id].py", "[id].py"),
+    ],
+    ids=["as-named", "misspelled", "root-file"],
+)
+def test_the_spelling_offered_for_a_bracketed_name_resolves(
+    tmp_path: Path, path: str, written: str
+) -> None:
+    root = _repo(tmp_path)
+    write(root, path, "x\n")
+    [failed] = _resolve(root, written).unresolved
+
+    offered = failed.why.split("did you mean '")[1].removesuffix("'?)")
+
+    assert [item.path for item in _resolve(root, offered).items] == [path]
 
 
 def test_a_bare_word_the_schema_declares_is_a_setting_and_any_other_a_path(
@@ -207,7 +223,7 @@ def test_a_record_is_resolved_where_there_is_no_git(tmp_path: Path) -> None:
 
 def test_a_file_put_back_by_a_later_entry_is_governed_for_every_reader(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    _record(root, "kept", "src/**", "!src/a.py", "src/**")
+    write_record(root, "kept", "src/**", "!src/a.py", "src/**")
     graph = load_graph(root)
 
     assert "src/a.py" in _shown(resolve_governs(graph, ["src/**", "!src/a.py", "src/**"]))
@@ -216,8 +232,8 @@ def test_a_file_put_back_by_a_later_entry_is_governed_for_every_reader(tmp_path:
 
 def test_a_file_not_on_disk_is_matched_by_a_records_globs(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    _record(root, "area", "src/sub/**")
-    _record(root, "draft", "src/**", status="draft")
+    write_record(root, "area", "src/sub/**")
+    write_record(root, "draft", "src/**", status="draft")
 
     found = governing_file(load_graph(root), "src/sub/new.py")
 
@@ -228,8 +244,8 @@ def test_a_file_not_on_disk_is_matched_by_a_records_globs(tmp_path: Path) -> Non
 
 def test_governing_names_the_records_that_cover_what_is_wanted(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    _record(root, "area", "src/a.py")
-    _record(root, "other", "src/b.py")
+    write_record(root, "area", "src/a.py")
+    write_record(root, "other", "src/b.py")
     graph = load_graph(root)
 
     found = governing(graph, resolve_governs(graph, ["src/a.py#keep"]))
@@ -328,12 +344,12 @@ def test_the_suggested_edit_is_written_for_one_file(tmp_path: Path) -> None:
     narrow = _resolve(root, "src/\\[it's\\].py")
     [met] = overlaps(wide, narrow)
 
-    assert give_up(met.first, met.second, met.item) == (
+    assert give_up(met.first, met.second, met.item, wide, narrow) == (
         "add `'!src/\\[it''s\\].py'` after `src/*.py`"
     )
-    assert give_up(met.second, met.first, met.item) == "remove `src/\\[it's\\].py`"
+    assert give_up(met.second, met.first, met.item, narrow, wide) == "remove `src/\\[it's\\].py`"
     part = _resolve(root, "src/[it's].py#x")
     [met] = overlaps(wide, part)
-    assert give_up(met.first, met.second, met.item) == (
+    assert give_up(met.first, met.second, met.item, wide, part) == (
         "add `'!src/[it''s].py#x'` after `src/*.py`"
     )
