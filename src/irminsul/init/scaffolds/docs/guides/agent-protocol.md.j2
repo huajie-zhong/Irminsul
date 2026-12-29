@@ -85,9 +85,11 @@ change reads those.
    Decisions), in plain words, then the agent's part from `## Design detail` on, which
    holds every list of names, files and ids, then `## Requirements` and `## Tasks`.
    `rfc-structure` keeps the shape.
-3. **Resolve an accepted RFC with an ADR** that links it, written with
-   `irminsul new adr "<title>"`. Accepting is the user's decision: run
-   `irminsul change transition <id> accepted --confirm` only after they approve.
+3. **Resolve an accepted RFC in the ADR that governs what it changes,** which
+   `irminsul context <path>` names. Accepting is the user's decision: run
+   `irminsul change transition <id> accepted --resolved-by <adr path> --confirm` only after
+   they approve, then write what is now decided into the ADR's `## Decision`. Where no ADR
+   governs it, write one with `irminsul new adr "<title>" --governs <entry>`.
 4. **Work an accepted RFC through the bound-change loop:** `irminsul list lifecycle
    --queue`, `irminsul change status <id>`, implement, then `irminsul change verify <id>`.
    Tick a task's box in the RFC, `- [x]`, in the pull request that does it; every task

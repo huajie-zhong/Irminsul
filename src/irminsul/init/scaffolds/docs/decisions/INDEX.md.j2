@@ -9,3 +9,5 @@ describes: []
 # Architecture decisions (ADRs)
 
 Each ADR documents one decision. When a decision changes, edit its ADR in place and add one dated item, such as `- 2026-11-02: What changed.`, at the end of a closing `## Changes` section. An item is not edited once merged.
+
+An ADR lists under `governs:` what it decides about, such as a file, a folder's glob or a setting's dotted name, and `irminsul context <path>` names the ADR that governs a path. Where none does, write one with `irminsul new adr "<title>" --governs <entry>`.

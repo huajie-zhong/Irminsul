@@ -122,12 +122,14 @@ A step that opens with a condition applies only when that condition holds.
    `## Requirements` and `## Tasks`. Put every list of names, files and ids in the
    agent's part, and write the owner's part by the
    [style guide](style-guide.md#the-owners-part-of-an-rfc); `rfc-structure` keeps the shape.
-3. **Resolve an accepted RFC with an [ADR](../GLOSSARY.md#adr)** that links it, written with
-   `irminsul new adr "<title>"`; its template carries the convention, and
-   [the decisions index](../decisions/INDEX.md) the rules a template cannot state. Keep
-   it short enough to review: what changes, why, and what protection is gained or lost.
-   Accepting is the user's decision: run `irminsul change transition <id> accepted
-   --confirm` only after they approve. Writing the record is not the approval, and
+3. **Resolve an accepted RFC in the [decision record](../GLOSSARY.md#adr) that governs what
+   it changes,** which `irminsul context <path>` names. Accepting is the user's decision:
+   run `irminsul change transition <id> accepted --resolved-by <record> --confirm` only
+   after they approve. It adds a dated item that links the RFC to the record's
+   `## Changes`, and you write what is now decided into the record's `## Decision` in the
+   same change. Where no record governs it, write one with
+   `irminsul new adr "<title>" --governs <entry>`; [the decisions index](../decisions/INDEX.md)
+   has the rules its template cannot state. Writing the record is not the approval, and
    nothing here can establish that a person agreed.
 4. **Work an accepted RFC through the bound-change loop.** Find it with
    `irminsul list lifecycle --queue`, orient with `irminsul change status <id>`,

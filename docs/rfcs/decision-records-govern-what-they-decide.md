@@ -739,18 +739,18 @@ unless `--split-from` names that record.
 
 ## Tasks
 
-- [ ] `T1` Add `governs:` to the frontmatter schema, resolve its entries through the anchor
+- [x] `T1` Add `governs:` to the frontmatter schema, resolve its entries through the anchor
   resolver, the component and check registries and the config schema walk, and report
   `missing-governs` and `unresolved-governs`. (req: a-record-declares-what-it-governs)
 - [x] `T2` Done at the second history reset: `_baseline_ratchet`, `_sealed_records` and
   `_sealed_rewrites` were pulled out of `run_diff_integrity`, behaviour unchanged and shown by
   the existing tests. (req: one-record-governs-each-item)
-- [ ] `T3` Report `uniqueness/duplicate-governance` through the matcher the one-claim RFC builds
+- [x] `T3` Report `uniqueness/duplicate-governance` through the matcher the one-claim RFC builds
   for `describes:`, with `!` exclusions on files and parts, a fixture and its green case.
   (req: one-record-governs-each-item)
-- [ ] `T4` List the governing records in the `context` packet, its JSON and the MCP tool.
+- [x] `T4` List the governing records in the `context` packet, its JSON and the MCP tool.
   (req: context-names-the-governing-record)
-- [ ] `T5` List each path's trailers in the `context` packet from one `git log` per path.
+- [x] `T5` List each path's trailers in the `context` packet from one `git log` per path.
   (req: context-lists-sign-offs)
 - [x] `T6` Make `decision-rewritten` certain, with the record's path as its subject, and rewrite
   its suggestion. (req: a-decision-edit-adds-a-changes-item)
