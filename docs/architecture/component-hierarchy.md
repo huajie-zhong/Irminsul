@@ -63,9 +63,9 @@ describes: [app/planner/plan.py, app/planner/routing/entry.py]
 describes: [app/planner/routing/*.py, "!app/planner/routing/entry.py"]
 ```
 
-`entry.py` is the parent's, and the child's own list says so. The child owns every other file under `app/planner/routing/`, and a file added there later is the child's with no edit to either doc. <!-- irminsul:ignore code-references reason="files of the example layout" -->
+`entry.py` is the parent's, and the child's own list says so. The child owns every other `.py` file directly in `app/planner/routing/`, and one added there later is the child's with no edit to either doc. <!-- irminsul:ignore code-references reason="files of the example layout" -->
 
-The entries of one doc are read as the lines of a `.gitignore`, where the last one that matches a file decides, so an exclusion comes after the glob it narrows. A file it leaves without an owner is reported as undocumented.
+Write an exclusion after the glob it narrows, and end one that names a folder in `/**`; [frontmatter](../components/frontmatter.md) shows what each mistake does. In a repository with no adoption record, `uniqueness` reports a file left without an owner only in [documented territory](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md), and apart from the files ownership passes over, such as `__init__.py` and tests, `irminsul list undocumented --all` lists it wherever it sits. <!-- anchor: tests/test_checks_uniqueness.py#test_an_excluded_folder_outside_documented_territory_is_listed_and_not_reported @sha256:3d0d51624e53 --> With a record, it reports the file unless the record excepts it.
 
 A ranking in which the parent's exact path beats the child's glob would save that entry, and mislead the reader of the child: its glob covers `entry.py`, and nothing in the doc says that another one owns it. <!-- irminsul:ignore code-references reason="files of the example layout" -->
 

@@ -86,8 +86,8 @@ making a feature, a refactor and an RFC-driven change in it.
   that claims `src/**` over a child that claims `src/a.py` is an error now. The message names each
   doc with its patterns that match, and a suggestion prints the entry that leaves the file out.
 - A `describes:` entry that starts with `!` leaves the files it matches out of its own doc's
-  claim, read in order as the lines of a `.gitignore` are: `"!src/a.py"` after `src/*.py`. It
-  needs its quotes. `globs/empty-describes-pattern` does not report such an entry, and says when a
+  claim. It goes after the glob it narrows, as `"!src/a.py"` after `src/*.py`, and needs its
+  quotes. `irminsul context --topic` does not search it. `globs/empty-describes-pattern` does not report such an entry, and says when a
   glob matches nothing because the doc's own exclusions leave out what it would.
 - No ranking decides who owns a file: `check --diff`, `context`, `change`, the import checks and
   `irminsul new component` are each given every doc that claims it. While two do,

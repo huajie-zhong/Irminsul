@@ -1690,7 +1690,7 @@ TypeScript or Go one through a directory's listing, each read from disk
 (`SourceAtCommit`, `src/irminsul/listing/changed_code.py`), so the `new-dependency` pass reads
 a changed file's old imports against the manifests and directories of the working tree: an
 import of a file the change renamed is not found on the old side and is reported as new
-(2026-11-27, by reading; Python has the same blind spot through `owner_of`, which asks the
+(2026-11-27, by reading; Python has the same blind spot through `owners_of`, which asks the
 disk whether a candidate exists).
 
 ### `python-standard-library-and-program-manifests-are-listed-outside-a-profile`

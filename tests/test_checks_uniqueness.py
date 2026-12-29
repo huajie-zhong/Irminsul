@@ -16,6 +16,7 @@ from .conftest import (
     check_codes,
     component_doc,
     findings_of,
+    invoke_json,
     load_graph,
     replace_text,
     run_check,
@@ -110,7 +111,8 @@ def test_a_parent_wildcard_over_a_childs_file_is_an_error_that_names_both_docs(
     )
     assert found["suggestion"] == (
         "keep the file with the doc that should own it and narrow every other claim on it, for "
-        f"example with the `describes` entry '!{_ENTRY}' after its glob, in quotes"
+        f"example with the `describes` entry '!{_ENTRY}' after a glob that matches it, in quotes, "
+        "or by removing an entry that names the file itself"
     )
 
 
@@ -153,6 +155,19 @@ def test_an_exclusion_no_other_doc_picks_up_leaves_the_file_undocumented(tmp_pat
 
     assert check_codes(root) == ["uniqueness/undocumented-file"]
     assert [f["path"] for f in findings_of(root, "uniqueness/undocumented-file")] == [_ENTRY]
+
+
+def test_an_excluded_folder_outside_documented_territory_is_listed_and_not_reported(
+    tmp_path: Path,
+) -> None:
+    write_config(tmp_path, source_roots=["src"], enabled=["uniqueness"])
+    write(tmp_path, "src/bar/a.py", "A = 1\n")
+    write(tmp_path, "src/foo/c.py", "C = 1\n")
+    write(tmp_path, "docs/components/all.md", component_doc("all", "src/**", "!src/foo/**"))
+
+    assert check_codes(tmp_path) == []
+    listed = invoke_json(tmp_path, "list", "undocumented", "--all")
+    assert [row["path"] for row in listed] == ["src/foo/c.py"]
 
 
 @pytest.mark.parametrize(
