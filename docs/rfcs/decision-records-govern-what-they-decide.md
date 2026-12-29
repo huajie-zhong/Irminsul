@@ -99,7 +99,7 @@ Not chosen: a folder of sign-off records, still a file per change.
   early commit's.
 - **Shared files are split by part**: eight records decide the module that compares a change
   with its base.
-- One field, five new codes and two changed, a `context` section, a transition step; adopters
+- One field, six new codes and two changed, a `context` section, a transition step; adopters
   add `governs:` to each record (decision 2).
 
 ## Decisions
@@ -229,7 +229,8 @@ Each code with its [finding class](../GLOSSARY.md#finding-class) and the answer 
 |---|---|---|---|
 | `adr-structure/missing-governs` | certain, drafts-exempt | fix | a stable record with no `governs:` entry (decision 2a) |
 | `adr-structure/unresolved-governs` | certain | fix | an entry that resolves to nothing |
-| `adr-structure/malformed-changes` | certain | fix | a `## Changes` section that is not the last H2, holds anything but dated list items, or lists dates out of order |
+| `adr-structure/misplaced-governs` | certain | fix | a `governs:` list on a doc that is not a decision record |
+| `adr-structure/malformed-changes` | certain | fix | a `## Changes` section that is not the last H2, holds anything but list items that open with a date and say something after it, or lists dates out of order |
 | `uniqueness/duplicate-governance` | certain | fix | an item two stable records govern |
 | `diff-integrity/changes-rewritten` | certain | fix | a `## Changes` item at the base that the change removes or alters |
 | `diff-integrity/decision-rewritten` | **certain** (decision 4) | fix | a Decision whose wording changed with no new `## Changes` item (decisions 3 and 4); subject the record's path; the suggestion names the in-place edit and the item |
@@ -273,8 +274,8 @@ stops being stable, and a trailer gives the reason.
   `governing record: <id> (<path>)`, with `#<part>` for a part. A path no record governs prints
   `governing record: (none)`. The packet already uses `governed_by`, for the governing claims
   over a path no doc owns (`UnmatchedPath` in `src/irminsul/context.py`), so the records take
-  their own key. For `irminsul.toml` under decision 1(a), each setting a trailer names is
-  joined to the record that governs it.
+  their own key. For `irminsul.toml` under decision 1(a), every setting a stable record governs
+  is listed with that record, whether or not the file sets it.
 - **Sign-offs.** For each input path, the `Irminsul-Reviewed` trailers of the commits that
   changed it, newest first: at most five, with the count of the rest. Each gives the commit,
   its date, the code, the subject and the reason, parsed with the acknowledgement step's
@@ -293,9 +294,9 @@ stops being stable, and a trailer gives the reason.
 - **Where.** An optional H2, the last section of a decision record, after
   `## Consequences`. A record never changed has none.
 - **Shape.** Only list items, each opening with an ISO date and a colon,
-  `- 2026-11-02: ...`, oldest first, one item per change. An item may wrap in the source; it
-  is one change, not one physical line. `adr-structure/malformed-changes` reports any other
-  shape.
+  `- 2026-11-02: ...`, and saying something after them, oldest first, one item per change. An
+  item may wrap in the source; it is one change, not one physical line.
+  `adr-structure/malformed-changes` reports any other shape.
 - **What an item says.** What changed in the Decision, in one sentence, and the RFC it came
   from as a link when there is one. The link is what `rfc-follow-through/adr-missing-rfc-link`
   asks of a resolving record, so the transition's item satisfies it.
@@ -531,7 +532,8 @@ the spec leaves open:
 - **A bare entry** is a setting when the config schema declares that dotted name, and a path
   otherwise; an entry holding `/`, `#` or a glob character is always a path.
 - **`governs:` on a doc outside the decisions layer** is reported, not ignored, since a key that
-  does nothing reads as if it works.
+  does nothing reads as if it works. The code is `adr-structure/misplaced-governs`, named by the
+  owner on 2026-12-29.
 - **The sign-offs `context` lists** for a path are the trailers that name that path or its owning
   doc, not every trailer of every commit that touched it.
 - **`new adr --split-from`** is repeatable, as `new component`'s is.
@@ -539,6 +541,14 @@ the spec leaves open:
   certain `unresolved-governs`.
 - **Sign-offs do not follow renames**: a renamed file's earlier trailers are listed under its old
   path only. A limitation.
+
+The owner answered on 2026-12-29 what building it left open:
+
+- **A date alone confirms no Decision edit.** An item of `## Changes` says something after its
+  date.
+- **`context irminsul.toml` names the record of every governed setting**, not only of those a
+  listed trailer is about.
+- **Plain `context` output leaves out the `governs:` entry that matched**, which JSON gives.
 
 ### Not chosen, and out of scope
 
@@ -611,12 +621,17 @@ ID: context-names-the-governing-record
 Provenance: code
 
 `irminsul context <path>` SHALL list, for each input path, every stable decision record with
-an item in that file, with the entry and, for a part, its name, in plain and JSON output, and
-SHALL say when no record governs the path.
+an item in that file, naming each part it governs, and for `irminsul.toml` every stable record
+that governs a setting, naming each setting. JSON output SHALL also give the `governs:` entry
+that covers each item. It SHALL say when no record governs the path.
 
 #### Scenario: A file split by part
 - **WHEN** `irminsul context src/irminsul/checks/diff_integrity.py` runs on a tree whose records govern that file's functions
 - **THEN** the packet lists each of those records with the part it governs
+
+#### Scenario: The config file
+- **WHEN** stable records govern `checks.enabled` and `checks.external_links.ttl_hours`, no commit carries a trailer, and `irminsul context irminsul.toml` runs
+- **THEN** the packet lists each of those records with the setting it governs
 
 #### Scenario: An ungoverned file
 - **WHEN** no record governs `src/irminsul/refs.py` and `irminsul context src/irminsul/refs.py` runs
@@ -645,13 +660,18 @@ Provenance: code
 
 `adr-structure` SHALL report `adr-structure/malformed-changes` for a decision record's
 `## Changes` that is not its last H2, holds anything but list items each opening with a
-`YYYY-MM-DD:` date, or lists its dates out of order; and `diff-integrity` SHALL report
+`YYYY-MM-DD:` date and saying something after it, or lists its dates out of order; and
+`diff-integrity` SHALL report
 `diff-integrity/changes-rewritten` for each item of a record's `## Changes` at the base that the
 change removes or alters, compared with whitespace collapsed and each inline link reduced to
 its text, unless the change deletes the record.
 
 #### Scenario: An undated item
 - **WHEN** a record's `## Changes` holds the item `- Raised the cache lifetime.`
+- **THEN** the run reports `adr-structure/malformed-changes` on that line
+
+#### Scenario: A date alone
+- **WHEN** a change rewrites a record's Decision and appends the item `- 2026-11-02:` to its `## Changes`
 - **THEN** the run reports `adr-structure/malformed-changes` on that line
 
 #### Scenario: An old item reworded
@@ -682,7 +702,7 @@ superseding record.
 - **THEN** the run reports `diff-integrity/decision-rewritten` for that record as an error
 
 #### Scenario: An edit with its item
-- **WHEN** the same change also appends `- 2026-11-02: ...` to that record's `## Changes`, and no commit carries a trailer
+- **WHEN** the same change also appends `- 2026-11-02: Drafts stop failing the hint gate.` to that record's `## Changes`, and no commit carries a trailer
 - **THEN** no `diff-integrity/decision-rewritten` is reported
 
 #### Scenario: A trailer and no item
