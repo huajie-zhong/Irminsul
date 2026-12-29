@@ -322,6 +322,21 @@ def test_a_mention_is_offered_only_when_nothing_defines_the_name(tmp_path: Path)
     assert mention.marker("lonely_name") == "<!-- anchor: src/notes.txt -->"
 
 
+def test_a_history_file_a_source_root_holds_is_not_offered(tmp_path: Path) -> None:
+    from irminsul.binding import load_sources, suggest
+
+    root = _nested_repo(tmp_path, "")
+    write(root, "src/CHANGELOG.md", "Removed `lonely_name`.\n")
+
+    def offered() -> list[str]:
+        sources = load_sources(SourceTree(root, load(root / "irminsul.toml")))
+        return [found.path for found in suggest(root, sources, "lonely_name").candidates]
+
+    assert offered() == ["src/CHANGELOG.md"]
+    write_config(root, source_roots=["src"], extra='history_docs = ["src/CHANGELOG.md"]\n')
+    assert offered() == []
+
+
 def test_a_file_that_holds_only_the_last_word_of_a_dotted_name_is_no_mention(
     tmp_path: Path,
 ) -> None:

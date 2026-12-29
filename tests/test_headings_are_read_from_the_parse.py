@@ -36,7 +36,7 @@ def _adr(decision: str) -> str:
             "## Consequences\n\nSome.",
         )
     )
-    return f"---\nid: pick\ntitle: Pick\nstatus: stable\n---\n\n# Pick\n\n{sections}\n"
+    return f"---\nid: pick\ntitle: Pick\nstatus: stable\ngoverns: [irminsul.toml]\n---\n\n# Pick\n\n{sections}\n"
 
 
 def _adr_codes(tmp_path: Path, decision: str) -> list[str]:

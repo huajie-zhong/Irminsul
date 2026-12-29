@@ -72,9 +72,16 @@ around it. A principle you had to break is worth reporting even when the build i
 - **When doc and code disagree, decide which is wrong before editing either.** A sentence
   describing what the code *should* do is a bug to report, not a doc to rewrite.
 
+Before reporting a tool bug, check the rule and the inputs the command used, even if the
+result was empty. Start with the legend or suggestion. For a finding, try
+`irminsul explain <code>`. If the output leaves the rule unclear, check the command's
+help and Irminsul's documentation. Say what you expected, what happened and whether
+the rule itself or its implementation needs attention. Flag anything you could not verify.
+
 These clear a finding while making the tree less true, and none is a repair: deleting a
-claim, anchor or `inventory:` entry; narrowing a `describes:` glob; setting `status:
-draft`; an ignore comment as the first move or one without a real reason; running
+claim, anchor or `inventory:` entry; narrowing a `describes:` glob, unless another doc
+claims the files it lets go; setting `status: draft`; an ignore comment as the first
+move or one without a real reason; running
 `irminsul baseline init` without an `Irminsul-Reviewed` trailer that names the
 baseline; editing an implemented RFC; re-pinning an anchor or a claim before re-reading
 it, or a whole doc after re-reading one claim (`anchors --re-pin --doc <doc>` with

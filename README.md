@@ -50,7 +50,7 @@ The loop: orient, locate the owning docs, edit code and docs in the same commit,
 | Command | What it does |
 |---------|--------------|
 | `irminsul orient` | First call in a session: one-shot repo orientation — what this repo is, the layer map, how much of the source a doc owns, where to start |
-| `irminsul context <path...>` / `--after-edit` | Before an edit: owners, tests, active RFCs, bounded authored excerpts, the docs that name the file's code, and next actions, with no checks run. After it: the owner of each changed file, the findings the change caused, with the fix command where one exists, and whether the change introduced errors |
+| `irminsul context <path...>` / `--after-edit` | Before an edit: owners, tests, active RFCs, the decision records that govern the path, bounded authored excerpts, the docs that name the file's code, the sign-offs (`Irminsul-Reviewed` commit trailers) on the path, and next actions, with no checks run. After it: the owner of each changed file, the findings the change caused, with the fix command where one exists, and whether the change introduced errors |
 | `irminsul context --topic <q>` | The docs that cover a topic, before you know which file to open |
 | `irminsul refs <doc-id>` | The docs that depend on or link to a doc |
 | `irminsul surface {cli,cli-options,http,exports,env-vars,mcp}` | Derive a code surface from source on demand — never written to disk, so it cannot drift |
@@ -72,7 +72,7 @@ Every check is deterministic and makes no LLM call. Each finding has a class: a 
 
 - **Frontmatter validity** — required fields present, enums valid, IDs match filenames
 - **Glob resolution** — every `describes` glob resolves to ≥1 source file
-- **Coverage uniqueness** — every source file is claimed by exactly one most-specific doc
+- **Coverage uniqueness** — every source file is claimed by exactly one doc
 - **Internal link integrity** — no broken `[link](other.md)` references
 - **Schema-leak detection** — no class/type definitions in component docs
 - **Test coverage** — every component doc that claims source declares at least one valid test path
@@ -84,7 +84,7 @@ Every check is deterministic and makes no LLM call. Each finding has a class: a 
 - **orphans** — docs that nothing links to or claims
 - **stale-reaper** — deprecated docs that have aged past the staleness threshold
 - **supersession** — a doc another one `supersedes` is deprecated
-- **parent-child** — INDEX.md invariants: no broad globs over children, length cap
+- **parent-child** — an INDEX.md body stays under a length cap
 - **glossary-discipline** — no doc uses a synonym the glossary forbids, and a term's first use links its entry
 - **external-links** — http(s) link reachability, cached (opt-in)
 

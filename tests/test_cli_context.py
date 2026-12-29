@@ -293,6 +293,8 @@ def test_context_source_path_json_returns_owner_tests_and_dependencies(tmp_path:
         "results",
         "unmatched",
         "claim_reviews",
+        "governing_records",
+        "sign_offs",
         "named_by",
         "next_actions",
     }
@@ -978,24 +980,25 @@ def test_a_doc_that_does_not_parse_is_said_to_be_not_loaded(tmp_path: Path) -> N
     assert unmatched["reason"].startswith("not loaded: its frontmatter does not parse")
 
 
-def test_a_doc_that_does_not_parse_and_two_docs_claim_keeps_the_tie_as_its_reason(
-    tmp_path: Path,
-) -> None:
+def test_two_docs_that_claim_one_file_are_both_named_as_its_owners(tmp_path: Path) -> None:
     repo = _make_context_repo(tmp_path)
-    doc = "docs/components/broken.md"
-    (repo / doc).write_text("---\nid: [broken\n---\n\n# Broken\n", encoding="utf-8")
-    for owner in ("core", "helper"):
-        path = repo / "docs" / "components" / f"{owner}.md"
-        path.write_text(
-            path.read_text(encoding="utf-8").replace("describes:\n", f"describes:\n  - {doc}\n"),
-            encoding="utf-8",
-        )
+    helper = repo / "docs" / "components" / "helper.md"
+    helper.write_text(
+        helper.read_text(encoding="utf-8").replace("describes:\n", "describes:\n  - src/**\n"),
+        encoding="utf-8",
+    )
 
-    result = runner.invoke(app, ["context", doc, "--format", "json", "--path", str(repo)])
+    result = runner.invoke(
+        app, ["context", "src/mylib/core.py", "--format", "json", "--path", str(repo)]
+    )
 
-    [unmatched] = json.loads(result.output)["unmatched"]
-    assert unmatched["reason"].startswith("ambiguous ownership")
-    assert sorted(candidate["id"] for candidate in unmatched["candidates"]) == ["core", "helper"]
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    assert data["unmatched"] == []
+    assert [(item["owner"]["id"], item["source_claims"]) for item in data["results"]] == [
+        ("core", ["src/mylib/core.py"]),
+        ("helper", ["src/**"]),
+    ]
 
 
 def test_a_file_that_does_not_exist_yet_is_answered_with_the_doc_that_would_own_it(
@@ -1768,6 +1771,7 @@ def _make_governing_claim(repo: Path) -> None:
                 "status: stable",
                 "summary: A test doc.",
                 "describes: []",
+                "governs: [src/mylib/core.py]",
                 "---",
                 "",
                 "# ADR-0001: Core stays pure",
@@ -2118,7 +2122,9 @@ def test_the_files_irminsul_writes_are_the_ones_the_config_names(tmp_path: Path)
     assert unmatched == ["src/mylib/new.py"]
 
 
-def test_context_after_edit_leaves_guidance_files_out_of_unmatched(tmp_path: Path) -> None:
+def test_context_after_edit_leaves_guidance_and_history_files_out_of_unmatched(
+    tmp_path: Path,
+) -> None:
     repo = _make_context_repo(tmp_path)
     toml = repo / "irminsul.toml"
     toml.write_text(
@@ -2129,7 +2135,7 @@ def test_context_after_edit_leaves_guidance_files_out_of_unmatched(tmp_path: Pat
         encoding="utf-8",
     )
     seed_repo(repo, "initial")
-    for guidance in ("AGENTS.md", "README.md", "NOTES.md", "docs/CONTRIBUTING.md"):
+    for guidance in ("AGENTS.md", "README.md", "NOTES.md", "docs/CONTRIBUTING.md", "CHANGELOG.md"):
         write(repo, guidance, "# Guidance\n")
     write(repo, "src/mylib/new.py", "def new(): pass\n")
 

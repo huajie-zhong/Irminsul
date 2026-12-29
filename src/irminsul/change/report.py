@@ -18,7 +18,15 @@ from enum import StrEnum
 from pathlib import Path
 
 from irminsul.change.footprint import Footprint, touched_components
-from irminsul.change.gate import NEXT_STATE, Gate, Issue, declared_docs, gate, step_gate
+from irminsul.change.gate import (
+    HOW_TO_FIND_THE_RECORD,
+    NEXT_STATE,
+    Gate,
+    Issue,
+    declared_docs,
+    gate,
+    step_gate,
+)
 from irminsul.checks import Severity, sort_findings
 from irminsul.config import IrminsulConfig
 from irminsul.docgraph import (
@@ -395,7 +403,8 @@ def build_change_report(
             next_actions.append("declare `affects` in the RFC frontmatter (use [] for none)")
         if fm.resolved_by is None:
             next_actions.append(
-                "create the decision record (`irminsul new adr <title>`), then "
+                "name the decision record that governs what the RFC changes "
+                f"({HOW_TO_FIND_THE_RECORD}), then "
                 f"`irminsul change transition {node.id} accepted "
                 "--resolved-by <adr path> --confirm`"
             )

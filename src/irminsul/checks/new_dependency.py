@@ -86,10 +86,11 @@ def _edges_in(
     reading = None if text is None else read(importer, text)
     if reading is None:
         return set()
-    owners = (
-        ownership.owner_of(candidate) for candidate in imported_files(reading, importer, roots)
-    )
-    return {dep_id for dep_id in owners if dep_id is not None}
+    return {
+        dep_id
+        for candidate in imported_files(reading, importer, roots)
+        for dep_id in ownership.owners_of(candidate)
+    }
 
 
 def run_new_dependency(graph: DocGraph, change: ChangeRange) -> list[Finding]:

@@ -4,6 +4,7 @@ title: Pick the header row
 status: stable
 summary: The decision the accepted RFCs of this fixture resolve to.
 describes: []
+governs: [docs/decisions/pick.md]
 ---
 
 # Pick the header row

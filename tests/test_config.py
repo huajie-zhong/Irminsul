@@ -21,6 +21,7 @@ from irminsul.config import (
     layer_prefix,
     load,
     parse_snapshot,
+    setting_names,
 )
 
 
@@ -53,6 +54,7 @@ def test_defaults_are_valid() -> None:
     assert cfg.paths.source_includes == []
     assert cfg.paths.source_excludes == []
     assert cfg.paths.honor_gitignore is True
+    assert cfg.paths.history_docs == ["CHANGELOG.md"]
     assert cfg.checks.enabled == list(DEFAULT_CHECKS)
 
 
@@ -420,3 +422,17 @@ def test_a_backslashed_source_path_is_rejected(rooted: str) -> None:
     one platform and name a nonexistent directory on the other."""
     with pytest.raises(ValidationError, match="backslash"):
         Paths(sources=[{"name": "s", "path": rooted, "ref": "origin/main"}])
+
+
+def test_every_name_the_config_reads_is_a_setting_name() -> None:
+    names = setting_names()
+
+    assert {
+        "checks",
+        "checks.external_links.ttl_hours",
+        "surface.rules",
+        "surface.rules.globs",
+        "layers",
+        "project_name",
+    } <= set(names)
+    assert len(names) == len(set(names))

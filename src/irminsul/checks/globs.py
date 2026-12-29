@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import os
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path, PurePosixPath
 from typing import ClassVar, Literal
 
@@ -150,9 +151,7 @@ def _display_path(path: Path, repo_abs: Path, source_root: Path) -> str:
     return PurePosixPath(*relative.parts).as_posix()
 
 
-def resolve_display_path(
-    graph: DocGraph, display: str, roots: Sequence[str] | None = None
-) -> Path | None:
+def resolve_display_path(graph: DocGraph, display: str) -> Path | None:
     """Absolute path for a `display_posix` spelling, or None when it names nothing.
 
     A left inverse of `_display_path` — exact wherever the display is
@@ -163,42 +162,48 @@ def resolve_display_path(
     invert that. `GlobsCheck` warns when the walk produces such a collision
     rather than leaving the resolver to guess.
 
-    It is the single place that decodes the one spelling the whole tool speaks,
-    so it answers the way the walk does. A file the walk returns from a root
-    outside the repository — the code repo of the `siblings` layout — is what its
-    source-root-relative display means, even when the docs repo holds a file
-    of the same name that no root covers: `describes:` and `coverage`
-    already read the walked file, and `claims[].evidence` has to
-    mean the same one. A spelling the walk never emits — the docs tree,
-    `irminsul.toml`, a workflow under `.github/`, which the walk prunes even
-    inside a sibling root — is repo-relative. A sibling file the walk excludes
-    resolves last, so an unexcluded spelling never lands on it by accident.
+    It decodes the one spelling the whole tool speaks from the names of the
+    roots alone, and `locate_display` asks a graph's walk before it. A file the
+    walk returns from a root outside the repository — the code repo of the
+    `siblings` layout — is what its source-root-relative display means, even
+    when the docs repo holds a file of the same name that no root covers:
+    `describes:` and `coverage` already read the walked file, and
+    `claims[].evidence` has to mean the same one. A spelling the walk never
+    emits — the docs tree, `irminsul.toml`, a workflow under `.github/`, which
+    the walk prunes even inside a sibling root — is repo-relative. A sibling
+    file under a folder the walk leaves out of every repository resolves last.
+    One that `source_excludes` leaves out is taken for a walked one.
 
     Roots inside the repository are not searched: their files already display
     repo-relative, so searching them would make a second spelling resolve.
 
     A spelling names something only where `path_exists` says so, so a file git
-    ignores resolves to nothing although it is on disk. `roots` replaces the
-    configured source roots, for a caller that reads test displays too.
+    ignores resolves to nothing although it is on disk.
     """
+    assert graph.config is not None
+    return _decode(graph, display, graph.config.paths.source_roots, partial(path_exists, graph))
+
+
+def _decode(
+    graph: DocGraph, display: str, roots: Sequence[str], exists: Callable[[Path], bool]
+) -> Path | None:
+    """What `display` leads to in the order `resolve_display_path` gives, with `roots` as the
+    source roots and `exists` saying what is there."""
     relative = Path(*PurePosixPath(display.replace("\\", "/")).parts)
     if relative.is_absolute() or ".." in relative.parts:
         return None
 
-    assert graph.repo_root is not None and graph.config is not None
+    assert graph.repo_root is not None
     repo_root = graph.repo_root
-    searched = graph.config.paths.source_roots if roots is None else roots
     external = [
-        root / relative
-        for root in external_roots(repo_root, searched)
-        if path_exists(graph, root / relative)
+        root / relative for root in external_roots(repo_root, roots) if exists(root / relative)
     ]
     if relative.parts and not _is_excluded(relative.parts):
         for candidate in external:
             if candidate.is_file():
                 return candidate
 
-    if path_exists(graph, repo_root.resolve() / relative):
+    if exists(repo_root.resolve() / relative):
         return repo_root / relative
     return external[0] if external else None
 
@@ -212,6 +217,24 @@ def on_disk_under_an_external_root(graph: DocGraph, display: PurePosixPath) -> b
         return False
     roots = external_roots(graph.repo_root, graph.config.paths.source_roots)
     return any((root / display).exists() for root in roots)
+
+
+def locate_display(graph: DocGraph, display: str) -> Path | None:
+    """Where on disk the file or folder `display` names is, for a display that may name a
+    test: the file the source walk gives it, or what this repository holds there, or what a
+    source or test root outside it does. A file here is therefore not taken for one of the
+    same name that the source walk leaves out, or that a test root outside this repository
+    holds. A file git ignores is found too, so a caller that must not read one asks what is
+    listed."""
+    assert graph.config is not None
+    walked = graph.source.located.get(display)
+    if walked is not None:
+        return walked
+    here = _decode(graph, display, [], Path.exists)
+    if here is not None:
+        return here
+    roots = [*graph.config.paths.source_roots, *graph.config.paths.test_roots]
+    return _decode(graph, display, roots, Path.exists)
 
 
 def external_display_for_path(
@@ -464,6 +487,17 @@ _ISSUE_KIND_TO_CODE = {
 }
 
 
+def is_exclusion(entry: str) -> bool:
+    """Whether an entry of a pattern list takes files out of that list, as a negated gitignore
+    pattern does, rather than naming files."""
+    return entry.startswith("!")
+
+
+def inclusions(entries: Sequence[str]) -> list[str]:
+    """The entries of a pattern list that name files, without its exclusions."""
+    return [entry for entry in entries if not is_exclusion(entry)]
+
+
 def _ambiguous_display_findings(graph: DocGraph) -> list[Finding]:
     """Warn when one display path names two files.
 
@@ -543,7 +577,9 @@ class GlobsCheck:
         ),
         CODE_EMPTY_DESCRIBES_PATTERN: (
             "A doc's `describes` glob matched zero files. Fix the glob, or remove the "
-            "claim if the source no longer exists."
+            "claim if the source no longer exists. A glob whose every file the doc's own `!` "
+            "entries leave out matches none too, and an `!` entry that matches no file is not "
+            "reported."
         ),
         CODE_AMBIGUOUS_SOURCE_DISPLAY: (
             "Two files share one display path — two source files under the configured "
@@ -602,17 +638,27 @@ class GlobsCheck:
         out.extend(_ambiguous_display_findings(graph))
 
         matched = {
-            (node.id, pattern) for claims in graph.claims.values() for node, pattern, _ in claims
+            (node.id, pattern)
+            for claims in graph.claims.values()
+            for node, patterns in claims
+            for pattern in patterns
         }
+        displays = [display for _, display in graph.source.files]
         for node in graph.nodes.values():
-            for pattern in node.frontmatter.describes:
+            for pattern in inclusions(node.frontmatter.describes):
                 if (node.id, pattern) not in matched:
+                    left_out = any(GitIgnoreSpec.from_lines([pattern]).match_files(displays))
+                    cause = (
+                        ": the doc's own `!` entries leave out every file it would match"
+                        if left_out
+                        else ""
+                    )
                     out.append(
                         Finding(
                             check=self.name,
                             code=CODE_EMPTY_DESCRIBES_PATTERN,
                             severity=Severity.error,
-                            message=(f"describes pattern '{pattern}' matched zero files"),
+                            message=f"describes pattern '{pattern}' matched zero files{cause}",
                             path=node.path,
                             doc_id=node.id,
                         )

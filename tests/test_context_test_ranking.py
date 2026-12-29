@@ -152,7 +152,7 @@ def test_a_commit_over_thirty_files_does_not_count_as_changing_together(tmp_path
     assert "tests/test_zeta.py" not in result["test_reasons"]
 
 
-def test_ranking_starts_exactly_one_git_process(
+def test_a_path_packet_starts_one_git_process_to_rank_and_one_for_its_trailers(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     repo = _ranking_repo(tmp_path)
@@ -167,8 +167,8 @@ def test_ranking_starts_exactly_one_git_process(
 
     report = build_context_report(repo, load(find_config(repo)), target_paths=[repo / _CORE])
 
-    assert len(started) == 1
-    assert "log" in started[0] and "--full-diff" in started[0]
+    assert all("log" in args for args in started)
+    assert sorted("--full-diff" in args for args in started) == [False, True]
     assert report.results[0].test_reasons["tests/test_alpha.py"] == ["changed with it in 2 commits"]
 
 

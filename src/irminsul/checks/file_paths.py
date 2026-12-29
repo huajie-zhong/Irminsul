@@ -133,7 +133,7 @@ class FileIndex:
         self._root = graph.repo_root.resolve()
         listed = listed_under(graph.git, self._root)
         self._tails: set[str] = set()
-        self._add(listed or self._walk())
+        self._add(listed or files_on_disk(self._root))
         self._add(display for _, display in graph.source.files)
         self._add(
             display for path, display in graph.source.test_walk.files if path_exists(graph, path)
@@ -158,9 +158,11 @@ class FileIndex:
             parts = display.split("/")
             self._tails.update("/".join(parts[i:]) for i in range(len(parts)))
 
-    def _walk(self) -> Iterator[str]:
-        """Every file under the root outside `.git`, dependency and virtual-env directories."""
-        for directory, names, files in os.walk(self._root):
-            names[:] = [n for n in names if not _skipped(Path(directory) / n)]
-            for name in files:
-                yield (Path(directory) / name).relative_to(self._root).as_posix()
+
+def files_on_disk(root: Path) -> Iterator[str]:
+    """Every file under `root` outside `.git`, dependency and virtual-env directories."""
+    for directory, names, files in os.walk(root):
+        names[:] = [n for n in names if not _skipped(Path(directory) / n)]
+        base = Path(directory).relative_to(root).as_posix()
+        for name in files:
+            yield name if base == "." else f"{base}/{name}"

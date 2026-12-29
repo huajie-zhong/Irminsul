@@ -83,13 +83,17 @@ def test_reference_spec(entries: list[str]) -> GitIgnoreSpec:
         candidates = [reference.raw]
         if reference.kind == "directory":
             candidates.append(f"{reference.raw.rstrip('/')}/**")
-        for line in candidates:
-            try:
-                GitIgnoreSpec.from_lines([line])
-            except (re.error, ValueError):
-                continue
-            lines.append(line)
+        lines += [line for line in candidates if readable_pattern(line)]
     return GitIgnoreSpec.from_lines(lines)
+
+
+def readable_pattern(line: str) -> bool:
+    """Whether the gitignore matcher can compile `line`."""
+    try:
+        GitIgnoreSpec.from_lines([line])
+    except (re.error, ValueError):
+        return False
+    return True
 
 
 def matching_paths(entries: list[str], candidates: list[str]) -> list[str]:
@@ -213,7 +217,8 @@ def resolve_owns_tests[K](
     them cannot hold one file to different rules: the `test-ownership` check, the adoption
     record, the adoption seal on both sides of a change, the ranker `irminsul context`
     orders tests with, the note `context` prints before an edit to a recorded test, and
-    `file_owners`, which the change footprint and `change finalize` ask first. A
+    `file_owners`, which the change footprint, `change finalize` and the sign-offs `context`
+    lists ask first. A
     reader that asks which doc to read or to re-read for a file, as `co-change` does, keeps
     reading `describes:`: that is a routing question, not an ownership one. `K` is whatever
     names a doc to the caller.
@@ -249,6 +254,7 @@ __all__ = [
     "governed_as_test",
     "is_test_path",
     "matching_paths",
+    "readable_pattern",
     "resolve_owns_tests",
     "test_reference_spec",
 ]

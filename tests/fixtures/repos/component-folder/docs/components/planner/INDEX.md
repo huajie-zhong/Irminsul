@@ -5,6 +5,7 @@ status: stable
 summary: Planner.
 describes:
   - app/planner/**
+  - "!app/planner/routing/**"
 children:
   - routing
 ---

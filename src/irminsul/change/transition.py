@@ -1,21 +1,24 @@
-"""`change transition`: apply a human-authorized decision atomically.
+"""`change transition`: apply a human-authorized decision.
 
 Acceptance and rejection are human decisions; this module only validates that
-the transition is mechanically legal and applies every coupled edit in one
-confirmed pass — `rfc_state`, `status: stable`, `resolved_by`, an empty
-`required_updates`, and the terminal scaffolding section — reusing the dry-run/
-confirm contract of `irminsul fix`.
+the transition is mechanically legal and plans every coupled edit for one
+confirmed run — `rfc_state`, `status: stable`, `resolved_by`, an empty
+`required_updates`, the terminal scaffolding section and, on acceptance, a dated item in the
+decision record's `## Changes` — reusing the dry-run/confirm contract of `irminsul fix`.
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from irminsul.change.finalize import append_to_section, relative_link
 from irminsul.change.gate import Issue, step_gate
 from irminsul.change.report import ChangeError, find_rfc_node
 from irminsul.checks.base import Fix
-from irminsul.checks.rfc_follow_through import links_back, section_fixes, stable_status_fixes
+from irminsul.checks.rfc_follow_through import section_fixes, stable_status_fixes
+from irminsul.clock import today
 from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.frontmatter import (
@@ -26,6 +29,7 @@ from irminsul.frontmatter import (
     entry_shape,
 )
 from irminsul.frontmatter_edit import setter
+from irminsul.governs import governing, overlaps, resolve_governs
 
 
 @dataclass(frozen=True)
@@ -96,16 +100,6 @@ def plan_transition(
     blockers.extend(
         step_gate(graph, node, target_state, None, resolved_by=effective_resolved_by).issues
     )
-    adr = graph.doc_at(effective_resolved_by) if effective_resolved_by else None
-    if (
-        target_state == RfcStateEnum.accepted
-        and adr is not None
-        and not links_back(graph, adr, node)
-    ):
-        notes.append(
-            f"decision doc '{effective_resolved_by}' does not yet link back to "
-            "this RFC; rfc-follow-through reports it until it does"
-        )
 
     fixes: list[Fix] = []
     if not blockers:
@@ -121,6 +115,10 @@ def plan_transition(
                     f"the keys {entry_shape(RequiredUpdateEntry)}"
                 )
         fixes.extend(section_fixes(graph, node, target_state))
+        record = graph.doc_at(effective_resolved_by) if effective_resolved_by else None
+        if target_state == RfcStateEnum.accepted and record is not None:
+            fixes.extend(_changes_fixes(graph, record, node))
+            notes.extend(_outside_what_it_governs(graph, record, node))
 
     return TransitionPlan(
         change=node.id,
@@ -131,6 +129,40 @@ def plan_transition(
         fixes=tuple(fixes),
         notes=tuple(notes),
     )
+
+
+def _changes_fixes(graph: DocGraph, record: DocNode, rfc: DocNode) -> list[Fix]:
+    """The dated item `record` gains for `rfc`, or nothing when it already holds it."""
+    title = re.sub(r"([\\\[\]])", r"\\\1", " ".join(rfc.frontmatter.title.split()))
+    link = relative_link(record.path, rfc.path)
+    accepted = f": Accepted [{title}]({link})."
+    if accepted in record.body:
+        return []
+    item = f"- {today(graph.now).isoformat()}{accepted}"
+    return [
+        Fix(
+            path=record.path,
+            description=f"add a `## Changes` item in {record.path.as_posix()}",
+            apply=lambda text: append_to_section(text, "Changes", item),
+            requires_confirm=True,
+        )
+    ]
+
+
+def _outside_what_it_governs(graph: DocGraph, record: DocNode, rfc: DocNode) -> list[str]:
+    """A note when the components the RFC affects describe files and `record` governs none
+    of them."""
+    affects = rfc.frontmatter.affects or []
+    described = resolve_governs(graph, [f"component:{component}" for component in affects])
+    own = next(governs for node, governs in graph.governs if node.path == record.path)
+    if not described.items or overlaps(own, described):
+        return []
+    others = ", ".join(node.path.as_posix() for node, _ in governing(graph, described))
+    return [
+        f"{record.path.as_posix()} governs no file of the components the RFC affects "
+        f"({', '.join(affects)}); "
+        + (f"these records do: {others}" if others else "no record does")
+    ]
 
 
 def _set_fix(node: DocNode, key: str, value: object, description: str | None = None) -> Fix:

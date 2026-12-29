@@ -25,7 +25,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from irminsul.checks.globs import resolve_display_path
+from irminsul.checks.globs import locate_display
 from irminsul.declared_tests import classify_test_reference, governed_as_test
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.git.mtime import git_root_for
@@ -125,7 +125,7 @@ class Ranker:
         assert config is not None and graph.repo_root is not None
         found: dict[str, list[str]] = {subject: [] for subject in subjects}
         read = {
-            subject: (reader, self._absolute(subject))
+            subject: (reader, absolute_path(graph, subject))
             for subject in subjects
             if (reader := reader_for(subject)) is not None
         }
@@ -199,10 +199,9 @@ class Ranker:
         """Each subject under the repository that holds it, by its path in that repository."""
         by_root: dict[Path, dict[str, str]] = {}
         for subject in subjects:
-            path = self._absolute(subject)
-            root = git_root_for(path)
-            if root is not None and (relative := _relative(path, root)) is not None:
-                by_root.setdefault(root, {})[relative] = subject
+            held = repository_of(self._graph, subject)
+            if held is not None:
+                by_root.setdefault(held[0], {})[held[1]] = subject
         return by_root
 
     def _commits_touching(self, root: Path, paths: list[str]) -> list[set[str]]:
@@ -225,12 +224,6 @@ class Ranker:
         )
         return _commit_files(raw) if raw else []
 
-    def _absolute(self, display: str) -> Path:
-        graph = self._graph
-        assert graph.repo_root is not None and graph.config is not None
-        found = resolve_display_path(graph, display)
-        return found if found is not None else graph.repo_root / display
-
     def _test_path(self, display: str) -> Path | None:
         graph = self._graph
         assert graph.repo_root is not None and graph.config is not None
@@ -238,8 +231,7 @@ class Ranker:
             self._test_files = {d: p for p, d in graph.source.test_walk.files}
         if display in self._test_files:
             return self._test_files[display]
-        paths = graph.config.paths
-        return resolve_display_path(graph, display, [*paths.source_roots, *paths.test_roots])
+        return locate_display(graph, display)
 
     def _maintainer(self, test: str) -> DocNode | None:
         """The doc `DocGraph.test_owners` gives the test, the first by path where two do."""
@@ -249,6 +241,21 @@ class Ranker:
 
 def _key(path: Path) -> str:
     return os.path.normcase(os.path.normpath(os.fspath(path)))
+
+
+def repository_of(graph: DocGraph, display: str) -> tuple[Path, str] | None:
+    """The root of the git repository that holds a file, and the file's path in it."""
+    path = absolute_path(graph, display)
+    root = git_root_for(path)
+    relative = _relative(path, root) if root is not None else None
+    return None if root is None or relative is None else (root, relative)
+
+
+def absolute_path(graph: DocGraph, display: str) -> Path:
+    """Where the file or folder `display` names is, or would be in this repository."""
+    assert graph.repo_root is not None and graph.config is not None
+    found = locate_display(graph, display)
+    return found if found is not None else graph.repo_root / display
 
 
 def _relative(path: Path, root: Path) -> str | None:

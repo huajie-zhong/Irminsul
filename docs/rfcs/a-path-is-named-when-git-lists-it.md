@@ -34,8 +34,7 @@ answered.
 Answered by the owner on 2026-10-29:
 
 1. **The git rule**, as a small [RFC](../GLOSSARY.md#rfc) implemented after decision records become living topics,
-   so the correction to the code-span record is an edit in place with a trailer and a dated
-   Changes line.
+   so the correction to the code-span record is an edit in place with a dated Changes line.
 
 ## Design detail
 

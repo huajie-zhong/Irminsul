@@ -329,17 +329,11 @@ paragraphs, which trains a reader to re-pin without reading.
 - 2026-12-11: Accepted [A doc is read through its one parse](../rfcs/a-doc-is-read-through-its-one-parse.md)
   for its part here: in a Markdown file a part marker counts only inside an HTML comment. This
   repository's Markdown holds no bare one.
-- 2026-12-28: [A path is named when git lists it](../rfcs/a-path-is-named-when-git-lists-it.md)
-  is implemented, so the backticked-path rule no longer names a file for being on disk. A code
-  span still names a test file by its path or the end of it, as that rule already said; the
-  walk of the test roots does not by itself make claim evidence exist. The new bullet also says
-  what the RFC leaves to rules already here: a file deleted from disk does not exist, as
+- 2026-12-29: [A path is named when git lists it](../rfcs/a-path-is-named-when-git-lists-it.md)
+  is implemented, so the backticked-path rule no longer names a file for being on disk: not a
+  generated file git ignores, nor a test file git ignores that only the walk of the test roots
+  holds. The new bullet also says what the RFC leaves to rules already here: a file deleted from
+  disk does not exist, as
   [A change is judged from its merge base to the working tree](a-change-is-judged-from-its-merge-base-to-the-working-tree.md)
   counts a deletion, and a project an enclosing repository ignores is outside git, as the
-  `history-depth` pass reads one.
-- 2026-12-29: A review found the implementation wider than
-  [A path is named when git lists it](../rfcs/a-path-is-named-when-git-lists-it.md) in two
-  places, and both are narrowed. A code span no longer names a test file git ignores that only
-  the walk of the test roots holds, as claim evidence does not. A repository that holds no
-  configured root answers no path outside the project. A configured root outside the project
-  that git lists no file under is read from disk, as the project is.
+  `history-depth` pass reads one. And it says which repositories answer for themselves.

@@ -41,6 +41,8 @@ from irminsul.checks.code_spans import code_spans, is_live_doc
 from irminsul.checks.external_links import CacheReads
 from irminsul.checks.globs import (
     external_display_for_path,
+    inclusions,
+    is_exclusion,
     on_disk_under_an_external_root,
     resolve_display_path,
 )
@@ -50,6 +52,7 @@ from irminsul.checks.render import (
     findings_json,
     github_annotation,
 )
+from irminsul.checks.uniqueness import excluding
 from irminsul.config import IrminsulConfig, find_config, load
 from irminsul.docgraph import ChangeRange, DocGraph, build_graph, resolve_doc_target, unloaded_doc
 from irminsul.errors import UserError
@@ -1031,7 +1034,8 @@ def context_command(
             help=(
                 "Source or doc paths to package before editing: owners, tests, active "
                 "RFCs, requirements and excerpts, and the docs that name code in each path, "
-                "with how many sentences of each do. Runs no checks."
+                "with how many sentences of each do, the decision records that govern each path, "
+                "and the sign-offs on it. Runs no checks."
             )
         ),
     ] = None,
@@ -1947,6 +1951,31 @@ def change_verify(
     )
 
 
+def _apply_lifecycle(
+    repo_root: Path, records: list[Fix], rfc: list[Fix], *, dry_run: bool
+) -> tuple[int, int]:
+    """Apply a lifecycle command's edits, those of the RFC itself last and only when every
+    other one was made, and return how many were planned and how many files were written."""
+    first = apply_fixes(repo_root, records, dry_run=dry_run, confirm=True)
+    _echo_fix_result(first, dry_run=dry_run)
+    if first.errors:
+        for error in first.errors:
+            typer.echo(typer.style(error, fg="red"), err=True)
+        typer.echo(
+            typer.style("aborted before the lifecycle transition; rfc_state unchanged", fg="red"),
+            err=True,
+        )
+        raise typer.Exit(code=1)
+
+    last = apply_fixes(repo_root, rfc, dry_run=dry_run, confirm=True)
+    _echo_fix_result(last, dry_run=dry_run)
+    if last.errors:
+        for error in last.errors:
+            typer.echo(typer.style(error, fg="red"), err=True)
+        raise typer.Exit(code=1)
+    return len(first.planned) + len(last.planned), len(first.written) + len(last.written)
+
+
 @_change_app.command("transition")
 def change_transition(
     change_id: Annotated[str, typer.Argument(help="RFC id, number, or repo-relative path.")],
@@ -1958,7 +1987,10 @@ def change_transition(
         str | None,
         typer.Option(
             "--resolved-by",
-            help="Repo-relative path of the decision doc resolving this RFC (accepted only).",
+            help=(
+                "Repo-relative path of the decision record that governs what this RFC changes "
+                "(accepted only). It gains a dated item in its `## Changes`."
+            ),
         ),
     ] = None,
     confirm: Annotated[
@@ -1967,10 +1999,11 @@ def change_transition(
     ] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Validate and apply a lifecycle decision atomically.
+    """Validate and apply a lifecycle decision.
 
-    `implemented` is not a valid target here: only `change finalize` may write
-    it, after verification.
+    The decision record is written before the RFC, so a failed write never leaves
+    an accepted RFC without its item. `implemented` is not a valid target here:
+    only `change finalize` may write it, after verification.
     """
     from irminsul.change.transition import plan_transition
 
@@ -1985,22 +2018,19 @@ def change_transition(
         typer.echo(typer.style(f"  note: {note}", fg="yellow"))
 
     plan_only = not confirm
-    result = apply_fixes(repo_root, list(plan.fixes), dry_run=plan_only, confirm=True)
-    _echo_fix_result(result, dry_run=plan_only)
-    if result.errors:
-        for error in result.errors:
-            typer.echo(typer.style(error, fg="red"), err=True)
-        raise typer.Exit(code=1)
+    planned, written = _apply_lifecycle(
+        repo_root,
+        [fix for fix in plan.fixes if fix.path != plan.path],
+        [fix for fix in plan.fixes if fix.path == plan.path],
+        dry_run=plan_only,
+    )
 
     if plan_only:
         typer.echo(
-            typer.style(
-                f"planned {len(result.planned)} edit(s); re-run with --confirm to apply",
-                fg="green",
-            )
+            typer.style(f"planned {planned} edit(s); re-run with --confirm to apply", fg="green")
         )
     else:
-        typer.echo(typer.style(f"updated {len(result.written)} file(s)", fg="green"))
+        typer.echo(typer.style(f"updated {written} file(s)", fg="green"))
     raise typer.Exit(code=0)
 
 
@@ -2035,7 +2065,7 @@ def change_finalize(
     ] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Verify, promote confirmed claims, and transition accepted -> implemented atomically.
+    """Verify, promote confirmed claims, and transition accepted -> implemented.
 
     Prints the plan by default. `--confirm` asserts the caller reviewed the
     semantic clues; it cannot override mechanical blockers. Component-doc writes
@@ -2080,28 +2110,9 @@ def change_finalize(
             )
 
     plan_only = not confirm
-    component_result = apply_fixes(
-        repo_root, list(plan.component_fixes), dry_run=plan_only, confirm=True
+    total_planned, total_written = _apply_lifecycle(
+        repo_root, list(plan.component_fixes), list(plan.rfc_fixes), dry_run=plan_only
     )
-    _echo_fix_result(component_result, dry_run=plan_only)
-    if component_result.errors:
-        for error in component_result.errors:
-            typer.echo(typer.style(error, fg="red"), err=True)
-        typer.echo(
-            typer.style("aborted before the lifecycle transition; rfc_state unchanged", fg="red"),
-            err=True,
-        )
-        raise typer.Exit(code=1)
-
-    rfc_result = apply_fixes(repo_root, list(plan.rfc_fixes), dry_run=plan_only, confirm=True)
-    _echo_fix_result(rfc_result, dry_run=plan_only)
-    if rfc_result.errors:
-        for error in rfc_result.errors:
-            typer.echo(typer.style(error, fg="red"), err=True)
-        raise typer.Exit(code=1)
-
-    total_planned = len(component_result.planned) + len(rfc_result.planned)
-    total_written = len(component_result.written) + len(rfc_result.written)
     if plan_only:
         typer.echo(
             typer.style(
@@ -2148,17 +2159,59 @@ def _write_new_doc(repo_root: Path, config: IrminsulConfig, spec: NewSpec, *, fo
 @_new_app.command("adr")
 def new_adr(
     title: Annotated[str, typer.Argument(help="Title of the ADR.")],
+    governs: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--governs",
+            help=(
+                "What the record decides about (repeatable): a path or glob, path#part, "
+                "component:<id>, check:<name> or a setting's dotted name. A path, glob or "
+                "path#part after `!` is left out. Refused when a stable record already covers it."
+            ),
+        ),
+    ] = None,
+    split_from: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--split-from",
+            help="Id of a record that covers a --governs entry today and gives it up (repeatable).",
+        ),
+    ] = None,
     force: Annotated[bool, typer.Option("--force")] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Scaffold a new Architecture Decision Record.
+    """Scaffold a decision record for something no record governs yet.
 
-    Also rewrites the generated section of docs/AGENTS.md.
+    A changed decision is edited in the record that governs it. Also rewrites the generated
+    section of docs/AGENTS.md.
     """
-    from irminsul.new.command import NewSpec
+    from irminsul.new.command import NewSpec, records_covering, resolve_destination
 
     repo_root, config = _load_repo(path)
-    _write_new_doc(repo_root, config, NewSpec(kind="adr", title=title, extra={}), force=force)
+    spec = NewSpec(kind="adr", title=title, extra={"governs": governs or []})
+    destination = resolve_destination(repo_root, spec, config)
+    graph = build_graph(repo_root, config)
+    covering = records_covering(graph, destination, governs or [], split_from or [])
+    unnamed = [other for other in covering if other.record not in (split_from or [])]
+    if unnamed:
+        typer.echo(
+            typer.style("refusing: a decision record already governs:", fg="red"),
+            err=True,
+        )
+        for other in unnamed:
+            typer.echo(f"  {', '.join(other.shown)}: {other.record} ({other.path})")
+        typer.echo(
+            "Edit that record instead, with a dated item in its `## Changes`, or split it: pass "
+            "--split-from <record-id>."
+        )
+        raise typer.Exit(code=1)
+    _write_new_doc(repo_root, config, spec, force=force)
+    for other in covering:
+        for edit in other.edits:
+            typer.echo(f"next: in the `governs:` of {other.path}, {edit}")
+        typer.echo(
+            f"next: move what the `## Decision` of {other.path} says about it to the new record"
+        )
 
 
 @_new_app.command("component")
@@ -2168,7 +2221,10 @@ def new_component(
         list[str] | None,
         typer.Option(
             "--describes",
-            help="Source path the component claims (repeatable, stored repo-relative).",
+            help=(
+                "Source path the component claims (repeatable, stored repo-relative). One that "
+                "starts with ! leaves the files it matches out of the claim."
+            ),
         ),
     ] = None,
     tests: Annotated[
@@ -2216,13 +2272,15 @@ def new_component(
     graph = build_graph(repo_root, config)
 
     def claim(value: str) -> str:
+        if is_exclusion(value):
+            return f"!{claim(value[1:])}"
         rel = normalize_claim_path(repo_root, value)
         external = external_display_for_path(graph, repo_root / rel)
         return external if external is not None and rel.startswith("../") else rel
 
     describes_rel = [claim(value) for value in describes or []]
     tests_rel = [normalize_claim_path(repo_root, value) for value in tests or []]
-    for rel in [*describes_rel, *tests_rel]:
+    for rel in [*(entry.removeprefix("!") for entry in describes_rel), *tests_rel]:
         # describes/tests values may be glob patterns; a literal existence
         # check would false-warn on every wildcard.
         if (
@@ -2257,7 +2315,8 @@ def new_component(
 
     surface_groups: list[dict[str, object]] = []
     if from_surface:
-        if not describes_rel:
+        claimed = inclusions(describes_rel)
+        if not claimed:
             raise UserError("--from-surface requires at least one --describes path")
         tree = graph.source
         doc_dir = resolve_destination(repo_root, probe, config).parent
@@ -2265,8 +2324,9 @@ def new_component(
         for kind in ("cli", "http", "env-vars", "exports"):
             seen: set[str] = set()
             rows: list[dict[str, str]] = []
-            for rel in describes_rel:
-                for item in tree.surface(kind, (rel,)):
+            for rel in claimed:
+                alone = tuple(e for e in describes_rel if e == rel or is_exclusion(e))
+                for item in tree.surface(kind, alone):
                     if item.identity in seen:
                         continue
                     seen.add(item.identity)
@@ -2282,7 +2342,7 @@ def new_component(
                     )
             if rows:
                 surface_groups.append({"kind": kind, "rows": rows})
-        bare = [rel for rel in describes_rel if rel not in contributing]
+        bare = [rel for rel in claimed if rel not in contributing]
         if bare:
             typer.echo(
                 typer.style(
@@ -2305,7 +2365,8 @@ def new_component(
     _write_new_doc(repo_root, config, spec, force=force)
     for doc, files in owned.items():
         typer.echo(
-            f"next: remove {', '.join(files)} from {doc}'s describes and prose; "
+            f"next: remove {', '.join(files)} from {doc}'s describes, or add an entry such as "
+            f"{excluding(files[0])} after a glob there that matches it, and from its prose; "
             "irminsul list review --changed lists its sentences that name them"
         )
 
@@ -2410,9 +2471,9 @@ def list_review(
             "--changed",
             help="What a change may have made stale, from its base to the working tree: the "
             "sentences in the docs the queue reads that name a function or class it touched, "
-            "the claims whose evidence it touched, what an old owner still says of a file it "
-            "moved, the summaries of docs whose bodies it edited, an accepted RFC's open "
-            "tasks, and the places in those docs or the source that still hold a run of "
+            "the claims whose evidence it touched, what a former owner still says of a file it "
+            "left to another doc, the summaries of docs whose bodies it edited, an accepted "
+            "RFC's open tasks, and the places in those docs or the source that still hold a run of "
             "words of a sentence it rewrote or deleted. The sentences it wrote are "
             "--written's.",
         ),

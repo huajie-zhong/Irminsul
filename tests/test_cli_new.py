@@ -17,7 +17,18 @@ from irminsul.checks.uniqueness import UniquenessCheck
 from irminsul.cli import app
 from irminsul.frontmatter import read_frontmatter
 
-from .conftest import check_codes, check_findings, cli_output, load_graph, write_config
+from .conftest import (
+    check_codes,
+    check_findings,
+    cli_output,
+    component_doc,
+    file_bytes,
+    invoke,
+    load_graph,
+    write,
+    write_config,
+    write_doc,
+)
 
 runner = CliRunner()
 
@@ -530,7 +541,64 @@ def test_new_component_split_from_links_the_owner(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     text = (repo / "docs" / "components" / "small.md").read_text(encoding="utf-8")
     assert "Split from [Big](big.md)." in text
-    assert "remove src/a.py from big's describes" in result.output
+    assert (
+        "next: remove src/a.py from big's describes, or add an entry such as '!src/a.py' after "
+        "a glob there that matches it, and from its prose; irminsul list review --changed lists "
+        "its sentences that name them"
+    ) in result.output
+
+
+def test_new_component_leaves_out_the_files_of_an_exclusion(tmp_path: Path) -> None:
+    """The entry is written repo-relative and quoted, its path is not reported as missing, and
+    the surface table does not list the file."""
+    repo = _make_repo(tmp_path)
+    write_config(repo, source_roots=["src"], enabled=["globs", "uniqueness"])
+    write(repo, "src/a.py", 'import os\n\nALPHA = os.environ["ALPHA"]\n')
+    write(repo, "src/b.py", 'import os\n\nBETA = os.environ["BETA"]\n')
+    write(repo, "docs/components/other.md", component_doc("other", "src/b.py"))
+
+    left_out = f"!{repo / 'src' / 'b.py'}"
+    args = ["new", "component", "Small", "--describes", "src/*.py", "--describes", left_out]
+    result = runner.invoke(app, [*args, "--from-surface", "--path", str(repo)])
+
+    assert result.exit_code == 0, result.output
+    assert "warning" not in result.output
+    text = (repo / "docs" / "components" / "small.md").read_text(encoding="utf-8")
+    parsed = read_frontmatter(text)
+    assert parsed is not None and parsed[0]["describes"] == ["src/*.py", "!src/b.py"]
+    assert "ALPHA" in text and "BETA" not in text
+    assert check_codes(repo) == []
+
+
+def test_an_exclusion_is_no_path_to_derive_a_surface_from(tmp_path: Path) -> None:
+    repo = _owned(tmp_path)
+
+    args = ["new", "component", "Small", "--describes", "!src/a.py", "--from-surface"]
+    result = runner.invoke(app, [*args, "--path", str(repo)])
+
+    assert result.exit_code == 2, result.output
+    assert "--from-surface requires at least one --describes path" in cli_output(result)
+    assert not (repo / "docs" / "components" / "small.md").exists()
+
+
+def test_from_surface_names_no_exclusion_as_a_file_without_a_surface(tmp_path: Path) -> None:
+    repo = _owned(tmp_path)
+    args = ["new", "component", "Small", "--describes", "src/*.py", "--describes", "!src/b.py"]
+    result = runner.invoke(
+        app, [*args, "--split-from", "big", "--from-surface", "--path", str(repo)]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "no derivable surface for: src/*.py (" in cli_output(result)
+
+
+def test_new_component_warns_that_an_excluded_path_does_not_exist(tmp_path: Path) -> None:
+    repo = _owned(tmp_path)
+
+    args = ["new", "component", "Small", "--describes", "!src/gone.py", "--path", str(repo)]
+    result = runner.invoke(app, args)
+
+    assert "warning: path does not exist: src/gone.py\n" in result.output
 
 
 def test_new_component_split_from_an_unknown_doc_is_a_usage_error(tmp_path: Path) -> None:
@@ -930,3 +998,219 @@ def test_every_new_help_says_it_also_rewrites_the_generated_map(command: list[st
     assert result.exit_code == 0, result.output
     said = " ".join(unstyle(result.output).split())
     assert "rewrites the generated section of docs/AGENTS.md" in said
+
+
+_AGENTS_RECORD = "agents-get-stateless-read-only-queries-and-one-written-loop"
+
+
+def _record(repo: Path, doc_id: str, *entries: str, status: str = "stable") -> None:
+    write_doc(
+        repo,
+        f"docs/decisions/{doc_id}.md",
+        doc_id=doc_id,
+        body="## Decision\n\nIt is so.\n",
+        status=status,
+        frontmatter_extra=["governs:", *(f"  - '{entry}'" for entry in entries)],
+    )
+
+
+def _governed_repo(tmp_path: Path) -> Path:
+    repo = tmp_path / "r"
+    write_config(repo, source_roots=["src"])
+    write(repo, "src/a.py", "def keep():\n    return 1\n")
+    write(repo, "src/a/b.py", "x = 1\n")
+    write(repo, "src/irminsul/export/x.py", "x = 1\n")
+    return repo
+
+
+def _new_adr(repo: Path, title: str, *args: str) -> tuple[int, str]:
+    return invoke(repo, "new", "adr", title, *args)
+
+
+def _governs_of(doc: Path) -> object:
+    parsed = read_frontmatter(doc.read_text(encoding="utf-8"))
+    assert parsed is not None
+    return parsed[0]["governs"]
+
+
+def test_new_adr_refuses_an_area_a_record_governs(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, _AGENTS_RECORD, "checks.external_links.ttl_hours")
+    before = file_bytes(repo)
+
+    code, output = _new_adr(
+        repo, "Cache unreachable links", "--governs", "checks.external_links.ttl_hours"
+    )
+
+    assert code == 1, output
+    assert f"{_AGENTS_RECORD} (docs/decisions/{_AGENTS_RECORD}.md)" in output
+    assert "--split-from <record-id>" in output
+    assert file_bytes(repo) == before
+
+
+def test_new_adr_writes_what_it_governs(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, "cache", "checks.external_links.ttl_hours")
+    _record(repo, "proposed", "src/irminsul/export/**", status="draft")
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/irminsul/export/**")
+
+    assert code == 0, output
+    assert _governs_of(repo / "docs/decisions/export.md") == ["src/irminsul/export/**"]
+    assert "next:" not in output
+    assert not [c for c in check_codes(repo) if c == "adr-structure/unresolved-governs"]
+
+
+def test_new_adr_with_no_entry_writes_an_empty_list(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+
+    code, output = _new_adr(repo, "Export")
+
+    assert code == 0, output
+    assert _governs_of(repo / "docs/decisions/export.md") == []
+
+
+@pytest.mark.parametrize(
+    "entry", ["src/nothing/**", "src/a.py#gone", "component:nobody", "not.a.setting", ""]
+)
+def test_new_adr_refuses_an_entry_that_names_nothing(tmp_path: Path, entry: str) -> None:
+    repo = _governed_repo(tmp_path)
+    before = file_bytes(repo)
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/a.py", "--governs", entry)
+
+    assert code == 2, output
+    assert f"--governs: '{entry}' " in output
+    assert file_bytes(repo) == before
+
+
+def test_a_split_prints_the_edit_each_old_record_needs(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, "sources", "src/**", "!src/irminsul/**")
+    _record(repo, "cache", "checks.external_links.ttl_hours")
+    before = file_bytes(repo)
+
+    refused, output = _new_adr(
+        repo,
+        "Narrower",
+        "--governs",
+        "src/a/b.py",
+        "--governs",
+        "checks.external_links.ttl_hours",
+        "--split-from",
+        "cache",
+    )
+
+    assert refused == 1, output
+    assert "src/a/b.py: sources (docs/decisions/sources.md)" in output
+    assert "cache (" not in output
+    assert file_bytes(repo) == before
+
+    code, output = _new_adr(
+        repo,
+        "Narrower",
+        "--governs",
+        "src/a/b.py",
+        "--governs",
+        "checks.external_links.ttl_hours",
+        "--split-from",
+        "cache",
+        "--split-from",
+        "sources",
+    )
+
+    assert code == 0, output
+    assert (
+        "next: in the `governs:` of docs/decisions/sources.md, add `'!src/a/b.py'` after `src/**`"
+        in output
+    )
+    assert (
+        "next: in the `governs:` of docs/decisions/cache.md, remove "
+        "`checks.external_links.ttl_hours`"
+    ) in output
+    assert "move what the `## Decision` of docs/decisions/cache.md" in output
+    after = file_bytes(repo)
+    assert all(after[path] == text for path, text in before.items() if "decisions/" in path)
+
+
+def test_a_record_that_covers_two_entries_is_named_once_with_an_edit_for_each(
+    tmp_path: Path,
+) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, "links", "checks.external_links")
+    args = (
+        "--governs",
+        "checks.external_links.ttl_hours",
+        "--governs",
+        "checks.external_links.cache_path",
+    )
+
+    code, output = _new_adr(repo, "Cache", *args)
+
+    assert code == 1, output
+    assert (
+        "checks.external_links.ttl_hours, checks.external_links.cache_path: links "
+        "(docs/decisions/links.md)"
+    ) in output
+
+    code, output = _new_adr(repo, "Cache", *args, "--split-from", "links")
+
+    assert code == 0, output
+    lead = "next: in the `governs:` of docs/decisions/links.md, "
+    for setting in ("ttl_hours", "cache_path"):
+        assert (
+            f"{lead}list the settings that stay in place of each entry that covers "
+            f"`checks.external_links.{setting}`, `checks.external_links` among them"
+        ) in output
+    assert output.count(lead) == 2, output
+
+
+def test_an_edit_two_files_share_is_printed_once(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, "sources", "src/*.py")
+    write(repo, "src/b.py", "y = 1\n")
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/*.py", "--split-from", "sources")
+
+    assert code == 0, output
+    assert output.count("next: in the `governs:` of docs/decisions/sources.md") == 1, output
+    assert "docs/decisions/sources.md, remove `src/*.py`" in output
+
+
+@pytest.mark.parametrize("named", ["nobody", "widget"])
+def test_split_from_names_a_decision_record(tmp_path: Path, named: str) -> None:
+    repo = _governed_repo(tmp_path)
+    write(repo, "docs/components/widget.md", component_doc("widget", "src/a.py"))
+    before = file_bytes(repo)
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/a.py", "--split-from", named)
+
+    assert code == 2, output
+    assert f"--split-from: no decision record with id {named}" in output
+    assert file_bytes(repo) == before
+
+
+def test_new_adr_quotes_an_exclusion(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    write(repo, "src/[id].py", "x = 1\n")
+    entries = ["src/**", "!src/a/b.py", r"!src/\[id\].py"]
+
+    args = [arg for entry in entries for arg in ("--governs", entry)]
+    code, output = _new_adr(repo, "Export", *args)
+
+    assert code == 0, output
+    assert _governs_of(repo / "docs/decisions/export.md") == entries
+
+
+def test_force_lets_a_record_keep_its_own_area(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, "export", "src/a.py")
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/a.py")
+    assert code == 1, output
+    assert "already exists" in output
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/a.py", "--force")
+
+    assert code == 0, output
+    assert _governs_of(repo / "docs/decisions/export.md") == ["src/a.py"]

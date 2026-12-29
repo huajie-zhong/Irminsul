@@ -10,8 +10,8 @@ match: ["ADR", "ADRs", "Architecture Decision Record"]
 forbidden_synonyms: ["design doc", "decision doc"]
 case_sensitive: true
 
-The canonical, append-only record of a design decision and the reasoning
-behind it, stored in `docs/decisions/`.
+The canonical record of a design decision and the reasoning behind it, edited in
+place when the decision changes and stored in `docs/decisions/`.
 
 ## Doc atom
 
@@ -59,16 +59,6 @@ case_sensitive: true
 
 A proposed feature or change in-flight, stored in `docs/rfcs/`
 for review and feedback before final resolution.
-
-
-## Specificity
-
-match: ["Specificity", "specificity"]
-forbidden_synonyms: []
-case_sensitive: true
-
-The ranking by which uniqueness picks the most-specific `describes` claim.
-Fewer wildcards and more literal segments mean higher specificity.
 
 
 ## Anti-glossary

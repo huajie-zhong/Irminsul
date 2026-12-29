@@ -4,6 +4,7 @@ title: Agent context command
 status: stable
 describes:
   - src/irminsul/context.py
+  - src/irminsul/path_decisions.py
   - src/irminsul/ranked_tests.py
 depends_on:
   - adoption-record
@@ -26,6 +27,7 @@ owns_tests:
   - tests/test_context_validation_states.py
   - tests/test_part_review.py
   - tests/test_part_review_rules.py
+  - tests/test_path_decisions.py
   - tests/test_seeded_rot.py
 claims:
   - id: context-is-stateless
@@ -37,9 +39,9 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:165aef57797b
+      src/irminsul/context.py: sha256:0e14e78e8392
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
-summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
+summary: What governs a path — owning doc, ranked tests, active RFCs, governing records, sign-offs and next commands before an edit, findings after it.
 implements:
   - an-edit-with-no-base-is-judged-against-head
   - a-topic-search-reads-doc-bodies
@@ -49,14 +51,14 @@ implements:
 
 # Agent context command
 
-`irminsul context` tells an agent what governs a file before and after it edits one: the doc that owns the path, the tests that doc declares and the ones that import the file, the dependencies that doc declares, active [RFCs](../GLOSSARY.md#rfc) that affect it, the docs that name the file's code, and the next commands to run. After the edit it says less, because an edit's packet is about the change: each owning doc with the changed files it owns, and the findings the change caused. It is a runtime lookup over the current [DocGraph](docgraph.md), not a generated artifact, and it is a starting map rather than the documentation itself: its excerpts are bounded, so read the owning doc it names before changing code.
+`irminsul context` tells an agent what governs a file before and after it edits one: the doc that owns the path, the tests that doc declares and the ones that import the file, the dependencies that doc declares, active [RFCs](../GLOSSARY.md#rfc) that affect it, the decision records that govern it, the docs that name the file's code, the sign-offs on it, and the next commands to run. After the edit it says less, because an edit's packet is about the change: each owning doc with the changed files it owns, and the findings the change caused. It is a runtime lookup over the current [DocGraph](docgraph.md), not a generated artifact, and it is a starting map rather than the documentation itself: its excerpts are bounded, so read the owning doc it names before changing code.
 
 The command takes exactly one input mode, and `irminsul context --help` says what each takes: `<path...>` is the packet to read before editing, `--topic` finds the docs for a concept, and `--after-edit` maps the change made and is the one mode that runs checks. That change is the one `check --diff` judges ([A change is judged from its merge base to the working tree](../decisions/a-change-is-judged-from-its-merge-base-to-the-working-tree.md)). A source file under a configured root outside the repository, such as the sibling code repository of the [private-docs layout](../guides/private-docs.md), is named by the display spelling `describes:` uses, and its filesystem path maps to that spelling. A path that is not on disk yet is answered too, because that is when an agent asks which doc a new file belongs to: `_repo_relative` gives it the spelling it would have, the owner is the doc whose `describes` glob covers it, and `ContextResult.missing_inputs` (or `UnmatchedPath.missing`, where no glob does) says the file does not exist. A path outside the repository and every configured root is refused whether or not it exists.
 <!-- anchor: src/irminsul/context.py#_repo_relative @sha256:7def96e6d6f2 -->
 <!-- anchor: src/irminsul/context.py#ContextResult.missing_inputs @sha256:244fe8cd607f -->
 <!-- anchor: src/irminsul/context.py#UnmatchedPath.missing @sha256:7f726f922998 -->
 
-A doc path is its own owner, and a test file reaches every doc that lists it in `owns_tests:` or `recommended_tests:`. A doc whose frontmatter does not parse, or that has none, is no node and owns nothing: unless a `describes` glob of another doc claims its file, its path is listed as unmatched, with the reason `unloaded_doc` gives where another path says no owning doc was found. A source file is owned by the doc whose `describes` glob matches it most specifically, scored by `claims_for`, the routine the `uniqueness` check reads. When two docs tie, the path has no owner: context lists both as candidates under "ambiguous ownership", and `uniqueness` reports the same tie as an error. A path nothing owns still lists the claims whose `evidence` names it, so an agent editing a file no component owns is told which contract binds the change. When the [adoption record](adoption-record.md) excepts such a path, `UnmatchedPath.recorded_debt` says so before the edit: a change that edits it must give it an owner in the same change (`describes:` for source, `owns_tests:` for a test), or `check --diff` fails with `diff-integrity/adoption-debt-touched`. A test is the exception to "a path nothing owns is unmatched": a doc whose `describes:` claims it, whose `owns_tests:` pattern or directory reaches it, or whose `recommended_tests:` lists it is still the owner a packet names to read, because that answers which doc to read, but when the record excepts such a test and no `owns_tests:` entry names it, `graph.test_owners` says nobody owns it, so it is also listed as unmatched with the note. After an edit, the files Irminsul writes and judges itself, which `_tool_files` names from `paths.baseline`, `paths.adoption` and `manifest_rel_path` (the manifest path [`irminsul fix`](new-list-regen.md) regenerates, read from there so the two cannot name different files), the guidance files of `DocGraph.guidance_files` (the README, the agent guides and `paths.extra_docs`), and the files `paths.source_excludes` names, such as the fixture repositories of a test suite, are left out of the unmatched list unless a claim cites one, because no doc is meant to own them.
+A doc path is its own owner, and a test file reaches every doc that lists it in `owns_tests:` or `recommended_tests:`. A doc whose frontmatter does not parse, or that has none, is no node and owns nothing: unless a `describes` glob of another doc claims its file, its path is listed as unmatched, with the reason `unloaded_doc` gives where another path says no owning doc was found. A source file is owned by the doc whose `describes` claims it, read by `claims_for`, the routine the `uniqueness` check reads. While two docs claim it, the packet gives a result for each, and `uniqueness` reports the overlap as an error. <!-- anchor: tests/test_cli_context.py#test_two_docs_that_claim_one_file_are_both_named_as_its_owners @sha256:c96846ee00a3 --> A path nothing owns still lists the claims whose `evidence` names it, so an agent editing a file no component owns is told which contract binds the change. When the [adoption record](adoption-record.md) excepts such a path, `UnmatchedPath.recorded_debt` says so before the edit: a change that edits it must give it an owner in the same change (`describes:` for source, `owns_tests:` for a test), or `check --diff` fails with `diff-integrity/adoption-debt-touched`. A test is the exception to "a path nothing owns is unmatched": a doc whose `describes:` claims it, whose `owns_tests:` pattern or directory reaches it, or whose `recommended_tests:` lists it is still the owner a packet names to read, because that answers which doc to read, but when the record excepts such a test and no `owns_tests:` entry names it, `graph.test_owners` says nobody owns it, so it is also listed as unmatched with the note. After an edit, the files Irminsul writes and judges itself, which `_tool_files` names from `paths.baseline`, `paths.adoption` and `manifest_rel_path` (the manifest path [`irminsul fix`](new-list-regen.md) regenerates, read from there so the two cannot name different files), the files of `DocGraph.guidance_and_history_files` (the README, the agent guides, `paths.extra_docs` and `paths.history_docs`), and the files `paths.source_excludes` names, such as the fixture repositories of a test suite, are left out of the unmatched list unless a claim cites one, because no doc is meant to own them.
 <!-- anchor: src/irminsul/context.py#UnmatchedPath.recorded_debt @sha256:ba5798ce6f3b -->
 <!-- anchor: tests/test_test_ownership_readers.py#test_context_warns_before_an_edit_to_a_recorded_test_only_describes_claims @sha256:7ab44de3ae56 -->
 <!-- anchor: tests/test_test_ownership_readers.py#test_context_names_describes_in_the_warning_for_a_recorded_source_file @sha256:b6264e20d26c -->
@@ -97,6 +99,43 @@ A report's `claim_reviews` lists every claim whose `evidence` names a path in ha
 
 After an edit a report's `rfc_tasks` lists the accepted RFCs the change may be the work of, each with the ids of its open tasks: the list `list review --changed` shows as `open-task` for the same change, from the one function both ask ([change](change.md)). It is a reminder, printed in a block of its own, and no finding.
 <!-- anchor: src/irminsul/context.py#ContextReport.rfc_tasks @sha256:eaf4cf18ff0f -->
+
+## What was decided about a path
+
+A path packet's `governing_records` gives, for each input path, every stable decision record whose [`governs:`](frontmatter.md) has an item in that file: the record's id and path, the entry that covers it, and the part when the entry names one. `governing_file` in `src/irminsul/governs.py` answers it. A draft or deprecated record is not listed. Plain output prints a `governing record:` line for each record with its parts, after `whole file` where the record has the whole file too, and `governing record: (none)` where there is none, which is no fault and leaves the exit code as it was: a file needs a record once somebody has decided something about it. A path that is not on disk is matched against the paths and globs the records list, excluding entries included, so a new file under a governed folder names its record before it is written, and a file a record lists by name keeps naming it while it is deleted or moved. A `path#part` entry is listed with its part for its path even where the part is not found, as when the file is gone, does not parse or no longer holds it; on `irminsul.toml` such an entry is listed for nothing. A file on disk that git ignores names none, unless the walk of a source or test root holds it, as it does where the root itself is ignored or `honor_gitignore` is false.
+<!-- anchor: src/irminsul/governs.py#governing_file @sha256:a3c3970fc248 -->
+<!-- anchor: tests/test_path_decisions.py#test_each_record_is_listed_with_the_part_it_governs @sha256:60c79ff797ab -->
+<!-- anchor: tests/test_path_decisions.py#test_a_path_no_record_governs_says_so_and_exits_0 @sha256:1995dce83f80 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_record_that_is_not_stable_is_not_listed @sha256:c90f65159d38 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_new_file_under_a_governed_folder_names_its_record @sha256:caa306477223 -->
+<!-- anchor: tests/test_governs.py#test_an_ignored_file_is_governed_by_no_record_until_it_is_listed @sha256:73e35e1a7bda -->
+<!-- anchor: tests/test_governs.py#test_an_ignored_file_of_a_sibling_repository_is_governed_by_no_record @sha256:60b58cff3c04 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_file_listed_by_name_that_is_not_on_disk_names_its_record @sha256:eb9fc43e8229 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_part_that_is_not_found_is_still_listed_for_its_file @sha256:ecf9986672fd -->
+<!-- anchor: tests/test_path_decisions.py#test_a_part_of_the_config_file_is_listed_for_nothing @sha256:311a287e41b5 -->
+<!-- anchor: tests/test_path_decisions.py#test_an_ignored_test_of_a_sibling_repository_names_no_record @sha256:484458dd781e -->
+<!-- anchor: tests/test_path_decisions.py#test_an_ignored_file_the_walk_holds_is_listed_where_gitignore_is_not_honoured @sha256:005e1a7bf9dd -->
+<!-- anchor: tests/test_path_decisions.py#test_a_record_of_a_whole_file_and_of_something_in_it_says_both @sha256:5b9014c7687f -->
+
+For `irminsul.toml`, a setting that a listed sign-off names as its subject also adds the record that governs that setting, the table it is in, or a setting inside it. `_settings_asked_about` picks those settings.
+<!-- anchor: src/irminsul/path_decisions.py#_settings_asked_about @sha256:c1b206160b24 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_setting_a_sign_off_names_brings_its_record @sha256:aba24fd62446 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_setting_no_listed_sign_off_names_brings_no_record @sha256:ae3df8772f40 -->
+
+A path packet's `sign_offs` gives, for each input path, the `Irminsul-Reviewed` trailers on the commits that changed it which name that path or its owning doc, newest first, so the reason a change gave is found from the file it is about. A trailer names a path as its path, or as its subject up to a `#`; one that does not parse names a path when one of its words does, and is shown as written. The owning docs are the ones `file_owners` gives: those whose `owns_tests:` names a test, else each doc whose `describes:` claims the file. A doc that only recommends a test is not among them. The list does not say whether the gate accepted a trailer. `decisions_on` keeps the newest five and `omitted` counts the older ones. Each has its commit and date, the trailer as written, and its code, path, subject and reason where it parses, with the path as the subject where the trailer leaves it out. Plain output prints them under the path's governing records. A folder is in neither list, and a topic lookup and an edit's report carry neither key.
+<!-- anchor: src/irminsul/path_decisions.py#decisions_on @sha256:82d086ccb62d -->
+<!-- anchor: tests/test_path_decisions.py#test_the_newest_five_sign_offs_are_listed_and_the_rest_counted @sha256:15553222c8b2 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_trailer_that_names_the_owning_doc_is_listed_for_the_code @sha256:88774e8b9a74 -->
+<!-- anchor: tests/test_path_decisions.py#test_the_owner_of_a_test_is_the_doc_that_owns_it_and_no_doc_that_only_runs_it @sha256:0707180fbf74 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_test_that_only_a_describes_claim_owns_lists_that_docs_sign_offs @sha256:540eb563e460 -->
+<!-- anchor: src/irminsul/change/footprint.py#file_owners @sha256:628407102092 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_trailer_that_does_not_parse_is_shown_as_written @sha256:4c948c51b51b -->
+
+`trailers_on` reads them from one `git log` for each path, on every call, in the repository that holds the file, which for a sibling code repository is that one. With no history, or no git to read it, the list is empty and the packet is printed all the same.
+<!-- anchor: src/irminsul/git/changes.py#trailers_on @sha256:1fbe6ef6fa4f -->
+<!-- anchor: tests/test_path_decisions.py#test_the_history_of_a_file_in_a_sibling_repository_is_read_there @sha256:ad43e9006a2f -->
+<!-- anchor: tests/test_path_decisions.py#test_the_history_of_a_test_in_a_sibling_repository_is_read_there @sha256:b5d56632be58 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_packet_is_printed_where_git_is_missing @sha256:3f31bd896fe0 -->
 
 ## Docs that name the file's code
 
@@ -237,6 +276,14 @@ Topic search is deterministic per-term substring matching over doc metadata, hea
 
 `tests/test_seeded_rot.py` makes one sentence of a fixture's docs false by changing its code and no doc, and pins how far `check --diff`, `list review --changed` and `context --after-edit` then lead a reader, for an uncommitted change in the docs' own repository: to the sentence when its paragraph is anchored to the changed code or the sentence names the changed function in a code span, in the doc that owns the file, a guide that owns nothing or a README alike; to the declaration of its claim when it carries one that cites the changed file; otherwise to its doc alone when that doc owns the changed file, and nowhere when it does not. A probe run against the fixture's code shows that each edit changes what its sentences state. Each case that stops short of the sentence is also a strict expected failure whose reason names the accepted RFC or backlog entry for that gap, so a change that closes one fails the suite until it updates the case. One case's sentence is anchored to a test of the fixture and not to its code: the edit that makes it false draws three warnings on the fixture's component doc, which owns the changed function, from `check --diff` and again from `context --after-edit`, nothing from `list review --changed`, and nothing on the sentence's own doc, since no view runs a test, and it makes that test fail, run as a probe is; the case then edits the test to pass again, and `claim-anchor/pinned-drift` points at the sentence's paragraph.
 <!-- anchor: tests/test_seeded_rot.py#CASES @sha256:348b6cbf7c29 -->
+
+A `component:` or `check:` entry of a record covers the files that are there, so a new file under that component's glob names no record until it exists. A record of a whole file that excludes one of its parts is listed for the file with no part named. On `irminsul.toml`, `governing record: (none)` does not say that no record governs a setting in it: a setting brings its record only while a sign-off that names it is listed.
+<!-- anchor: src/irminsul/governs.py#_named_files @sha256:5d2229ba6d5b -->
+<!-- anchor: tests/test_path_decisions.py#test_a_setting_no_listed_sign_off_names_brings_no_record @sha256:ae3df8772f40 -->
+
+A sign-off is found through the commits that changed the path in hand. A trailer on a commit that did not change it is not listed, though it may name it, and the earlier ones of a renamed file are listed under its old path, whatever `log.follow` says. After a merge that left the file as one side had it, git's log of the path leaves out the other side's commits, and their trailers with them. Git reads a trailer only from the closing block of a message, so a squash merge that joins several messages hides the others. A shallow clone holds only the commits it fetched, and counts the oldest ones it holds as having added every file. A file no longer on disk in a sibling code repository is looked for in the docs repository, so its sign-offs are not listed. A file inside a git submodule that no source or test root holds is not among the files a record's entries are matched against, so while it is on disk it names no record.
+<!-- anchor: tests/test_path_decisions.py#test_a_renamed_file_lists_its_earlier_sign_offs_under_its_old_path @sha256:bb96772f762d -->
+<!-- anchor: tests/test_path_decisions.py#test_sign_offs_do_not_follow_a_rename_where_git_is_set_to @sha256:44f73d42af57 -->
 
 Test ranking is evidence of relation, not of coverage: nothing runs a test, and one that imports a file or changed with it may not exercise the change in hand. Imports are read only in a language that has a [reader](languages.md#readers), and placed only as far as that reader places them, so a test in any other language, or one that reaches a file through a path alias or another crate, ranks by history alone, and the history count follows no rename and skips merge commits.
 

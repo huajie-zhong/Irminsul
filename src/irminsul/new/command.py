@@ -9,11 +9,12 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from irminsul.checks.agents_manifest import AgentsManifestCheck
 from irminsul.checks.pipeline import select_checks
-from irminsul.checks.uniqueness import most_specific_claims
+from irminsul.checks.uniqueness import claims_for
 from irminsul.config import IrminsulConfig, layer_dir
-from irminsul.docgraph import build_graph
+from irminsul.docgraph import build_graph, is_decision
 from irminsul.errors import UserError
 from irminsul.fix import FixResult, apply_fixes, fixes_of
+from irminsul.governs import give_up, overlaps, resolve_governs, stable_records
 from irminsul.templating import environment
 
 if TYPE_CHECKING:
@@ -97,23 +98,53 @@ def normalize_claim_path(repo_root: Path, raw: str) -> str:
 
 def current_owners(graph: DocGraph, patterns: list[str]) -> dict[str, list[str]]:
     """Docs that own a file these patterns match today, by doc id, with the files."""
-    from pathspec import GitIgnoreSpec
-
     if not patterns:
         return {}
-    displays = [display for _, display in graph.source.files]
-    wanted = set(GitIgnoreSpec.from_lines(patterns).match_files(displays))
-    if not wanted:
-        return {}
     out: dict[str, list[str]] = {}
-    for display, claims in graph.claims.items():
-        if display not in wanted:
-            continue
-        for node, _, _ in most_specific_claims(claims):
-            out.setdefault(node.id, [])
-            if display not in out[node.id]:
-                out[node.id].append(display)
+    for display in claims_for([(None, patterns)], (display for _, display in graph.source.files)):
+        for node, _ in graph.claims.get(display, []):
+            out.setdefault(node.id, []).append(display)
     return {doc: sorted(found) for doc, found in sorted(out.items())}
+
+
+@dataclass(frozen=True)
+class Covering:
+    """A stable record that covers an entry the new record asks for."""
+
+    record: str
+    path: str
+    shown: tuple[str, ...]
+    """What it covers of what was asked for."""
+    edits: tuple[str, ...]
+    """What to write in its `governs:` to leave that to the new record."""
+
+
+def records_covering(
+    graph: DocGraph, destination: Path, entries: list[str], split_from: list[str]
+) -> list[Covering]:
+    """The stable records that cover any of `entries`, by path, other than the one at
+    `destination`. An entry that names nothing is refused, so a new record starts resolved,
+    and so is an id in `split_from` that is no decision record's."""
+    assert graph.repo_root is not None
+    for record in split_from:
+        node = graph.nodes.get(record)
+        if node is None or not is_decision(node, graph.config):
+            raise UserError(f"--split-from: no decision record with id {record}")
+    wanted = resolve_governs(graph, entries)
+    if wanted.unresolved:
+        failed = wanted.unresolved[0]
+        raise UserError(f"--governs: '{failed.entry}' {failed.why}; {failed.suggestion}")
+    return [
+        Covering(
+            node.id,
+            node.path.as_posix(),
+            tuple(overlap.item.shown for overlap in met),
+            tuple(dict.fromkeys(give_up(o.first, o.second, o.item) for o in met)),
+        )
+        for node, own in stable_records(graph)
+        if (met := overlaps(own, wanted))
+        and (graph.repo_root / node.path).resolve() != destination.resolve()
+    ]
 
 
 def split_links(

@@ -9,6 +9,8 @@ from __future__ import annotations
 import posixpath
 import re
 import tomllib
+from collections.abc import Iterator
+from functools import cache
 from pathlib import Path, PurePosixPath
 from typing import Literal, get_args, get_origin
 
@@ -177,6 +179,11 @@ class Paths(BaseModel):
     extra_docs: list[str] = Field(default_factory=lambda: ["README.md", "AGENTS.md", "CLAUDE.md"])
     """Files outside the doc graph that carry guidance, relative to the repository root;
     a siblings layout may name the code repository's own files through `../`."""
+    history_docs: list[str] = Field(default_factory=lambda: ["CHANGELOG.md"])
+    """Files outside the doc graph that record past releases, such as a changelog, spelled as
+    `extra_docs` spells one. They name removed commands and code on purpose, so they are read
+    for their links alone. A doc named here stays a doc, and a guidance file read without a
+    setting stays a guidance file."""
     sources: list[SourceSpec] = Field(default_factory=list)
     """Git repositories other than this one that `source_roots` or `test_roots` reach into,
     each named so the adoption record can bind an entry to it. Empty in a single-repository
@@ -210,6 +217,23 @@ class Paths(BaseModel):
                         "verified against the wrong repository"
                     )
         return value
+
+    @model_validator(mode="after")
+    def _guidance_or_history(self, info: ValidationInfo) -> Paths:
+        """A config an earlier commit wrote is let through: it may name its changelog as
+        guidance from before `history_docs` existed, and refusing it would compare the change
+        that repairs it with an older config, or with none."""
+        history = {repo_path(name) for name in self.history_docs}
+        both = sorted({repo_path(name) for name in self.extra_docs} & history)
+        if both and not _is_snapshot(info):
+            raise ValueError(
+                f"paths.extra_docs and paths.history_docs both name {', '.join(both)}, and a "
+                "file is read as guidance or as history, not both. Take it out of "
+                "paths.extra_docs to have its links checked and nothing else, or out of "
+                "paths.history_docs to keep it as guidance. When paths.history_docs is not "
+                "set, it names CHANGELOG.md; set it to [] to name no file."
+            )
+        return self
 
     @field_validator("docs_root")
     @classmethod
@@ -623,12 +647,33 @@ def _within(model: type[BaseModel], data: object) -> object:
 
 
 def _within_annotation(annotation: object, value: object) -> object:
+    table = _table_of(annotation)
+    if table is None:
+        return value
+    if get_origin(annotation) is list:
+        return [_within(table, entry) for entry in value] if isinstance(value, list) else value
+    return _within(table, value)
+
+
+def _table_of(annotation: object) -> type[BaseModel] | None:
     if isinstance(annotation, type) and issubclass(annotation, BaseModel):
-        return _within(annotation, value)
-    if get_origin(annotation) is list and isinstance(value, list):
-        item = next(iter(get_args(annotation)), None)
-        return [_within_annotation(item, entry) for entry in value]
-    return value
+        return annotation
+    if get_origin(annotation) is list:
+        return _table_of(next(iter(get_args(annotation)), None))
+    return None
+
+
+def _settings_of(model: type[BaseModel], prefix: str = "") -> Iterator[str]:
+    for key, field in model.model_fields.items():
+        yield f"{prefix}{key}"
+        if (table := _table_of(field.annotation)) is not None:
+            yield from _settings_of(table, f"{prefix}{key}.")
+
+
+@cache
+def setting_names() -> tuple[str, ...]:
+    """Every dotted name the schema declares: each table, and each setting under it."""
+    return tuple(_settings_of(IrminsulConfig))
 
 
 class ConfigError(UserError):
@@ -672,6 +717,11 @@ def find_config(start: Path) -> Path:
         if p.exists():
             return p
     return start / CONFIG_FILENAME
+
+
+def repo_path(raw: str) -> str:
+    """A path a setting or a command names, spelled so that `./a` and `a` compare equal."""
+    return posixpath.normpath(raw.replace("\\", "/"))
 
 
 def docs_root_prefix(config: IrminsulConfig) -> str:

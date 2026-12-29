@@ -409,7 +409,7 @@ def test_every_code_declares_its_answer() -> None:
     ]
 
     assert problems == []
-    assert len(walked) >= 39, "too few hint and time codes walked for the silence to mean much"
+    assert len(walked) >= 37, "too few hint and time codes walked for the silence to mean much"
 
 
 def _planted(

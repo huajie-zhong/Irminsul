@@ -20,6 +20,7 @@ from .conftest import (
     git_init,
     line_of,
     load_graph,
+    replace_text,
     run_check,
     write,
     write_config,
@@ -78,6 +79,34 @@ def _found(root: Path) -> list[tuple[str, str, str]]:
 def test_live_names_pass(tmp_path: Path) -> None:
     body = "Run `tool check --strict`, `tool list review`, or `tool list`; see `find_config()`."
     assert _found(_repo(tmp_path, body)) == []
+
+
+def test_a_name_that_only_a_history_file_in_a_source_root_holds_is_unknown(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "Call `old_helper()`, which reads `TOOL_ROOT`.")
+    write(root, "src/CHANGELOG.md", "- Removed `old_helper()` and `TOOL_ROOT`.\n")
+    assert _found(root) == []
+
+    named = '[paths]\nhistory_docs = ["src/CHANGELOG.md"]'
+    replace_text(root, "irminsul.toml", "[paths]", named)
+    assert sorted(_found(root)) == [
+        ("unknown-env-var", "TOOL_ROOT", "warning"),
+        ("unknown-symbol", "old_helper", "warning"),
+    ]
+
+
+@pytest.mark.parametrize("name", ["docs/components/usage.md", "docs/CONTRIBUTING.md"])
+def test_a_doc_or_a_guidance_file_named_as_history_is_still_searched(
+    tmp_path: Path, name: str
+) -> None:
+    root = _repo(tmp_path, "See the guide.")
+    write_config(root, project_name="tool", source_roots=["."])
+    write(root, name, "---\nid: usage\ntitle: Usage\nstatus: stable\n---\n\nCall `old_helper()`.\n")
+    assert _found(root) == []
+
+    write_config(
+        root, project_name="tool", source_roots=["."], extra=f'history_docs = ["{name}"]\n'
+    )
+    assert _found(root) == []
 
 
 def test_dead_commands_and_options_are_errors_and_calls_are_hints(tmp_path: Path) -> None:

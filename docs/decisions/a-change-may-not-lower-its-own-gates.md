@@ -3,7 +3,7 @@ id: a-change-may-not-lower-its-own-gates
 title: A change may not lower its own gates
 status: stable
 describes: []
-summary: Under --diff every config setting and every gate file is compared with the merge base, a weakening is certain or a hint by what it does, and only a commit trailer naming what it weakens clears it.
+summary: Under --diff every config setting and every gate file is compared with the merge base, a weakening is certain or a hint by what it does, a change to the foundation's prose is a hint, and only a commit trailer naming what was weakened or changed clears such a finding.
 governs:
   - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
   - src/irminsul/checks/diff_integrity.py#_base_config_and_baseline
@@ -21,6 +21,7 @@ governs:
   - src/irminsul/checks/judged_change.py#parsed_config
   - src/irminsul/checks/diff_integrity.py#_adopting
   - src/irminsul/checks/diff_integrity.py#_changed_gate_files
+  - src/irminsul/checks/diff_integrity.py#_foundation_changes
   - src/irminsul/checks/diff_integrity.py#_is_gate_path
 retires:
   - id: gate-strength-scoring
@@ -69,7 +70,8 @@ exit status cannot be listed.
 - **Narrowing what checks read is a hint**, because it is routine and its effect depends on the
   files. `diff-integrity/source-excluded`: an added include or exclude, a removed source root,
   test root or language, emptied test patterns, or gitignore honoured.
-  `diff-integrity/extra-doc-removed`: a file dropped from `paths.extra_docs`.
+  `diff-integrity/extra-doc-removed`: a file dropped from `paths.extra_docs` or
+  `paths.history_docs`, which the message names.
   `diff-integrity/rules-narrowed`: a `surface.rules` entry gone by its `(kind, globs)`, or a
   framework pack dropped.
 - **The seal follows a rule's identity:** under `--diff`, `surface.rules` is compared by
@@ -78,6 +80,14 @@ exit status cannot be listed.
 - **Any other change is a hint,** `diff-integrity/unreviewed-setting-change`, so a setting
   added to the schema later is never a free bypass. Only `project_name` is inert; moving
   `paths.baseline` or `paths.adoption` is such a hint, because it can move a gate.
+- **A change to the foundation is the owner's to sign off.** A doc in the foundation layer
+  whose body prose differs from the merge base is `diff-integrity/foundation-changed`, a hint,
+  so is one added, deleted or moved into or out of the layer, and the trailer naming the doc
+  answers it. Frontmatter and comments, where a marker and its pin are written, are not body
+  prose, and a reflow, a backtick or an inline link's target is no change. A doc added to the
+  layer, or moved into it, by the change that adopts Irminsul, whose base is adopting as below,
+  is not reported. A hint, since an agent cannot honestly answer a certain finding here, and the
+  owner's answer is the trailer.
 - **A gate file is sealed whole.** A file under `.github/workflows/`, or an `action.yml` or
   `action.yaml` anywhere, whose text mentions irminsul at the merge base or the head is a gate
   file. Adding, deleting, renaming or editing one is `diff-integrity/gate-file-changed`,
@@ -150,3 +160,13 @@ exit status cannot be listed.
   `checks.schema_leak.protected_paths` has no direction, since unset reads the components
   layer alone and a list can read more as well as less, so three settings have one and a
   change to it is `unreviewed-setting-change`.
+- 2026-12-29: The rule of [A change to the foundation asks for the owner's sign-off](../rfcs/a-change-to-the-foundation-asks-for-the-owners-sign-off.md)
+  joins the Decision with its implementation, as the owner answered that day: a foundation doc
+  deleted or moved out of the layer is reported, and a doc added to the layer, or moved into it,
+  by the change that adopts Irminsul is not. Body prose leaves out comments, where a marker is
+  written, so a new or retargeted anchor is no change.
+- 2026-12-29: Carried out [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
+  as the owner answered that day, a file taken out of `paths.history_docs` while it is still on
+  disk is `files-dropped`, as one taken out of `paths.extra_docs` is, and once it is gone it is
+  `extra-doc-removed`. One still read as a doc or a guidance file keeps the check of its links,
+  so it is `extra-doc-removed` too.

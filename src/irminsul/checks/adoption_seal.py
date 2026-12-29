@@ -20,8 +20,8 @@ from irminsul.adoption import (
     parse_record,
 )
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
-from irminsul.checks.judged_change import JudgedChange, finding, frontmatter_of, repo_path
-from irminsul.config import IrminsulConfig, docs_root_prefix
+from irminsul.checks.judged_change import JudgedChange, finding, frontmatter_of
+from irminsul.config import IrminsulConfig, docs_root_prefix, repo_path
 from irminsul.declared_tests import governed_as_test
 from irminsul.docgraph import DocGraph
 from irminsul.git.changes import exists_at_ref, is_ancestor, resolve_ref, tracked_paths_at_ref
@@ -714,7 +714,7 @@ def _owned_at_ref(
 
     The head-side twin is `owned_displays`, which reads the built graph. Here there is no
     graph for the other ref, so the frontmatter is read off the blobs and run through the
-    same specificity resolution — `owners` keys claimants by whatever name it is handed,
+    same matcher — `owners` keys claimants by whatever name it is handed,
     and this hands it doc paths, because only the claimed set is wanted back. A test is
     owned by an `owns_tests:` entry alone, resolved by the same `resolve_owns_tests`; a file
     exists for it when the tree now holds it, which is the only side of the question this

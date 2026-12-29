@@ -9,12 +9,22 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from irminsul import fix as fix_module
 from irminsul.change.transition import plan_transition
 from irminsul.cli import app
 from irminsul.docgraph import DocGraph
 from irminsul.git.changes import option_refusal
 
-from .conftest import invoke, invoke_json, load_graph, seed_repo, set_rfc_tasks
+from .conftest import (
+    commit_all,
+    findings_of,
+    invoke,
+    invoke_json,
+    load_graph,
+    replace_text,
+    seed_repo,
+    set_rfc_tasks,
+)
 
 runner = CliRunner()
 
@@ -547,3 +557,79 @@ def test_status_of_a_terminal_rfc_reports_no_readiness_blockers(repo: Path) -> N
     assert status["state"] == "implemented"
     assert status["blockers"] == []
     assert status["mechanically_ready_for"] == "none"
+
+
+def test_the_item_an_acceptance_adds_answers_the_decision_edit(repo: Path) -> None:
+    replace_text(repo, _ADR, "Decision\nrecorded here.", "\n\n## Decision\n\nIt is so.")
+    seed_repo(repo, "init")
+
+    code, output = invoke(
+        repo,
+        "change",
+        "transition",
+        "0004-draft-ready",
+        "accepted",
+        "--resolved-by",
+        _ADR,
+        "--confirm",
+    )
+    replace_text(repo, _ADR, "It is so.", "It is otherwise.")
+    commit_all(repo, "accept")
+
+    assert code == 0, output
+    assert "Irminsul-Reviewed" not in output
+    assert findings_of(repo, "diff-integrity/decision-rewritten", "--diff", "HEAD~1") == []
+
+
+def test_an_acceptance_lists_and_counts_the_edits_of_both_files(repo: Path) -> None:
+    args = ("change", "transition", "0004-draft-ready", "accepted", "--resolved-by", _ADR)
+
+    code, output = invoke(repo, *args)
+
+    assert code == 0, output
+    listed = [line for line in output.splitlines() if line.startswith("  docs/")]
+    assert f"  {_ADR}: add a `## Changes` item in {_ADR}" in listed
+    assert any(line.startswith("  docs/rfcs/0004-draft-ready.md: ") for line in listed)
+    assert f"planned {len(listed)} edit(s)" in output
+
+    code, output = invoke(repo, *args, "--confirm")
+
+    assert code == 0, output
+    assert f"  {_ADR}\n  docs/rfcs/0004-draft-ready.md\nupdated 2 file(s)\n" in output
+
+
+@pytest.mark.parametrize("unwritable", [_ADR, "docs/rfcs/0004-draft-ready.md"])
+def test_an_acceptance_a_write_failed_in_is_completed_by_running_it_again(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, unwritable: str
+) -> None:
+    record = repo / _ADR
+    rfc = repo / "docs" / "rfcs" / "0004-draft-ready.md"
+    before_record, before_rfc = record.read_bytes(), rfc.read_bytes()
+    args = ("change", "transition", "0004-draft-ready", "accepted", "--resolved-by", _ADR)
+    write_atomic = fix_module.write_atomic
+
+    def refuse(target: Path, text: str) -> None:
+        if target.samefile(repo / unwritable):
+            raise PermissionError("read-only")
+        write_atomic(target, text)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(fix_module, "write_atomic", refuse)
+        code, output = invoke(repo, *args, "--confirm")
+
+    assert code == 1, output
+    assert rfc.read_bytes() == before_rfc
+    if unwritable == _ADR:
+        assert record.read_bytes() == before_record
+        assert "rfc_state unchanged" in output
+
+    code, output = invoke(repo, *args)
+
+    assert code == 0, output
+    assert ("add a `## Changes` item" in output) == (unwritable == _ADR)
+
+    code, output = invoke(repo, *args, "--confirm")
+
+    assert code == 0, output
+    assert "rfc_state: accepted" in rfc.read_text(encoding="utf-8")
+    assert record.read_text(encoding="utf-8").count("Accepted [Draft RFC ready") == 1
