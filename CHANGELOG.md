@@ -85,6 +85,9 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- `retired-references/retirement-still-live` says to take the entry out of the record's
+  `retires:` when a command was restored on purpose. It said to retire the tombstone in a new
+  decision record, which left the finding standing.
 - A decision record lists what it decides about under `governs:`: a path or glob, `path#part`,
   `component:<id>`, `check:<name>` or a setting's dotted name, with `!` to take files or a part
   out. `adr-structure/missing-governs` fails the run on a stable record whose list is absent, empty or
