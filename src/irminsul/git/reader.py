@@ -24,7 +24,8 @@ class GitReader:
     commit, a ref or the history holds, and where a directory sits in its repository, are
     fixed for the life of an invocation. `run_live` and `text_live` keep nothing, for the
     questions whose answer is the working tree — its status, a diff against it, its untracked
-    files — which change when a file is written.
+    files — which change when a file is written. `remember` keeps what a caller derives, from
+    either kind.
 
     A ref name such as `HEAD` is assumed not to move during an invocation, because nothing
     in Irminsul commits in-process; code that commits must use a new graph or `run_live`.

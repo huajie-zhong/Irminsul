@@ -62,7 +62,7 @@ class ClaimProvenanceCheck:
         ),
         CODE_EVIDENCE_PATH_MISSING: (
             "A claim's evidence path names nothing in the repo: git lists no file at it or "
-            "under it, and the walk of the source and test roots holds none. The copy on "
+            "under it, and the walk of the source roots holds none. The copy on "
             "your disk of a file git ignores does not count, because a fresh clone does "
             "not have it; without git, "
             "the disk answers. Point it at existing source, config, CI, or doc evidence."

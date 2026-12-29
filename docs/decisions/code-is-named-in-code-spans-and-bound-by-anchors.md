@@ -179,10 +179,12 @@ paragraphs, which trains a reader to re-pin without reading.
     own does not resolve.
 - **A path is named when git lists it.** In a git repository a path a doc names exists when
   `git ls-files --cached --others --exclude-standard` lists it, or lists a file under it for a
-  directory, or when the walk of the source roots or of the test roots holds it, never because a file is on one machine's disk; a
-  file deleted from disk is not listed, though the index still holds it. Outside a git
-  repository the disk answers, and a project its enclosing repository lists no file of is
-  outside one. One listing per repository serves `code-references` and claim evidence.
+  directory, or when the source walk holds it, never because a file is on one machine's disk; a
+  file deleted from disk is not listed, though the index still holds it. A repository in a
+  folder of another counts only where the outer one lists that folder, as it lists a submodule.
+  Outside a git repository the disk answers: for a project its enclosing repository lists no
+  file of, and for a path under a configured root that no repository holds. One listing per
+  repository serves `code-references` and claim evidence.
 - **In a Markdown file a part marker counts only in a comment.** As [A doc's Markdown is read through one CommonMark parse](a-docs-markdown-is-read-through-one-commonmark-parse.md)
   decides for every marker, `irminsul:part <name>` and `irminsul:end <name>` in a Markdown
   file are read only from an HTML comment its parse finds, and a bare one in prose is text.
@@ -323,9 +325,10 @@ paragraphs, which trains a reader to re-pin without reading.
   for its part here: in a Markdown file a part marker counts only inside an HTML comment. This
   repository's Markdown holds no bare one.
 - 2026-12-28: [A path is named when git lists it](../rfcs/a-path-is-named-when-git-lists-it.md)
-  is implemented, so the backticked-path rule no longer names a file for being on disk. Its
-  bullet also says three things the RFC leaves to rules already here: a file deleted from disk
-  does not exist, as [A change is judged from its merge base to the working tree](a-change-is-judged-from-its-merge-base-to-the-working-tree.md)
-  counts a deletion; a project an enclosing repository ignores is outside git, as the
-  `history-depth` pass reads one; and the walk of the test roots counts as the source walk does,
-  for evidence too, as the backticked-path rule already named a test file.
+  is implemented, so the backticked-path rule no longer names a file for being on disk. A code
+  span still names a test file by its path or the end of it, as that rule already said; the
+  walk of the test roots does not by itself make claim evidence exist. The new bullet also says
+  what the RFC leaves to rules already here: a file deleted from disk does not exist, as
+  [A change is judged from its merge base to the working tree](a-change-is-judged-from-its-merge-base-to-the-working-tree.md)
+  counts a deletion, and a project an enclosing repository ignores is outside git, as the
+  `history-depth` pass reads one.

@@ -465,7 +465,10 @@ def test_without_git_the_disk_names_a_file(tmp_path: Path) -> None:
 def test_a_project_an_enclosing_repository_ignores_is_read_from_disk(tmp_path: Path) -> None:
     write(tmp_path, ".gitignore", "/scratch/\n")
     git_init(tmp_path)
-    root = _repo(tmp_path / "scratch", "See `docs/notes.md`, `../notes.md` and `docs/gone.md`.")
+    root = _repo(
+        tmp_path / "scratch",
+        "See `docs/notes.md`, `../notes.md`, `notes.md` and `docs/gone.md`.",
+    )
     write(root, "docs/notes.md", "x\n")
 
     assert _paths(root) == ["docs/gone.md"]
@@ -768,3 +771,47 @@ def test_a_fenced_line_in_a_comment_in_a_quote_is_the_code_line_itself(tmp_path:
     body = "> <!--\n> ```bash\n> tool check --gone\n> ```\n> -->\n"
 
     assert _found(_repo(tmp_path, body)) == [("unknown-option", "--gone", "error")]
+
+
+def test_a_clone_in_an_ignored_folder_names_no_file(tmp_path: Path) -> None:
+    """A fresh clone of the project has no such folder."""
+    root = _repo(tmp_path, "See `third_party/lib/README.md`.")
+    write(root, ".gitignore", "third_party/\n")
+    git_init(root)
+    commit_all(root)
+    library = root / "third_party" / "lib"
+    write(library, "README.md", "x\n")
+    git_init(library)
+    commit_all(library)
+
+    assert _paths(root) == ["third_party/lib/README.md"]
+
+
+def test_a_file_no_repository_holds_is_not_named_from_a_project_in_git(tmp_path: Path) -> None:
+    """A fresh clone elsewhere has nothing beside it. A configured root without a repository
+    of its own is read from disk."""
+    root = _repo(
+        tmp_path / "r",
+        "See `../outside.md`, `../../outside.md`, `../tools/gen.json` and `../code/api.json`.",
+    )
+    write_config(root, project_name="tool", source_roots=["src", "../code"])
+    write(tmp_path, "outside.md", "x\n")
+    write(tmp_path, "tools/gen.json", "{}\n")
+    write(tmp_path, "code/api.json", "{}\n")
+
+    assert _paths(root) == ["../../outside.md"]
+    git_init(root)
+    commit_all(root)
+    assert _paths(root) == ["../../outside.md", "../outside.md", "../tools/gen.json"]
+
+
+def test_a_sibling_folder_in_another_letter_case_is_not_named(tmp_path: Path) -> None:
+    root = _repo(tmp_path / "docs-repo", "See `../code/README.md` and `../CODE/README.md`.")
+    git_init(root)
+    commit_all(root)
+    code = tmp_path / "code"
+    write(code, "README.md", "x\n")
+    git_init(code)
+    commit_all(code)
+
+    assert _paths(root) == ["../CODE/README.md"]

@@ -38,12 +38,11 @@ class SourceTree(SourceReader):
 
     @cached_property
     def _held(self) -> frozenset[str]:
-        walked = (*self.files, *self.test_walk.files)
-        return with_directories(path.as_posix() for path, _ in walked)
+        return with_directories(path.as_posix() for path, _ in self.files)
 
     def holds(self, path: Path) -> bool:
-        """Whether the walk of the source roots or of the test roots returned the file at the
-        absolute `path`, or one under it.
+        """Whether the walk of the source roots returned the file at the absolute `path`, or
+        one under it.
 
         Spellings are compared, not `Path`s, which are equal without regard to letter case on
         Windows.

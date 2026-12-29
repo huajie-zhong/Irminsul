@@ -38,7 +38,7 @@ claims:
       - src/irminsul/git/mtime.py
     pinned:
       src/irminsul/context.py: sha256:165aef57797b
-      src/irminsul/git/mtime.py: sha256:b0bbde36b156
+      src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs and next commands before an edit, findings after it.
 implements:
   - an-edit-with-no-base-is-judged-against-head

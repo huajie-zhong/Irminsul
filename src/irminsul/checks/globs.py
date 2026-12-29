@@ -11,7 +11,7 @@ from typing import ClassVar, Literal
 from pathspec import GitIgnoreSpec
 
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
-from irminsul.checks.file_paths import path_exists
+from irminsul.checks.file_paths import external_roots, path_exists
 from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph
 from irminsul.git.mtime import git_root_for
@@ -190,7 +190,7 @@ def resolve_display_path(
     searched = graph.config.paths.source_roots if roots is None else roots
     external = [
         root / relative
-        for root in _external_roots(repo_root, searched)
+        for root in external_roots(repo_root, searched)
         if path_exists(graph, root / relative)
     ]
     if relative.parts and not _is_excluded(relative.parts):
@@ -203,13 +203,6 @@ def resolve_display_path(
     return external[0] if external else None
 
 
-def _external_roots(repo_root: Path, source_roots: Sequence[str]) -> list[Path]:
-    """The absolute path of each of `source_roots` that lies outside the repository."""
-    repo_abs = repo_root.resolve()
-    absolute = [(repo_root / root).resolve() for root in source_roots]
-    return [root for root in absolute if not root.is_relative_to(repo_abs)]
-
-
 def on_disk_under_an_external_root(graph: DocGraph, display: PurePosixPath) -> bool:
     """Whether the disk holds `display` under a source root outside the repository: the
     question for a path a user types, where `resolve_display_path` answers for one a doc
@@ -217,7 +210,7 @@ def on_disk_under_an_external_root(graph: DocGraph, display: PurePosixPath) -> b
     assert graph.repo_root is not None and graph.config is not None
     if display.is_absolute() or ".." in display.parts:
         return False
-    roots = _external_roots(graph.repo_root, graph.config.paths.source_roots)
+    roots = external_roots(graph.repo_root, graph.config.paths.source_roots)
     return any((root / display).exists() for root in roots)
 
 
@@ -242,7 +235,7 @@ def external_display_for_path(
     """
     assert graph.repo_root is not None and graph.config is not None
     resolved_abs = resolved.resolve()
-    for root in _external_roots(graph.repo_root, graph.config.paths.source_roots):
+    for root in external_roots(graph.repo_root, graph.config.paths.source_roots):
         if not resolved_abs.is_relative_to(root):
             continue
         display = PurePosixPath(*resolved_abs.relative_to(root).parts).as_posix()
@@ -276,7 +269,7 @@ def is_external_source_location(
     if resolved is None:
         return False
     resolved_abs = resolved.resolve()
-    for root in _external_roots(repo_root, source_roots):
+    for root in external_roots(repo_root, source_roots):
         if not resolved_abs.is_relative_to(root):
             continue
         parts = resolved_abs.relative_to(root).parts

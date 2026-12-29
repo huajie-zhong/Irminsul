@@ -112,6 +112,6 @@ Outside a git repository, a named path SHALL exist when it is on disk.
 ## Resolution
 
 Accepted by the owner on 2026-10-29, with the answer recorded under Decisions, and resolved by
-[Code is named in code spans and bound by anchors](../decisions/code-is-named-in-code-spans-and-bound-by-anchors.md), which states the rule as accepted and not yet implemented beside the clause it replaces,
+[Code is named in code spans and bound by anchors](../decisions/code-is-named-in-code-spans-and-bound-by-anchors.md), which at acceptance stated the rule as accepted and not yet implemented beside the clause it replaces,
 with a dated item under its Changes. It was accepted at the second history reset, so the
 correction is an edit of that record in place rather than a new record.

@@ -693,15 +693,28 @@ def test_an_ignored_file_the_source_walk_holds_is_evidence(tmp_path: Path) -> No
     assert _missing_evidence(tmp_path) == ["gen/notes.md"]
 
 
-def test_an_ignored_file_a_declared_test_root_holds_is_evidence(tmp_path: Path) -> None:
-    """A code span names such a file already, and evidence reads it by the same rule."""
+def test_an_ignored_file_a_declared_test_root_holds_is_not_evidence(tmp_path: Path) -> None:
     write_config(tmp_path, source_roots=["src"], extra='test_roots = ["gen/tests"]\n')
     write(tmp_path, "src/widget.py", "x = 1\n")
     write(tmp_path, ".gitignore", "/gen/\n")
-    _claim_on(tmp_path, "gen/tests/test_widget.py", "gen/notes.md")
+    _claim_on(tmp_path, "gen/tests/test_widget.py")
     git_init(tmp_path)
     commit_all(tmp_path, when=_at(0))
     write(tmp_path, "gen/tests/test_widget.py", "def test_x() -> None:\n    pass\n")
-    write(tmp_path, "gen/notes.md", "x\n")
 
-    assert _missing_evidence(tmp_path) == ["gen/notes.md"]
+    assert _missing_evidence(tmp_path) == ["gen/tests/test_widget.py"]
+
+
+def test_evidence_in_an_ignored_clone_is_missing(tmp_path: Path) -> None:
+    write_config(tmp_path, source_roots=["src"])
+    write(tmp_path, "src/widget.py", "x = 1\n")
+    write(tmp_path, ".gitignore", "third_party/\n")
+    _claim_on(tmp_path, "third_party/lib", "third_party/lib/README.md")
+    git_init(tmp_path)
+    commit_all(tmp_path, when=_at(0))
+    library = tmp_path / "third_party" / "lib"
+    write(library, "README.md", "x\n")
+    git_init(library)
+    commit_all(library, when=_at(0))
+
+    assert _missing_evidence(tmp_path) == ["third_party/lib", "third_party/lib/README.md"]

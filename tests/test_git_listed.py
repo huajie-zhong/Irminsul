@@ -24,6 +24,10 @@ def _seed(root: Path) -> Path:
     return root
 
 
+def _lists(path: Path, *own: Path) -> bool | None:
+    return git_lists(GitReader(), path, own)
+
+
 def test_the_listing_holds_what_the_next_commit_could(tmp_path: Path) -> None:
     root = _seed(tmp_path / "r")
 
@@ -45,7 +49,9 @@ def test_the_listing_holds_what_the_next_commit_could(tmp_path: Path) -> None:
     ],
 )
 def test_a_path_is_listed_as_git_spells_it(tmp_path: Path, path: str, listed: bool) -> None:
-    assert git_lists(GitReader(), _seed(tmp_path / "r") / path) is listed
+    root = _seed(tmp_path / "r")
+
+    assert _lists(root / path, root) is listed
 
 
 def test_git_has_no_answer_without_a_repository_it_can_read(tmp_path: Path) -> None:
@@ -54,9 +60,9 @@ def test_git_has_no_answer_without_a_repository_it_can_read(tmp_path: Path) -> N
     broken = tmp_path / "broken"
     write(broken, ".git", "gitdir: nowhere\n")
 
-    assert git_lists(GitReader(), root / "src/a.py") is None
+    assert _lists(root / "src/a.py", root) is None
     assert listed_under(GitReader(), root) is None
-    assert git_lists(GitReader(), broken / "a.py") is None
+    assert _lists(broken / "a.py", broken) is None
 
 
 def test_a_repository_is_listed_once_for_every_path_asked(
@@ -71,7 +77,7 @@ def test_a_repository_is_listed_once_for_every_path_asked(
     )
 
     for path in ("src/a.py", "src/new.py", "gen", "src"):
-        git_lists(reader, root / path)
+        git_lists(reader, root / path, {root})
     listed_under(reader, root / "src")
 
     assert [args[-1] for args in asked] == ["--exclude-standard", "--deleted"]
@@ -99,7 +105,49 @@ def test_a_submodule_is_one_entry_and_its_files_are_asked_of_it(tmp_path: Path) 
 
     def answers(at: Path) -> list[bool | None]:
         paths = ("vendor/lib", "vendor/lib/lib.py", "vendor/lib/gone.py")
-        return [git_lists(GitReader(), at / path) for path in paths]
+        return [_lists(at / path, at) for path in paths]
 
     assert answers(root) == [True, True, False]
     assert answers(clone) == [True, False, False]
+    assert _lists(root / "Vendor/Lib/lib.py", root) is False
+
+
+def test_a_repository_in_an_ignored_folder_adds_nothing_to_the_one_around_it(
+    tmp_path: Path,
+) -> None:
+    root = _seed(tmp_path / "r")
+    write(root, "gen/clone/lib.py", "x = 1\n")
+    git_init(root / "gen" / "clone")
+    write(root, "vendored/lib.py", "x = 1\n")
+    git_init(root / "vendored")
+
+    assert _lists(root / "gen/clone/lib.py", root) is False
+    assert _lists(root / "gen/clone", root) is False
+    assert _lists(root / "gen/clone/lib.py", root, root / "gen" / "clone") is True
+    assert _lists(root / "vendored/lib.py", root) is True
+
+
+def test_a_neighbour_of_the_own_repository_is_asked_from_its_outermost_folder(
+    tmp_path: Path,
+) -> None:
+    own = _seed(tmp_path / "r")
+    code = _seed(tmp_path / "code")
+    write(code, "gen/clone/lib.py", "x = 1\n")
+    git_init(code / "gen" / "clone")
+
+    assert _lists(code / "src/a.py", own) is True
+    assert _lists(code / "gen/clone/lib.py", own) is False
+    assert _lists(tmp_path / "CODE/src/a.py", own) is not True
+
+
+def test_git_is_asked_where_it_finds_the_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A work tree may name its repository in the environment and hold no `.git`."""
+    root = _seed(tmp_path / "r")
+    (root / ".git").rename(tmp_path / "store.git")
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "store.git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(root))
+
+    assert listed_under(GitReader(), root) == {".gitignore", "src/a.py", "src/new.py"}
+    assert _lists(root / "gen/openapi.json", root) is False

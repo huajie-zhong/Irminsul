@@ -83,9 +83,9 @@ class CodeReferencesCheck:
             "ends with it, and none is at it from the doc's own directory. In a git "
             "repository the files are the ones git tracks or would add and the ones a walk "
             "of the source or test roots holds, so the copy on your disk of a file git "
-            "ignores does not count: a fresh clone does not have it. The file was renamed "
-            "or deleted, or the "
-            "path is wrong; correct the span. For a generated file, name what generates it "
+            "ignores does not count: a fresh clone does not have it, nor a file beside the "
+            "repository that no repository holds and no configured root covers. The file "
+            "was renamed or deleted, or the path is wrong; correct the span. For a generated file, name what generates it "
             "or the committed file it is generated from."
         ),
     }
