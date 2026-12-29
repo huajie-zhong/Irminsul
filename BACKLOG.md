@@ -1745,8 +1745,18 @@ decision was changed on purpose and why. The owner asked on 2026-11-25 whether t
 One finding answered by adding the dated item would do it: the item is in the tree, so it
 survives a squash merge or a history reset, which a trailer does not, and the trailer stays
 the answer of every other seal. Tasks T6 to T8 are built as the RFC was accepted, with both
-answers, so merging them means amending the RFC and changing that code; accepting the
-amendment is the owner's.
+answers, so merging the two into one means amending the RFC and changing that code; accepting
+the amendment is the owner's.
+
+### `an-undated-changes-item-is-not-held`
+
+The accepted RFC `decision-records-govern-what-they-decide` asks `diff-integrity/changes-rewritten`
+for each item of a record's `## Changes` at the base that the change removes or alters.
+`_record_edits` in `src/irminsul/checks/diff_integrity.py` passes over an item that opened with no
+`YYYY-MM-DD:` date there, because `adr-structure/malformed-changes` asks for the edit that dates
+it and no trailer answers `changes-rewritten`. So such an item can also be reworded or deleted
+unreported. Amend the requirement, or hold an undated item to everything but its date, before the
+RFC is finalized; the choice is the owner's.
 
 ### `after-edit-names-plain-check-when-it-could-not-compare`
 

@@ -1000,7 +1000,11 @@ def test_a_reviewed_decision_edit_is_info_quoting_its_reason(tmp_path: Path) -> 
 
     assert found["severity"] == "info"
     assert reason in found["message"]
-    assert invoke(tmp_path, "check", "--diff", base, "--fail-on", "hint")[0] == 0
+    assert [
+        (f["code"], f["severity"])
+        for f in check_findings(tmp_path, "--diff", base)
+        if f["check"] == "diff-integrity"
+    ] == [(_REWRITTEN, "info")]
 
 
 def test_a_reviewed_fold_of_a_record_is_info_under_its_own_code(tmp_path: Path) -> None:

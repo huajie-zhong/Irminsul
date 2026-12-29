@@ -250,7 +250,7 @@ A base configuration that does not load is read back through its history. `_base
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_line_above_a_rule_does_not_hide_a_rewrite_of_the_decision @sha256:54c9f79c1dc5 -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_on_the_decision_heading_does_not_hide_a_rewrite_of_the_decision @sha256:5c48c08fe84e -->
 <!-- anchor: tests/test_acknowledgement.py#test_a_rewritten_decision_with_its_item_and_no_trailer_is_an_error @sha256:adacf7943fc9 -->
-<!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_decision_edit_is_info_quoting_its_reason @sha256:fead367a2a91 -->
+<!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_decision_edit_is_info_quoting_its_reason @sha256:d61af7aed4cc -->
 
 A rewritten Decision also needs a new item in the record's `## Changes`, and `diff-integrity/change-unrecorded` reports the record that gained none. It counts the items at the merge base and now, so rewording an old item is no gain, and no trailer answers it. A corrected typo needs the item as a changed decision does, because comparing words does not tell the two apart.
 <!-- anchor: tests/test_diff_integrity.py#test_a_decision_edit_with_no_changes_item_is_unrecorded @sha256:18c84c1b42d9 -->
