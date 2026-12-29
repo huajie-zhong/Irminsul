@@ -592,12 +592,7 @@ def test_an_acceptance_prints_the_trailer_that_answers_the_decision_edit(
     assert f"  {trailer}\n" in output
     assert f"the `## Decision` of {_ADR}" in output
     if not confirm:
-        listed = [line for line in output.splitlines() if line.startswith("  docs/")]
-        assert f"  {_ADR}: add a `## Changes` item in {_ADR}" in listed
-        assert any(line.startswith("  docs/rfcs/0004-draft-ready.md: ") for line in listed)
-        assert f"planned {len(listed)} edit(s)" in output
         return
-    assert f"  {_ADR}\n  docs/rfcs/0004-draft-ready.md\nupdated 2 file(s)\n" in output
     assert "Accepted [Draft RFC ready for a decision]" in record.read_text(encoding="utf-8")
     record.write_text(
         record.read_text(encoding="utf-8").replace("It is so.", "It is otherwise."),
@@ -606,6 +601,23 @@ def test_an_acceptance_prints_the_trailer_that_answers_the_decision_edit(
     commit_all(repo, f"accept\n\n{trailer.replace('...', 'the accepted RFC says so')}")
     [rewritten] = findings_of(repo, "diff-integrity/decision-rewritten", "--diff", "HEAD~1")
     assert rewritten["severity"] == "info"
+
+
+def test_an_acceptance_lists_and_counts_the_edits_of_both_files(repo: Path) -> None:
+    args = ("change", "transition", "0004-draft-ready", "accepted", "--resolved-by", _ADR)
+
+    code, output = invoke(repo, *args)
+
+    assert code == 0, output
+    listed = [line for line in output.splitlines() if line.startswith("  docs/")]
+    assert f"  {_ADR}: add a `## Changes` item in {_ADR}" in listed
+    assert any(line.startswith("  docs/rfcs/0004-draft-ready.md: ") for line in listed)
+    assert f"planned {len(listed)} edit(s)" in output
+
+    code, output = invoke(repo, *args, "--confirm")
+
+    assert code == 0, output
+    assert f"  {_ADR}\n  docs/rfcs/0004-draft-ready.md\nupdated 2 file(s)\n" in output
 
 
 def test_a_rejection_prints_no_trailer(repo: Path) -> None:
