@@ -218,8 +218,11 @@ have recorded something false.
 
 - Stale lifecycle metadata surfaces, because an RFC's state can be contradicted mechanically.
 - Immutability holds where a base exists, such as a `--diff` run in a pull request; a plain
-  `check` does not notice an edit to an implemented RFC. A consolidation or wipe is merged past
-  the failing seals, or happens in a new history.
+  `check` does not notice an edit to an implemented RFC.
+- A trailer answers removing an implemented RFC or an accepted record, and rewriting a Decision,
+  so a consolidation can pass the gate. One that has to edit an implemented RFC, as where a link
+  in it would break, or a merged `## Changes` item, is merged past the failing seals, or happens
+  in a new history.
 - A rename and the retargets it needs land in one change; split in two, each half fails.
 - Long titles make long filenames.
 - An owner can stop after an RFC's Summary when it says nothing waits for them.
@@ -255,11 +258,7 @@ have recorded something false.
 - 2026-12-09: The owner's answer while task T26 was built: an RFC with no box on any task
   is not tracked, so the reminder does not list it, where the RFC made no exception for an
   RFC with no box.
-- 2026-12-28: Task T7 of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md):
-  the checks on the shape of `## Changes` and on its merged items run, so they have a bullet of
-  their own with no mark.
-- 2026-12-28: Task T9 of that RFC: a stable record that is deleted, or is no longer stable, is
-  answered by a trailer.
-- 2026-12-28: Tasks T6 and T8 of that RFC: a rewritten Decision is an error that a trailer
-  answers and needs its dated item, so what is left of the bullet's mark covers
-  `change transition` and `new adr` alone.
+- 2026-12-28: Tasks T6 to T9 of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md):
+  a rewritten Decision is an error that a trailer answers and needs its dated item, a stable
+  record that is deleted or no longer stable is answered by a trailer, and `## Changes` is
+  checked, so what is left of the living-topic mark covers `change transition` and `new adr`.

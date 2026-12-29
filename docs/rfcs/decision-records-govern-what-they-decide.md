@@ -767,6 +767,6 @@ unless `--split-from` names that record.
 Accepted by the owner on 2026-10-29, with the answers recorded under Decisions, at the second
 history reset, which carries the records' new shape before the code: every record's `governs:`
 is written in full and four records are folded, as The reset describes. It is resolved by
-[RFCs have four states, and git history seals decided records](../decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md), which states the living-topic rules as accepted and not yet implemented. [Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md) holds
+[RFCs have four states, and git history seals decided records](../decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md), which stated the living-topic rules as accepted and not yet implemented, each to lose that mark when the task that builds it lands. [Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md) holds
 the rule that one record governs each item, and [Agents get stateless read-only queries and one written loop](../decisions/agents-get-stateless-read-only-queries-and-one-written-loop.md) the `context` packet's governing
 records and sign-offs, each with a dated item under its Changes.
