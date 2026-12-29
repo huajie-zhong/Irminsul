@@ -364,6 +364,15 @@ def test_an_entry_both_records_hold_is_removed_from_either(tmp_path: Path, entry
         assert give_up(met.first, met.second, met.item) == f"remove `{entry}`"
 
 
+def test_an_entry_that_names_the_shared_part_is_removed(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    write(root, "src/a.py", "def keep():\n    pass\n")
+
+    [met] = overlaps(_resolve(root, "src/a.py"), _resolve(root, "src/a.py#keep"))
+
+    assert give_up(met.second, met.first, met.item) == "remove `src/a.py#keep`"
+
+
 def test_an_entry_anchored_at_the_root_is_removed_and_not_excluded(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     write(root, "top.md", "x\n")
