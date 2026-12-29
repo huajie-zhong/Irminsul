@@ -121,7 +121,7 @@ def plan_transition(
         fixes.extend(section_fixes(graph, node, target_state))
         record = graph.doc_at(effective_resolved_by) if effective_resolved_by else None
         if target_state == RfcStateEnum.accepted and record is not None:
-            fixes.append(_changes_fix(graph, record, node))
+            fixes.extend(_changes_fixes(graph, record, node))
             notes.extend(_outside_what_it_governs(graph, record, node))
             next_steps.append(_decision_step(record))
 
@@ -137,23 +137,22 @@ def plan_transition(
     )
 
 
-def _changes_fix(graph: DocGraph, record: DocNode, rfc: DocNode) -> Fix:
+def _changes_fixes(graph: DocGraph, record: DocNode, rfc: DocNode) -> list[Fix]:
+    """The dated item `record` gains for `rfc`, or nothing when it already holds it."""
     title = re.sub(r"([\\\[\]])", r"\\\1", " ".join(rfc.frontmatter.title.split()))
     link = relative_link(record.path, rfc.path)
     accepted = f": Accepted [{title}]({link})."
+    if accepted in record.body:
+        return []
     item = f"- {today(graph.now).isoformat()}{accepted}"
-
-    def apply(text: str) -> str:
-        if accepted in text:
-            return text
-        return append_to_section(text, "Changes", item)
-
-    return Fix(
-        path=record.path,
-        description=f"add a `## Changes` item in {record.path.as_posix()}",
-        apply=apply,
-        requires_confirm=True,
-    )
+    return [
+        Fix(
+            path=record.path,
+            description=f"add a `## Changes` item in {record.path.as_posix()}",
+            apply=lambda text: append_to_section(text, "Changes", item),
+            requires_confirm=True,
+        )
+    ]
 
 
 def _decision_step(record: DocNode) -> str:
