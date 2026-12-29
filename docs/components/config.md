@@ -72,7 +72,8 @@ A **history file** records past releases, as a changelog does, so it names remov
 <!-- anchor: tests/test_extra_docs.py#test_a_history_file_is_judged_by_no_check_of_prose_and_as_guidance_by_each @sha256:6e77e70563a8 -->
 <!-- anchor: tests/test_extra_docs.py#test_a_history_files_sentences_are_not_reviewed @sha256:20d6b4e2243f -->
 
-A file that `paths.extra_docs` and `paths.history_docs` both name is refused at load with exit 2, because the two are judged differently. A doc of the graph stays a doc when `paths.history_docs` names it, and a guidance file read without a setting, such as `docs/CONTRIBUTING.md`, stays guidance, so naming either there exempts it from no check. A history file that is not UTF-8 is skipped without a finding, where a guidance file is `retired-references/guidance-unreadable`.
+A file that `paths.extra_docs` and `paths.history_docs` both name is refused at load with exit 2, because the two are judged differently. A doc of the graph stays a doc when `paths.history_docs` names it, and a guidance file read without a setting, such as `docs/CONTRIBUTING.md`, stays guidance, so naming either there exempts it from no check. A guidance file or a history file that is not UTF-8 is read by no check, and `retired-references/guidance-unreadable`, an error no baseline can hold, says so.
+<!-- anchor: tests/test_checks_retired_references.py#test_a_history_file_that_does_not_decode_is_an_error_until_it_is_saved_or_dropped @sha256:f7338d4981b5 -->
 <!-- anchor: tests/test_extra_docs.py#test_a_file_in_both_lists_is_refused_at_load @sha256:95d4f95d5181 -->
 <!-- anchor: tests/test_extra_docs.py#test_a_doc_or_a_guidance_file_named_as_history_is_still_judged_as_one @sha256:e8823030371c -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_doc_or_a_guidance_file_named_as_history_is_still_searched @sha256:37f23a114631 -->

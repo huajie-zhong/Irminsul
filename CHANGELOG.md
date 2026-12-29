@@ -689,6 +689,9 @@ making a feature, a refactor and an RFC-driven change in it.
   checks that judge prose against today's code and `list review` do not read it
   ([Docs are atoms in six layers, and code has one owner](docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md)).
   `check --delta` counts a changed history file as a change to judge.
+- A history file that is not UTF-8, such as a changelog saved as Latin-1, is
+  `retired-references/guidance-unreadable`, an error, as a guidance file is. It was skipped, so the
+  run was green with none of its links checked.
 - `check --delta` and `context --after-edit` judge a change under the docs root, a source root, a
   guidance file or a history file that `irminsul.toml` spells with `./` or backslashes, such as
   `./README.md` in `paths.extra_docs`, where they said the tree was identical to the base.
@@ -1244,6 +1247,8 @@ making a feature, a refactor and an RFC-driven change in it.
   `diff-integrity/files-dropped` while `CHANGELOG.md` is there, also in a project that never set
   `history_docs`, so give the commit the trailer the finding prints. A relative link that climbs
   out of the repository, such as `../../compare/v1...v2`, is broken too: write its full URL.
+- A `CHANGELOG.md` that is not UTF-8 fails `irminsul check`, and no baseline holds the finding: save
+  it as UTF-8, or set `history_docs = []` as above.
 - A config whose `paths.extra_docs` names `CHANGELOG.md` no longer loads, exit 2, because
   `paths.history_docs` names it too when it is not set. Take it out of `paths.extra_docs` to have
   its links checked and nothing else, or set `history_docs = []` to keep it as guidance. Under

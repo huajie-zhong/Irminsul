@@ -10,7 +10,7 @@ from typing import ClassVar
 from urllib.parse import urlsplit
 
 from irminsul.checks.base import Finding, FindingClass, Severity, carries_certain_findings
-from irminsul.docgraph import DocGraph, DocNode, is_rfc, is_stable_decision
+from irminsul.docgraph import DocGraph, DocNode, GuidanceFile, is_rfc, is_stable_decision
 from irminsul.docgraph_index import body_lines, resolve_href
 from irminsul.frontmatter import (
     RetirementEntry,
@@ -84,12 +84,6 @@ class _GuidanceSource:
     doc_id: str | None
     lines: tuple[tuple[int, str], ...]
     unmatched_marker_line: int | None
-    unreadable: str | None = None
-    """Why the file could not be read, when it could not.
-
-    Every other reader of these files skips an unreadable one, so without this a run would
-    exit clean having checked none of its links, code references, retired-record mentions or
-    ignore comments."""
 
 
 @dataclass(frozen=True)
@@ -137,10 +131,11 @@ class RetiredReferencesCheck:
             "marker or remove the start marker."
         ),
         CODE_GUIDANCE_UNREADABLE: (
-            "A guidance file named by `paths.extra_docs` cannot be read as UTF-8, so none of "
-            "its links, code references, retired-record mentions or ignore comments were "
-            "checked by anything. Every reader skips it, which made the run look clean. Save "
-            "it as UTF-8, or drop it from `paths.extra_docs`."
+            "A guidance file, such as one named by `paths.extra_docs`, or a history file named "
+            "by `paths.history_docs` cannot be read as UTF-8. Every reader skips such a file, so "
+            "nothing checked the links of either, or the code references, retired-record mentions "
+            "and ignore comments of a guidance file. Save it as UTF-8, or drop it from the setting "
+            "that names it. `paths.history_docs` names `CHANGELOG.md` where it is not set."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
@@ -151,7 +146,7 @@ class RetiredReferencesCheck:
         CODE_UNMATCHED_GENERATED_MARKER: FindingClass.certain,
         CODE_GUIDANCE_UNREADABLE: FindingClass.certain,
     }
-    #: A guidance file that cannot be read is a file every check silently skips —
+    #: A guidance or history file that cannot be read is a file every check silently skips —
     #: links, code references, retired references and ignore comments all stop seeing
     #: it. Baselining that would turn the one finding saying so back into a green run,
     #: which is what this set exists to refuse: the same reason an unusable suppression
@@ -169,7 +164,9 @@ class RetiredReferencesCheck:
         # all skip the same file — so this is the one place that would say so, and gating it
         # on there being retirement rules would leave a repository with none quiet.
         findings += [
-            _unreadable_guidance_finding(source) for source in sources if source.unreadable
+            _unreadable_file_finding(file, file.unreadable)
+            for file in graph.guidance_and_history_files
+            if file.unreadable is not None
         ]
         if not rules:
             return findings
@@ -520,7 +517,6 @@ def _guidance_sources(graph: DocGraph) -> list[_GuidanceSource]:
                 doc_id=None,
                 lines=_without_comments(lines, guidance.layout, 0),
                 unmatched_marker_line=unmatched,
-                unreadable=guidance.unreadable,
             )
         )
     return sources
@@ -746,21 +742,23 @@ def _cites(label: str, destination: str, rule: RetirementRule) -> bool:
     return actual == rule.expected_label and destination == rule.owner_path
 
 
-def _unreadable_guidance_finding(source: _GuidanceSource) -> Finding:
+def _unreadable_file_finding(file: GuidanceFile, why: str) -> Finding:
+    if file.history:
+        kind, unchecked, setting = "history file", "its links are", "`paths.history_docs`"
+    else:
+        kind, setting = "guidance file", "`paths.extra_docs`"
+        unchecked = "its links, code references and ignore comments are"
     return Finding(
         check=RetiredReferencesCheck.name,
         code=CODE_GUIDANCE_UNREADABLE,
         # Certain for the same reason the unmatched marker is: the effect is that a hard
         # check read none of this file, and a suppression nobody declared has to fail.
         severity=Severity.error,
-        message=(
-            f"guidance file cannot be read as UTF-8, so nothing audited it: {source.unreadable}"
-        ),
-        path=source.path,
-        doc_id=source.doc_id,
+        message=f"{kind} cannot be read as UTF-8, so nothing audited it: {why}",
+        path=Path(file.display),
         suggestion=(
-            "save the file as UTF-8, or remove it from `paths.extra_docs` — its links, code "
-            "references and ignore comments are unchecked while it cannot be read"
+            f"save the file as UTF-8, or remove it from {setting} — {unchecked} unchecked "
+            "while it cannot be read"
         ),
     )
 
