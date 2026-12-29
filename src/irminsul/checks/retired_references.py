@@ -134,8 +134,9 @@ class RetiredReferencesCheck:
             "A guidance file, such as one named by `paths.extra_docs`, or a history file named "
             "by `paths.history_docs` cannot be read as UTF-8. Every reader skips such a file, so "
             "nothing checked the links of either, or the code references, retired-record mentions "
-            "and ignore comments of a guidance file. Save it as UTF-8, or drop it from the setting "
-            "that names it. `paths.history_docs` names `CHANGELOG.md` where it is not set."
+            "and ignore comments of a guidance file. Save it as UTF-8, or take it off the setting "
+            "that names it; `paths.history_docs` names `CHANGELOG.md` where it is not set. A file "
+            "read without either setting, such as `docs/CONTRIBUTING.md`, has to be saved."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
@@ -146,11 +147,12 @@ class RetiredReferencesCheck:
         CODE_UNMATCHED_GENERATED_MARKER: FindingClass.certain,
         CODE_GUIDANCE_UNREADABLE: FindingClass.certain,
     }
-    #: A guidance or history file that cannot be read is a file every check silently skips —
-    #: links, code references, retired references and ignore comments all stop seeing
-    #: it. Baselining that would turn the one finding saying so back into a green run,
-    #: which is what this set exists to refuse: the same reason an unusable suppression
-    #: marker may not be hidden, reached from coverage rather than from a marker.
+    #: A guidance or history file that cannot be read is a file every check silently skips:
+    #: `links` stops seeing it, and for a guidance file so do code references, retired
+    #: references and ignore comments. Baselining that would turn the one finding saying so
+    #: back into a green run, which is what this set exists to refuse: the same reason an
+    #: unusable suppression marker may not be hidden, reached from coverage rather than from a
+    #: marker.
     audits_suppression: ClassVar[frozenset[str]] = frozenset({CODE_GUIDANCE_UNREADABLE})
 
     def run(self, graph: DocGraph) -> list[Finding]:
@@ -744,10 +746,11 @@ def _cites(label: str, destination: str, rule: RetirementRule) -> bool:
 
 def _unreadable_file_finding(file: GuidanceFile, why: str) -> Finding:
     if file.history:
-        kind, unchecked, setting = "history file", "its links are", "`paths.history_docs`"
+        kind, unchecked = "history file", "its links are"
+        drop = "set `paths.history_docs` without it, to `[]` when it names no other"
     else:
-        kind, setting = "guidance file", "`paths.extra_docs`"
-        unchecked = "its links, code references and ignore comments are"
+        kind, unchecked = "guidance file", "its links, code references and ignore comments are"
+        drop = "remove it from `paths.extra_docs` where that names it"
     return Finding(
         check=RetiredReferencesCheck.name,
         code=CODE_GUIDANCE_UNREADABLE,
@@ -757,8 +760,7 @@ def _unreadable_file_finding(file: GuidanceFile, why: str) -> Finding:
         message=f"{kind} cannot be read as UTF-8, so nothing audited it: {why}",
         path=Path(file.display),
         suggestion=(
-            f"save the file as UTF-8, or remove it from {setting} — {unchecked} unchecked "
-            "while it cannot be read"
+            f"save the file as UTF-8, or {drop} — {unchecked} unchecked while it cannot be read"
         ),
     )
 

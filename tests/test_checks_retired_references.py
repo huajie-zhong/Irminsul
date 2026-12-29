@@ -40,6 +40,7 @@ def test_a_guidance_file_that_does_not_decode_has_no_lines(tmp_path: Path) -> No
     findings = RetiredReferencesCheck().run(graph)
     assert [finding.code for finding in findings] == ["retired-references/guidance-unreadable"]
     assert findings[0].path.name == "README.md"
+    assert "`paths.extra_docs`" in (findings[0].suggestion or "")
 
 
 def test_a_history_file_that_does_not_decode_is_an_error_until_it_is_saved_or_dropped(
