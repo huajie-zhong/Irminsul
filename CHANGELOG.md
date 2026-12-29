@@ -109,6 +109,9 @@ making a feature, a refactor and an RFC-driven change in it.
   required heading there in the agents manifest as `agents-manifest/missing-required-heading`. A
   glossary entry, an ignore comment or a code fence that starts there is read now too, so a
   finding it hid can appear.
+- A `checks.glossary_discipline.glossary_path` written with backslashes names the glossary on Linux
+  and macOS too. `glossary-discipline` found no file there and reported nothing, so its findings,
+  the error `glossary-discipline/forbidden-synonym` among them, can now appear.
 - A glossary that is not UTF-8 no longer ends `irminsul check` in a traceback. Its entries are not
   read, and `retired-references/guidance-unreadable` names the file.
 - `irminsul change finalize` tells who runs it on a rejected RFC to propose the change in a new RFC. It
