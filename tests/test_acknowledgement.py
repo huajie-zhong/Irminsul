@@ -893,7 +893,6 @@ def test_an_uncommitted_config_edit_after_the_trailer_brings_the_error_back(
 
 
 _TYPO = "Run the chcek on every pull request."
-_TYPO_FIXED = "Run the check on every pull request."
 
 
 def _record(decision: str, *, record_id: str = "choice") -> str:
@@ -926,6 +925,21 @@ def test_no_trailer_answers_a_rewritten_decision(tmp_path: Path) -> None:
     [invalid] = findings_of(tmp_path, CODE_INVALID, "--diff", base)
     assert invalid["severity"] == "info"
     assert "answered by fix, not by a trailer" in invalid["message"]
+
+
+def test_a_later_delete_of_a_renamed_records_old_path_lapses_the_trailer_on_its_status(
+    tmp_path: Path,
+) -> None:
+    """A deprecated copy and then a delete of the original reads at the base as one rename.
+    The trailer names the path at the base, and the finding is about the new path too."""
+    base = _record_repo(tmp_path, _TYPO)
+    copy = _record(_TYPO, record_id="pick-a-lane").replace("status: stable", "status: draft")
+    write(tmp_path, _REWRITTEN_TO, copy)
+    commit_all(tmp_path, "retire a copy\n\n" + reviewed(_RETIRED, _RECORD, reason="given up"))
+    git(tmp_path, "rm", "-q", _RECORD)
+    commit_all(tmp_path, "remove the original record")
+
+    assert severities_of(tmp_path, _RETIRED, "--diff", base) == ["error"]
 
 
 def test_a_reviewed_fold_of_a_record_is_info_under_its_own_code(tmp_path: Path) -> None:

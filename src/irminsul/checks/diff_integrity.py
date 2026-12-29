@@ -3,18 +3,17 @@
 A pass, not a registered graph check: like `co-change`, it needs the diff range, which
 `--diff <base>` or `context --after-edit` puts on the graph; with no base, `--after-edit`
 judges the uncommitted work against `HEAD`. It compares files with their content at the
-merge base, which a pull request cannot rewrite, and always reports what it finds. Each
-finding names a subject, and the acknowledgement step accepts it when a trailer of the
-change names that subject, so the lists below say what the pass reports, not what a trailer
-can answer.
+merge base, which a pull request cannot rewrite, and always reports what it finds. The
+acknowledgement step accepts a finding by a commit trailer only where its code declares that
+answer, so the lists below say what the pass reports, not what a trailer can answer.
 
 - the baseline gained entries, so new findings were recorded instead of fixed;
 - an RFC that was implemented at the base changed, or no longer exists. A change whose
   only difference is a reference pointed at a doc the same diff renamed, or a pin and
   the form a re-pin writes one in, is not a change;
 - a decision record that was accepted at the base no longer exists, or is no longer stable;
-- an accepted decision record's `## Decision` section was rewritten;
-- such a record's `## Decision` was rewritten and its `## Changes` holds no more items;
+- an accepted decision record's `## Decision` was rewritten while its `## Changes` holds no
+  more items than it did at the base;
 - a decision record the change keeps lost or altered an item its `## Changes` held at the base;
 - a source file's owning doc changed, so the old owner's prose about it may stay behind;
 - the config moved a setting the way that makes a check ask less — a check or a layer rule

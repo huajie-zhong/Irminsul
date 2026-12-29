@@ -873,9 +873,10 @@ def test_a_renamed_decision_is_still_held_to_its_decision_section(tmp_path: Path
     )
     commit_all(root, "retitle and rewrite the decision")
 
-    codes = check_codes(root, "--diff", base)
-    assert "diff-integrity/decision-rewritten" in codes
-    assert "diff-integrity/accepted-decision-removed" not in codes
+    [found] = findings_of(root, "diff-integrity/decision-rewritten", "--diff", base)
+    moved = "docs/decisions/pick-a-lane.md"
+    assert (found["path"], found["subject"]) == (moved, moved)
+    assert "diff-integrity/accepted-decision-removed" not in check_codes(root, "--diff", base)
 
 
 def test_deleting_an_accepted_decision_is_an_error(tmp_path: Path) -> None:
@@ -2964,7 +2965,7 @@ def test_a_decision_edit_with_no_changes_item_is_reported(tmp_path: Path) -> Non
 
     [found] = findings_of(tmp_path, _REWRITTEN, "--diff", base)
 
-    assert (found["severity"], found["path"]) == ("error", _PATH)
+    assert (found["severity"], found["path"], found["subject"]) == ("error", _PATH, _PATH)
     assert _seals(tmp_path, base) == ["decision-rewritten"]
 
 
@@ -2992,6 +2993,16 @@ def test_one_new_item_answers_every_edit_of_the_change(tmp_path: Path) -> None:
     commit_all(tmp_path, "rewrite again", when=_AT)
 
     assert _seals(tmp_path, base) == []
+
+
+def test_a_decision_edit_that_drops_an_item_is_reported(tmp_path: Path) -> None:
+    after = _LOGGED.replace("Use A.", "Use B.").replace(_SECOND, "")
+    base = _record_change(tmp_path, _LOGGED, after)
+
+    assert _seals(tmp_path, base) == [
+        "changes-rewritten",
+        "decision-rewritten",
+    ]
 
 
 def test_rewording_an_old_item_is_no_gain(tmp_path: Path) -> None:

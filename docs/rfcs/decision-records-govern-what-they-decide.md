@@ -248,12 +248,15 @@ stops being stable, and a trailer gives the reason.
   `decision-rewritten` as part of that finding's own condition, which counts the record's items
   at the base and now and raises nothing when there are more now. A line stays in the tree, so
   read as an excuse it would answer every later change, the substring problem the record excuse
-  avoided only by counting added records. Counting does not have that fault: a line merged
-  earlier is at the base of each later change, so it adds nothing to that change's count. Nor
-  is it a second source with its own matching, since no line is matched to a finding and its
-  words are not read. The costs: a passing run no longer says that a Decision changed, and one
-  new line answers every edit of the change. A trailer is the one thing a change carries that
-  the tree does not keep, so it stays the sign-off where the tree would keep nothing.
+  avoided only by counting added records. Counting does not have that fault: an item the
+  record held at the base is counted on both sides, so it adds nothing to a later change's
+  count. Nor is it a second source with its own matching, since no line is matched to a finding
+  and its words are not read. The costs: a passing run no longer says that a Decision changed,
+  one new line answers every edit of the change, and any item the record did not hold at the
+  base raises the count, one moved in from a record folded into it included. Where the folded
+  record was stable, the trailer its removal takes is where the fold's reason is written. A
+  trailer is the one thing a change carries that the tree does not keep, so it stays the
+  sign-off where the tree would keep nothing.
 - **What the run shows.** An accepted finding prints once, at info, in runs that judge the
   change, until it merges. After that the comparison finds nothing, and the reason is reached
   through `irminsul context` from git history.
@@ -299,8 +302,7 @@ stops being stable, and a trailer gives the reason.
   is. Inserting a new item between old ones fails the date order instead.
 - **Required on a Decision edit** (decisions 3 and 4): `diff-integrity/decision-rewritten` when
   the Decision wording of a record stable at the base changed and its `## Changes` gained no
-  item.
-  The date is the author's; nothing compares it with a commit time.
+  item. The date is the author's; nothing compares it with a commit time.
 - **At a reset** no base exists, so items may be pruned or merged there; a folded record's
   items join its target's in date order.
 
@@ -351,8 +353,8 @@ above. So the answers are four: fix, line, pin and trailer.
   it depends on this RFC for that. The dependency runs the other way in code: the owner chose on
   2026-10-29 that its step (its T1, T2 and T7, and T18's trailer for `decision-rewritten`) lands
   before this RFC, since without it a record whose `governs:` must resolve cannot also serve as
-  the excuse the nine record tests read, and no Decision edit has an answer. Three of its table
-  rows change here:
+  the excuse the nine record tests read, and, as this RFC then had it, no Decision edit had an
+  answer. Three of its table rows change here:
   - `decision-rewritten`, "a wording correction; a changed decision is superseded", becomes the
     in-place edit with a Changes item, its class follows decision 4, and the item answers it, so
     the trailer the every-hint RFC built for it goes, with that clause of its promoted claim
@@ -748,8 +750,8 @@ unless `--split-from` names that record.
   (req: a-decision-edit-adds-a-changes-item)
 - [x] `T9` Report a record that stops being stable as `accepted-decision-removed`, and declare that
   code `trailer`. (req: removing-a-record-is-signed-off)
-- [ ] `T10` Make `change transition` refuse a `resolved_by` outside the decisions layer, append the
-  dated item. (req: acceptance-writes-into-the-governing-record)
+- [ ] `T10` Make `change transition` refuse a `resolved_by` outside the decisions layer and
+  append the dated item. (req: acceptance-writes-into-the-governing-record)
 - [ ] `T11` Add `--governs` and `--split-from` to `new adr`, and give the ADR template and the
   scaffolded adoption record their `governs:`. (req: a-new-record-governs-something-new)
 - [ ] `T12` Update the decisions index's remaining rules, its scaffold, the agent loop's step 2

@@ -261,12 +261,12 @@ have recorded something false.
   is not tracked, so the reminder does not list it, where the RFC made no exception for an
   RFC with no box.
 - 2026-12-28: Tasks T6 to T9 of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md):
-  a rewritten Decision is an error that a trailer answers and needs its dated item, a stable
+  a rewritten Decision is an error that needs its dated item, a stable
   record that is deleted or no longer stable is answered by a trailer, and `## Changes` is
   checked, so what is left of the living-topic mark covers `change transition` and `new adr`.
 - 2026-12-29: The owner chose that a Decision edit is confirmed once: its new dated item answers
-  `decision-rewritten`, where a trailer answered it beside the item, and
-  `diff-integrity/change-unrecorded` is gone
+  `decision-rewritten`, where the RFC had asked for a trailer beside the item, and the RFC's
+  `diff-integrity/change-unrecorded` is dropped
   ([Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)).
   The requirement `line-less-warnings-answered` that
   [Each finding code has one answer](../rfcs/every-warning-hint-has-an-answer.md) promoted says so

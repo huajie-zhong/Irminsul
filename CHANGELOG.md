@@ -91,8 +91,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - `diff-integrity/decision-rewritten` is an error where it was a hint. Its suggestion asks for
   the edit in place and a dated item in `## Changes`, where it asked for a superseding record.
   It is reported while the record's `## Changes` gained no item, and no trailer answers it. The
-  scaffolded decisions index and agent protocol say so. A decisions `INDEX.md` is no record, so its `## Decision` is no longer
-  asked about.
+  scaffolded decisions index and agent protocol say so. A decisions `INDEX.md` is no record, so
+  its `## Decision` is no longer asked about.
 - A code span is read as CommonMark reads it, by `code-references`, `inventory-drift`,
   `rfc-structure`, `irminsul anchors --suggest`, the evidence a draft needs to be queued as
   shipped, the glossary's mask, the ignore-comment scan and the linking of a retired name by
@@ -570,8 +570,8 @@ making a feature, a refactor and an RFC-driven change in it.
   `--suggest --doc` listed as an unbound name in every new component doc.
 - `diff-integrity/decision-rewritten` quotes where the record's `## Decision` first differs from
   the base, as it reads now and as it read there. Its message used to say only "accepted decision
-  section rewritten", which after a later commit that only added an alternative, and so lapsed
-  the trailer that had answered the rewrite, read as a complaint about the alternative.
+  section rewritten", which after a later commit that only added an alternative read as a
+  complaint about the alternative.
 - `irminsul context --after-edit` leaves the files `paths.source_excludes` names out of its
   unmatched list, as it leaves out the files Irminsul writes, unless a claim cites one. Adding a
   fixture repository under an excluded directory listed each of its files as having no owning
@@ -971,8 +971,9 @@ making a feature, a refactor and an RFC-driven change in it.
   words of an item already merged as they are, a day in another form included, and put the date
   before them: `diff-integrity/changes-rewritten` reports a word that is gone.
 - A change that rewrites the `## Decision` of a stable decision record fails `irminsul check
-  --diff`, where it warned, until the record gains a dated item in `## Changes`. The `docs/decisions/INDEX.md` that an earlier version
-  scaffolded says to supersede a past decision and never edit it: correct that sentence by hand.
+  --diff`, where it warned, until the record gains a dated item in `## Changes`. The
+  `docs/decisions/INDEX.md` that an earlier version scaffolded says to supersede a past decision
+  and never edit it: correct that sentence by hand.
 - A script that reads `check` or `severity` from the rows of
   `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`
   says which rows are recorded debt.

@@ -249,7 +249,7 @@ A base configuration that does not load is read back through its history. `_base
 <!-- anchor: tests/test_diff_integrity.py#test_a_rewritten_decision_is_quoted_where_it_differs @sha256:93dd16a67662 -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_line_above_a_rule_does_not_hide_a_rewrite_of_the_decision @sha256:54c9f79c1dc5 -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_on_the_decision_heading_does_not_hide_a_rewrite_of_the_decision @sha256:5c48c08fe84e -->
-<!-- anchor: tests/test_diff_integrity.py#test_a_decision_edit_with_no_changes_item_is_reported @sha256:77c96ef3f288 -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_decision_edit_with_no_changes_item_is_reported @sha256:a8ad2f77ef91 -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_decision_edit_with_its_item_is_answered @sha256:cebc5c94e93f -->
 <!-- anchor: tests/test_diff_integrity.py#test_one_new_item_answers_every_edit_of_the_change @sha256:2782d3ebaf9e -->
 <!-- anchor: tests/test_diff_integrity.py#test_rewording_an_old_item_is_no_gain @sha256:73e8eed17a81 -->
