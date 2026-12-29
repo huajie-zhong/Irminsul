@@ -2986,6 +2986,13 @@ def test_a_decision_edit_with_its_item_is_answered(tmp_path: Path) -> None:
     assert _seals(tmp_path, base) == []
 
 
+def test_an_undated_item_answers_where_adr_structure_is_left_out(tmp_path: Path) -> None:
+    after = _LOGGED.replace("Use A.", "Use B.") + "- B replaced A.\n"
+    base = _record_change(tmp_path, _LOGGED, after)
+
+    assert check_codes(tmp_path, "--diff", base) == []
+
+
 def test_one_new_item_answers_every_edit_of_the_change(tmp_path: Path) -> None:
     edited = _LOGGED.replace("Use A.", "Use B.") + _THIRD
     base = _record_change(tmp_path, _LOGGED, edited)
