@@ -2097,6 +2097,14 @@ fails, and its caller in `src/irminsul/adoption.py` then says the source root's 
 repository that has a commit, as it does for a checkout another user owns. The message
 should carry what git said.
 
+### `siblings-a-test-is-said-not-to-exist`
+
+With `test_roots = ["../code/tests"]`, `irminsul context test_core.py` says
+`(does not exist)` for a test that is there, and `context ../code/tests/test_core.py`
+exits 2 with `path is outside the repo`: `_repo_relative` in `src/irminsul/context.py`
+searches `source_roots` alone (run on 2026-12-29). The packet's records and sign-offs do
+find the test.
+
 ## Release pipeline
 
 v0.3.0 was tagged and published on 2026-09-25: PyPI carries the wheel and sdist with
