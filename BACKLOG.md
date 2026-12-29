@@ -123,6 +123,10 @@ These read text that `HEAD` does not hold, under `--committed-only`:
   (`test_a_source_file_that_is_not_utf_8_is_not_searched_with_an_uncommitted_change`, a
   strict expected failure). A fix is a strict read in `SourceAtCommit`, which changes how it
   reads each file it reads at a commit, for `names-changed-code` too.
+- A guidance file that `paths.history_docs` also names, such as `docs/CONTRIBUTING.md`,
+  deleted and not committed: the graph does not hold it, so it is left out of the search as
+  a history file, where the same file unlisted is searched at `HEAD` (run on 2026-12-29). No
+  test holds this.
 - A file `git update-index --assume-unchanged` hides: `git status` does not list it, so it
   is read from the working tree. A copy that only the working tree holds is listed, and a
   copy that only `HEAD` holds is not. No test holds this.
@@ -195,6 +199,11 @@ path, which does not say which root it is under. And on Windows an extra doc res
 in another case, `notes.md` for `NOTES.md`, is `files-dropped` though the same file is
 read, and so is a history file respelled so; on a file system that tells the two apart the
 finding is right.
+
+The other way round, `Sides.holds` reads this repository at `HEAD`, so in the `siblings`
+layout a history file of another repository, `../code/CHANGELOG.md`, taken off the list and
+still on disk is `files-dropped` in a normal run and only the hint under `--committed-only`
+(run on 2026-12-29).
 
 ### `a-source-root-made-a-test-root-is-only-a-hint`
 
