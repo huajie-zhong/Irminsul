@@ -8,7 +8,7 @@ from irminsul.checks.agents_manifest import AgentsManifestCheck
 from irminsul.config import load
 from irminsul.regen.agents_md import GENERATED_END, GENERATED_START, regen_agents_md
 
-from .conftest import load_graph, write_doc
+from .conftest import load_graph, write, write_doc
 
 
 def _agents_repo(tmp_path: Path) -> Path:
@@ -51,6 +51,15 @@ def test_agents_manifest_current_after_regen(tmp_path: Path) -> None:
     regen_agents_md(repo, load(repo / "irminsul.toml"))
 
     assert AgentsManifestCheck().run(load_graph(repo)) == []
+
+
+def test_a_required_heading_after_a_byte_order_mark_is_found(tmp_path: Path) -> None:
+    repo = _agents_repo(tmp_path)
+    write(repo, "docs/AGENTS.md", "\ufeff## Protocol\n\n## Foundations\n")
+
+    findings = AgentsManifestCheck().run(load_graph(repo))
+
+    assert [f.code for f in findings] == ["agents-manifest/missing-generated-markers"]
 
 
 def test_agents_manifest_flags_drift(tmp_path: Path) -> None:

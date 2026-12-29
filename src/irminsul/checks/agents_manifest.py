@@ -93,7 +93,7 @@ class AgentsManifestCheck:
             ]
 
         try:
-            text = abs_path.read_text(encoding="utf-8").replace("\r\n", "\n")
+            text = abs_path.read_text(encoding="utf-8-sig").replace("\r\n", "\n")
         except (OSError, UnicodeDecodeError) as exc:
             # An exception here would abort the run and lose every other check's
             # findings to a traceback that names no file, so an unreadable manifest,

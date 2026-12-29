@@ -290,6 +290,12 @@ class DocGraph:
         """
         return self._read_guidance()[0]
 
+    def guidance_file(self, configured: str) -> GuidanceFile | None:
+        """The guidance file at the path a setting gives, however it spells the path."""
+        assert self.repo_root is not None
+        display = next(iter(_present(self.repo_root, [configured])), None)
+        return next((file for file in self.guidance_files if file.display == display), None)
+
     @property
     def guidance_and_history_files(self) -> list[GuidanceFile]:
         """The guidance files with the history files `paths.history_docs` names, for a reader

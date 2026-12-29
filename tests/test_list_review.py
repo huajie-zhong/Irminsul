@@ -960,6 +960,20 @@ def test_a_renumbered_item_stays_queued_in_a_guidance_file_that_is_not_markdown(
     assert _removed(items) == []
 
 
+def test_a_sentence_after_a_byte_order_mark_and_a_fence_is_asked_about(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    write(root, "AGENTS.md", "\ufeff```\ncode\n```\n\nCall `keep()` to hold it.\n")
+    write(root, "src/keep.py", "def keep():\n    return 1\n")
+    git_init(root)
+    commit_all(root, "init", when=_dt.datetime(2020, 1, 1, tzinfo=_dt.UTC))
+    write(root, "src/keep.py", "def keep():\n    return 2\n")
+    config = load(root / "irminsul.toml")
+
+    items = build_review(root, config, load_graph(root), changed_line_numbers(GitReader(), root))
+
+    assert "Call `keep()` to hold it." in [item.sentence for item in items]
+
+
 def test_a_sentence_deleted_outright_is_removed_and_not_an_edit(tmp_path: Path) -> None:
     items = _review_pipeline_edit(_repo(tmp_path), PARAGRAPH + "\n", f"{FIND} {EMITS}\n")
     assert _removed(items) == [PLAIN]

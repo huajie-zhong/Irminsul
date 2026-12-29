@@ -75,6 +75,17 @@ def _glossary_layout(text: str) -> tuple[Layout, int]:
     return layout_of(body), len(body_lines(text[: len(text) - len(body)]))
 
 
+def _glossary_of(graph: DocGraph) -> tuple[list[GlossaryEntry], list[GlossaryParseIssue]]:
+    """The entries of the configured glossary. A guidance file that cannot be read has none, and
+    `retired-references` is the check that reports it."""
+    assert graph.config is not None
+    file = graph.guidance_file(graph.config.checks.glossary_discipline.glossary_path)
+    if file is None or file.text is None:
+        return [], []
+    entries, _anti, issues = _parse_glossary_entries(*_glossary_layout(file.text))
+    return entries, issues
+
+
 def _parse_glossary_entries(
     layout: Layout, line_offset: int = 0
 ) -> tuple[list[GlossaryEntry], set[str], list[GlossaryParseIssue]]:
@@ -435,16 +446,7 @@ class GlossaryDisciplineCheck:
             return []
 
         glossary_rel = Path(graph.config.checks.glossary_discipline.glossary_path)
-        glossary_abs = graph.repo_root / glossary_rel
-        if not glossary_abs.is_file():
-            return []
-
-        try:
-            glossary_text = glossary_abs.read_text(encoding="utf-8")
-        except OSError:
-            return []
-
-        entries, _anti, parse_issues = _parse_glossary_entries(*_glossary_layout(glossary_text))
+        entries, parse_issues = _glossary_of(graph)
         if not entries and not parse_issues:
             return []
 
@@ -509,15 +511,7 @@ class GlossaryDisciplineCheck:
             return []
 
         glossary_rel = Path(graph.config.checks.glossary_discipline.glossary_path)
-        glossary_abs = graph.repo_root / glossary_rel
-        if not glossary_abs.is_file():
-            return []
-        try:
-            glossary_text = glossary_abs.read_text(encoding="utf-8")
-        except OSError:
-            return []
-
-        entries, _anti, _issues = _parse_glossary_entries(*_glossary_layout(glossary_text))
+        entries, _issues = _glossary_of(graph)
         glossary_posix = glossary_rel.as_posix()
         flagged = [
             node

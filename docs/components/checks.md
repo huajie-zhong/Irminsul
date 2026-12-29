@@ -521,8 +521,8 @@ A path a doc names, in a code span or as a claim's evidence, exists by one rule,
   <!-- anchor: tests/test_diff_integrity.py#test_a_downgraded_claim_is_a_hint_that_names_the_claim @sha256:085c9a64e192 -->
   <!-- anchor: tests/test_diff_integrity.py#test_removing_a_claim_that_already_followed_its_evidence_is_not_reported @sha256:c943cbcd3d63 -->
 - **every-warning-hint-has-an-answer#glossary-detector-matches-fixer** — `glossary-discipline/unlinked-term` SHALL be reported for a doc only when a use of the term lies outside code, comments, headings and links, the text that `irminsul fix` links, and SHALL be reported at info; an implemented RFC SHALL be passed over by the detector and by the fixer, since a link written into it is a change to a sealed record. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
-  <!-- anchor: src/irminsul/checks/glossary.py#GlossaryDisciplineCheck.run @sha256:67728298c039 -->
-  <!-- anchor: src/irminsul/checks/glossary.py#GlossaryDisciplineCheck.fixes @sha256:4f853bffa95d -->
+  <!-- anchor: src/irminsul/checks/glossary.py#GlossaryDisciplineCheck.run @sha256:c24ed1b479bd -->
+  <!-- anchor: src/irminsul/checks/glossary.py#GlossaryDisciplineCheck.fixes @sha256:10fec0143d26 -->
   <!-- anchor: tests/test_checks_glossary.py#test_a_term_is_reported_only_where_the_fixer_can_link_it @sha256:57f825177e0b -->
   <!-- anchor: tests/test_checks_glossary.py#test_an_implemented_rfc_is_neither_asked_to_link_a_term_nor_linked_by_the_fix @sha256:f59143ea9ee0 -->
 - **every-warning-hint-has-an-answer#gate-fails-on-hints** — This repository's pull-request gate SHALL run `irminsul check --diff` with `--fail-on hint`, and failing on hints SHALL not include a finding the draft exemption demoted; the draft exemption SHALL be the only place a draft's own findings are excused, and a check may leave a draft out of the docs it reads as current guidance. (provenance: adr; [RFC](../rfcs/every-warning-hint-has-an-answer.md))

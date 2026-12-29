@@ -47,6 +47,7 @@ from irminsul.git.changes import (
 )
 from irminsul.git.mtime import git_root_for
 from irminsul.inventory.cli_options import CliOptionsExtractor
+from irminsul.languages.reader import unmarked
 from irminsul.markdown_layout import file_body, layout_of
 from irminsul.regen.agents_md import without_generated_region
 from irminsul.sentences import body_of, prose_sentences
@@ -244,7 +245,7 @@ def _reviewed_text(text: str, path: str, guidance: set[str], config: IrminsulCon
     outside its `## Decision`, and in a guidance file the manifest's generated table and the
     glossary's metadata lines, which a regeneration rewrites without deleting prose.
     """
-    body = body_of(text)
+    body = body_of(unmarked(text))
     if path in guidance:
         return _guidance_prose(path, body, config)
     if in_layer(config, Path(path), "decisions"):

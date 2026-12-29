@@ -16,7 +16,16 @@ from irminsul.checks.glossary import (
 from irminsul.fix import apply_fixes
 from irminsul.markdown_layout import layout_of
 
-from .conftest import check_fixes, line_of, load_graph, run_check, write, write_config
+from .conftest import (
+    check_codes,
+    check_fixes,
+    line_of,
+    load_graph,
+    replace_text,
+    run_check,
+    write,
+    write_config,
+)
 
 
 def test_missing_glossary_returns_empty(tmp_path: Path) -> None:
@@ -591,6 +600,34 @@ def test_a_glossary_with_frontmatter_has_its_entries_on_their_own_lines(tmp_path
     assert [f.line for f in findings] == [
         line_of(repo, "docs/GLOSSARY.md", "case_sensitive: maybe")
     ]
+
+
+def test_a_term_after_a_byte_order_mark_is_an_entry(tmp_path: Path) -> None:
+    repo = _write_repo(
+        tmp_path,
+        glossary="\ufeff## DocGraph\n\ncase_sensitive: maybe\n\nDefinition.\n",
+        docs={"docs/components/widget.md": "Mentions DocGraph."},
+    )
+
+    assert [f.line for f in _run_glossary(repo) if "case_sensitive" in f.message] == [3]
+
+
+def test_a_glossary_that_is_not_utf_8_has_no_entries_and_is_reported(tmp_path: Path) -> None:
+    repo = _write_repo(
+        tmp_path,
+        glossary="",
+        docs={"docs/components/widget.md": "Mentions DocGraph."},
+    )
+    (repo / "docs/GLOSSARY.md").write_text("## DocGraph\n\nDefinition.\n", encoding="utf-16")
+    replace_text(
+        repo,
+        "irminsul.toml",
+        '["glossary-discipline"]',
+        '["glossary-discipline", "retired-references"]',
+    )
+
+    assert _run_glossary(repo) == []
+    assert check_codes(repo) == ["retired-references/guidance-unreadable"]
 
 
 def test_the_frontmatter_of_a_glossary_is_no_entry() -> None:

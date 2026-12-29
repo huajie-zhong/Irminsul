@@ -104,8 +104,13 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
-- A link to the first heading of a Markdown file that starts with a byte order mark is no longer
-  reported as `links/unknown-anchor`.
+- A Markdown file that starts with a byte order mark is read as one without it when it is no doc of
+  the graph. A link to a heading on its first line was reported as `links/unknown-anchor`, and a
+  required heading there in the agents manifest as `agents-manifest/missing-required-heading`. A
+  glossary entry, an ignore comment or a code fence that starts there is read now too, so a
+  finding it hid can appear.
+- A glossary that is not UTF-8 no longer ends `irminsul check` in a traceback. Its entries are not
+  read, and `retired-references/guidance-unreadable` names the file.
 - `irminsul change finalize` tells who runs it on a rejected RFC to propose the change in a new RFC. It
   said to accept the rejected one, which `change transition` refuses.
 - `retired-references/retirement-still-live` says to take the entry out of the record's
