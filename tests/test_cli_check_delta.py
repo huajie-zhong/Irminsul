@@ -462,8 +462,21 @@ def test_the_delta_base_pass_reads_commits_alone(
     assert built == [True]
 
 
-def test_delta_judges_a_change_to_a_history_file(fixture_repo: Callable[[str], Path]) -> None:
+@pytest.mark.parametrize(
+    "setting",
+    [
+        "",
+        'history_docs = ["./CHANGELOG.md"]',
+        'history_docs = []\nextra_docs = [".\\\\CHANGELOG.md"]',
+    ],
+)
+def test_delta_judges_a_change_to_a_listed_file_however_it_is_spelled(
+    fixture_repo: Callable[[str], Path], setting: str
+) -> None:
     repo = fixture_repo("good")
+    config = repo / "irminsul.toml"
+    text = config.read_text(encoding="utf-8")
+    config.write_text(text.replace("[paths]\n", f"[paths]\n{setting}\n"), encoding="utf-8")
     (repo / "CHANGELOG.md").write_text("# Changelog\n", encoding="utf-8")
     seed_repo(repo)
     (repo / "CHANGELOG.md").write_text("# Changelog\n\n[x](gone.md)\n", encoding="utf-8")

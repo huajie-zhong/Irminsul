@@ -176,6 +176,20 @@ def test_a_rev_git_would_read_as_an_option_is_not_the_working_tree_and_is_not_as
     assert base_is_the_working_tree(tmp_path, _config(), rev) is False
 
 
+@pytest.mark.parametrize(
+    "paths",
+    [Paths(docs_root="./docs", source_roots=[]), Paths(docs_root="docs", source_roots=[".\\src"])],
+)
+def test_a_change_under_a_folder_a_setting_spells_another_way_is_seen(
+    tmp_path: Path, paths: Paths
+) -> None:
+    rev = _init_repo(tmp_path)
+    folder = "docs" if paths.docs_root == "./docs" else "src"
+    (_tree(tmp_path, folder) / "new.md").write_text("new\n", encoding="utf-8")
+
+    assert base_is_the_working_tree(tmp_path, IrminsulConfig(paths=paths), rev) is False
+
+
 def test_pristine_checkout_no_git_repo_raises(tmp_path: Path) -> None:
     with pytest.raises(DeltaError):
         with pristine_checkout(tmp_path, "HEAD"):

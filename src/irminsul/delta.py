@@ -201,15 +201,18 @@ def _changes_the_checks_can_see(git: GitReader, repo_root: Path, config: Irminsu
     that suppresses every finding in the tree. A file no configured walk reads cannot
     change what `--delta` would compare.
     """
-    from irminsul.config import CONFIG_FILENAME, docs_root_prefix
+    from irminsul.config import CONFIG_FILENAME, docs_root_prefix, repo_path
 
-    watched = {
+    named = (
         docs_root_prefix(config),
-        CONFIG_FILENAME,
-        ".github/workflows",
         *config.paths.source_roots,
         *config.paths.extra_docs,
         *config.paths.history_docs,
+    )
+    watched = {
+        CONFIG_FILENAME,
+        ".github/workflows",
+        *(repo_path(name) for name in named),
     }
     try:
         changed = working_tree_changed_paths(git, repo_root)
@@ -218,7 +221,7 @@ def _changes_the_checks_can_see(git: GitReader, repo_root: Path, config: Irminsu
     return any(
         path == watched_path
         or path.startswith(f"{watched_path.rstrip('/')}/")
-        or watched_path in (".", "")
+        or watched_path == "."
         for path in changed
         for watched_path in watched
     )
