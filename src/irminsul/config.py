@@ -219,8 +219,8 @@ class Paths(BaseModel):
     @model_validator(mode="after")
     def _guidance_or_history(self, info: ValidationInfo) -> Paths:
         """A config an earlier commit wrote is let through: it may name its changelog as
-        guidance from before `history_docs` existed, and refusing it would leave the change
-        that repairs it with no config to be compared with."""
+        guidance from before `history_docs` existed, and refusing it would compare the change
+        that repairs it with an older config, or with none."""
         history = {repo_path(name) for name in self.history_docs}
         both = sorted({repo_path(name) for name in self.extra_docs} & history)
         if both and not _is_snapshot(info):
