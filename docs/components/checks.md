@@ -77,6 +77,7 @@ implements:
   - every-warning-hint-has-an-answer
   - a-layers-folder-places-the-docs-directly-in-it
   - a-doc-is-read-through-its-one-parse
+  - a-source-file-has-one-claim
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -513,3 +514,14 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: src/irminsul/checks/code_spans.py#code_spans @sha256:7c660f903663 -->
   <!-- anchor: tests/test_checks_inventory_drift.py#test_a_command_across_two_lines_is_one_span_judged_on_the_line_it_opens_on @sha256:0bafed83e2a1 -->
   <!-- anchor: tests/test_checks_code_references.py#test_a_code_name_inside_a_comment_is_still_checked @sha256:d240b8237211 -->
+- **a-source-file-has-one-claim#a-file-two-docs-claim-is-an-error** — `uniqueness` SHALL report `uniqueness/duplicate-claim` for each source file that the `describes:` of two or more docs match, naming every such doc and the pattern that matched, and SHALL NOT report a file exactly one doc's claim matches. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
+  <!-- anchor: src/irminsul/checks/uniqueness.py#UniquenessCheck.run @sha256:7f5795632d31 -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_a_parent_wildcard_over_a_childs_file_is_an_error_that_names_both_docs @sha256:7520162bb27a -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_a_wildcard_that_overlaps_nothing_is_not_reported @sha256:dd44930a6cd4 -->
+- **a-source-file-has-one-claim#an-exclusion-removes-files-from-its-docs-claim** — A `describes:` entry that starts with `!` SHALL remove the files it matches from its own doc's claim, read in gitignore order with the other entries, so they count toward neither that doc's ownership nor an overlap. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
+  <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:200f31253f7e -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_a_carve_out_from_a_glob_leaves_the_file_to_the_doc_that_names_it @sha256:d614351df6c9 -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_an_exclusion_no_other_doc_picks_up_leaves_the_file_undocumented @sha256:1e25c49bed25 -->
+- **a-source-file-has-one-claim#ownership-has-no-tie-break** — Every reader that asks which doc owns a source file SHALL get every doc whose claim matches it, with no ranking among them. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
+  <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:200f31253f7e -->
+  <!-- anchor: tests/test_source_ownership_readers.py#test_every_reader_names_both_docs_that_claim_a_file @sha256:f43a228299e2 -->

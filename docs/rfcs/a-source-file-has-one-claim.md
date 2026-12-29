@@ -3,7 +3,7 @@ id: a-source-file-has-one-claim
 title: "A source file has one claim"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - checks
   - context
