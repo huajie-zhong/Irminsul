@@ -80,6 +80,7 @@ implements:
   - a-source-file-has-one-claim
   - a-change-to-the-foundation-asks-for-the-owners-sign-off
   - a-history-file-is-checked-for-its-links
+  - a-path-is-named-when-git-lists-it
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -622,3 +623,16 @@ A path a doc names, in a code span or as a claim's evidence, exists by one rule,
 - **a-history-file-is-checked-for-its-links#history-file-removal-sealed** — Under `--diff`, a change that removes a file from `paths.history_docs` SHALL be reported, naming `paths.history_docs`: as `diff-integrity/files-dropped` while the file is still on disk and is read neither as a doc nor as a guidance file, and as `diff-integrity/extra-doc-removed` otherwise. (provenance: code; [RFC](../rfcs/a-history-file-is-checked-for-its-links.md))
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_Disk.history_doc @sha256:d4accd7bf9e4 -->
   <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_file_taken_off_the_history_list_is_reported_under_the_name_of_the_list @sha256:23fb860da74e -->
+- **a-path-is-named-when-git-lists-it#a-named-path-exists-when-git-lists-it** — In a git repository, `code-references` and `claim-provenance` SHALL treat a named path as existing only when git lists it as tracked or as untracked and not ignored, or when the configured source walk holds it, and SHALL NOT treat a file as existing because it is on disk. (provenance: code; [RFC](../rfcs/a-path-is-named-when-git-lists-it.md))
+  <!-- anchor: src/irminsul/checks/file_paths.py#path_exists @sha256:3cad95329527 -->
+  <!-- anchor: tests/test_checks_code_references.py#test_a_generated_file_git_ignores_is_not_named_by_its_copy_on_disk @sha256:bc187eb76714 -->
+  <!-- anchor: tests/test_checks_code_references.py#test_a_new_file_the_change_adds_is_named @sha256:89402b3a86fa -->
+  <!-- anchor: tests/test_checks_code_references.py#test_an_ignored_file_the_source_walk_holds_is_named @sha256:7973e81401de -->
+  <!-- anchor: tests/test_checks_claim_provenance.py#test_evidence_git_does_not_list_is_missing_though_it_is_on_disk @sha256:5077bb55fe65 -->
+- **a-path-is-named-when-git-lists-it#a-directory-is-named-when-git-lists-a-file-under-it** — A named path that is a directory SHALL exist when git lists at least one file under it. (provenance: code; [RFC](../rfcs/a-path-is-named-when-git-lists-it.md))
+  <!-- anchor: src/irminsul/checks/file_paths.py#path_exists @sha256:3cad95329527 -->
+  <!-- anchor: tests/test_checks_claim_provenance.py#test_a_directory_is_evidence_when_git_lists_a_file_under_it @sha256:e932e9146b49 -->
+  <!-- anchor: tests/test_checks_code_references.py#test_a_directory_with_a_dot_in_its_name_is_named_by_a_listed_file @sha256:8fec11ff3d57 -->
+- **a-path-is-named-when-git-lists-it#without-git-the-disk-answers** — Outside a git repository, a named path SHALL exist when it is on disk. (provenance: code; [RFC](../rfcs/a-path-is-named-when-git-lists-it.md))
+  <!-- anchor: src/irminsul/checks/file_paths.py#path_exists @sha256:3cad95329527 -->
+  <!-- anchor: tests/test_checks_code_references.py#test_without_git_the_disk_names_a_file @sha256:1999c011d0b0 -->

@@ -3,7 +3,7 @@ id: a-path-is-named-when-git-lists-it
 title: "A path is named when git lists it"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - adoption-record
   - anchors
