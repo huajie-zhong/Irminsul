@@ -25,7 +25,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from irminsul.checks.globs import resolve_display_path
+from irminsul.checks.globs import locate_display
 from irminsul.declared_tests import classify_test_reference, governed_as_test
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.git.mtime import git_root_for
@@ -231,10 +231,7 @@ class Ranker:
             self._test_files = {d: p for p, d in graph.source.test_walk.files}
         if display in self._test_files:
             return self._test_files[display]
-        paths = graph.config.paths
-        return resolve_display_path(
-            graph.repo_root, [*paths.source_roots, *paths.test_roots], display
-        )
+        return locate_display(graph.repo_root, graph.config, display)
 
     def _maintainer(self, test: str) -> DocNode | None:
         """The doc `DocGraph.test_owners` gives the test, the first by path where two do."""
@@ -257,7 +254,7 @@ def repository_of(graph: DocGraph, display: str) -> tuple[Path, str] | None:
 def absolute_path(graph: DocGraph, display: str) -> Path:
     """Where the file or folder `display` names is, or would be in this repository."""
     assert graph.repo_root is not None and graph.config is not None
-    found = resolve_display_path(graph.repo_root, graph.config.paths.source_roots, display)
+    found = locate_display(graph.repo_root, graph.config, display)
     return found if found is not None else graph.repo_root / display
 
 

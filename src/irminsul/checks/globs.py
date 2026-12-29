@@ -194,6 +194,13 @@ def resolve_display_path(repo_root: Path, source_roots: list[str], display: str)
     return None
 
 
+def locate_display(repo_root: Path, config: IrminsulConfig, display: str) -> Path | None:
+    """`resolve_display_path` over the source roots and then the test roots, for a display
+    that may name a test."""
+    roots = [*config.paths.source_roots, *config.paths.test_roots]
+    return resolve_display_path(repo_root, roots, display)
+
+
 def _external_candidates(repo_root: Path, source_roots: list[str], relative: Path) -> list[Path]:
     repo_abs = repo_root.resolve()
     out: list[Path] = []

@@ -180,16 +180,18 @@ def governing(graph: DocGraph, wanted: Governs) -> list[tuple[DocNode, list[Over
 def governing_file(graph: DocGraph, path: str) -> list[tuple[DocNode, list[Item]]]:
     """The stable records with an item in the file at `path`, by path, each with those items:
     the whole file, or the parts of it. A file that is not on disk is matched by the paths and
-    globs as written, and a part entry whose part is not found in the file is still listed."""
-    from irminsul.checks.globs import resolve_display_path
+    globs as written, and a part entry whose part is not found in the file is still listed,
+    unless the file is the config file."""
+    from irminsul.checks.globs import locate_display
     from irminsul.checks.uniqueness import claims_for
 
     assert graph.repo_root is not None and graph.config is not None
     records = stable_records(graph)
     if not records:
         return []
-    file = resolve_display_path(graph.repo_root, list(graph.config.paths.source_roots), path)
-    if path not in graph.present_files and file is not None and file.is_file():
+    file = locate_display(graph.repo_root, graph.config, path)
+    held = path in graph.present_files or path in graph.source.test_displays
+    if not held and file is not None and file.is_file():
         return []
     out: list[tuple[DocNode, list[Item]]] = []
     for node, governs in records:

@@ -102,8 +102,8 @@ After an edit a report's `rfc_tasks` lists the accepted RFCs the change may be t
 
 ## What was decided about a path
 
-A path packet's `governing_records` gives, for each input path, every stable decision record whose [`governs:`](frontmatter.md) has an item in that file: the record's id and path, the entry that covers it, and the part when the entry names one. `governing_file` in `src/irminsul/governs.py` answers it. A draft or deprecated record is not listed. Plain output prints a `governing record:` line for each record with its parts, after `whole file` where the record has the whole file too, and `governing record: (none)` where there is none, which is no fault and leaves the exit code as it was: a file needs a record once somebody has decided something about it. A path that is not on disk is matched against the paths and globs the records list, excluding entries included, so a new file under a governed folder names its record before it is written, and a file a record lists by name keeps naming it while it is deleted or moved. A `path#part` entry is listed with its part for its path even where the part is not found, as when the file is gone, does not parse or no longer holds it. A file git ignores, in this repository or under a sibling source root, names none.
-<!-- anchor: src/irminsul/governs.py#governing_file @sha256:74ff5ce7088d -->
+A path packet's `governing_records` gives, for each input path, every stable decision record whose [`governs:`](frontmatter.md) has an item in that file: the record's id and path, the entry that covers it, and the part when the entry names one. `governing_file` in `src/irminsul/governs.py` answers it. A draft or deprecated record is not listed. Plain output prints a `governing record:` line for each record with its parts, after `whole file` where the record has the whole file too, and `governing record: (none)` where there is none, which is no fault and leaves the exit code as it was: a file needs a record once somebody has decided something about it. A path that is not on disk is matched against the paths and globs the records list, excluding entries included, so a new file under a governed folder names its record before it is written, and a file a record lists by name keeps naming it while it is deleted or moved. A `path#part` entry is listed with its part for its path even where the part is not found, as when the file is gone, does not parse or no longer holds it; on `irminsul.toml` such an entry is listed for nothing. A file on disk that git ignores names none, unless `honor_gitignore` is false and a source or test root holds it.
+<!-- anchor: src/irminsul/governs.py#governing_file @sha256:b7801eb51425 -->
 <!-- anchor: tests/test_path_decisions.py#test_each_record_is_listed_with_the_part_it_governs @sha256:60c79ff797ab -->
 <!-- anchor: tests/test_path_decisions.py#test_a_path_no_record_governs_says_so_and_exits_0 @sha256:1995dce83f80 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_record_that_is_not_stable_is_not_listed @sha256:c90f65159d38 -->
@@ -112,6 +112,9 @@ A path packet's `governing_records` gives, for each input path, every stable dec
 <!-- anchor: tests/test_governs.py#test_an_ignored_file_of_a_sibling_repository_is_governed_by_no_record @sha256:60b58cff3c04 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_file_listed_by_name_that_is_not_on_disk_names_its_record @sha256:eb9fc43e8229 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_part_that_is_not_found_is_still_listed_for_its_file @sha256:ecf9986672fd -->
+<!-- anchor: tests/test_path_decisions.py#test_a_part_of_the_config_file_is_listed_for_nothing @sha256:311a287e41b5 -->
+<!-- anchor: tests/test_path_decisions.py#test_an_ignored_test_of_a_sibling_repository_names_no_record @sha256:484458dd781e -->
+<!-- anchor: tests/test_path_decisions.py#test_an_ignored_file_the_walk_holds_is_listed_where_gitignore_is_not_honoured @sha256:005e1a7bf9dd -->
 <!-- anchor: tests/test_path_decisions.py#test_a_record_of_a_whole_file_and_of_something_in_it_says_both @sha256:5b9014c7687f -->
 
 For `irminsul.toml`, a setting that a listed sign-off names as its subject also adds the record that governs that setting, the table it is in, or a setting inside it. `_settings_asked_about` picks those settings.
@@ -121,7 +124,7 @@ For `irminsul.toml`, a setting that a listed sign-off names as its subject also 
 
 A path packet's `sign_offs` gives, for each input path, the `Irminsul-Reviewed` trailers on the commits that changed it which name that path or its owning doc, newest first, so the reason a change gave is found from the file it is about. A trailer names a path as its path, or as its subject up to a `#`; one that does not parse names a path when one of its words does, and is shown as written. The owning docs are the ones `file_owners` gives: those whose `owns_tests:` names a test, else each doc whose `describes:` claims the file. A doc that only recommends a test is not among them. The list does not say whether the gate accepted a trailer. `decisions_on` keeps the newest five and `omitted` counts the older ones. Each has its commit and date, the trailer as written, and its code, path, subject and reason where it parses, with the path as the subject where the trailer leaves it out. Plain output prints them under the path's governing records. A folder is in neither list, and a topic lookup and an edit's report carry neither key.
 <!-- anchor: src/irminsul/path_decisions.py#decisions_on @sha256:82d086ccb62d -->
-<!-- anchor: tests/test_path_decisions.py#test_the_newest_five_sign_offs_are_listed_and_the_rest_counted @sha256:dcf9a3c19760 -->
+<!-- anchor: tests/test_path_decisions.py#test_the_newest_five_sign_offs_are_listed_and_the_rest_counted @sha256:15553222c8b2 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_trailer_that_names_the_owning_doc_is_listed_for_the_code @sha256:88774e8b9a74 -->
 <!-- anchor: tests/test_path_decisions.py#test_the_owner_of_a_test_is_the_doc_that_owns_it_and_no_doc_that_only_runs_it @sha256:0707180fbf74 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_test_that_only_a_describes_claim_owns_lists_that_docs_sign_offs @sha256:540eb563e460 -->
@@ -131,6 +134,7 @@ A path packet's `sign_offs` gives, for each input path, the `Irminsul-Reviewed` 
 `trailers_on` reads them from one `git log` for each path, on every call, in the repository that holds the file, which for a sibling code repository is that one. With no history, or no git to read it, the list is empty and the packet is printed all the same.
 <!-- anchor: src/irminsul/git/changes.py#trailers_on @sha256:1fbe6ef6fa4f -->
 <!-- anchor: tests/test_path_decisions.py#test_the_history_of_a_file_in_a_sibling_repository_is_read_there @sha256:ad43e9006a2f -->
+<!-- anchor: tests/test_path_decisions.py#test_the_history_of_a_test_in_a_sibling_repository_is_read_there @sha256:b5d56632be58 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_packet_is_printed_where_git_is_missing @sha256:3f31bd896fe0 -->
 
 ## Docs that name the file's code
@@ -277,7 +281,7 @@ A `component:` or `check:` entry of a record covers the files that are there, so
 <!-- anchor: src/irminsul/governs.py#_named_files @sha256:5d2229ba6d5b -->
 <!-- anchor: tests/test_path_decisions.py#test_a_setting_no_listed_sign_off_names_brings_no_record @sha256:ae3df8772f40 -->
 
-A sign-off is found through the commits that changed the path in hand. A trailer on a commit that did not change it is not listed, though it may name it, and the earlier ones of a renamed file are listed under its old path, whatever `log.follow` says. After a merge that left the file as one side had it, git's log of the path leaves out the other side's commits, and their trailers with them. Git reads a trailer only from the closing block of a message, so a squash merge that joins several messages hides the others. A shallow clone holds only the commits it fetched, and counts the oldest ones it holds as having added every file. A file no longer on disk in a sibling code repository is looked for in the docs repository, so its sign-offs are not listed.
+A sign-off is found through the commits that changed the path in hand. A trailer on a commit that did not change it is not listed, though it may name it, and the earlier ones of a renamed file are listed under its old path, whatever `log.follow` says. After a merge that left the file as one side had it, git's log of the path leaves out the other side's commits, and their trailers with them. Git reads a trailer only from the closing block of a message, so a squash merge that joins several messages hides the others. A shallow clone holds only the commits it fetched, and counts the oldest ones it holds as having added every file. A file no longer on disk in a sibling code repository is looked for in the docs repository, so its sign-offs are not listed. A file inside a git submodule that no source or test root holds is not among the files a record's entries are matched against, so while it is on disk it names no record.
 <!-- anchor: tests/test_path_decisions.py#test_a_renamed_file_lists_its_earlier_sign_offs_under_its_old_path @sha256:bb96772f762d -->
 <!-- anchor: tests/test_path_decisions.py#test_sign_offs_do_not_follow_a_rename_where_git_is_set_to @sha256:44f73d42af57 -->
 

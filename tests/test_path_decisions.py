@@ -88,7 +88,7 @@ def test_the_newest_five_sign_offs_are_listed_and_the_rest_counted(tmp_path: Pat
 
     assert code == 0, out
     assert (
-        f"Decisions about {doc}:\n"
+        f"\n\nDecisions about {doc}:\n"
         "  governing record: (none)\n"
         f'  signed off in {commits[6]} on 2025-03-08: {_CODE} {doc} reason="reason 7"\n'
     ) in out
@@ -329,6 +329,93 @@ def test_the_history_of_a_file_in_a_sibling_repository_is_read_there(tmp_path: P
 
     assert status == 0, out
     assert f'`git -C "{code.resolve().as_posix()}" log -- src/app.py` shows the commits' in out
+
+
+def _sibling_tests(tmp_path: Path) -> tuple[Path, Path]:
+    """A docs repository whose code and test roots are both in a repository beside it."""
+    docs, code = tmp_path / "docs-repo", tmp_path / "code-repo"
+    write_config(
+        docs,
+        project_name="docs",
+        source_roots=["../code-repo/src"],
+        extra='test_roots = ["../code-repo/tests"]\n',
+    )
+    owner = component_doc("core", "core.py").replace(
+        "describes:", "owns_tests:\n  - test_core.py\ndescribes:"
+    )
+    write(docs, "docs/components/core.md", owner)
+    write(code, "src/core.py", "A = 0\n")
+    write(code, "tests/test_core.py", "def test_core(): pass\n")
+    write(code, "tests/unit/test_unit.py", "def test_unit(): pass\n")
+    write(code, "tests/test_local.py", "def test_local(): pass\n")
+    write(code, ".gitignore", "tests/test_local.py\n")
+    for root in (docs, code):
+        git_init(root)
+        commit_all(root, "seed", when=_START)
+    return docs, code
+
+
+def test_the_history_of_a_test_in_a_sibling_repository_is_read_there(tmp_path: Path) -> None:
+    docs, code = _sibling_tests(tmp_path)
+    for day in range(1, 4):
+        _sign(
+            code,
+            day,
+            reviewed(_CODE, "test_core.py", reason=f"test {day}"),
+            reviewed(_CODE, "docs/components/core.md", reason=f"owner {day}"),
+            touch=("tests/test_core.py",),
+        )
+
+    [on] = _signed(docs, "test_core.py")
+    assert [signed["reason"] for signed in on["shown"]] == [
+        "test 3",
+        "owner 3",
+        "test 2",
+        "owner 2",
+        "test 1",
+    ]
+
+    status, out = invoke(docs, "context", "test_core.py")
+
+    assert status == 0, out
+    assert f"`git -C {code.resolve().as_posix()} log -- tests/test_core.py` shows" in out
+
+
+def test_a_folder_of_a_sibling_test_root_is_in_neither_list(tmp_path: Path) -> None:
+    docs, _ = _sibling_tests(tmp_path)
+
+    _, out = invoke(docs, "context", "unit", "--format", "json")
+    packet = json.loads(out)
+
+    assert packet["governing_records"] == []
+    assert packet["sign_offs"] == []
+
+
+def test_an_ignored_test_of_a_sibling_repository_names_no_record(tmp_path: Path) -> None:
+    docs, _ = _sibling_tests(tmp_path)
+    write_record(docs, "tests", "test_*.py")
+
+    assert _governors(docs, "test_core.py") == ["tests"]
+    assert _governors(docs, "test_local.py") == []
+
+
+def test_a_trailer_folded_over_two_lines_is_read_as_one(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    _sign(repo, 1, f'Irminsul-Reviewed: {_CODE} src/a.py\n reason="folded"')
+
+    assert _reasons(repo, "src/a.py") == ["folded"]
+
+
+def test_a_sign_off_is_dated_by_when_it_was_committed(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write(repo, "src/a.py", "A = 1\n")
+    git(repo, "add", "-A")
+    message = f"later\n\n{reviewed(_CODE, 'src/a.py')}"
+    git(repo, "commit", "-qm", message, "--date=2025-01-02T12:00:00Z", when=_START)
+
+    [on] = _signed(repo, "src/a.py")
+
+    assert [signed["date"] for signed in on["shown"]] == ["2025-03-01"]
 
 
 def test_the_lists_are_left_out_of_the_other_two_modes(tmp_path: Path) -> None:
@@ -581,6 +668,27 @@ def test_a_part_that_is_not_found_is_still_listed_for_its_file(
     [on] = _records(repo, "src/a.py")
 
     assert [(r["doc_id"], r["part"]) for r in on["records"]] == [("kept", "keep")]
+
+
+def test_a_part_of_the_config_file_is_listed_for_nothing(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "kept", "irminsul.toml#checks.enabled")
+
+    assert _governors(repo, "irminsul.toml") == []
+
+
+def test_an_ignored_file_the_walk_holds_is_listed_where_gitignore_is_not_honoured(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path)
+    write_config(
+        repo, project_name="signed", source_roots=["src"], extra="honor_gitignore = false\n"
+    )
+    write(repo, ".gitignore", "src/gen.py\n")
+    write(repo, "src/gen.py", "G = 0\n")
+    write_record(repo, "area", "src/**")
+
+    assert _governors(repo, "src/gen.py") == ["area"]
 
 
 def test_a_file_git_ignores_is_listed_for_no_part(tmp_path: Path) -> None:
