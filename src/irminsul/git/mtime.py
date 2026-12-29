@@ -91,12 +91,13 @@ def git_root_for(path: Path) -> Path | None:
     The walk is over the resolved path, so `docs/../code/x` looks in `code` and not in
     `docs`; the root it returns is spelled resolved too.
     """
-    path = path.resolve()
-    cur = path if path.is_dir() else path.parent
-    for candidate in (cur, *cur.parents):
-        if (candidate / ".git").exists():
-            return candidate
-    return None
+    return nearest_git_root(path.resolve())
+
+
+def nearest_git_root(path: Path) -> Path | None:
+    """The first of `path` and the directories above it, as `path` spells them, that holds a
+    `.git` entry."""
+    return next((at for at in (path, *path.parents) if (at / ".git").exists()), None)
 
 
 _LOG_HEADER_RE = re.compile(r"^([0-9a-f]{40,64}) (\d+)$")

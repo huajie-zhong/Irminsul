@@ -2,7 +2,7 @@
 id: git
 title: Git helpers
 status: stable
-summary: Git helpers for the base a change starts from, the paths it changed, commit times, and blame.
+summary: Git helpers for the base a change starts from, the paths it changed, the paths a repository lists, commit times, and blame.
 depends_on:
   - user-errors
 describes:
@@ -10,6 +10,7 @@ describes:
 owns_tests:
   - tests/test_git_blame.py
   - tests/test_git_changed_since.py
+  - tests/test_git_listed.py
   - tests/test_git_mtime.py
   - tests/test_git_reader.py
   - tests/test_mtime_cross_repo.py
@@ -121,11 +122,31 @@ that begins with a dash.
 <!-- anchor: tests/test_adoption_siblings.py#test_a_source_ref_that_begins_with_a_dash_is_refused_and_not_read_as_an_option @sha256:d06449d86c3b -->
 <!-- anchor: tests/test_cli_check_delta.py#test_delta_base_that_begins_with_a_dash_is_refused_before_a_worktree_is_made @sha256:cc162fcf75ed -->
 
+`listed.py` answers which paths a repository holds in its working tree: the files git
+tracks and the untracked ones it does not ignore, without those deleted from disk, which
+is what the next commit could hold. `git_lists` asks the repository nearest above a path,
+so a file of a sibling source repository, or of a submodule that is checked out, is looked
+up in its own, and a submodule that is not checked out is one entry of the repository that
+holds it. A directory is listed when a file under it is. Letter case counts, so a path
+spelled in another case than git's is not listed on Windows and macOS either. A clone inside
+an ignored folder is a repository of its own and its files are listed while it is on disk,
+though the enclosing repository does not list them. Where no repository holds the path, or
+git cannot read the one that does, there is no answer, and the caller asks the disk.
+`listed_under` gives the files below a directory, relative to it.
+<!-- anchor: tests/test_git_listed.py#test_the_listing_holds_what_the_next_commit_could @sha256:c4f32d96a372 -->
+<!-- anchor: tests/test_git_listed.py#test_a_path_is_listed_as_git_spells_it @sha256:f201dd5934a0 -->
+<!-- anchor: tests/test_git_listed.py#test_a_submodule_is_one_entry_and_its_files_are_asked_of_it @sha256:faf22a7ee36b -->
+<!-- anchor: tests/test_git_listed.py#test_git_has_no_answer_without_a_repository_it_can_read @sha256:0693eb92ddab -->
+
 `reader.py` holds `GitReader`, which every helper here asks through. It runs a git command
-at most once per reader and keeps only the answers a run cannot change (what a commit, a
-ref or the history holds), while what the working tree holds is asked every time, because
-writing a file changes it. A graph owns one, `graph.git`, so a run's checks share answers
-and the next graph asks again; a command with no graph makes its own.
+at most once per reader and keeps the answers a run cannot change (what a commit, a ref or
+the history holds), while a command about the working tree runs every time it is asked,
+because writing a file changes its answer. Two answers that read the working tree are kept
+for the life of the reader all the same, through `GitReader.remember`, because many callers
+in one run ask for them: when each path last changed, and the files `listed.py` lists. A
+graph owns one, `graph.git`, so a run's checks share answers and the next graph asks again;
+a command with no graph makes its own.
+<!-- anchor: tests/test_git_listed.py#test_a_repository_is_listed_once_for_every_path_asked @sha256:b3a4e65e88e4 -->
 
 `blame.py` answers when each line of a file last changed, for the review queue's
 per-definition freshness; an uncommitted line reads as changed at the reader's pending
