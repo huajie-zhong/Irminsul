@@ -122,8 +122,7 @@ rate-limited and makes a run depend on the network.
   repository's root `AGENTS.md` carries the same section, which a test compares. The
   [agent protocol](../guides/agent-protocol.md) keeps tying a sentence to a test, acting on a
   finding, reviewing a change and changing direction.
-- **Check the rule before reporting a tool bug** (accepted, implementation pending).
-  The root guidance asks agents to check the rule and the inputs even when a command
+- **Check the rule before reporting a tool bug.** The root guidance asks agents to check the rule and the inputs even when a command
   returns nothing. Start with the legend or suggestion, use `irminsul explain` for a
   finding, and consult help and documentation if needed. Say what happened and what was
   expected. Distinguish a bug in the implementation from a reason to question the rule
@@ -229,3 +228,5 @@ rate-limited and makes a run depend on the network.
 - 2026-12-11 Accepted [The review queue explains why a name matched](../rfcs/the-review-queue-explains-why-a-name-matched.md).
   The root guidance asks for verification when an agent is about to report a bug,
   so ordinary runs need no extra lookup.
+- 2026-12-28: The advice on checking a rule is implemented: the marked section of the root
+  `AGENTS.md` carries it, and `init` writes it.

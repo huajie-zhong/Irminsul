@@ -6,6 +6,10 @@ Gaps that fresh agents hit while adopting Irminsul in a small brownfield project
 making a feature, a refactor and an RFC-driven change in it.
 
 **Adopting and scaffolding.**
+- The agent guidance `irminsul init` writes into the root `AGENTS.md` now asks an agent to check
+  the rule and the inputs a command used before it reports a tool bug, an empty result included.
+  A root `AGENTS.md` written earlier keeps its old section. `irminsul init --force` refreshes it
+  and rewrites other scaffold files too, so copying the paragraph in by hand is the narrower change.
 - `irminsul init` writes `docs/decisions/INDEX.md` and no other `INDEX.md`, since a doc directly
   in a layer's folder needs none to be placed. The scaffolded `docs/README.md` names the
   foundation, architecture, components, RFC and guides folders in code spans instead of
@@ -617,6 +621,10 @@ making a feature, a refactor and an RFC-driven change in it.
   inline tag, link text or image description was reported on the right line already.
 
 **Queries.**
+- The meaning `list review` gives for `names-changed-code`, in the plain legend and in the JSON
+  `markers`, now says that a bare name can match the only definition of that name in either
+  revision and asks the reader to check what the sentence means, so a label that shares a
+  deleted method's name reads as a possible match.
 - `context --after-edit` counts the findings a change caused by comparing with the merge base
   of `--base-ref` and `HEAD`, where the change starts, and not with the tip of the base. When
   the base branch had moved since the branch was cut, a finding the branch inherited and the
