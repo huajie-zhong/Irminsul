@@ -1901,15 +1901,6 @@ without saying that it is one. Resolve a directory to the docs whose `describes`
 match files under it, and say "extra doc" for a guidance file. Found by the PR 12e lane and
 the PR 12 design survey, reproduced on 2026-10-28.
 
-### `nothing-asks-for-context-before-judging-what-a-command-printed`
-
-On 2026-12-11 an agent treated a name match as a tool error without checking the rule.
-The review queue paired the work kind `classify` with a deleted method of that name.
-The legend gave the agent no reason to expect an unrelated label to match. The owner
-accepted `the-review-queue-explains-why-a-name-matched` on 2026-12-11. Its tasks cover
-explaining the rule once in the legend and asking agents to check a command's rule and
-inputs before reporting a bug.
-
 ### `explain-knows-only-finding-codes`
 
 At `aa54084`, `irminsul explain` exits 2 for 11 review markers, 18 blocker codes specific

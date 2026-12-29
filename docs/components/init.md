@@ -19,6 +19,7 @@ summary: Scaffolding command and templates.
 implements:
   - a-gate-file-is-sealed-not-scored
   - a-layers-folder-places-the-docs-directly-in-it
+  - the-review-queue-explains-why-a-name-matched
 ---
 
 # Init scaffolder
@@ -36,6 +37,9 @@ The workflows run the Action at `v<version>`, the version doing the scaffolding,
 Agent-harness wiring is written after the templates, from module constants rather than templates: `.mcp.json` registers the read-only [MCP server](mcp-server.md), the skill is a trigger that points at the root [`AGENTS.md`](../../AGENTS.md) and the commands that print their own advice, and `CLAUDE.md` imports the root `AGENTS.md`, which Claude Code does not read on its own. They are constants because `--force` merges them: the `irminsul` entry is set in an existing `mcpServers` map and every other server survives, and a [`CLAUDE.md`](../../CLAUDE.md) that lacks the import gains it at the top, which the skip-or-replace template writer cannot express. None of the three is governed by a check, because none is derived from anything ([Agents get stateless read-only queries and one written loop](../decisions/agents-get-stateless-read-only-queries-and-one-written-loop.md)).
 
 The root `AGENTS.md` is the one template init merges: its section sits between `<!-- irminsul:agents-start -->` and `<!-- irminsul:agents-end -->`, the only part of the file init owns, so init can add it to a file it did not write and `--force` can refresh it alone. A marker is a comment the parse of the file finds, so one inside a code span or a code block is not one, and a file that quotes the pair as an example has no section yet. The section is the one home of the agent loop and posture; this repository's root `AGENTS.md` carries it too, and a test compares the two. Its step on writing docs advises anchoring a sentence that says what the code does to the test that asserts it, so every adopter gets the advice, and the scaffolded [agent protocol](../guides/agent-protocol.md#tying-a-sentence-to-a-test) carries the procedure: a shorter copy of this repository's own, whose three steps a test compares. Its step after an edit names `list review --changed`, for what the change may have made stale, and never the list of what the change wrote: that is the scaffolded protocol's [reviewer's step](../guides/agent-protocol.md#reviewing-a-change), which names `list review --written` and has the author of a change no one else reviews read it once, before the pull request; its steps are this repository's word for word, which a test compares too.
+
+Under its advice on findings, the section asks an agent to check the rule and the inputs a command used before it reports a tool bug, an empty result included: the legend or suggestion first, `irminsul explain` for a finding, then the command's help and Irminsul's documentation, and to say whether the rule or its implementation needs attention and what it could not verify.
+<!-- anchor: tests/test_init.py#test_init_asks_agents_to_check_the_rule_before_reporting_a_tool_bug @sha256:485d1b7910ad -->
 
 The `checks.enabled` the scaffold writes is every default check plus `agents-manifest` (`_SCAFFOLD_CHECKS` in `src/irminsul/init/command.py`), which is off unless listed. Init writes the `docs/AGENTS.md` table and `irminsul fix` rewrites it only through a check in `checks.enabled`, so a scaffold without that check would answer `fix` with "no automatic fixes available" while the table missed every doc added later. The check stays out of the defaults, so a repository with no `checks.enabled` and no manifest does not start failing.
 <!-- anchor: src/irminsul/init/command.py#_SCAFFOLD_CHECKS @sha256:62b9eb0c4163 -->
@@ -59,3 +63,5 @@ Because the harness files are static constants with no drift check, a later chan
   <!-- anchor: src/irminsul/init/scaffolds/docs/README.md.j2 @sha256:a69a97bb259c -->
   <!-- anchor: tests/test_init.py#test_a_fresh_scaffold_writes_the_decisions_index_alone @sha256:40e7da23da51 -->
   <!-- anchor: tests/test_init.py#test_the_scaffolded_readme_links_only_files_the_scaffold_writes @sha256:1ac2b790120d -->
+- **the-review-queue-explains-why-a-name-matched#check-the-rule-before-reporting-a-bug** — The root guidance written by `irminsul init` SHALL ask agents to check the rule and inputs before calling a result wrong and to distinguish a disagreement with the rule from a failure to follow it. (provenance: code; [RFC](../rfcs/the-review-queue-explains-why-a-name-matched.md))
+  <!-- anchor: tests/test_init.py#test_init_asks_agents_to_check_the_rule_before_reporting_a_tool_bug @sha256:485d1b7910ad -->
