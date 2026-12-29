@@ -78,6 +78,7 @@ implements:
   - a-layers-folder-places-the-docs-directly-in-it
   - a-doc-is-read-through-its-one-parse
   - a-source-file-has-one-claim
+  - a-change-to-the-foundation-asks-for-the-owners-sign-off
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -247,6 +248,20 @@ A base configuration that does not load is read back through its history. `_base
 <!-- anchor: tests/test_diff_integrity.py#test_a_rewritten_decision_is_quoted_where_it_differs @sha256:5cd76d63e459 -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_line_above_a_rule_does_not_hide_a_rewrite_of_the_decision @sha256:54c9f79c1dc5 -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_on_the_decision_heading_does_not_hide_a_rewrite_of_the_decision @sha256:5c48c08fe84e -->
+
+`diff-integrity/foundation-changed` compares the body of each doc in the foundation layer at the merge base with where the change ends. `_foundation_changes` reads both through `_body_wording`, which leaves out frontmatter and comments, so an anchor added, retargeted or re-pinned is no change, and then, as `decision-rewritten` does, white space, backticks and an inline link's target. A doc added, deleted, or moved into or out of the layer is reported, except a doc that the change that adopts Irminsul, as `_adopting` judges it, adds to the layer or moves into it: that change is still told of an edit or removal of a foundation doc its base held. A rename inside the layer, once git sees it, is read at its old path, and a doc written where the renamed one was is compared with what the base held there.
+<!-- anchor: tests/test_diff_integrity.py#test_prose_put_inside_a_comment_is_reported @sha256:6000a58014f6 -->
+<!-- anchor: tests/test_diff_integrity.py#test_adopting_irminsul_is_not_told_of_the_foundation_docs_it_adds @sha256:ab573a68dbe7 -->
+<!-- anchor: tests/test_diff_integrity.py#test_adopting_irminsul_is_not_told_of_a_doc_it_moves_into_the_foundation @sha256:d4186c991ead -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_repository_that_already_uses_irminsul_is_told_of_a_new_foundation_doc @sha256:b698d4fa8246 -->
+<!-- anchor: tests/test_diff_integrity.py#test_adopting_irminsul_is_told_of_a_change_to_a_foundation_doc_it_found @sha256:89e14e59111f -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_doc_written_where_a_renamed_foundation_doc_was_is_reported @sha256:4ddac290d4a8 -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_narrowed_non_goal_is_a_hint_naming_the_doc @sha256:16660e2f1c60 -->
+<!-- anchor: tests/test_diff_integrity.py#test_an_edit_that_leaves_the_body_prose_is_not_reported @sha256:dfb739113630 -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_new_foundation_doc_is_reported @sha256:9a5c15bc3e91 -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_deleted_foundation_doc_is_reported @sha256:e9fa665a67bb -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_doc_moved_across_the_foundation_boundary_is_reported @sha256:4d81dbb6c33a -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_foundation_doc_renamed_inside_the_layer_is_not_reported @sha256:583963e538b6 -->
 
 Three removal seals are answered by a trailer, and each names what was removed as its subject, because the trailer step matches a finding by its path and its subject, and one doc can lose two things in one change. `diff-integrity/anchor-removed` names the anchor as `path#symbol`, or as the bare path when it bound a whole file. `diff-integrity/inventory-removed` names the entry as `source#kind`, since a doc may hold two entries on one source. `diff-integrity/implemented-rfc-removed` names the RFC's own path, which is the trailer's path too, so folding an implemented RFC into a decision record has an answer. Without a trailer each stays an error, and a trailer that names one of two removed anchors leaves the other one.
 <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_pruned_paragraph_is_info_quoting_its_reason @sha256:bf7bb4ab1528 -->
@@ -532,3 +547,10 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
 - **a-source-file-has-one-claim#ownership-has-no-tie-break** — Every reader that asks which doc owns a source file SHALL get every doc whose claim matches it, with no ranking among them. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
   <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:200f31253f7e -->
   <!-- anchor: tests/test_source_ownership_readers.py#test_every_reader_names_both_docs_that_claim_a_file @sha256:f43a228299e2 -->
+- **a-change-to-the-foundation-asks-for-the-owners-sign-off#foundation-edit-is-reported** — Under `--diff`, a foundation doc whose body prose differs between the merge base and the working tree SHALL be reported as `diff-integrity/foundation-changed`, a hint, naming the doc, and so SHALL a foundation doc the change deletes or moves out of the layer. A change to a doc's frontmatter alone SHALL NOT be reported, nor SHALL a doc added to the layer by a change whose merge base holds neither an Irminsul config nor a baseline. (provenance: code; [RFC](../rfcs/a-change-to-the-foundation-asks-for-the-owners-sign-off.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_foundation_changes @sha256:9e6cc3efc0e6 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_narrowed_non_goal_is_a_hint_naming_the_doc @sha256:16660e2f1c60 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_an_edit_that_leaves_the_body_prose_is_not_reported @sha256:dfb739113630 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_adopting_irminsul_is_not_told_of_the_foundation_docs_it_adds @sha256:ab573a68dbe7 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_deleted_foundation_doc_is_reported @sha256:e9fa665a67bb -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_doc_moved_across_the_foundation_boundary_is_reported @sha256:4d81dbb6c33a -->

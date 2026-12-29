@@ -85,6 +85,11 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- Under `--diff`, a doc in the foundation layer whose body prose changed, or that was added,
+  deleted or moved into or out of the layer, is `diff-integrity/foundation-changed`, a hint. A
+  commit trailer naming the doc answers it, once the owner agreed to the change. A change to
+  frontmatter or comments alone, such as a re-pin or a new anchor, is not reported, nor is a doc
+  added to the layer, or moved into it, by the change that adopts Irminsul.
 - A decision record lists what it decides about under `governs:`: a path or glob, `path#part`,
   `component:<id>`, `check:<name>` or a setting's dotted name, with `!` to take files or a part
   out. `adr-structure/missing-governs` fails the run on a stable record whose list is absent, empty or
