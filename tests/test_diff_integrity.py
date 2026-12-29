@@ -2828,6 +2828,16 @@ def test_one_item_cannot_stand_for_a_dated_and_an_undated_one(tmp_path: Path) ->
     assert _seals(tmp_path, base) == ["changes-rewritten"]
 
 
+def test_an_undated_item_does_not_take_the_place_of_a_dated_one_with_its_words(
+    tmp_path: Path,
+) -> None:
+    dated = "- 2024-01-05: Raised the cache.\n"
+    now_dated = "- 2024-01-06: Raised the cache.\n"
+    base = _record_change(tmp_path, _LOGGED + _UNDATED + dated, _LOGGED + dated + now_dated)
+
+    assert _seals(tmp_path, base) == []
+
+
 @pytest.mark.parametrize("status", ["draft", "deprecated"])
 def test_deleting_a_record_that_was_not_stable_is_not_reported(tmp_path: Path, status: str) -> None:
     base = _record_change(tmp_path, _LOGGED.replace("status: stable", f"status: {status}"), None)

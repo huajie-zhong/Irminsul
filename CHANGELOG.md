@@ -961,7 +961,9 @@ making a feature, a refactor and an RFC-driven change in it.
   each and a re-pin of it answers. No file of this repository is among them.
 - A decision record that already closes with a `## Changes` of another shape fails `irminsul
   check` on `adr-structure/malformed-changes`. Make it the record's last `##` section, open each
-  item with its day and a colon, `- YYYY-MM-DD: ...`, and order the items by date.
+  item with its day and a colon, `- YYYY-MM-DD: ...`, and order the items by date. Leave the
+  words of an item already merged as they are, a day in another form included, and put the date
+  before them: `diff-integrity/changes-rewritten` reports a word that is gone.
 - A change that rewrites the `## Decision` of a stable decision record fails `irminsul check
   --diff`, where it warned, until the record gains a dated item in `## Changes` and a commit
   carries the trailer the finding prints. The `docs/decisions/INDEX.md` that an earlier version

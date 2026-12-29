@@ -180,8 +180,9 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "since. Rewrapping an item, moving it, retargeting a link in it and reducing an inline "
         "link to its text change no word of it. An item that opened with no `YYYY-MM-DD:` "
         "date at the base may gain one, as `adr-structure/malformed-changes` asks: put it "
-        "before the item's words, in place of a day written without the colon, and keep the "
-        "rest. A record the change deletes has no item compared."
+        "before the item's words, in place of a `YYYY-MM-DD` day written without the colon, "
+        "and keep the rest, a day in another form included. A record the change deletes has "
+        "no item compared."
     ),
     CODE_OWNER_CHANGED: (
         "A source file moved from one doc's `describes` to another's, and the doc that "
@@ -1283,7 +1284,7 @@ def _renamed_record(
     base_ref: str,
     retargeted: Callable[[str, str, str, Callable[[str], str]], bool],
 ) -> list[Finding]:
-    """What a sealed record's move to `new_path` weakened, if anything.
+    """What a record's move to `new_path` weakened, if anything.
 
     The move itself is allowed — a record is named by the slug of its title, so retitling
     one renames its file — but the content that arrives at the new path is still held to

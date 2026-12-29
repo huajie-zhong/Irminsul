@@ -1758,6 +1758,17 @@ undeletable, since no trailer answers `changes-rewritten`. Amend the requirement
 record's items are not compared, or give the deletion a trailer, before the RFC is finalized; the
 choice is the owner's.
 
+### `an-anchor-in-a-changes-item-outlives-its-code`
+
+`diff-integrity/changes-rewritten` holds a merged item of a record's `## Changes` to its words,
+and an anchor marker's target is among them. Once a change deletes or renames the code such an
+item anchors, keeping the marker is `claim-anchor/missing-symbol` and removing it is
+`changes-rewritten`, an error no trailer answers (reproduced by a review, 2026-12-28). A re-pin of
+such a marker is read as no edit, except where an unindented continuation line stands before a
+marker indented by four spaces, or one item indents one marker with tabs and another with spaces.
+No record of this repository anchors code in an item. Leaving markers out of the comparison before
+the list marker is cut would close both.
+
 ### `after-edit-names-plain-check-when-it-could-not-compare`
 
 When `context --after-edit` judged a range and could not compare it, as in the two-repository
