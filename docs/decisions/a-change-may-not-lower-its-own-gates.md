@@ -153,4 +153,7 @@ exit status cannot be listed.
   layer alone and a list can read more as well as less, so three settings have one and a
   change to it is `unreviewed-setting-change`.
 - 2026-12-28: Carried out [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
-  a file dropped from `paths.history_docs` is `extra-doc-removed`, on disk or not.
+  a file dropped from `paths.history_docs` is `extra-doc-removed`, on disk or not, the code the
+  RFC's requirement names. Its acceptance, on 2026-10-29, came while a dropped guidance file was
+  that hint too; one still on disk has since become `files-dropped`, so the two are no longer
+  sealed alike.
