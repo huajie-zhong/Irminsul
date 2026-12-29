@@ -5,12 +5,15 @@ status: stable
 describes: []
 rfc_state: accepted
 affects:
+  - adoption-record
   - anchors
+  - baseline
   - checks
   - cli
   - context
   - docgraph
   - git
+  - init
   - new-list-regen
 resolved_by: docs/decisions/code-is-named-in-code-spans-and-bound-by-anchors.md
 summary: A path a doc names exists when git lists it or the source walk holds it, not when a file happens to be on one machine's disk, so the same tree gives the same findings everywhere.
