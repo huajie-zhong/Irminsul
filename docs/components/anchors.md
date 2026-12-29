@@ -355,7 +355,7 @@ a second function the same paragraph describes, and a behaviour changed through 
 anchor names is not seen. Anchoring each name a paragraph depends on is the answer;
 nothing derives that set.
 <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_part_marker_in_markdown_is_a_comment_of_its_body @sha256:4d7c3c8752b4 -->
-<!-- anchor: tests/test_binding.py#test_a_history_file_a_source_root_holds_is_not_offered @sha256:849f0681ffcd -->
+<!-- anchor: tests/test_binding.py#test_a_history_file_a_source_root_holds_is_not_offered @sha256:013027b54f51 -->
 
 `--stale` lists pins and fails nothing: a pin it lists stays stale until someone re-reads
 the prose and re-pins it, and no gate asks whether anyone ran it. It reads only what is

@@ -71,6 +71,8 @@ A **history file** records past releases, as a changelog does, so it names remov
 A file that `paths.extra_docs` and `paths.history_docs` both name is refused at load with exit 2, because the two are judged differently. A doc of the graph stays a doc when `paths.history_docs` names it, and a guidance file read without a setting, such as `docs/CONTRIBUTING.md`, stays guidance, so naming either there exempts it from no check. A history file that is not UTF-8 is skipped without a finding, where a guidance file is `retired-references/guidance-unreadable`.
 <!-- anchor: tests/test_extra_docs.py#test_a_file_in_both_lists_is_refused_at_load @sha256:95d4f95d5181 -->
 <!-- anchor: tests/test_extra_docs.py#test_a_doc_or_a_guidance_file_named_as_history_is_still_judged_as_one @sha256:e8823030371c -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_doc_or_a_guidance_file_named_as_history_is_still_searched @sha256:37f23a114631 -->
+<!-- anchor: tests/test_review_rewritten_copy.py#test_a_doc_or_a_guidance_file_named_as_history_is_still_searched @sha256:3c203621c4a7 -->
 
 ## Layers
 
