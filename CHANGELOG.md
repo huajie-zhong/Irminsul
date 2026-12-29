@@ -85,6 +85,8 @@ making a feature, a refactor and an RFC-driven change in it.
   `component:<id>`, `check:<name>` or a setting's dotted name, with `!` to take files or a part
   out. `adr-structure/missing-governs` fails the run on a stable record whose list names nothing,
   and `adr-structure/unresolved-governs` on an entry that names nothing.
+- `uniqueness/duplicate-governance` fails the run when two stable decision records govern one
+  file, part of a file or setting, and prints the edit that leaves it to either record.
 - `uniqueness/duplicate-claim` is reported for every source file that the `describes:` of two or
   more docs match, where it was reported only when their patterns were equally specific. A parent
   that claims `src/**` over a child that claims `src/a.py` is an error now. The message names each

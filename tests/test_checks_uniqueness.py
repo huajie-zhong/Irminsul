@@ -10,12 +10,20 @@ from typing import Any
 import pytest
 
 from irminsul.checks import Severity
-from irminsul.checks.uniqueness import CODE_UNDOCUMENTED_FILE, UniquenessCheck, claims_for
+from irminsul.checks.adr_structure import AdrStructureCheck
+from irminsul.checks.uniqueness import (
+    CODE_DUPLICATE_GOVERNANCE,
+    CODE_UNDOCUMENTED_FILE,
+    UniquenessCheck,
+    claims_for,
+)
+from irminsul.governs import stable_records
 
 from .conftest import (
     check_codes,
     component_doc,
     findings_of,
+    line_of,
     load_graph,
     replace_text,
     run_check,
@@ -236,3 +244,186 @@ def test_an_owner_is_whatever_the_caller_keys_its_patterns_by() -> None:
         "src/a.py": [("one", ("src/*.py",))],
         "src/b.py": [("two", ("src/b.py",))],
     }
+
+
+_PARTS = (
+    "_SEALS = 1\n\n\ndef _baseline_ratchet():\n    pass\n\n\n"
+    "class Check:\n    def run(self):\n        pass\n\n\nclass Checks:\n    enabled = 1\n"
+)
+
+
+def _record(root: Path, doc_id: str, *entries: str, status: str = "stable") -> None:
+    write(
+        root,
+        f"docs/decisions/{doc_id}.md",
+        "\n".join(
+            ["---", f"id: {doc_id}", f"title: {doc_id}", f"status: {status}", "describes: []"]
+            + ["governs:"]
+            + [f"  - '{entry}'" for entry in entries]
+            + ["---", "", f"# {doc_id}", ""]
+        ),
+    )
+
+
+def _records(tmp_path: Path, **records: tuple[str, ...]) -> Path:
+    root = tmp_path / "r"
+    write_config(root, source_roots=["src"])
+    write(root, "src/diff.py", _PARTS)
+    write(
+        root,
+        "docs/guide.md",
+        "# Guide\n\n## One\n\n### Two\n\n## Three\n",
+    )
+    for name, entries in records.items():
+        _record(root, name, *entries)
+    return root
+
+
+def _overlapping(root: Path) -> list[str]:
+    return [
+        finding.message.split("'")[1]
+        for finding in _run(root)
+        if finding.code == CODE_DUPLICATE_GOVERNANCE
+    ]
+
+
+def test_a_part_inside_a_file_another_record_governs_is_reported(tmp_path: Path) -> None:
+    root = _records(tmp_path, a=("src/diff.py",), b=("src/diff.py#_baseline_ratchet",))
+
+    [finding] = [f for f in _run(root) if f.code == CODE_DUPLICATE_GOVERNANCE]
+
+    assert finding.severity == Severity.error
+    assert finding.message == (
+        "'src/diff.py#_baseline_ratchet' is governed by two decision records: "
+        "docs/decisions/a.md (`src/diff.py`) and "
+        "docs/decisions/b.md (`src/diff.py#_baseline_ratchet`)"
+    )
+    assert finding.path == Path("docs/decisions/b.md")
+    assert finding.line == line_of(root, "docs/decisions/b.md", "- 'src/diff.py#")
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        (("src/diff.py#_SEALS",), ("src/diff.py#_baseline_ratchet",)),
+        (("src/diff.py", "!src/diff.py#_baseline_ratchet"), ("src/diff.py#_baseline_ratchet",)),
+        (("src/diff.py#Check",), ("src/diff.py#Checks.enabled",)),
+        (("checks.external_links",), ("checks.enabled",)),
+        (("docs/guide.md#two",), ("docs/guide.md#three",)),
+    ],
+    ids=["two-parts", "carved-out", "alike", "two-settings", "two-sections"],
+)
+def test_two_records_that_share_nothing_are_not_reported(
+    tmp_path: Path, first: tuple[str, ...], second: tuple[str, ...]
+) -> None:
+    root = _records(tmp_path, a=first, b=second)
+
+    assert _overlapping(root) == []
+    assert [len(governs.items) for _, governs in stable_records(load_graph(root))] == [1, 1]
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "shared"),
+    [
+        ("checks.external_links", "checks.external_links.ttl_hours", None),
+        ("src/diff.py#Check", "src/diff.py#Check.run", None),
+        ("docs/guide.md#one", "docs/guide.md#two", None),
+        ("src/diff.py", "src/diff.py", "src/diff.py"),
+    ],
+    ids=["table-and-setting", "class-and-method", "nested-sections", "one-file"],
+)
+def test_what_both_records_cover_is_reported(
+    tmp_path: Path, first: str, second: str, shared: str | None
+) -> None:
+    root = _records(tmp_path, a=(first,), b=(second,))
+
+    assert _overlapping(root) == [shared or second]
+
+
+def test_a_draft_and_a_superseded_record_join_no_overlap(tmp_path: Path) -> None:
+    root = _records(tmp_path, a=("src/diff.py",))
+    _record(root, "draft", "src/diff.py", status="draft")
+    _record(root, "old", "src/diff.py", status="deprecated")
+
+    assert _overlapping(root) == []
+
+
+def test_each_pair_of_three_records_is_reported_once(tmp_path: Path) -> None:
+    root = _records(tmp_path, a=("src/diff.py",), b=("src/diff.py",), c=("src/diff.py",))
+
+    pairs = [
+        (finding.path.stem, finding.message.split("decisions/")[1].split(".md")[0])
+        for finding in _run(root)
+        if finding.code == CODE_DUPLICATE_GOVERNANCE and finding.path is not None
+    ]
+
+    assert sorted(pairs) == [("b", "a"), ("c", "a"), ("c", "b")]
+
+
+def _apply(record: Path, edit: str) -> None:
+    text = record.read_text(encoding="utf-8")
+    added = re.fullmatch(r"add `(.+)` after `(.+)`", edit)
+    if added:
+        new, after = added[1], added[2]
+        assert f"  - '{after}'\n" in text
+        text = text.replace(f"  - '{after}'\n", f"  - '{after}'\n  - {new}\n")
+    else:
+        removed = re.fullmatch(r"remove `(.+)`", edit)
+        assert removed, edit
+        text = text.replace(f"  - '{removed[1]}'\n", "")
+    record.write_text(text, encoding="utf-8")
+
+
+def _held(root: Path) -> dict[str, set[str]]:
+    return {
+        node.id: {item.shown for item in governs.items}
+        for node, governs in stable_records(load_graph(root))
+    }
+
+
+@pytest.mark.parametrize(
+    ("wide", "narrow"),
+    [
+        ("src/**", "src/x/*.py"),
+        ("*.md", "/AGENTS.md"),
+        ("AGENTS.md", "/AGENTS.md"),
+        ("src/*.py", "src/?id?.py"),
+        ("src/diff.py#Check", "src/diff.py#Check.run"),
+    ],
+    ids=["narrower-glob", "root-file", "bare-name", "glob-characters", "method"],
+)
+def test_the_suggested_edit_leaves_only_the_shared_item(
+    tmp_path: Path, wide: str, narrow: str
+) -> None:
+    root = _records(tmp_path, a=(wide,), b=(narrow,))
+    for extra in ("AGENTS.md", "docs/x/AGENTS.md", "src/[id].py", "src/x/one.py", "src/x/two.py"):
+        write(root, extra, "")
+    before = _held(root)
+    shared = _overlapping(root)
+    assert shared
+
+    for _ in shared:
+        found = [f for f in _run(root) if f.code == CODE_DUPLICATE_GOVERNANCE]
+        if not found:
+            break
+        assert found[0].suggestion is not None
+        edit = found[0].suggestion.split("in docs/decisions/a.md, ")[1].split("; or in ")[0]
+        _apply(root / "docs/decisions/a.md", edit)
+
+    assert _overlapping(root) == []
+    after = _held(root)
+    assert after["b"] == before["b"]
+    assert after["a"] == before["a"] - set(shared)
+    assert [
+        f.code
+        for f in run_check(AdrStructureCheck, root)
+        if f.code == "adr-structure/unresolved-governs"
+    ] == []
+
+
+def test_a_part_left_in_a_wider_record_is_reported_and_a_carved_out_one_is_not(
+    fixture_repo: Callable[[str], Path],
+) -> None:
+    root = fixture_repo("records-govern-one-item")
+
+    assert _overlapping(root) == ["src/rates.py#round_up"]

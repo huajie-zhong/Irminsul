@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Sequence
 from functools import cache
+from itertools import combinations
 from pathlib import Path
 from typing import ClassVar
 
@@ -23,6 +24,8 @@ from irminsul.checks.globs import inclusions
 from irminsul.config import IrminsulConfig
 from irminsul.declared_tests import governed_as_test
 from irminsul.docgraph import DocGraph, DocNode
+from irminsul.frontmatter import entry_line
+from irminsul.governs import give_up, overlaps, stable_records
 from irminsul.languages import LANGUAGE_REGISTRY
 
 
@@ -60,6 +63,7 @@ Claim = tuple[DocNode, tuple[str, ...]]
 
 CODE_DUPLICATE_CLAIM = "uniqueness/duplicate-claim"
 CODE_UNDOCUMENTED_FILE = "uniqueness/undocumented-file"
+CODE_DUPLICATE_GOVERNANCE = "uniqueness/duplicate-governance"
 
 
 def claims_for[K](
@@ -150,10 +154,15 @@ class UniquenessCheck:
             "guess: there, every managed file the record does not except needs an owner, "
             "wherever it sits."
         ),
+        CODE_DUPLICATE_GOVERNANCE: (
+            "Two stable decision records govern one file, part of a file or setting, so a reader "
+            "of either misses what the other decided."
+        ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
         CODE_DUPLICATE_CLAIM: FindingClass.certain,
         CODE_UNDOCUMENTED_FILE: FindingClass.certain,
+        CODE_DUPLICATE_GOVERNANCE: FindingClass.certain,
     }
 
     def run(self, graph: DocGraph) -> list[Finding]:
@@ -189,6 +198,8 @@ class UniquenessCheck:
                     ),
                 )
             )
+
+        out.extend(self._duplicate_governance(graph))
 
         # Covered directories: parents of every claimed file.
         covered_dirs = _covered_dirs(claims_by_file.keys())
@@ -230,6 +241,33 @@ class UniquenessCheck:
                 )
             )
 
+        return out
+
+    def _duplicate_governance(self, graph: DocGraph) -> list[Finding]:
+        assert graph.repo_root is not None
+        out: list[Finding] = []
+        for (first, mine), (later, theirs) in combinations(stable_records(graph), 2):
+            one, two = first.path.as_posix(), later.path.as_posix()
+            for item, held, also in overlaps(mine, theirs):
+                out.append(
+                    Finding(
+                        check=self.name,
+                        code=CODE_DUPLICATE_GOVERNANCE,
+                        severity=Severity.error,
+                        path=later.path,
+                        doc_id=later.id,
+                        line=entry_line(graph.repo_root / later.path, "governs", also.entry),
+                        message=(
+                            f"'{item.shown}' is governed by two decision records: {one} "
+                            f"(`{held.entry}`) and {two} (`{also.entry}`)"
+                        ),
+                        suggestion=(
+                            "keep it in the record that decides about it, and take it out of the "
+                            f"other: in {one}, {give_up(held, also, item)}; or in {two}, "
+                            f"{give_up(also, held, item)}"
+                        ),
+                    )
+                )
         return out
 
 
