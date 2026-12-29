@@ -3,7 +3,7 @@ id: a-history-file-is-checked-for-its-links
 title: "A history file is checked for its links"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - anchors
   - baseline

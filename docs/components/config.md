@@ -2,7 +2,6 @@
 id: config
 title: Config
 status: stable
-summary: "`irminsul.toml` schema."
 describes:
   - src/irminsul/config.py
 depends_on:
@@ -13,6 +12,9 @@ owns_tests:
   - tests/test_config.py
   - tests/test_extra_docs.py
   - tests/test_layer_rules.py
+summary: "`irminsul.toml` schema."
+implements:
+  - a-history-file-is-checked-for-its-links
 inventory:
   - kind: config-keys
     source: src/irminsul/config.py
@@ -110,3 +112,9 @@ Each field is refused rather than repaired when it cannot mean one thing, and `S
 ## Scope & Limitations
 
 Config declares where files live and which checks are active — it does not validate source file contents. `find_config()` walks upward from the invocation directory but does not scan sibling directories or auto-discover projects; a command whose `--path` sits below the directory holding `irminsul.toml` exits 2 and names that directory, because the doc tree it would read is the wrong one. Explicit source roots may resolve outside the config repository; discovered symlink entries are still contained to the root that selected them.
+
+## Implemented requirements
+
+- **a-history-file-is-checked-for-its-links#guidance-or-history-not-both** — Loading a config whose `paths.extra_docs` and `paths.history_docs` name one file SHALL fail with an error naming it. (provenance: code; [RFC](../rfcs/a-history-file-is-checked-for-its-links.md))
+  <!-- anchor: src/irminsul/config.py#Paths._guidance_or_history @sha256:0d5f73ccfc3e -->
+  <!-- anchor: tests/test_extra_docs.py#test_a_file_in_both_lists_is_refused_at_load @sha256:95d4f95d5181 -->

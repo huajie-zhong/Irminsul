@@ -2,17 +2,19 @@
 id: refs
 title: Refs backlink query
 status: stable
-summary: Every doc, guidance file and history file that names or links to a doc or a Markdown file, from the current DocGraph.
+describes:
+  - src/irminsul/refs.py
 depends_on:
   - checks
   - docgraph
   - frontmatter
   - user-errors
-describes:
-  - src/irminsul/refs.py
 owns_tests:
   - tests/test_cli_refs.py
   - tests/test_refs_unit.py
+summary: Every doc, guidance file and history file that names or links to a doc or a Markdown file, from the current DocGraph.
+implements:
+  - a-history-file-is-checked-for-its-links
 ---
 
 # Refs backlink query
@@ -28,3 +30,9 @@ It answers for docs, guidance files and other Markdown files. A code name has no
 ## Scope & Limitations
 
 A rename blast-radius result is only as complete as the frontmatter and links it reads: a doc named only in prose returns nothing. It reads the docs, the guidance files and the history files, so a link in Markdown outside all three, such as this repository's `BACKLOG.md`, is not found.
+
+## Implemented requirements
+
+- **a-history-file-is-checked-for-its-links#refs-lists-history-file-links** — `irminsul refs <doc>` SHALL list each link to that doc from a file `paths.history_docs` names among its weak hits. (provenance: code; [RFC](../rfcs/a-history-file-is-checked-for-its-links.md))
+  <!-- anchor: src/irminsul/refs.py#_weak_refs_to @sha256:3d7b7bb8505d -->
+  <!-- anchor: tests/test_refs_unit.py#test_a_link_in_a_history_file_is_a_weak_hit_without_a_doc_id @sha256:2bedee38f69c -->

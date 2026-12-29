@@ -79,6 +79,7 @@ implements:
   - a-doc-is-read-through-its-one-parse
   - a-source-file-has-one-claim
   - a-change-to-the-foundation-asks-for-the-owners-sign-off
+  - a-history-file-is-checked-for-its-links
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -556,3 +557,10 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_diff_integrity.py#test_adopting_irminsul_is_not_told_of_the_foundation_docs_it_adds @sha256:ab573a68dbe7 -->
   <!-- anchor: tests/test_diff_integrity.py#test_a_deleted_foundation_doc_is_reported @sha256:e9fa665a67bb -->
   <!-- anchor: tests/test_diff_integrity.py#test_a_doc_moved_across_the_foundation_boundary_is_reported @sha256:4d81dbb6c33a -->
+- **a-history-file-is-checked-for-its-links#history-file-links-checked** — `links` SHALL report a local link to a missing file, and a link to a missing heading, in each file `paths.history_docs` names, as it does in a guidance file. (provenance: code; [RFC](../rfcs/a-history-file-is-checked-for-its-links.md))
+  <!-- anchor: src/irminsul/checks/links.py#LinksCheck._guidance_file_findings @sha256:7426dd1191ad -->
+  <!-- anchor: tests/test_extra_docs.py#test_a_changelog_is_a_history_file_unless_a_setting_says_otherwise @sha256:bd7204039f22 -->
+  <!-- anchor: tests/test_extra_docs.py#test_a_history_files_link_to_a_missing_heading_is_reported @sha256:1470a0b57538 -->
+- **a-history-file-is-checked-for-its-links#history-file-removal-sealed** — Under `--diff`, a change that removes a file from `paths.history_docs` SHALL be reported, naming `paths.history_docs`: as `diff-integrity/files-dropped` while the file is still on disk and is read neither as a doc nor as a guidance file, and as `diff-integrity/extra-doc-removed` otherwise. (provenance: code; [RFC](../rfcs/a-history-file-is-checked-for-its-links.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_Disk.history_doc @sha256:d4accd7bf9e4 -->
+  <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_file_taken_off_the_history_list_is_reported_under_the_name_of_the_list @sha256:23fb860da74e -->

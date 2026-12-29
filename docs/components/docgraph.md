@@ -28,6 +28,7 @@ summary: The in-memory model of the docs tree every check receives, the layout o
 implements:
   - every-warning-hint-has-an-answer
   - a-doc-is-read-through-its-one-parse
+  - a-history-file-is-checked-for-its-links
 ---
 
 # DocGraph
@@ -159,3 +160,10 @@ The graph is kept independent of individual checks, so the shared representation
   <!-- anchor: tests/test_no_reader_compiles_its_own_markdown_pattern.py#test_no_module_but_the_layout_holds_a_pattern_that_reads_a_fence_a_span_or_a_heading @sha256:447c9c010fdc -->
   <!-- anchor: tests/test_no_reader_compiles_its_own_markdown_pattern.py#test_a_module_that_gains_a_pattern_for_what_the_layout_reads_is_named @sha256:9798be4e99bc -->
   <!-- anchor: tests/test_no_reader_compiles_its_own_markdown_pattern.py#test_a_pattern_that_matches_no_sample_whole_or_matches_anything_is_passed_over @sha256:acb66015dc06 -->
+- **a-history-file-is-checked-for-its-links#history-file-read-for-links-alone** — `code-references`, `retired-references`, `glossary-discipline`, the ignore-comment pass and `list review` SHALL NOT read a file that `paths.history_docs` names, unless it is a doc of the graph or a file read as guidance without `paths.extra_docs`, which they SHALL read as they do when the list does not name it. (provenance: code; [RFC](../rfcs/a-history-file-is-checked-for-its-links.md))
+  <!-- anchor: src/irminsul/docgraph.py#DocGraph.guidance_files @sha256:8c1da4dbb369 -->
+  <!-- anchor: tests/test_extra_docs.py#test_a_history_file_is_judged_by_no_check_of_prose_and_as_guidance_by_each @sha256:6e77e70563a8 -->
+  <!-- anchor: tests/test_extra_docs.py#test_a_history_files_sentences_are_not_reviewed @sha256:20d6b4e2243f -->
+  <!-- anchor: tests/test_extra_docs.py#test_a_doc_or_a_guidance_file_named_as_history_is_still_judged_as_one @sha256:e8823030371c -->
+  <!-- anchor: tests/test_checks_code_references.py#test_a_doc_or_a_guidance_file_named_as_history_is_still_searched @sha256:37f23a114631 -->
+  <!-- anchor: tests/test_review_rewritten_copy.py#test_a_doc_or_a_guidance_file_named_as_history_is_still_searched @sha256:3c203621c4a7 -->
