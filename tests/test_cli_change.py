@@ -17,6 +17,7 @@ from irminsul.git.changes import option_refusal
 
 from .conftest import (
     commit_all,
+    file_bytes,
     findings_of,
     invoke,
     invoke_json,
@@ -579,6 +580,35 @@ def test_the_item_an_acceptance_adds_answers_the_decision_edit(repo: Path) -> No
     assert code == 0, output
     assert "Irminsul-Reviewed" not in output
     assert findings_of(repo, "diff-integrity/decision-rewritten", "--diff", "HEAD~1") == []
+
+
+def test_finalize_leaves_the_rfc_as_it_is_when_a_component_doc_cannot_be_written(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seed_repo(repo, "init")
+    owner = repo / "docs" / "components" / "auth.md"
+    before = file_bytes(repo / "docs")
+    write_atomic = fix_module.write_atomic
+
+    def refuse(target: Path, text: str) -> None:
+        if target.samefile(owner):
+            raise PermissionError("read-only")
+        write_atomic(target, text)
+
+    monkeypatch.setattr(fix_module, "write_atomic", refuse)
+    code, output = invoke(
+        repo,
+        "change",
+        "finalize",
+        "0001-accepted-good",
+        "--anchor",
+        "sso-login=app/auth/login.py#login",
+        "--confirm",
+    )
+
+    assert code == 1, output
+    assert "aborted before the lifecycle transition; rfc_state unchanged" in output
+    assert file_bytes(repo / "docs") == before
 
 
 def test_an_acceptance_lists_and_counts_the_edits_of_both_files(repo: Path) -> None:

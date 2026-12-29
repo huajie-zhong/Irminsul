@@ -120,6 +120,19 @@ def test_a_describes_of_exclusions_alone_is_no_source(tmp_path: Path) -> None:
     assert [f.code for f in _run(repo)] == ["inventory-drift/no-source-glob"]
 
 
+def test_a_pattern_that_does_not_compile_adds_no_file_to_the_surface(tmp_path: Path) -> None:
+    repo = _repo(tmp_path, items=["alpha"], source=None)
+    doc = repo / "docs" / "components" / "cli.md"
+    text = doc.read_text(encoding="utf-8")
+    write(
+        repo, "docs/components/cli.md", text.replace("[src/cli.py]", '[src/cli.py, "src/[z-a].py"]')
+    )
+    assert _run(repo) == []
+
+    write(repo, "docs/components/cli.md", text.replace("[src/cli.py]", '["src/[z-a].py"]'))
+    assert [f.code for f in _run(repo)] == ["inventory-drift/item-not-found"]
+
+
 def test_complete_flags_new_uncovered(tmp_path: Path) -> None:
     findings = _run(_repo(tmp_path, items=["alpha"], complete=True))
     assert all(f.severity == Severity.error for f in findings)

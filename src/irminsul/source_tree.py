@@ -16,6 +16,7 @@ from pathspec import GitIgnoreSpec
 
 from irminsul.checks.globs import SourceWalkResult, walk_configured_source_files
 from irminsul.config import IrminsulConfig
+from irminsul.declared_tests import readable_pattern
 from irminsul.git.listed import with_directories
 from irminsul.inventory import get_extractor
 from irminsul.inventory.base import SourceReader, SurfaceItem
@@ -120,7 +121,7 @@ class SourceTree(SourceReader):
                 return ()
             files = self.files
             if globs:
-                spec = GitIgnoreSpec.from_lines(list(globs))
+                spec = GitIgnoreSpec.from_lines(filter(readable_pattern, globs))
                 files = [(path, display) for path, display in files if spec.match_file(display)]
             self._surfaces[key] = tuple(extractor.extract(files, self))
         return self._surfaces[key]

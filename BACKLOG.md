@@ -1075,16 +1075,21 @@ means, in `resolve_owns_tests`, so that every reader names it at once. Either ch
 answers another question, which docs to read when a test changes, and matches a pattern or a
 directory on purpose, so `resolve_owns_tests` does not serve it.
 
-### `a-pattern-that-does-not-compile-ends-the-run`
+### `an-exclusion-that-does-not-compile-goes-unreported`
 
-A `describes:` entry gitignore cannot read, such as `"!"` or one that ends in a backslash, ends
-`irminsul check` in a `GitIgnorePatternError` traceback from `claims_for` in
-`src/irminsul/checks/uniqueness.py` (run on 2026-12-28; it did so before exclusions too), and an
-inverted range such as `src/[z-a].py` in a `PatternError`. `test_reference_spec` in
-`src/irminsul/declared_tests.py` already has the rule for a test entry: one that does not
-compile matches nothing. With the same reading, `globs/empty-describes-pattern` would report a
-glob that does not compile; an entry that starts with `!` and does not compile would exclude
-nothing and go unreported, as one that matches nothing does.
+A `describes:` entry that starts with `!` and does not compile as a gitignore pattern, such as
+`"!"` or `"!src/[z-a].py"`, leaves out nothing, and no check says so: `globs/empty-describes-pattern` does
+not report an exclusion that matches no file. Reporting one that cannot be read would change what
+that code covers.
+
+### `a-pattern-outside-describes-that-does-not-compile-ends-the-run`
+
+A pattern that does not compile, such as `src/[z-a].py`, ends `irminsul check` in a `PatternError`
+traceback when it is an entry of `paths.source_includes`, `paths.source_excludes`,
+`paths.test_patterns` or `checks.schema_leak.protected_paths`, or a glob of `surface.rules` (run
+on 2026-12-29). The config schema could refuse it when it loads, which changes what a valid config
+is. A line of the repository's own `.gitignore` does it too, and there the matcher is wrong and not
+the line: git reads `[z-a].tmp`.
 
 ### `an-exclusion-can-leave-a-folder-with-no-doc-unreported`
 
@@ -1198,14 +1203,13 @@ smallest set found that must stay inside functions, the best of 40,000 random or
 measured with it, which would shorten that set, were not built, by the owner's choice on
 2026-12-10. Tightening the rule changes what the test holds, so it is the owner's call.
 
-### `the-abort-of-change-finalize-is-held-by-no-test`
+### `a-folder-split-out-of-a-wider-glob-is-given-up-file-by-file`
 
-`change_finalize` in `src/irminsul/cli.py` applies the fixes to an RFC's component docs
-before the fixes to the RFC itself, and when one of the first fails it prints `aborted
-before the lifecycle transition; rfc_state unchanged` and exits 1, so that an RFC is not
-marked implemented over docs the run could not write. The message is in no file under
-`tests/` on 2026-12-10, so no test asserts that branch. A test needs a component fix that
-fails to apply.
+A record governs `src/**`, and `irminsul new adr Package --governs 'src/pkg/**' --split-from wide`
+prints one `!` line for each file in `src/pkg/` and not `'!src/pkg/**'` (run on 2026-12-29). The
+next file added there is governed by both records, so `uniqueness/duplicate-governance` fails that
+change and asks for one more line. `give_up` in `src/irminsul/governs.py` answers for one file or
+part at a time, and `duplicate-governance` prints what it returns, so a fix belongs there.
 
 ### `a-doc-that-does-not-load-is-still-treated-as-absent-elsewhere`
 

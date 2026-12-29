@@ -14,7 +14,7 @@ from irminsul.config import IrminsulConfig, layer_dir
 from irminsul.docgraph import build_graph, is_decision
 from irminsul.errors import UserError
 from irminsul.fix import FixResult, apply_fixes, fixes_of
-from irminsul.governs import give_up, overlaps, resolve_governs, stable_records
+from irminsul.governs import give_up, governing, resolve_governs
 from irminsul.templating import environment
 
 if TYPE_CHECKING:
@@ -141,9 +141,8 @@ def records_covering(
             tuple(overlap.item.shown for overlap in met),
             tuple(dict.fromkeys(give_up(o.first, o.second, o.item) for o in met)),
         )
-        for node, own in stable_records(graph)
-        if (met := overlaps(own, wanted))
-        and (graph.repo_root / node.path).resolve() != destination.resolve()
+        for node, met in governing(graph, wanted)
+        if (graph.repo_root / node.path).resolve() != destination.resolve()
     ]
 
 
