@@ -114,6 +114,10 @@ These list nothing:
   the walk skips it below a source root of `.`, so it is not listed; a source root that names
   the directory lists it
   (`test_the_walk_skips_a_dot_directory_below_a_source_root_and_not_one_a_root_names`).
+- A copy in a doc or a guidance file that `paths.history_docs` also names, such as
+  `docs/CONTRIBUTING.md`, deleted and not committed, under `--committed-only`: the graph does
+  not hold it, so it is left out of the search as a history file, where the same file unlisted
+  is searched at `HEAD` (run on 2026-12-29). No test holds this.
 
 These read text that `HEAD` does not hold, under `--committed-only`:
 - A file with an uncommitted change that does not decode as UTF-8, or one of that kind
@@ -123,10 +127,6 @@ These read text that `HEAD` does not hold, under `--committed-only`:
   (`test_a_source_file_that_is_not_utf_8_is_not_searched_with_an_uncommitted_change`, a
   strict expected failure). A fix is a strict read in `SourceAtCommit`, which changes how it
   reads each file it reads at a commit, for `names-changed-code` too.
-- A guidance file that `paths.history_docs` also names, such as `docs/CONTRIBUTING.md`,
-  deleted and not committed: the graph does not hold it, so it is left out of the search as
-  a history file, where the same file unlisted is searched at `HEAD` (run on 2026-12-29). No
-  test holds this.
 - A file `git update-index --assume-unchanged` hides: `git status` does not list it, so it
   is read from the working tree. A copy that only the working tree holds is listed, and a
   copy that only `HEAD` holds is not. No test holds this.
