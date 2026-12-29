@@ -797,6 +797,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - `irminsul refs <doc>` lists the links a history file, such as `CHANGELOG.md`, holds to the doc
   among its weak hits, with a null `doc_id`, so the changelog lines to retarget are listed
   before a decision record is folded into another.
+- `context --after-edit` no longer lists a changed history file, such as `CHANGELOG.md`, among
+  the files no doc owns, as it lists no guidance file there, because no doc is meant to own one.
 
 **Reading code.**
 - In Python a call of `importlib.import_module` on a string literal that names a module in
