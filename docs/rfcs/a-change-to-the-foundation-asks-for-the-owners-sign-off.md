@@ -3,7 +3,7 @@ id: a-change-to-the-foundation-asks-for-the-owners-sign-off
 title: "A change to the foundation asks for the owner's sign-off"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - checks
 resolved_by: docs/decisions/a-change-may-not-lower-its-own-gates.md

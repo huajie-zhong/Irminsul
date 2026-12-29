@@ -78,6 +78,7 @@ implements:
   - a-layers-folder-places-the-docs-directly-in-it
   - a-doc-is-read-through-its-one-parse
   - a-source-file-has-one-claim
+  - a-change-to-the-foundation-asks-for-the-owners-sign-off
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -546,3 +547,10 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
 - **a-source-file-has-one-claim#ownership-has-no-tie-break** — Every reader that asks which doc owns a source file SHALL get every doc whose claim matches it, with no ranking among them. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
   <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:200f31253f7e -->
   <!-- anchor: tests/test_source_ownership_readers.py#test_every_reader_names_both_docs_that_claim_a_file @sha256:f43a228299e2 -->
+- **a-change-to-the-foundation-asks-for-the-owners-sign-off#foundation-edit-is-reported** — Under `--diff`, a foundation doc whose body prose differs between the merge base and the working tree SHALL be reported as `diff-integrity/foundation-changed`, a hint, naming the doc, and so SHALL a foundation doc the change deletes or moves out of the layer. A change to a doc's frontmatter alone SHALL NOT be reported, nor SHALL a doc added to the layer by a change whose merge base holds neither an Irminsul config nor a baseline. (provenance: code; [RFC](../rfcs/a-change-to-the-foundation-asks-for-the-owners-sign-off.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_foundation_changes @sha256:9e6cc3efc0e6 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_narrowed_non_goal_is_a_hint_naming_the_doc @sha256:16660e2f1c60 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_an_edit_that_leaves_the_body_prose_is_not_reported @sha256:dfb739113630 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_adopting_irminsul_is_not_told_of_the_foundation_docs_it_adds @sha256:ab573a68dbe7 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_deleted_foundation_doc_is_reported @sha256:e9fa665a67bb -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_doc_moved_across_the_foundation_boundary_is_reported @sha256:4d81dbb6c33a -->
