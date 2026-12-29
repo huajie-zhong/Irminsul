@@ -166,7 +166,7 @@ def _marked(suffix: str, text: str, name: str) -> Part | None:
     if not ends or ends[0] <= opens[0]:
         return Part("missing", why=f"`irminsul:part {name}` has no `irminsul:end {name}` after it")
     lines = body_lines(text) if suffix in _MARKDOWN else text.splitlines()
-    return Part("ok", "\n".join(lines[opens[0] + 1 : ends[0]]), lines=(opens[0] + 1, ends[0] + 1))
+    return Part("ok", "\n".join(lines[opens[0] + 1 : ends[0]]), lines=(opens[0] + 2, ends[0]))
 
 
 def _defined(reading: CodeReading, name: str) -> Part:

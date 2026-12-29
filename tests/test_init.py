@@ -595,6 +595,25 @@ def test_the_protocol_has_a_reviewers_step_that_names_the_written_list() -> None
     )
 
 
+def test_init_asks_agents_to_check_the_rule_before_reporting_a_tool_bug(
+    tmp_path: Path,
+) -> None:
+    target = tmp_path / "demo"
+    (target / "src").mkdir(parents=True)
+    assert _init_demo(target).exit_code == 0
+
+    loop = " ".join(_block((target / "AGENTS.md").read_text(encoding="utf-8")).split())
+
+    assert (
+        "Before reporting a tool bug, check the rule and the inputs the command used, even "
+        "if the result was empty. Start with the legend or suggestion. For a finding, try "
+        "`irminsul explain <code>`. If the output leaves the rule unclear, check the "
+        "command's help and Irminsul's documentation. Say what you expected, what happened "
+        "and whether the rule itself or its implementation needs attention. Flag anything "
+        "you could not verify."
+    ) in loop
+
+
 def test_init_appends_its_section_to_a_root_agents_md_without_markers(tmp_path: Path) -> None:
     target = tmp_path / "demo"
     (target / "src").mkdir(parents=True)

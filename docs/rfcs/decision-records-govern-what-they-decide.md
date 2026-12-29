@@ -365,9 +365,9 @@ answers are four: fix, line, pin and trailer.
 - **`a-source-file-has-one-claim`** (accepted 2026-10-29). This RFC applies its rule to records
   and reuses its matcher and its `!` exclusions. Its acceptance is an in-place edit of
   [Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md),
-  which governs `checks/uniqueness.py`: the record states the one-claim rule beside the sentence
-  "otherwise the most specific claim wins", which is rewritten when the code changes, and its two
-  tombstones join that record's `retires:` in the change that removes the codes.
+  which governs `checks/uniqueness.py`: at acceptance the record stated the one-claim rule beside the
+  sentence "otherwise the most specific claim wins", which the implementation rewrote, and its two
+  tombstones joined that record's `retires:` in the change that removed the codes.
 - **`a-path-is-named-when-git-lists-it`** (accepted 2026-10-29). Its correction of the code-span
   record's "a file on disk" clause is an in-place edit of that record with a dated item, as its
   decision asks.

@@ -578,6 +578,17 @@ def test_an_exclusion_is_no_path_to_derive_a_surface_from(tmp_path: Path) -> Non
     assert not (repo / "docs" / "components" / "small.md").exists()
 
 
+def test_from_surface_names_no_exclusion_as_a_file_without_a_surface(tmp_path: Path) -> None:
+    repo = _owned(tmp_path)
+    args = ["new", "component", "Small", "--describes", "src/*.py", "--describes", "!src/b.py"]
+    result = runner.invoke(
+        app, [*args, "--split-from", "big", "--from-surface", "--path", str(repo)]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "no derivable surface for: src/*.py (" in cli_output(result)
+
+
 def test_new_component_warns_that_an_excluded_path_does_not_exist(tmp_path: Path) -> None:
     repo = _owned(tmp_path)
 

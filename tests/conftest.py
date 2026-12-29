@@ -143,6 +143,18 @@ def write_doc(
     )
 
 
+def write_record(root: Path, doc_id: str, *entries: str, status: str = "stable") -> None:
+    """Write a decision record that lists `entries` under `governs:`."""
+    write_doc(
+        root,
+        f"docs/decisions/{doc_id}.md",
+        doc_id=doc_id,
+        body="## Decision\n\nIt is so.\n",
+        status=status,
+        frontmatter_extra=["governs:", *(f"  - '{entry}'" for entry in entries)],
+    )
+
+
 def git(root: Path, *args: str, when: _dt.datetime | str | None = None) -> str:
     """Run `git -C root <args>` under a fixed identity and return its stripped stdout.
 
@@ -235,6 +247,12 @@ def invoke(root: Path, *args: str) -> tuple[int, str]:
     """Run `irminsul <args> --path root` and return the exit code and everything it printed."""
     result = _runner.invoke(app, [*args, "--path", str(root)])
     return result.exit_code, result.output
+
+
+def legend_lines(output: str) -> list[str]:
+    """The lines under `markers:`, one for each marker the output explains."""
+    lines = output.splitlines()
+    return lines[lines.index("markers:") + 1 :]
 
 
 def invoke_json(root: Path, *args: str) -> Any:

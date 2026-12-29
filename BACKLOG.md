@@ -457,6 +457,13 @@ anchor, is reached by neither, and the case `decision-governs-the-function` of `
 Decision sentences named code the queue resolves (a review). Queue a record's Decision when a
 change touches what the record governs.
 
+### `governs-on-another-doc-is-ignored`
+
+A `governs:` list on a doc that is not a decision record is read by no check: `DocGraph.governs`
+resolves decision records alone. The accepted RFC `decision-records-govern-what-they-decide`
+answers that such a key is reported and names no finding code for it. Choose the code and report
+it.
+
 ### `defined-means-two-things`
 
 The review queue and `anchors --suggest` ask `CodeResolver.resolve` whether a code span
@@ -1052,6 +1059,31 @@ compile matches nothing. With the same reading, `globs/empty-describes-pattern` 
 glob that does not compile; an entry that starts with `!` and does not compile would exclude
 nothing and go unreported, as one that matches nothing does.
 
+### `an-exclusion-can-leave-a-folder-with-no-doc-unreported`
+
+A doc claims `src/**` and leaves out `!src/foo/**`, `src/` holds only folders, and no other doc
+claims `src/foo/c.py`: the run is green, and only `irminsul list undocumented --all` says that the
+folder has no doc (a review, 2026-12-28). `uniqueness/undocumented-file` reports a file only where a claimed file sits in its
+folder, at any depth, or directly in a folder above it, and narrowing a glob always had the same
+effect. A repository with an adoption record is told. Reporting every file an exclusion leaves
+with no owner would widen what the check reports, so it is the owner's call.
+
+### `a-file-added-and-handed-over-reads-as-claimed-at-the-base`
+
+`owner_moves` in `src/irminsul/ownership_moves.py` matches the base's `describes:` against the
+files of today. A change that adds `src/a.py` under a doc's glob, gives it to a new doc and leaves
+it out of the first is told that the first claimed it at the base, where the file did not exist (a
+review, 2026-12-28). It is reported only when the first doc names the file, and a trailer answers
+it. Asking only about files the base held would close it.
+
+### `new-component-keeps-a-glob-path-into-a-sibling-repo`
+
+In a siblings layout, `irminsul new component --describes '../code/src/app/*.py'` writes the glob
+as typed, where the walk spells that file `app/a.py`, so the entry matches nothing (run on
+2026-12-28). `claim` in `src/irminsul/cli.py` respells a path through
+`external_display_for_path`, which leaves a glob as it is. A plain glob then fails
+`globs/empty-describes-pattern`; one that starts with `!` excludes nothing and is not reported.
+
 ### `context-sends-an-unmatched-test-to-a-list-of-source`
 
 Found by the review of the test-ownership change on 2026-12-10. The next action an unmatched
@@ -1257,8 +1289,9 @@ out, and each time the claim went unasked:
 `irminsul fix --confirm` applies every held fix at once. An agent confirming the one fix its
 change needed also wrote 60 glossary links into 40 files, stable decision records among them,
 and had to restore `docs` and redo its edits (PR 10c lane, 2026-10-28). On 2026-11-25 a clean
-tree holds 33 such fixes, every one a glossary link for an info finding; since 2026-12-09,
-when the terms were linked, it holds none.
+tree holds 33 such fixes, every one a glossary link for an info finding; when the terms were linked on
+2026-12-09 it held two, both links to the term *Specificity*, and since 2026-12-28, when that
+term was removed, it holds none.
 Let `--confirm` leave info-level fixes alone unless `--only` names their check, or apply
 only the fixes in the files the change touched. The other half of this entry, the held fixes printed one line each, was
 closed on 2026-10-31: `fix` prints one summary line and `--dry-run --confirm` lists them.
@@ -1690,7 +1723,7 @@ TypeScript or Go one through a directory's listing, each read from disk
 (`SourceAtCommit`, `src/irminsul/listing/changed_code.py`), so the `new-dependency` pass reads
 a changed file's old imports against the manifests and directories of the working tree: an
 import of a file the change renamed is not found on the old side and is reported as new
-(2026-11-27, by reading; Python has the same blind spot through `owner_of`, which asks the
+(2026-11-27, by reading; Python has the same blind spot through `owners_of`, which asks the
 disk whether a candidate exists).
 
 ### `python-standard-library-and-program-manifests-are-listed-outside-a-profile`
@@ -1885,15 +1918,6 @@ Found by the PR 12c lane on 2026-10-28.
 without saying that it is one. Resolve a directory to the docs whose `describes` globs
 match files under it, and say "extra doc" for a guidance file. Found by the PR 12e lane and
 the PR 12 design survey, reproduced on 2026-10-28.
-
-### `nothing-asks-for-context-before-judging-what-a-command-printed`
-
-On 2026-12-11 an agent treated a name match as a tool error without checking the rule.
-The review queue paired the work kind `classify` with a deleted method of that name.
-The legend gave the agent no reason to expect an unrelated label to match. The owner
-accepted `the-review-queue-explains-why-a-name-matched` on 2026-12-11. Its tasks cover
-explaining the rule once in the legend and asking agents to check a command's rule and
-inputs before reporting a bug.
 
 ### `explain-knows-only-finding-codes`
 

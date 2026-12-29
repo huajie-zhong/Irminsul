@@ -155,7 +155,7 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
   which files to remove from the owner. Under a diff, a file moved to another owner is
   `diff-integrity/owner-changed`, a hint, and `list review --changed` queues the old owner's
   sentences about it.
-- **One record governs each item** (accepted, not yet implemented). A file, a part of a file or
+- **One record governs each item.** A file, a part of a file or
   a setting that two stable decision records' `governs:` cover is
   `uniqueness/duplicate-governance`, certain, through the same matcher and `!` exclusions as one
   claim per source file.
@@ -216,3 +216,4 @@ way to add undocumented code would be to add it, or to narrow a `describes` glob
 - 2026-12-28: One claim per source file, accepted on 2026-10-29, is implemented: an overlap is an
   error whatever its patterns, a `!` entry leaves files out of a claim, the ranking is gone, and
   `unlinked-overlap` and `wildcard-with-children` are retired.
+- 2026-12-28: Two records that govern one item are reported.

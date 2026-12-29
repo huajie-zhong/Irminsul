@@ -83,13 +83,17 @@ def test_reference_spec(entries: list[str]) -> GitIgnoreSpec:
         candidates = [reference.raw]
         if reference.kind == "directory":
             candidates.append(f"{reference.raw.rstrip('/')}/**")
-        for line in candidates:
-            try:
-                GitIgnoreSpec.from_lines([line])
-            except (re.error, ValueError):
-                continue
-            lines.append(line)
+        lines += [line for line in candidates if readable_pattern(line)]
     return GitIgnoreSpec.from_lines(lines)
+
+
+def readable_pattern(line: str) -> bool:
+    """Whether the gitignore matcher can compile `line`."""
+    try:
+        GitIgnoreSpec.from_lines([line])
+    except (re.error, ValueError):
+        return False
+    return True
 
 
 def matching_paths(entries: list[str], candidates: list[str]) -> list[str]:
@@ -250,6 +254,7 @@ __all__ = [
     "governed_as_test",
     "is_test_path",
     "matching_paths",
+    "readable_pattern",
     "resolve_owns_tests",
     "test_reference_spec",
 ]

@@ -1,0 +1,5 @@
+project_name = "records-govern-one-item"
+
+[paths]
+docs_root = "docs"
+source_roots = ["src"]
