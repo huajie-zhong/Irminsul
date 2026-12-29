@@ -3,7 +3,7 @@
 An entry is a path or a glob, `path#part` for one part of a file, `component:<id>`,
 `check:<name>` or the dotted name of a setting, and one that starts with `!` takes files, or one
 part of a file, out of what the record's other entries name. The checks that judge a record's
-list ask here, through `DocGraph.governs`, so they read an entry by one rule.
+list, `change transition` and `new adr` ask here, so they read an entry by one rule.
 """
 
 from __future__ import annotations

@@ -1125,7 +1125,9 @@ def test_a_split_prints_the_edit_each_old_record_needs(tmp_path: Path) -> None:
     assert all(after[path] == text for path, text in before.items() if "decisions/" in path)
 
 
-def test_a_record_that_covers_two_entries_is_named_once_with_each_edit_once(tmp_path: Path) -> None:
+def test_a_record_that_covers_two_entries_is_named_once_with_an_edit_for_each(
+    tmp_path: Path,
+) -> None:
     repo = _governed_repo(tmp_path)
     _record(repo, "links", "checks.external_links")
     args = (
@@ -1146,7 +1148,48 @@ def test_a_record_that_covers_two_entries_is_named_once_with_each_edit_once(tmp_
     code, output = _new_adr(repo, "Cache", *args, "--split-from", "links")
 
     assert code == 0, output
-    assert output.count("next: in the `governs:` of docs/decisions/links.md") == 1, output
+    lead = "next: in the `governs:` of docs/decisions/links.md, "
+    for setting in ("ttl_hours", "cache_path"):
+        assert (
+            f"{lead}list the settings that stay in place of each entry that covers "
+            f"`checks.external_links.{setting}`, `checks.external_links` among them"
+        ) in output
+    assert output.count(lead) == 2, output
+
+
+def test_an_edit_two_files_share_is_printed_once(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, "sources", "src/*.py")
+    write(repo, "src/b.py", "y = 1\n")
+
+    code, output = _new_adr(repo, "Export", "--governs", "src/*.py", "--split-from", "sources")
+
+    assert code == 0, output
+    assert output.count("next: in the `governs:` of docs/decisions/sources.md") == 1, output
+    assert "docs/decisions/sources.md, remove `src/*.py`" in output
+
+
+def test_a_split_keeps_a_part_the_new_record_takes_out_governed(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    write(repo, "src/parts.py", "def kept() -> None: ...\n\n\ndef moved() -> None: ...\n")
+    _record(repo, "parts", "src/parts.py")
+
+    code, output = _new_adr(
+        repo,
+        "Export",
+        "--governs",
+        "src/parts.py",
+        "--governs",
+        "!src/parts.py#kept",
+        "--split-from",
+        "parts",
+    )
+
+    assert code == 0, output
+    assert (
+        "next: in the `governs:` of docs/decisions/parts.md, remove `src/parts.py`, and list "
+        "`src/parts.py#kept` by name"
+    ) in output
 
 
 @pytest.mark.parametrize("named", ["nobody", "widget"])
