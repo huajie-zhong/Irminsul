@@ -184,11 +184,11 @@ A check that judges the manifest's prose reads it through `without_generated_reg
   <!-- anchor: tests/test_languages_go_reader.py#test_editing_late_fee_queues_the_guide_sentence_that_names_it @sha256:fb87b87862c3 -->
   <!-- anchor: tests/test_languages_rust_reader.py#test_an_edit_to_a_rust_function_queues_the_guide_that_names_it @sha256:8dee1f2e01b6 -->
 - **the-change-queue-asks-about-what-the-change-did-not-write#change-queue-holds-no-written-sentence** — `list review --changed` SHALL queue no `edited` item and no `removed-sentence` item, and SHALL queue every other item as it does without this change. (provenance: code; [RFC](../rfcs/the-change-queue-asks-about-what-the-change-did-not-write.md))
-  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:e626e8ebdc02 -->
+  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:3cb5954b71e1 -->
   <!-- anchor: tests/test_list_review.py#test_a_reworded_sentence_queues_its_docs_summary_and_no_edit @sha256:918a135bffac -->
   <!-- anchor: tests/test_list_review.py#test_a_governing_claim_is_queued_when_only_its_code_changed @sha256:3e2c48d3081e -->
 - **the-change-queue-asks-about-what-the-change-did-not-write#written-sentences-are-their-own-list** — `list review --written` SHALL queue the `edited` and `removed-sentence` items of the change, each as `list review --changed` built it before this change, and SHALL queue nothing else. (provenance: code; [RFC](../rfcs/the-change-queue-asks-about-what-the-change-did-not-write.md))
-  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:e626e8ebdc02 -->
+  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:3cb5954b71e1 -->
   <!-- anchor: tests/test_list_review.py#test_a_reworded_sentence_under_the_flag_is_one_edit_beside_the_one_it_replaced @sha256:0d1c52069390 -->
   <!-- anchor: tests/test_list_review.py#test_a_deleted_sentence_under_the_flag_is_a_removed_sentence @sha256:034e2c315117 -->
 - **the-review-queue-lists-the-copies-of-a-rewritten-sentence#a-place-holding-the-words-that-left-is-listed** — `irminsul list review --changed` SHALL list, as `rewritten-copy`, a place in a doc the queue reads or in a file the walk of the configured source roots returns that holds a run of six words of a sentence the change rewrote or deleted, when the sentence's own file no longer holds that run and the change did not touch the place. (provenance: code; [RFC](../rfcs/the-review-queue-lists-the-copies-of-a-rewritten-sentence.md))
@@ -204,7 +204,7 @@ A check that judges the manifest's prose reads it through `without_generated_reg
   <!-- anchor: tests/test_review_rewritten_copy.py#test_plain_output_names_where_the_words_came_from @sha256:d6f909f0a389 -->
   <!-- anchor: tests/test_review_rewritten_copy.py#test_plain_output_says_a_sentence_was_deleted @sha256:c605eb3fcd5b -->
 - **the-review-queue-explains-why-a-name-matched#the-legend-gives-the-bare-name-rule** — When `list review` shows `names-changed-code`, its legend SHALL explain once that a bare name can match the sole definition of that name on either side of the change and ask the reader to check the sentence's meaning. JSON SHALL give the same explanation in `markers`. (provenance: code; [RFC](../rfcs/the-review-queue-explains-why-a-name-matched.md))
-  <!-- anchor: src/irminsul/listing/review.py#MARKER_MEANINGS @sha256:edc18f05279f -->
+  <!-- anchor: src/irminsul/listing/review.py#MARKER_MEANINGS @sha256:f58309fc785e -->
   <!-- anchor: tests/test_review_changed_code.py#test_a_label_that_shares_a_deleted_methods_name_is_listed_and_explained_once @sha256:b4b6b7a4a4d6 -->
   <!-- anchor: tests/test_review_changed_code.py#test_a_sentence_matched_by_a_new_definition_gets_the_same_rule_in_both_outputs @sha256:ceafa615a5e0 -->
   <!-- anchor: tests/test_review_changed_code.py#test_a_queue_with_no_item_marked_for_changed_code_does_not_give_the_rule @sha256:feb7a1cad854 -->

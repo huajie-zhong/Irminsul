@@ -1052,6 +1052,23 @@ compile matches nothing. With the same reading, `globs/empty-describes-pattern` 
 glob that does not compile; an entry that starts with `!` and does not compile would exclude
 nothing and go unreported, as one that matches nothing does.
 
+### `an-exclusion-can-leave-a-folder-with-no-doc-unreported`
+
+A doc claims `src/**` and leaves out `!src/foo/**`, `src/` holds only folders, and no other doc
+claims `src/foo/c.py`: the run is green and nothing says that the folder has no doc (a review,
+2026-12-28). `uniqueness/undocumented-file` reports a file only where a claimed file sits in its
+folder, at any depth, or directly in a folder above it, and narrowing a glob always had the same
+effect. A repository with an adoption record is told. Reporting every file an exclusion leaves
+with no owner would widen what the check reports, so it is the owner's call.
+
+### `a-file-added-and-handed-over-reads-as-claimed-at-the-base`
+
+`owner_moves` in `src/irminsul/ownership_moves.py` matches the base's `describes:` against the
+files of today. A change that adds `src/a.py` under a doc's glob, gives it to a new doc and leaves
+it out of the first is told that the first claimed it at the base, where the file did not exist (a
+review, 2026-12-28). It is reported only when the first doc names the file, and a trailer answers
+it. Asking only about files the base held would close it.
+
 ### `new-component-keeps-a-glob-path-into-a-sibling-repo`
 
 In a siblings layout, `irminsul new component --describes '../code/src/app/*.py'` writes the glob

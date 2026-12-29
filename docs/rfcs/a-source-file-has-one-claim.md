@@ -140,7 +140,8 @@ ID: an-exclusion-removes-files-from-its-docs-claim
 Provenance: code
 
 A `describes:` entry that starts with `!` SHALL remove the files it matches from its own
-doc's claim, so they count toward neither that doc's ownership nor an overlap.
+doc's claim, read in gitignore order with the other entries, so they count toward neither that
+doc's ownership nor an overlap.
 
 #### Scenario: A carve-out from a glob
 - **WHEN** `planner/routing.md` claims `app/planner/routing/*.py` and `!app/planner/routing/entry.py`, and `planner/INDEX.md` claims `app/planner/routing/entry.py`

@@ -2423,8 +2423,8 @@ def list_review(
             help="What a change may have made stale, from its base to the working tree: the "
             "sentences in the docs the queue reads that name a function or class it touched, "
             "the claims whose evidence it touched, what a former owner still says of a file it "
-            "gave another doc, the summaries of docs whose bodies it edited, an accepted RFC's open "
-            "tasks, and the places in those docs or the source that still hold a run of "
+            "left to another doc, the summaries of docs whose bodies it edited, an accepted "
+            "RFC's open tasks, and the places in those docs or the source that still hold a run of "
             "words of a sentence it rewrote or deleted. The sentences it wrote are "
             "--written's.",
         ),

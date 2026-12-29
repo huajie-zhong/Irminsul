@@ -268,8 +268,8 @@ def build_review(
     sentences the change left as they were and may have made stale: each sentence, in any
     file the queue reads, whose code span names a function or class the change touched,
     each claim whose evidence it touched, the sentences a former owner still has about a file
-    it gave another doc, a summary its body edit left behind, and the places in those files and in the
-    source that still hold a run of words of a sentence the change rewrote or deleted, as
+    it left to another doc, a summary its body edit left behind, and the places in those files and
+    in the source that still hold a run of words of a sentence the change rewrote or deleted, as
     `rewritten-copy`, with the sentence it came from. Among what gives none are a run its own
     file still holds and a doc the change renamed or deleted. `"written"` holds what the change
     wrote, for whoever reviews it: every sentence on a changed line that its doc did not
