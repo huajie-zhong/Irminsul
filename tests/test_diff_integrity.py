@@ -1670,6 +1670,20 @@ def test_removing_a_claim_whose_evidence_survives_is_an_error(tmp_path: Path) ->
     assert "diff-integrity/claim-removed" in check_codes(root, "--diff", base)
 
 
+def test_an_uncommitted_deletion_does_not_excuse_a_claim_removed_in_a_commit(
+    tmp_path: Path,
+) -> None:
+    root, base = _anchored_repo(tmp_path)
+    stripped = (
+        _ANCHORED[: _ANCHORED.index("claims:")] + _ANCHORED[_ANCHORED.index("---\n\n# Widget") :]
+    )
+    write(root, "docs/components/widget.md", stripped)
+    commit_all(root, "drop the claim")
+    (root / "src" / "widget.py").unlink()
+
+    assert "diff-integrity/claim-removed" in check_codes(root, "--diff", base, "--committed-only")
+
+
 def test_removing_a_claim_with_its_evidence_is_allowed(tmp_path: Path) -> None:
     root, base = _anchored_repo(tmp_path)
     stripped = (
