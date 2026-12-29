@@ -130,6 +130,29 @@ def test_a_repository_in_an_ignored_folder_adds_nothing_to_the_one_around_it(
     assert _lists(root / "vendored/lib.py", root) is True
 
 
+def test_a_file_the_outer_repository_tracks_is_listed_though_a_nested_one_ignores_it(
+    tmp_path: Path,
+) -> None:
+    root = _seed(tmp_path / "r")
+    write(root, "vendored/lib.py", "x = 1\n")
+    commit_all(root)
+    write(root, "vendored/.gitignore", "lib.py\n")
+    git_init(root / "vendored")
+
+    assert _lists(root / "vendored/lib.py", root) is True
+
+
+def test_a_directory_outside_the_work_tree_git_names_has_no_listing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = _seed(tmp_path / "r")
+    write(tmp_path, "beside/notes.md", "x\n")
+    monkeypatch.setenv("GIT_DIR", str(root / ".git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(root))
+
+    assert listed_under(GitReader(), tmp_path / "beside") is None
+
+
 def test_a_repository_reached_through_a_link_is_not_asked(tmp_path: Path) -> None:
     """The link is in every clone, and the checkout it leads to is on this machine."""
     root = _seed(tmp_path / "r")

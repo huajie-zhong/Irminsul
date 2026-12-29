@@ -549,6 +549,15 @@ def test_an_absolute_path_on_disk_is_named_only_without_git(tmp_path: Path) -> N
     assert _paths(root) == [installed]
 
 
+def test_an_absolute_path_to_a_listed_file_is_not_named(tmp_path: Path) -> None:
+    listed = (tmp_path / "docs/components/usage.md").as_posix()
+    root = _repo(tmp_path, f"See `{listed}`.")
+    git_init(root)
+    commit_all(root)
+
+    assert _paths(root) == [listed]
+
+
 def test_an_ignored_file_the_source_walk_holds_is_named(tmp_path: Path) -> None:
     root = _repo(tmp_path, "See `gen/api/client.py`, `client.py` and `gen/api/notes.md`.")
     write_config(root, project_name="tool", source_roots=["src", "gen/api"])
@@ -607,6 +616,26 @@ def test_a_path_into_a_sibling_repository_is_asked_of_that_repository(tmp_path: 
     write(code, "gen/api.json", "{}\n")
 
     assert _paths(root) == ["../code/gen/api.json", "../code/x.md"]
+
+
+def test_a_sibling_repository_that_holds_a_test_root_alone_names_its_files(
+    tmp_path: Path,
+) -> None:
+    root = _repo(
+        tmp_path / "docs-repo",
+        "See `../suite/README.md`, `../suite/gone.md`, `unit/test_core.py` and `test_core.py`.",
+    )
+    write_config(
+        root, project_name="tool", source_roots=["src"], extra='test_roots = ["../suite/tests"]\n'
+    )
+    suite = tmp_path / "suite"
+    write(suite, "README.md", "x\n")
+    write(suite, "tests/unit/test_core.py", "x = 1\n")
+    for repository in (root, suite):
+        git_init(repository)
+        commit_all(repository)
+
+    assert _paths(root) == ["../suite/gone.md"]
 
 
 def test_a_tree_without_git_is_walked_including_its_hidden_directories(tmp_path: Path) -> None:

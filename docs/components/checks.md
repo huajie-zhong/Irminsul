@@ -405,6 +405,8 @@ A path a doc names, in a code span or as a claim's evidence, exists by one rule,
 <!-- anchor: tests/test_checks_code_references.py#test_without_git_the_disk_names_a_file @sha256:1999c011d0b0 -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_project_an_enclosing_repository_ignores_is_read_from_disk @sha256:9ed56618361d -->
 <!-- anchor: tests/test_checks_code_references.py#test_an_absolute_path_on_disk_is_named_only_without_git @sha256:a73a373433b2 -->
+<!-- anchor: tests/test_checks_code_references.py#test_an_absolute_path_to_a_listed_file_is_not_named @sha256:020c836dcb32 -->
+<!-- anchor: tests/test_checks_code_references.py#test_a_sibling_repository_that_holds_a_test_root_alone_names_its_files @sha256:5c7d6c241c36 -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_sibling_repository_answers_for_a_project_git_does_not_hold @sha256:ce7e29121f0a -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_clone_in_an_ignored_folder_names_no_file @sha256:da1ab3035b4a -->
 <!-- anchor: tests/test_checks_code_references.py#test_a_file_no_repository_holds_is_not_named_from_a_project_in_git @sha256:7fb9b3be6a9b -->

@@ -126,9 +126,9 @@ that begins with a dash.
 tracks and the untracked ones it does not ignore, without those deleted from disk, which
 is what the next commit could hold. `git_lists` is told which repositories answer for
 themselves, the project's and one that holds a configured root outside it, and goes from
-one into a repository in a folder below only where the outer one lists that folder. A submodule
-that is checked out is therefore asked for its files, one that is not is one entry, and a
-clone in an ignored folder adds nothing. A link is not entered: git lists a symlink to a
+one into a repository in a folder below only where the outer one lists that folder and not the
+path itself. A submodule that is checked out is therefore asked for its files, one that is not
+is one entry, and a clone in an ignored folder adds nothing. A link is not entered: git lists a symlink to a
 folder as one entry, so a path through it is not listed. Git reads a Windows junction as a
 folder and lists the files under it, but `git_lists` asks no repository behind one, as it
 asks none behind a symlink, because either leads to another checkout on this machine. So a
@@ -139,7 +139,10 @@ another case than git's is not listed on Windows and macOS either. Where the pat
 in none of those repositories, or git cannot read the one it has to ask, there is no answer,
 and the caller decides. `repository_of` asks git where a directory's working tree starts, so
 one named by `GIT_DIR` is found whatever lies above it, and `listed_under` gives the files
-below a directory, relative to it, from that repository's listing.
+below a directory, relative to it, from that repository's listing, and has no answer where the
+directory lies outside the work tree git names.
+<!-- anchor: tests/test_git_listed.py#test_a_file_the_outer_repository_tracks_is_listed_though_a_nested_one_ignores_it @sha256:c7b3c55111e7 -->
+<!-- anchor: tests/test_git_listed.py#test_a_directory_outside_the_work_tree_git_names_has_no_listing @sha256:0999cde65fd7 -->
 <!-- anchor: tests/test_git_listed.py#test_the_listing_holds_what_the_next_commit_could @sha256:c4f32d96a372 -->
 <!-- anchor: tests/test_git_listed.py#test_a_path_is_listed_as_git_spells_it @sha256:e45341ba0d66 -->
 <!-- anchor: tests/test_git_listed.py#test_a_submodule_is_one_entry_and_its_files_are_asked_of_it @sha256:6079bc051a76 -->

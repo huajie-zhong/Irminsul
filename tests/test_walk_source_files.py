@@ -10,6 +10,7 @@ from irminsul.checks.globs import (
     _is_within_source_root,
     is_configured_source_path,
     is_external_source_location,
+    on_disk,
     resolve_display_path,
     walk_configured_source_files,
 )
@@ -656,3 +657,16 @@ def test_is_external_source_location_only_covers_roots_outside_the_repo(tmp_path
     assert _is_external(docs, roots, "pkg/core.py")
     assert not _is_external(docs, roots, "src/in_repo.py")
     assert not _is_external(docs, roots, "notes/thing.md")
+
+
+def test_a_path_that_climbs_or_is_absolute_is_no_display(tmp_path: Path) -> None:
+    docs = tmp_path / "docs"
+    _make_tree(tmp_path / "code", ["src/a.py", "README.md"])
+    _make_tree(docs, ["notes.md"])
+    graph = _graph(docs, ["../code/src"])
+
+    assert on_disk(graph, "a.py")
+    assert on_disk(graph, "notes.md")
+    assert not on_disk(graph, "../README.md")
+    assert not on_disk(graph, "../code/README.md")
+    assert not on_disk(graph, (docs / "notes.md").as_posix())
