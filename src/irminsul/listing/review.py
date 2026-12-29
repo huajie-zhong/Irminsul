@@ -1,8 +1,8 @@
 """`irminsul list review` — sentences to re-read, each paired with the code it names.
 
 Items are selected by facts alone, and each label names the fact: a function or class the
-change touched that a sentence names, a claim whose evidence it touched, a file it moved to
-another doc, a summary it left behind, a line it edited or deleted, or, across the whole
+change touched that a sentence names, a claim whose evidence it touched, a file it took out of a
+doc's claim, a summary it left behind, a line it edited or deleted, or, across the whole
 tree, a sentence that names code. The sentences a change wrote or deleted are a list of
 their own, `--written`, so `--changed` asks about what the change left as it was, and about
 the places that still hold words of a sentence it rewrote or deleted.
@@ -95,8 +95,8 @@ MARKER_MEANINGS: Final[dict[str, str]] = {
         "and MCP show it to every agent, so check it still fits"
     ),
     "moved-file": (
-        "a sentence an old owning doc still has about a file this change moved to another "
-        "doc; delete it or rewrite it"
+        "a sentence a doc still has about a file it claimed before this change and another "
+        "doc claims without it now; delete it or rewrite it"
     ),
     "removed-sentence": (
         "a sentence the change deleted outright. Keep it only if the behaviour is "
@@ -268,8 +268,8 @@ def build_review(
     With `changed`, a change has two lists, and `listed` picks one. `"changed"` holds the
     sentences the change left as they were and may have made stale: each sentence, in any
     file the queue reads, whose code span names a function or class the change touched,
-    each claim whose evidence it touched, the sentences an old owner still has about a file
-    it moved, a summary its body edit left behind, and the places in those files and in the
+    each claim whose evidence it touched, the sentences a former owner still has about a file
+    it gave another doc, a summary its body edit left behind, and the places in those files and in the
     source that still hold a run of words of a sentence the change rewrote or deleted, as
     `rewritten-copy`, with the sentence it came from. Among what gives none are a run its own
     file still holds and a doc the change renamed or deleted. `"written"` holds what the change
@@ -569,8 +569,8 @@ def _stale_summaries(
 def _moved_file_sentences(
     graph: DocGraph, changed: ChangedLines, base_ref: str, read: Callable[[str], str | None]
 ) -> list[ReviewItem]:
-    """The sentences a file's previous owner still has about a file the change moved away,
-    each once however many moved files it names."""
+    """The sentences a file's former owner still has about it, each once however many such
+    files it names."""
     from irminsul.ownership_moves import leftovers, owner_moves
 
     found = leftovers(owner_moves(graph, set(changed), base_ref), read)

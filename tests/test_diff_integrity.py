@@ -969,8 +969,9 @@ def test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed(
     assert found["severity"] == "warning"
     assert found["answer"] == "trailer"
     assert found["message"] == (
-        f"src/a.py moved to docs/components/small.md since {base}, and this doc still names "
-        'it: "The parser lives in `a.py` and reads input."'
+        f"src/a.py is claimed by docs/components/small.md and no longer by this doc, as it "
+        f'was at {base}, and this doc still names it: "The parser lives in `a.py` and reads '
+        'input."'
     )
     assert reviewed(_OWNER_CHANGED, _BIG, "src/a.py", "...") in found["suggestion"]
 
@@ -985,6 +986,27 @@ def test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed(
 
 _OWNER_CHANGED = "diff-integrity/owner-changed"
 _BIG = "docs/components/big.md"
+
+
+def test_a_second_claim_narrowed_away_is_not_reported_as_a_move(tmp_path: Path) -> None:
+    """The other doc claimed the file at the base too, so nothing moved to it."""
+    _owned_repo(tmp_path)
+    write(
+        tmp_path,
+        "docs/components/small.md",
+        "---\nid: small\ntitle: Small\nstatus: stable\nsummary: A test doc.\n"
+        "describes:\n  - src/a.py\n---\n\n# Small\n",
+    )
+    base = commit_all(tmp_path, "two docs claim a file")
+    write(tmp_path, _BIG, _read(tmp_path, _BIG).replace("src/*.py\n", 'src/*.py\n  - "!src/a.py"\n'))
+    commit_all(tmp_path, "narrow the broad claim")
+
+    [found] = findings_of(tmp_path, _OWNER_CHANGED, "--diff", base)
+
+    assert found["message"].startswith(
+        "src/a.py is claimed by docs/components/small.md and no longer by this doc"
+    )
+    assert "moved" not in found["message"]
 
 
 def test_a_moved_file_the_old_owner_no_longer_names_is_not_reported(tmp_path: Path) -> None:

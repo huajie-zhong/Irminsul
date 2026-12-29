@@ -94,6 +94,8 @@ making a feature, a refactor and an RFC-driven change in it.
   `irminsul context <path>` gives a result for both and exits 0, where it named the more specific
   one alone, or neither when they tied, with "ambiguous ownership" and exit 1.
 - `uniqueness/unlinked-overlap` is retired: a link no longer answers an overlap.
+- The message of `diff-integrity/owner-changed` says the file is claimed by the other doc and no
+  longer by this one, where it said the file had moved: narrowing an overlap moves nothing.
 - `parent-child/wildcard-with-children` is retired: an `INDEX.md` with docs beside it may claim a
   wildcard, and one that matches a child's file is `uniqueness/duplicate-claim`.
 - A file that one doc matches with two equally specific patterns, or that two overlapping
