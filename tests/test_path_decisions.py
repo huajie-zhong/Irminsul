@@ -662,60 +662,36 @@ def test_a_folder_of_a_sibling_repository_is_in_neither_list(tmp_path: Path) -> 
     assert _governors(docs, "pkg/app.py") == ["area"]
 
 
-def _raise_ttl(repo: Path, day: int, setting: str = "checks.external_links.ttl_hours") -> None:
-    _sign(
-        repo,
-        day,
-        reviewed("diff-integrity/setting-weakened", "irminsul.toml", setting),
-        touch=("irminsul.toml",),
-    )
-
-
-def test_a_setting_a_sign_off_names_brings_its_record(tmp_path: Path) -> None:
+def test_the_config_file_names_the_record_of_each_governed_setting(tmp_path: Path) -> None:
     repo = _repo(tmp_path)
-    write_record(repo, "cache", "checks.external_links")
-    write_record(repo, "other", "checks.enabled")
-    _raise_ttl(repo, 1)
+    write_record(repo, "links", "checks.external_links", "checks.enabled", "src/a.py")
+    write_record(repo, "roots", "paths.source_roots")
+    write_record(repo, "planned", "paths.docs_root", status="draft")
 
     [on] = _records(repo, "irminsul.toml")
 
-    assert on["records"] == [
-        {
-            "doc_id": "cache",
-            "path": "docs/decisions/cache.md",
-            "entry": "checks.external_links",
-            "part": None,
-        }
+    assert [(record["doc_id"], record["entry"], record["part"]) for record in on["records"]] == [
+        ("links", "checks.external_links", None),
+        ("links", "checks.enabled", None),
+        ("roots", "paths.source_roots", None),
     ]
 
-    _, out = invoke(repo, "context", "irminsul.toml")
+    code, out = invoke(repo, "context", "irminsul.toml")
 
-    assert "  governing record: cache (docs/decisions/cache.md) checks.external_links\n" in out
-
-
-def test_a_setting_no_listed_sign_off_names_brings_no_record(tmp_path: Path) -> None:
-    repo = _repo(tmp_path)
-    write_record(repo, "cache", "checks.external_links.ttl_hours")
-    _raise_ttl(repo, 1)
-    for day in range(2, 7):
-        _raise_ttl(repo, day, "checks.enabled")
-
-    [on] = _records(repo, "irminsul.toml")
-
-    assert on["records"] == []
+    assert code == 1, out
+    assert (
+        "Decisions about irminsul.toml:\n"
+        "  governing record: links (docs/decisions/links.md) checks.external_links, checks.enabled\n"
+        "  governing record: roots (docs/decisions/roots.md) paths.source_roots\n"
+    ) in out
 
 
 def test_a_setting_is_looked_up_for_the_config_file_alone(tmp_path: Path) -> None:
     repo = _repo(tmp_path)
     write_record(repo, "cache", "checks.external_links.ttl_hours")
-    _sign(
-        repo,
-        1,
-        reviewed(_CODE, "src/a.py", "checks.external_links.ttl_hours"),
-    )
 
-    assert len(_signed(repo, "src/a.py")[0]["shown"]) == 1
     assert _governors(repo, "src/a.py") == []
+    assert _governors(repo, "irminsul.toml") == ["cache"]
 
 
 def test_a_record_of_the_config_file_and_a_setting_in_it_is_listed_for_both(
@@ -723,8 +699,6 @@ def test_a_record_of_the_config_file_and_a_setting_in_it_is_listed_for_both(
 ) -> None:
     repo = _repo(tmp_path)
     write_record(repo, "gate", "irminsul.toml", "checks.external_links.ttl_hours")
-    _raise_ttl(repo, 1)
-    _raise_ttl(repo, 2)
 
     [on] = _records(repo, "irminsul.toml")
 
@@ -817,32 +791,12 @@ def test_a_record_of_a_whole_file_and_of_something_in_it_says_both(
     repo = _repo(tmp_path)
     write(repo, "src/a.py", "def keep():\n    pass\n")
     write_record(repo, "gate", *entries)
-    _raise_ttl(repo, 1)
     path = "src/a.py" if entries[0] == "src/**" else entries[0]
 
     code, out = invoke(repo, "context", path)
 
     assert code in (0, 1), out
     assert f"  governing record: gate (docs/decisions/gate.md) {names}" in out
-
-
-def test_a_record_of_two_settings_that_were_named_is_listed_once(tmp_path: Path) -> None:
-    repo = _repo(tmp_path)
-    write_record(repo, "links", "checks.external_links")
-    _raise_ttl(repo, 1, "checks.external_links.ttl_hours")
-    _raise_ttl(repo, 2, "checks.external_links.timeout_seconds")
-
-    assert _governors(repo, "irminsul.toml") == ["links"]
-
-
-def test_a_subject_that_is_no_setting_brings_no_record(tmp_path: Path) -> None:
-    repo = _repo(tmp_path)
-    write(repo, "globs/x.txt", "x\n")
-    write_record(repo, "folder", "globs")
-    _raise_ttl(repo, 1, "globs")
-
-    assert len(_signed(repo, "irminsul.toml")[0]["shown"]) == 1
-    assert _governors(repo, "irminsul.toml") == []
 
 
 def test_a_test_that_only_a_describes_claim_owns_lists_that_docs_sign_offs(

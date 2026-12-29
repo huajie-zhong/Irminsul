@@ -156,8 +156,8 @@ rate-limited and makes a run depend on the network.
   registration and the pointer and replaces the skill. No check watches them, and this
   repository keeps no skill, because its `CLAUDE.md` imports the root `AGENTS.md`.
 - **`context <path>` names the governing record and the sign-offs.** For each input path it
-  lists every stable decision record with an item in that file,
-  and the `Irminsul-Reviewed` trailers that name it or its owning doc, on the commits that
+  lists every stable decision record with an item in that file, on `irminsul.toml` each that
+  governs a setting too, and the `Irminsul-Reviewed` trailers that name it or its owning doc, on the commits that
   changed it, the newest five with a count of the rest, read from git history on every call, so
   nothing is stored.
 - **The cached-link count joins the run's summary**, with its
@@ -236,3 +236,6 @@ rate-limited and makes a run depend on the network.
   are implemented: `context <path>` lists the trailers that name the path or its owning doc.
 - 2026-12-28: The governing records of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)
   are implemented: `context <path>` names the stable records with an item in the path.
+- 2026-12-29: The owner chose that `context irminsul.toml` names the record of every governed
+  setting, where [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)
+  named those a listed sign-off was about.

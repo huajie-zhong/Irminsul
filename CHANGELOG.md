@@ -738,8 +738,8 @@ making a feature, a refactor and an RFC-driven change in it.
 - `irminsul context <path>` and the MCP tool `context_for_path` name under `governing_records`,
   for each path, the stable decision records that govern it, with the part each covers, and plain
   output says `governing record: (none)` where there is none. A file a record lists by name keeps
-  naming it while it is deleted or moved. For `irminsul.toml`, a setting that a listed sign-off
-  names adds the record that governs it.
+  naming it while it is deleted or moved. For `irminsul.toml` they name the record of each setting
+  a stable record governs.
 - `irminsul context <path>` and the MCP tool `context_for_path` list under `sign_offs`, for each
   path, the newest five `Irminsul-Reviewed` trailers that name it or its owning doc, on the commits
   that changed it, with a count of the rest.

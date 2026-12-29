@@ -15,7 +15,7 @@ from irminsul.checks.acknowledgement import TRAILER_KEY, parse, target_of
 from irminsul.config import CONFIG_FILENAME, setting_names
 from irminsul.docgraph import DocGraph, _spelled_from_root
 from irminsul.git.changes import trailers_on
-from irminsul.governs import governing, governing_file, resolve_governs
+from irminsul.governs import governing_file, stable_records
 from irminsul.parts import split_part
 from irminsul.ranked_tests import absolute_path, repository_of
 
@@ -86,24 +86,18 @@ def decisions_on(graph: DocGraph, inputs: Mapping[str, Collection[str]]) -> list
             for item in items
         ]
         if path == CONFIG_FILENAME:
-            records = list(dict.fromkeys([*records, *_setting_records(graph, shown)]))
+            records = list(dict.fromkeys([*records, *_setting_records(graph)]))
         found.append(PathDecisions(path, records, shown, len(signed) - len(shown), history))
     return found
 
 
-def _settings_asked_about(shown: list[SignOff]) -> list[str]:
-    """The settings whose records `context` names for the config file: those a listed sign-off
-    names as its subject."""
-    names = set(setting_names())
-    return list(dict.fromkeys(s.subject for s in shown if s.subject in names))
-
-
-def _setting_records(graph: DocGraph, shown: list[SignOff]) -> list[GoverningRecord]:
-    wanted = resolve_governs(graph, _settings_asked_about(shown))
+def _setting_records(graph: DocGraph) -> list[GoverningRecord]:
+    """Each setting a stable record governs, whether or not the config file sets it."""
     return [
-        GoverningRecord(node.id, node.path.as_posix(), overlap.first.entry, None)
-        for node, met in governing(graph, wanted)
-        for overlap in met
+        GoverningRecord(node.id, node.path.as_posix(), item.entry, None)
+        for node, governs in stable_records(graph)
+        for item in governs.items
+        if item.setting is not None
     ]
 
 

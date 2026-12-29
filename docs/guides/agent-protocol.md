@@ -123,9 +123,10 @@ A step that opens with a condition applies only when that condition holds.
    agent's part, and write the owner's part by the
    [style guide](style-guide.md#the-owners-part-of-an-rfc); `rfc-structure` keeps the shape.
 3. **Resolve an accepted RFC in the [decision record](../GLOSSARY.md#adr) that governs what
-   it changes.** `irminsul context <path>` names the one that governs a file. For a setting,
-   or where `context` names none, run `irminsul new adr "<title>" --governs <entry>`: it
-   names the record that covers the entry already, and writes a new one when none does;
+   it changes.** `irminsul context <path>` names the one that governs a file, and
+   `irminsul context irminsul.toml` the one of each governed setting. Where it names none,
+   run `irminsul new adr "<title>" --governs <entry>`: it names the record that covers the
+   entry already, and writes a new one when none does;
    [the decisions index](../decisions/INDEX.md) has the rules its template cannot state. An
    entry for a file that does not exist yet is refused, so leave `--governs` out until it
    does. Accepting is the user's decision: run
