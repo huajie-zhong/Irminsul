@@ -1,10 +1,10 @@
 """Tests for the sentences `list review --changed` queues because the change touched a
 function or class they name, marked `names-changed-code`.
 
-Each test copies the `names-changed-code` fixture, a ledger whose docs name its class, its
+The tests copy the `names-changed-code` fixture, a ledger whose docs name its class, its
 methods and functions, its commands, options, environment variable, one of its tools and two
-of its files in code spans, commits it whole, and changes the code. Where a test edits no
-doc, the code change alone selected what the queue then holds.
+of its files in code spans, commit it whole and make a change, mostly to the code alone.
+Where a test edits code and no doc, the code change alone selected what the queue then holds.
 """
 
 from __future__ import annotations

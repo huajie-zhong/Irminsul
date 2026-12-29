@@ -291,7 +291,10 @@ def pristine_checkout(repo_root: Path, rev: str) -> Generator[Path, None, None]:
                 with_extended_output=True,
             )
             if status:
-                raise DeltaError(f"could not check out --delta-base {rev!r}: {stderr.strip()}")
+                raise DeltaError(
+                    f"could not check out --delta-base {rev!r} (git exited {status}): "
+                    f"{stderr.strip()}"
+                )
         finally:
             # Release the handle before the yield rather than after. The caller
             # runs a full check pass in there — seconds, not milliseconds — and

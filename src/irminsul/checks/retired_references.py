@@ -117,7 +117,8 @@ class RetiredReferencesCheck:
         CODE_RETIREMENT_STILL_LIVE: (
             "A retired CLI identity is still present in the current derived surface, so "
             "the tombstone and the code disagree. Decide which is right: if the command "
-            "was deliberately restored, take the entry out of the record's `retires:`; if "
+            "was deliberately restored, take the entry out of the record's `retires:` "
+            "and correct its decision; if "
             "the retirement still governs, the command's removal is a code change someone "
             "has to make and approve, not a way to clear this finding."
         ),
@@ -347,8 +348,9 @@ def retirement_registry(
                             doc_id=node.id,
                             suggestion=(
                                 "the tombstone and the code disagree: take the entry out of "
-                                "this record's `retires:` if the command was restored on "
-                                "purpose, or raise the live command with its owner"
+                                "this record's `retires:` and correct its decision if the "
+                                "command was restored on purpose, or raise the live command "
+                                "with its owner"
                             ),
                             data={
                                 "kind": entry.kind.value,

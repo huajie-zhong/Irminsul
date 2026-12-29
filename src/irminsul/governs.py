@@ -261,7 +261,7 @@ def _holds(outer: str, inner: str) -> bool:
 
 
 def _matches(pattern: str, listed: Sequence[str]) -> bool:
-    """Whether a gitignore pattern names any of `listed`; one git cannot read names nothing."""
+    """Whether a gitignore pattern names any of `listed`; one that does not compile names none."""
     from irminsul.checks.uniqueness import claims_for
 
     return readable_pattern(pattern) and bool(claims_for([(None, [pattern])], listed))

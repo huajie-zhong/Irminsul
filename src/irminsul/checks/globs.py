@@ -572,8 +572,8 @@ class GlobsCheck:
         CODE_EMPTY_DESCRIBES_PATTERN: (
             "A doc's `describes` glob matched zero files. Fix the glob, or remove the "
             "claim if the source no longer exists. A glob whose every file the doc's own `!` "
-            "entries leave out matches none too, and an `!` entry that matches no file is not "
-            "reported."
+            "entries leave out matches none too, as does one that does not compile as a gitignore "
+            "pattern, and an `!` entry that matches no file is not reported."
         ),
         CODE_AMBIGUOUS_SOURCE_DISPLAY: (
             "Two files share one display path — two source files under the configured "
@@ -644,7 +644,7 @@ class GlobsCheck:
                 if (node.id, pattern) not in matched:
                     cause = ""
                     if not readable_pattern(pattern):
-                        cause = ": git cannot read it as a pattern"
+                        cause = ": it does not compile as a gitignore pattern"
                     elif any(GitIgnoreSpec.from_lines([pattern]).match_files(displays)):
                         cause = ": the doc's own `!` entries leave out every file it would match"
                     out.append(

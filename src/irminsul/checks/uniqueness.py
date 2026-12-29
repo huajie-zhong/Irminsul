@@ -74,8 +74,8 @@ def claims_for[K](
     its patterns that match the display.
 
     An owner's entries are matched as one `GitIgnoreSpec`, so an entry that starts with `!`
-    takes files out of its own owner's claim. One git cannot read matches nothing. An owner is
-    whatever the caller keys a list by: a node, or a doc path read at another ref.
+    takes files out of its own owner's claim. One that does not compile matches nothing. An
+    owner is whatever the caller keys a list by: a node, or a doc path read at another ref.
     """
     walked = list(dict.fromkeys(displays))
     out: dict[str, list[tuple[K, tuple[str, ...]]]] = {}

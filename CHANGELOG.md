@@ -86,7 +86,7 @@ making a feature, a refactor and an RFC-driven change in it.
 
 **Findings and messages.**
 - `retired-references/retirement-still-live` says to take the entry out of the record's
-  `retires:` when a command was restored on purpose. It said to retire the tombstone in a new
+  `retires:`, and to correct its decision, when a command was restored on purpose. It said to retire the tombstone in a new
   decision record, which left the finding standing.
 - A decision record's `## Changes` is checked. `adr-structure/malformed-changes`, an error,
   reports one that is not the record's last `##` section, holds anything but list items that
@@ -645,8 +645,9 @@ making a feature, a refactor and an RFC-driven change in it.
   early for each line break inside one: a broken link on line 5, after a code span that opens
   on line 3 and closes on line 4, was reported on line 4. A link after a wrapped comment,
   inline tag, link text or image description was reported on the right line already.
-- A `describes:` entry git cannot read as a pattern, such as `src/[z-a].py` or one that ends in a
-  backslash, is `globs/empty-describes-pattern`, which says so. It ended the run in a traceback.
+- A `describes:` entry that does not compile as a gitignore pattern, such as `src/[z-a].py` or one
+  that ends in a backslash, is `globs/empty-describes-pattern`, which says so, and it matches no
+  file for an `inventory:` entry of its doc. It ended the run in a traceback.
 - The refusal of a `--delta-base` that cannot be checked out, which `context --after-edit` also
   prints in a repository with no commit, gives git's own error and no longer the command line,
   whose temporary folder had another name on each run.
@@ -657,9 +658,9 @@ making a feature, a refactor and an RFC-driven change in it.
   checks that judge prose against today's code and `list review` do not read it
   ([Docs are atoms in six layers, and code has one owner](docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md)).
   `check --delta` counts a changed history file as a change to judge.
-- `check --delta` and `context --after-edit` judge a change under a path a setting spells with
-  `./` or backslashes, such as `./README.md` in `paths.extra_docs`, where they said the tree was
-  identical to the base.
+- `check --delta` and `context --after-edit` judge a change under the docs root, a source root, a
+  guidance file or a history file that `irminsul.toml` spells with `./` or backslashes, such as
+  `./README.md` in `paths.extra_docs`, where they said the tree was identical to the base.
 - A history file that a source root holds is left out of a search for words in the source. A name
   that only the changelog still holds is now `code-references/unknown-symbol` or
   `code-references/unknown-env-var` in a doc that names it, `anchors --suggest` does not offer the

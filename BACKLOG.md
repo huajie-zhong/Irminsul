@@ -1062,18 +1062,21 @@ means, in `resolve_owns_tests`, so that every reader names it at once. Either ch
 answers another question, which docs to read when a test changes, and matches a pattern or a
 directory on purpose, so `resolve_owns_tests` does not serve it.
 
-### `an-exclusion-git-cannot-read-goes-unreported`
+### `an-exclusion-that-does-not-compile-goes-unreported`
 
-A `describes:` entry that starts with `!` and that git cannot read, such as `"!"` or
-`"!src/[z-a].py"`, leaves out nothing, and no check says so: `globs/empty-describes-pattern` does
+A `describes:` entry that starts with `!` and does not compile as a gitignore pattern, such as
+`"!"` or `"!src/[z-a].py"`, leaves out nothing, and no check says so: `globs/empty-describes-pattern` does
 not report an exclusion that matches no file. Reporting one that cannot be read would change what
 that code covers.
 
-### `a-config-pattern-that-does-not-compile-ends-the-run`
+### `a-pattern-outside-describes-that-does-not-compile-ends-the-run`
 
-An entry of `paths.source_includes` or `paths.source_excludes` that git cannot read, such as
-`src/[z-a].py`, ends `irminsul check` in a `PatternError` traceback (run on 2026-12-29). The
-config schema could refuse it when it loads, which changes what a valid config is.
+A pattern that does not compile, such as `src/[z-a].py`, ends `irminsul check` in a `PatternError`
+traceback when it is an entry of `paths.source_includes`, `paths.source_excludes`,
+`paths.test_patterns` or `checks.schema_leak.protected_paths`, or a glob of `surface.rules` (run
+on 2026-12-29). The config schema could refuse it when it loads, which changes what a valid config
+is. A line of the repository's own `.gitignore` does it too, and there the matcher is wrong and not
+the line: git reads `[z-a].tmp`.
 
 ### `an-exclusion-can-leave-a-folder-with-no-doc-unreported`
 

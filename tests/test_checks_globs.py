@@ -106,7 +106,7 @@ def test_a_glob_whose_files_its_doc_leaves_out_is_reported_and_the_exclusion_is_
 
 
 @pytest.mark.parametrize("unreadable", ["app/[z-a].py", "app/b.py\\"])
-def test_a_glob_git_cannot_read_matches_no_file_and_says_why(
+def test_a_glob_that_does_not_compile_matches_no_file_and_says_why(
     tmp_path: Path, unreadable: str
 ) -> None:
     write_config(tmp_path, source_roots=["app"], enabled=["globs", "uniqueness"])
@@ -117,12 +117,13 @@ def test_a_glob_git_cannot_read_matches_no_file_and_says_why(
     found = findings_of(tmp_path, "globs/empty-describes-pattern")
 
     assert [f["message"] for f in found] == [
-        f"describes pattern '{unreadable}' matched zero files: git cannot read it as a pattern"
+        f"describes pattern '{unreadable}' matched zero files: "
+        "it does not compile as a gitignore pattern"
     ]
     assert findings_of(tmp_path, "uniqueness/undocumented-file") == []
 
 
-def test_an_exclusion_git_cannot_read_leaves_out_nothing(tmp_path: Path) -> None:
+def test_an_exclusion_that_does_not_compile_leaves_out_nothing(tmp_path: Path) -> None:
     write_config(tmp_path, source_roots=["app"], enabled=["globs", "uniqueness"])
     write(tmp_path, "app/a.py", "A = 1\n")
     write(tmp_path, "docs/components/x.md", component_doc("x", "app/*.py", "!"))
