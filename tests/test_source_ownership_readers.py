@@ -110,7 +110,7 @@ def test_a_topic_finds_a_doc_by_any_entry_of_its_describes(tmp_path: Path) -> No
     write(root, "src/teleporter.py", "T = 1\n")
 
     [result] = invoke_json(root, "context", "--topic", "teleporter")["results"]
-    assert result["owner"]["id"] == "narrow"
+    assert result["owner"]["id"] == "broad"
 
 
 def test_an_import_of_a_file_two_docs_claim_is_a_new_dependency_on_both(tmp_path: Path) -> None:
