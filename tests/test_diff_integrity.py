@@ -945,23 +945,33 @@ def _owned_repo(root: Path) -> str:
     return commit_all(root, "base")
 
 
+def _give(root: Path, *files: str, text: str = "# Small\n") -> None:
+    """A new doc claims `files`, and the doc whose glob matches them leaves them out of it."""
+    claims = "".join(f"  - {file}\n" for file in files)
+    write(
+        root,
+        "docs/components/small.md",
+        "---\nid: small\ntitle: Small\nstatus: stable\nsummary: A test doc.\n"
+        f"describes:\n{claims}---\n\n{text}",
+    )
+    left_out = "".join(f'  - "!{file}"\n' for file in files)
+    write(root, _BIG, _read(root, _BIG).replace("  - src/*.py\n", f"  - src/*.py\n{left_out}"))
+
+
 def test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed(
     tmp_path: Path,
 ) -> None:
     base = _owned_repo(tmp_path)
-    write(
-        tmp_path,
-        "docs/components/small.md",
-        "---\nid: small\ntitle: Small\nstatus: stable\nsummary: A test doc.\ndescribes:\n  - src/a.py\n---\n\n# Small\n",
-    )
+    _give(tmp_path, "src/a.py")
     commit_all(tmp_path, "split")
     [found] = findings_of(tmp_path, _OWNER_CHANGED, "--diff", base)
-    assert (found["path"], found["line"], found["subject"]) == (_BIG, 12, "src/a.py")
+    assert (found["path"], found["line"], found["subject"]) == (_BIG, 13, "src/a.py")
     assert found["severity"] == "warning"
     assert found["answer"] == "trailer"
     assert found["message"] == (
-        f"src/a.py moved to docs/components/small.md since {base}, and this doc still names "
-        'it: "The parser lives in `a.py` and reads input."'
+        f"src/a.py is claimed by docs/components/small.md and no longer by this doc, as it "
+        f'was at {base}, and this doc still names it: "The parser lives in `a.py` and reads '
+        'input."'
     )
     assert reviewed(_OWNER_CHANGED, _BIG, "src/a.py", "...") in found["suggestion"]
 
@@ -976,17 +986,36 @@ def test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed(
 
 _OWNER_CHANGED = "diff-integrity/owner-changed"
 _BIG = "docs/components/big.md"
-_SMALL = (
-    "---\nid: small\ntitle: Small\nstatus: stable\nsummary: A test doc.\ndescribes:\n"
-    "  - src/a.py\n---\n\n# Small\n"
-)
+
+
+def test_a_second_claim_narrowed_away_is_not_reported_as_a_move(tmp_path: Path) -> None:
+    """The other doc claimed the file at the base too, so nothing moved to it."""
+    _owned_repo(tmp_path)
+    write(
+        tmp_path,
+        "docs/components/small.md",
+        "---\nid: small\ntitle: Small\nstatus: stable\nsummary: A test doc.\n"
+        "describes:\n  - src/a.py\n---\n\n# Small\n",
+    )
+    base = commit_all(tmp_path, "two docs claim a file")
+    write(
+        tmp_path, _BIG, _read(tmp_path, _BIG).replace("src/*.py\n", 'src/*.py\n  - "!src/a.py"\n')
+    )
+    commit_all(tmp_path, "narrow the broad claim")
+
+    [found] = findings_of(tmp_path, _OWNER_CHANGED, "--diff", base)
+
+    assert found["message"].startswith(
+        "src/a.py is claimed by docs/components/small.md and no longer by this doc"
+    )
+    assert "moved" not in found["message"]
 
 
 def test_a_moved_file_the_old_owner_no_longer_names_is_not_reported(tmp_path: Path) -> None:
     """A clean split: the file goes to the new doc and the old doc's sentence about it goes
     too. Its frontmatter still names the file, and frontmatter is no sentence of the body."""
     base = _owned_repo(tmp_path)
-    write(tmp_path, "docs/components/small.md", _SMALL)
+    _give(tmp_path, "src/a.py")
     text = _read(tmp_path, _BIG).replace("summary: A test doc.", "summary: Once held a.py.")
     assert "a.py.\ndescribes" in text
     write(tmp_path, _BIG, text.replace("The parser lives in `a.py` and reads input.\n\n", ""))
@@ -1002,7 +1031,7 @@ def _split(tmp_path: Path, sentence: str) -> list[dict[str, Any]]:
     """The `owner-changed` findings of a split that leaves `sentence` in the old owner where
     its sentence about the moved file stood."""
     base = _owned_repo(tmp_path)
-    write(tmp_path, "docs/components/small.md", _SMALL)
+    _give(tmp_path, "src/a.py")
     write(tmp_path, _BIG, _read(tmp_path, _BIG).replace(_SENTENCE, sentence))
     commit_all(tmp_path, "split")
     return findings_of(tmp_path, _OWNER_CHANGED, "--diff", base)
@@ -1011,7 +1040,7 @@ def _split(tmp_path: Path, sentence: str) -> list[dict[str, Any]]:
 def test_a_sentence_corrected_to_say_where_the_file_went_still_names_it(tmp_path: Path) -> None:
     found = _split(tmp_path, "The parser, `a.py`, is now described by [Small](small.md).")
 
-    assert [(f["severity"], f["line"]) for f in found] == [("warning", 12)]
+    assert [(f["severity"], f["line"]) for f in found] == [("warning", 13)]
 
 
 @pytest.mark.parametrize(
@@ -1044,7 +1073,7 @@ def test_the_quote_of_a_long_sentence_holds_the_files_name(tmp_path: Path) -> No
 
 def test_a_link_between_the_two_docs_does_not_answer_a_leftover_mention(tmp_path: Path) -> None:
     base = _owned_repo(tmp_path)
-    write(tmp_path, "docs/components/small.md", _SMALL + "\nSplit from [Big](big.md).\n")
+    _give(tmp_path, "src/a.py", text="# Small\n\nSplit from [Big](big.md).\n")
     write(tmp_path, _BIG, _read(tmp_path, _BIG) + "\nSee [Small](small.md).\n")
     commit_all(tmp_path, "split and link")
 
@@ -1055,7 +1084,7 @@ def test_a_trailer_that_names_the_moved_file_acknowledges_the_old_owners_mention
     tmp_path: Path,
 ) -> None:
     base = _owned_repo(tmp_path)
-    write(tmp_path, "docs/components/small.md", _SMALL)
+    _give(tmp_path, "src/a.py")
     commit_all(tmp_path, "split\n\n" + reviewed(_OWNER_CHANGED, _BIG, "src/b.py"))
     assert severities_of(tmp_path, _OWNER_CHANGED, "--diff", base) == ["warning"]
 
@@ -1106,18 +1135,14 @@ def test_each_moved_file_the_old_owner_names_is_reported_once_at_its_first_sente
         "It hands `a.py` what `src/b.py` wrote. Nothing else reads `ab.py` or `lib/a.py`.\n",
     )
     base = commit_all(tmp_path, "base")
-    write(
-        tmp_path,
-        "docs/components/small.md",
-        _SMALL.replace("  - src/a.py\n", "  - src/a.py\n  - src/b.py\n"),
-    )
+    _give(tmp_path, "src/a.py", "src/b.py")
     commit_all(tmp_path, "split")
 
     found = findings_of(tmp_path, _OWNER_CHANGED, "--diff", base)
 
     assert [(f["path"], f["line"], f["subject"]) for f in found] == [
-        (_BIG, 14, "src/a.py"),
-        (_BIG, 16, "src/b.py"),
+        (_BIG, 16, "src/a.py"),
+        (_BIG, 18, "src/b.py"),
     ]
     assert 'still names it: "The parser lives in `a.py`."' in found[0]["message"]
 
@@ -1126,7 +1151,7 @@ def test_each_moved_file_the_old_owner_names_is_reported_once_at_its_first_sente
         ["list", "review", "--base-ref", base, "--format", "json", "--path", str(tmp_path)],
     )
     moved = [i for i in json.loads(result.output)["items"] if "moved-file" in i["markers"]]
-    assert [(i["path"], i["line"]) for i in moved] == [(_BIG, 14), (_BIG, 16)]
+    assert [(i["path"], i["line"]) for i in moved] == [(_BIG, 16), (_BIG, 18)]
 
 
 def test_an_unchanged_owner_is_not_reported(tmp_path: Path) -> None:

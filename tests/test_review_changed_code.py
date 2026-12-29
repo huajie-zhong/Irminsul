@@ -321,7 +321,7 @@ def test_a_decision_record_is_asked_about_its_decision_alone(ledger: Path) -> No
 
     in_record = [item for item in _queue(ledger) if item["path"] == DECISION]
 
-    assert [(item["line"], item["markers"]) for item in in_record] == [(21, [MARKER])]
+    assert [(item["line"], item["markers"]) for item in in_record] == [(22, [MARKER])]
     assert in_record[0]["sentence"].startswith("`Ledger.add` enters an amount last")
 
 

@@ -8,6 +8,6 @@ describes: ["app/widget/**"]
 
 # Widget
 
-INDEX with three problems: `widget-bogus` doesn't exist on disk; `widget-extra`
-exists on disk but isn't listed; the `describes` glob is broad while children
-are present.
+An INDEX whose body is longer than the three lines this repository allows. Its
+wildcard claim beside two sibling docs is fine: no other doc claims a file it
+matches.

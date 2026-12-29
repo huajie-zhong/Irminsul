@@ -18,7 +18,7 @@ can answer.
   deleted or moved across the layer's edge: a hint, since what it says is the owner's. A
   doc added to the layer, or moved into it, by the change that adopts Irminsul is not
   reported;
-- a source file's owning doc changed, so the old owner's prose about it may stay behind;
+- a source file's claiming docs changed, so a former owner's prose about it may stay behind;
 - the config moved a setting the way that makes a check ask less — a check or a layer rule
   turned off, a threshold widened, the tree moved, the source walk or guidance files
   narrowed — or changed a setting nothing here judges;
@@ -180,8 +180,8 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "since that change adopts Irminsul."
     ),
     CODE_OWNER_CHANGED: (
-        "A source file moved from one doc's `describes` to another's, and the doc that "
-        "owned it still names it in a sentence, which the finding quotes; `irminsul list "
+        "A doc no longer claims a source file it claimed at the base, another doc does, "
+        "and the first still names it in a sentence, which the finding quotes; `irminsul list "
         "review --changed` lists every such sentence. The finding stands while any sentence "
         "of that doc names the file, so take the name out of what the doc no longer has to "
         "say. A sentence that rightly still names it, as one that says where the file went, "
@@ -1680,7 +1680,7 @@ def _owner_changes(
     read: Callable[[str, str], str | None],
     after: Callable[[str], str | None],
 ) -> list[Finding]:
-    """One finding for each moved file a doc that owned it still names, on that doc, quoting
+    """One finding for each file a doc no longer claims and still names, on that doc, quoting
     the first sentence that does. `read` gives a file at a commit and `after` as the change
     leaves it."""
     from irminsul.ownership_moves import leftovers, owner_moves
@@ -1693,8 +1693,9 @@ def _owner_changes(
             CODE_OWNER_CHANGED,
             Severity.warning,
             left.doc,
-            f"{left.file} moved to {', '.join(owners_now[left.file])} since {base_ref}, and "
-            f'this doc still names it: "{_excerpt(left.sentence.split(), left.word)}"',
+            f"{left.file} is claimed by {', '.join(owners_now[left.file])} and no longer by "
+            f"this doc, as it was at {base_ref}, and this doc still names it: "
+            f'"{_excerpt(left.sentence.split(), left.word)}"',
             "take the file's name out of what this doc no longer has to say about it",
             subject=left.file,
             line=left.line,

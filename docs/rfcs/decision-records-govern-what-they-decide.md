@@ -365,9 +365,9 @@ answers are four: fix, line, pin and trailer.
 - **`a-source-file-has-one-claim`** (accepted 2026-10-29). This RFC applies its rule to records
   and reuses its matcher and its `!` exclusions. Its acceptance is an in-place edit of
   [Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md),
-  which governs `checks/uniqueness.py`: the record states the one-claim rule beside the sentence
-  "otherwise the most specific claim wins", which is rewritten when the code changes, and its two
-  tombstones join that record's `retires:` in the change that removes the codes.
+  which governs `checks/uniqueness.py`: at acceptance the record stated the one-claim rule beside the
+  sentence "otherwise the most specific claim wins", which the implementation rewrote, and its two
+  tombstones joined that record's `retires:` in the change that removed the codes.
 - **`a-path-is-named-when-git-lists-it`** (accepted 2026-10-29). Its correction of the code-span
   record's "a file on disk" clause is an in-place edit of that record with a dated item, as its
   decision asks.
@@ -477,9 +477,8 @@ reset, before its commit:
 11. Run `irminsul check --fail-on hint,time`. The reset commit has no base, so no `--diff` seal
     applies to it.
 
-Until the implementation lands, nothing reads `governs:` or `## Changes`: the codes above do not
-exist yet, `decision-rewritten` is still a hint, and a decision record a change adds is still
-the excuse `diff-integrity` accepts. The change that enables `missing-governs` and
+Until the rest of the implementation lands, nothing reads `## Changes`, and
+`decision-rewritten` is still a hint. The change that enables `missing-governs` and
 `duplicate-governance` finds every list resolving with no overlap, as a script found at the
 reset, so it needs no temporary exclusion.
 

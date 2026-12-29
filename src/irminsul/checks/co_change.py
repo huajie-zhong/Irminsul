@@ -7,7 +7,7 @@ against `HEAD`. It reads the diff itself.
 Under `--source-diff` it reads each sibling source repository's range the same way, so a
 doc here is asked about code changed there.
 Ownership is resolved through the exact `describes` glob logic the uniqueness check uses
-(`resolve_claims` / `most_specific_claims`), so "who owns this file?" has one answer
+(`resolve_claims`), so "who owns this file?" has one answer
 everywhere. Findings are hints, so `--fail-on hint` makes them fail the run like any other
 hint.
 
@@ -31,7 +31,7 @@ from irminsul.anchors import without_pins
 from irminsul.checks.acknowledgement import shown_path
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
 from irminsul.checks.change_range import after_text
-from irminsul.checks.uniqueness import most_specific_claims, resolve_claims
+from irminsul.checks.uniqueness import resolve_claims
 from irminsul.docgraph import ChangeRange, DocGraph, DocNode
 from irminsul.git.changes import GitChangesError, file_at_ref
 
@@ -121,8 +121,8 @@ def run_co_change(
     `changed` is the repo-relative POSIX path set from `git diff --name-only`, and
     `uncommitted` the part of it no commit holds yet, which a warning marks so the reader
     knows the trailer belongs in the commit that will carry those files.
-    A changed source file is "unreflected" when none of its most-specific
-    owning docs appear in the changed set; findings are grouped per owning
+    A changed source file is "unreflected" when none of its owning docs
+    appear in the changed set; findings are grouped per owning
     doc, listing every unreflected file it claims.
 
     `cosmetic` names docs whose change left their words as they were: whitespace, and the
@@ -149,7 +149,7 @@ def run_co_change(
         claims = claims_by_file.get(source_file)
         if not claims:
             continue  # unclaimed file — nothing owns it, nothing to enforce
-        owners = {node.path.as_posix(): node for node, _, _ in most_specific_claims(claims)}
+        owners = {node.path.as_posix(): node for node, _ in claims}
         if any(doc_path in shipped for doc_path in owners):
             continue  # an owning doc shipped in the same change
         for doc_path, node in owners.items():

@@ -21,7 +21,9 @@ from .conftest import commit_all, config_toml, git, git_init, write
 
 runner = CliRunner()
 
-_CONFIG = config_toml(project_name="v", source_roots=["src"], enabled=["frontmatter", "uniqueness"])
+_CONFIG = config_toml(
+    project_name="v", source_roots=["src"], enabled=["frontmatter", "uniqueness", "parent-child"]
+)
 _DOC = """---
 id: core
 title: Core
@@ -326,7 +328,7 @@ def test_plain_and_json_agree_after_an_edit(tmp_path: Path) -> None:
 # --- after an edit, the repository verdict is plain `check`'s ---------------------------
 
 
-_UNUSED_IGNORE = '\n<!-- irminsul:ignore uniqueness reason="nothing to hide" -->\n'
+_UNUSED_IGNORE = '\n<!-- irminsul:ignore parent-child reason="nothing to hide" -->\n'
 
 
 def test_after_edit_audits_ignore_comments_as_check_does(tmp_path: Path) -> None:

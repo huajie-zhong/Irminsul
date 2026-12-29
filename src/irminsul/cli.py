@@ -39,13 +39,19 @@ from irminsul.checks.base import AnswerKind, did_you_mean
 from irminsul.checks.claim_anchor import ClaimAnchorCheck
 from irminsul.checks.code_spans import code_spans, is_live_doc
 from irminsul.checks.external_links import CacheReads
-from irminsul.checks.globs import external_display_for_path, resolve_display_path
+from irminsul.checks.globs import (
+    external_display_for_path,
+    inclusions,
+    is_exclusion,
+    resolve_display_path,
+)
 from irminsul.checks.render import (
     cached_links,
     escape_github_data,
     findings_json,
     github_annotation,
 )
+from irminsul.checks.uniqueness import excluding
 from irminsul.config import IrminsulConfig, find_config, load
 from irminsul.docgraph import ChangeRange, DocGraph, build_graph, resolve_doc_target, unloaded_doc
 from irminsul.errors import UserError
@@ -2164,7 +2170,10 @@ def new_component(
         list[str] | None,
         typer.Option(
             "--describes",
-            help="Source path the component claims (repeatable, stored repo-relative).",
+            help=(
+                "Source path the component claims (repeatable, stored repo-relative). One that "
+                "starts with ! leaves the files it matches out of the claim."
+            ),
         ),
     ] = None,
     tests: Annotated[
@@ -2212,13 +2221,15 @@ def new_component(
     roots = config.paths.source_roots
 
     def claim(value: str) -> str:
+        if is_exclusion(value):
+            return f"!{claim(value[1:])}"
         rel = normalize_claim_path(repo_root, value)
         external = external_display_for_path(repo_root, roots, repo_root / rel)
         return external if external is not None and rel.startswith("../") else rel
 
     describes_rel = [claim(value) for value in describes or []]
     tests_rel = [normalize_claim_path(repo_root, value) for value in tests or []]
-    for rel in [*describes_rel, *tests_rel]:
+    for rel in [*(entry.removeprefix("!") for entry in describes_rel), *tests_rel]:
         # describes/tests values may be glob patterns; a literal existence
         # check would false-warn on every wildcard.
         if (
@@ -2253,7 +2264,8 @@ def new_component(
 
     surface_groups: list[dict[str, object]] = []
     if from_surface:
-        if not describes_rel:
+        claimed = inclusions(describes_rel)
+        if not claimed:
             raise UserError("--from-surface requires at least one --describes path")
         tree = graph.source
         doc_dir = resolve_destination(repo_root, probe, config).parent
@@ -2261,8 +2273,9 @@ def new_component(
         for kind in ("cli", "http", "env-vars", "exports"):
             seen: set[str] = set()
             rows: list[dict[str, str]] = []
-            for rel in describes_rel:
-                for item in tree.surface(kind, (rel,)):
+            for rel in claimed:
+                alone = tuple(e for e in describes_rel if e == rel or is_exclusion(e))
+                for item in tree.surface(kind, alone):
                     if item.identity in seen:
                         continue
                     seen.add(item.identity)
@@ -2280,7 +2293,7 @@ def new_component(
                     )
             if rows:
                 surface_groups.append({"kind": kind, "rows": rows})
-        bare = [rel for rel in describes_rel if rel not in contributing]
+        bare = [rel for rel in claimed if rel not in contributing]
         if bare:
             typer.echo(
                 typer.style(
@@ -2303,7 +2316,8 @@ def new_component(
     _write_new_doc(repo_root, config, spec, force=force)
     for doc, files in owned.items():
         typer.echo(
-            f"next: remove {', '.join(files)} from {doc}'s describes and prose; "
+            f"next: remove {', '.join(files)} from {doc}'s describes, or add an entry such as "
+            f"{excluding(files[0])} after a glob there that matches it, and from its prose; "
             "irminsul list review --changed lists its sentences that name them"
         )
 
@@ -2408,9 +2422,9 @@ def list_review(
             "--changed",
             help="What a change may have made stale, from its base to the working tree: the "
             "sentences in the docs the queue reads that name a function or class it touched, "
-            "the claims whose evidence it touched, what an old owner still says of a file it "
-            "moved, the summaries of docs whose bodies it edited, an accepted RFC's open "
-            "tasks, and the places in those docs or the source that still hold a run of "
+            "the claims whose evidence it touched, what a former owner still says of a file it "
+            "left to another doc, the summaries of docs whose bodies it edited, an accepted "
+            "RFC's open tasks, and the places in those docs or the source that still hold a run of "
             "words of a sentence it rewrote or deleted. The sentences it wrote are "
             "--written's.",
         ),

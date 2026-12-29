@@ -11,7 +11,7 @@ import irminsul.source_tree as source_tree_module
 from irminsul.checks import Severity
 from irminsul.checks.globs import GlobsCheck, SourceWalkIssue, SourceWalkResult
 
-from .conftest import run_check
+from .conftest import component_doc, findings_of, run_check, write, write_config
 
 
 def _run(repo: Path) -> list:
@@ -84,3 +84,22 @@ def test_source_walk_issues_become_glob_findings(
     by_code = {finding.code: finding for finding in findings}
     assert by_code["globs/source-root-escape"].severity == Severity.error
     assert by_code["globs/broken-symlink"].severity == Severity.error
+
+
+def test_a_glob_whose_files_its_doc_leaves_out_is_reported_and_the_exclusion_is_not(
+    tmp_path: Path,
+) -> None:
+    """The doc's exclusions are given as the cause only where they are: another glob of that doc
+    matches no file with or without them. An exclusion that matches no file is not reported."""
+    write_config(tmp_path, source_roots=["app"], enabled=["globs"])
+    write(tmp_path, "app/a.py", "A = 1\n")
+    entries = ("app/*.py", "app/none.py", "!app/a.py", "!app/gone.py")
+    write(tmp_path, "docs/components/x.md", component_doc("x", *entries))
+
+    found = findings_of(tmp_path, "globs/empty-describes-pattern")
+
+    assert [f["message"] for f in found] == [
+        "describes pattern 'app/*.py' matched zero files: the doc's own `!` entries leave out "
+        "every file it would match",
+        "describes pattern 'app/none.py' matched zero files",
+    ]

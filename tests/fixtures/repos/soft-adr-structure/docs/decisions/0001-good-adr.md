@@ -4,6 +4,7 @@ title: "ADR-0001: Fully structured ADR"
 status: stable
 summary: "ADR-0001: Fully structured ADR."
 describes: []
+governs: [docs/decisions/0001-good-adr.md]
 ---
 
 # ADR-0001: Fully structured ADR

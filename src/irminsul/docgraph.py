@@ -29,6 +29,7 @@ from irminsul.frontmatter import (
     DocFrontmatter,
     ParseFailure,
     RfcStateEnum,
+    StatusEnum,
     parse_doc,
 )
 from irminsul.git.mtime import git_root_for, pending_time
@@ -41,6 +42,7 @@ if TYPE_CHECKING:
     from irminsul.checks.uniqueness import Claim
     from irminsul.declared_tests import ResolvedOwnership
     from irminsul.docgraph_index import Heading, Link, RequirementsSection, TasksSection
+    from irminsul.governs import Governs
     from irminsul.markdown_layout import Layout
     from irminsul.source_map import SourceMap
     from irminsul.source_tree import SourceTree
@@ -306,6 +308,51 @@ class DocGraph:
             self._git = GitReader(pending=None if self.committed_only else pending_time(self.now))
         return self._git
 
+    @cached_property
+    def listed_files(self) -> frozenset[str]:
+        """The files git lists, tracked or not yet ignored, or those on disk where git answers
+        nothing, and the files the source and test walks hold."""
+        from irminsul.checks.file_paths import files_on_disk
+
+        assert self.repo_root is not None
+        listing = self.git.text_live(
+            self.repo_root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"
+        )
+        if listing is None:
+            files = set(files_on_disk(self.repo_root))
+        else:
+            files = {display for display in listing.split("\0") if display}
+        files.update(self._managed_displays)
+        return frozenset(files)
+
+    @cached_property
+    def present_files(self) -> frozenset[str]:
+        """The listed files that are there: git still lists one that was deleted and not
+        staged."""
+        return frozenset(filter(self.holds_file, self.listed_files))
+
+    @cached_property
+    def _managed_displays(self) -> frozenset[str]:
+        from irminsul.adoption import managed_walk
+
+        return frozenset(display for _, display in managed_walk(self.source))
+
+    def holds_file(self, display: str) -> bool:
+        """Whether there is a file at `display`: the managed walk or the disk holds it."""
+        assert self.repo_root is not None
+        return display in self._managed_displays or (self.repo_root / display).is_file()
+
+    @cached_property
+    def governs(self) -> list[tuple[DocNode, Governs]]:
+        """What each decision record's `governs:` covers, by the record's path."""
+        from irminsul.governs import resolve_governs
+
+        return [
+            (node, resolve_governs(self, node.frontmatter.governs))
+            for node in sorted(self.nodes.values(), key=lambda node: node.path.as_posix())
+            if is_decision(node, self.config)
+        ]
+
     @property
     def claims(self) -> dict[str, list[Claim]]:
         """Each walked source file's `describes` claims, resolved once for this graph.
@@ -325,24 +372,20 @@ class DocGraph:
         """Which docs own each test file, by `owns_tests:` and nothing else, resolved once.
 
         `test-ownership`, the adoption record and seal and the test ranker all ask who owns
-        a test, and reading one table is what keeps them from answering differently. A file
-        exists when the managed walk or the disk holds it. Shared, so a reader must not
-        change it.
+        a test, and reading one table is what keeps them from answering differently. Shared,
+        so a reader must not change it.
         """
         if self._test_owners is None:
-            from irminsul.adoption import managed_walk
             from irminsul.declared_tests import resolve_owns_tests
 
             if self.config is None or self.repo_root is None:
                 raise ValueError("a DocGraph with no config or no repo root has no test owners")
-            repo_root = self.repo_root
-            managed = {display for _, display in managed_walk(self.source)}
             self._test_owners = resolve_owns_tests(
                 ((node, node.frontmatter.owns_tests) for node in self.nodes.values()),
                 self.config,
-                repo_root,
+                self.repo_root,
                 in_test_root=self.source.test_displays,
-                exists=lambda path: path in managed or (repo_root / path).is_file(),
+                exists=self.holds_file,
             )
         return self._test_owners
 
@@ -544,6 +587,11 @@ def is_decision(node: DocNode, config: IrminsulConfig | None) -> bool:
         node.path.name != "INDEX.md"
         and layer_of(config or IrminsulConfig(), node.path) == "decisions"
     )
+
+
+def is_stable_decision(node: DocNode, config: IrminsulConfig | None) -> bool:
+    """A decision record in force: one that is neither a draft nor superseded."""
+    return is_decision(node, config) and node.frontmatter.status == StatusEnum.stable
 
 
 def layer_rules(node: DocNode, config: IrminsulConfig | None) -> tuple[LayerName, Layer] | None:

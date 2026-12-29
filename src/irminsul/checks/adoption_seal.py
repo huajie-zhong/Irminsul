@@ -714,7 +714,7 @@ def _owned_at_ref(
 
     The head-side twin is `owned_displays`, which reads the built graph. Here there is no
     graph for the other ref, so the frontmatter is read off the blobs and run through the
-    same specificity resolution — `owners` keys claimants by whatever name it is handed,
+    same matcher — `owners` keys claimants by whatever name it is handed,
     and this hands it doc paths, because only the claimed set is wanted back. A test is
     owned by an `owns_tests:` entry alone, resolved by the same `resolve_owns_tests`; a file
     exists for it when the tree now holds it, which is the only side of the question this

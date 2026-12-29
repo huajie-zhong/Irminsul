@@ -18,6 +18,7 @@ governs:
   - src/irminsul/new/templates/rfc.md.j2
   - src/irminsul/new/command.py#_slugify
   - src/irminsul/new/command.py#resolve_destination
+  - src/irminsul/governs.py
   - src/irminsul/cli.py#new_rfc
   - src/irminsul/frontmatter.py#RfcStateEnum
   - src/irminsul/frontmatter.py#RetirementEntry
@@ -158,8 +159,7 @@ have recorded something false.
   merges deliberately, an implemented or rejected RFC is folded into the decision record that
   governs the code it changed, and its file is removed; git history keeps the original. Open
   proposals stay.
-- **A decision record governs what it decides** (accepted; the lists are written, their checks
-  are not yet implemented). Its `governs:` lists the files, parts of files, components, checks
+- **A decision record governs what it decides.** Its `governs:` lists the files, parts of files, components, checks
   and settings it decides, a setting by its dotted name in the config schema. A stable record
   with no entry is `adr-structure/missing-governs`, and an entry that resolves to nothing
   `adr-structure/unresolved-governs`; a principle with no code of its own belongs in the
@@ -255,3 +255,4 @@ have recorded something false.
 - 2026-12-09: The owner's answer while task T26 was built: an RFC with no box on any task
   is not tracked, so the reminder does not list it, where the RFC made no exception for an
   RFC with no box.
+- 2026-12-28: The checks on a record's `governs:` are implemented.
