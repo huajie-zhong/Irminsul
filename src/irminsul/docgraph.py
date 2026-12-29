@@ -298,6 +298,15 @@ class DocGraph:
         """
         return self._read_guidance()[1]
 
+    def judged_files(self) -> set[Path]:
+        """The docs and guidance files, resolved, so that a file is known however a setting
+        spells it. Each is judged in full, also when `paths.history_docs` names it."""
+        if self.repo_root is None:
+            return set()
+        guidance = [file.absolute for file in self.guidance_files]
+        docs = [self.repo_root / path for path in self.by_path]
+        return {path.resolve() for path in (*guidance, *docs)}
+
     @property
     def source(self) -> SourceTree:
         """This graph's snapshot of the configured source, created on first use.
@@ -311,15 +320,7 @@ class DocGraph:
         if self._source is None:
             from irminsul.source_tree import SourceTree
 
-            repo_root = self.repo_root
-            self._source = SourceTree(
-                repo_root,
-                self.config,
-                judged=lambda: [
-                    *(file.absolute for file in self.guidance_files),
-                    *(repo_root / path for path in self.by_path),
-                ],
-            )
+            self._source = SourceTree(self.repo_root, self.config, judged=self.judged_files)
         return self._source
 
     @property

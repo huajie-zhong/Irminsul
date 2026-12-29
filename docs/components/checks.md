@@ -490,7 +490,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_checks_dependency.py#test_every_python_import_form_backs_a_dependency @sha256:27e36f5d464b -->
 - **every-warning-hint-has-an-answer#narrowing-of-present-files-is-certain** — `diff-integrity/files-dropped`, certain, SHALL be reported when a change removes a source root that still holds files, removes a test root or empties `paths.test_patterns` while test files exist, or removes an `extra_docs` entry whose file still exists, and a trailer naming the setting's dotted name SHALL accept it. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_config_weakening @sha256:65eacb462dd2 -->
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_Disk @sha256:fa7f093bb417 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_Disk @sha256:ac1dc5535f75 -->
   <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_narrowing_is_certain_only_while_the_files_it_drops_are_on_disk @sha256:4d5f8c9211bb -->
   <!-- anchor: tests/test_diff_integrity_bypasses.py#test_a_narrowing_that_leaves_files_on_disk_is_files_dropped_under_the_settings_name @sha256:b598f3f88b7a -->
 - **every-warning-hint-has-an-answer#meaning-codes-are-hints** — A flag in a code span that no program name precedes SHALL be reported as `inventory-drift/unattributed-mention`, a hint declared `line`, while a flag in a span that invokes this project's program SHALL stay `inventory-drift/unknown-mention`, certain; and `schema-leak/pattern-match` SHALL be a hint declared `line`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))

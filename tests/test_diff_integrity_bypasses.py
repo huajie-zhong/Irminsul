@@ -735,6 +735,22 @@ def test_a_file_taken_off_the_history_list_is_reported_under_the_name_of_the_lis
             assert f["message"].endswith(f", leaving {name} on disk")
 
 
+def test_a_navigation_file_listed_by_a_path_that_climbs_out_and_back_is_still_read(
+    tmp_path: Path,
+) -> None:
+    _repo(tmp_path)
+    write(tmp_path, "docs/CONTRIBUTING.md", "# Contributing\n")
+    listed = _lists(f"../{tmp_path.name}/docs/CONTRIBUTING.md")
+    write(tmp_path, "irminsul.toml", _paths_config(_SRC + listed))
+    base = commit_all(tmp_path, "base")
+    write(tmp_path, "irminsul.toml", _paths_config(_SRC + _NO_HISTORY))
+    commit_all(tmp_path, "narrow")
+
+    found = [f for f in check_findings(tmp_path, "--diff", base) if f["path"] == "irminsul.toml"]
+
+    assert [(f["code"], f["severity"]) for f in found] == [_REMOVED]
+
+
 def test_a_changelog_moved_from_guidance_to_history_is_files_dropped(tmp_path: Path) -> None:
     _repo(tmp_path)
     write(tmp_path, "CHANGELOG.md", "# Changelog\n")

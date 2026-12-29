@@ -58,8 +58,8 @@ A check that persists something across runs, such as the `external-links` HTTP c
 <!-- anchor: src/irminsul/docgraph.py#DocGraph.change @sha256:ff7335efed84 -->
 
 `graph.source` is the graph's one snapshot of the configured source, a `SourceTree` created on first use and walked and surfaced once for the run, so every check reads one walk instead of walking for itself. It tells the `SourceReader` it is where to find the walked files, which that reader offers to each language's reader, so one that must know what the repository holds, as Go's must find every `go.mod`, asks the walk and makes none of its own. It is not an init field, so `dataclasses.replace` cannot carry one graph's snapshot into another. `SourceTree.searched_files` is the walk without the files [`paths.history_docs`](config.md) names, other than one the graph judges as a doc or a guidance file, for a reader that looks for a word in the source; the readers that ask which files there are, such as the ownership rules, read `files`. A snapshot with a different configuration is a different tree: the base side `diff-integrity` reads with the base's configuration builds its own rather than borrowing this one.
-<!-- anchor: src/irminsul/docgraph.py#DocGraph.source @sha256:4e82a238e269 -->
-<!-- anchor: src/irminsul/source_tree.py#SourceTree.searched_files @sha256:2248c5217482 -->
+<!-- anchor: src/irminsul/docgraph.py#DocGraph.source @sha256:8f6825bd4a3c -->
+<!-- anchor: src/irminsul/source_tree.py#SourceTree.searched_files @sha256:1f219797813f -->
 
 `graph.source_map` resolves which repository and revision each managed file answers to, from the same walks. Most commands (`list`, `refs`, `new`) never ask, so it is built on first use and cached. It lives on the graph so that there is one answer: see [where an entry is verified](adoption-record.md#where-an-entry-is-verified-decided-once). The adoption record is likewise parsed once, as `graph.adoption_record`, with `graph.adoption_error` holding why an unreadable one is not there. `graph.test_owners` is the one table of which docs own each test file, resolved from `owns_tests:` alone; [frontmatter](frontmatter.md) says what it counts.
 

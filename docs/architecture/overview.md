@@ -22,7 +22,7 @@ claims:
       - src/irminsul/checks/pipeline.py#run_delta
       - src/irminsul/checks/pipeline.py#run_checks
     pinned:
-      src/irminsul/docgraph.py#DocGraph: sha256:f8e2625cc142
+      src/irminsul/docgraph.py#DocGraph: sha256:0b018791ff18
       src/irminsul/docgraph.py#build_graph: sha256:de64a2904264
       src/irminsul/checks/base.py#Check: sha256:92ac33b98d45
       src/irminsul/checks/base.py#FindingSource: sha256:27e41c468616

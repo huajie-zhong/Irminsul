@@ -8,7 +8,7 @@ to a long-running MCP server — builds a new tree and reads the repository agai
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from functools import cached_property
 from pathlib import Path
 
@@ -25,9 +25,9 @@ class SourceTree(SourceReader):
         self,
         repo_root: Path,
         config: IrminsulConfig,
-        judged: Callable[[], Iterable[Path]] = tuple,
+        judged: Callable[[], set[Path]] = set,
     ) -> None:
-        """`judged` gives the docs and guidance files, which stay searched when
+        """`judged` gives the docs and guidance files, resolved, which stay searched when
         `paths.history_docs` names them. Only a graph knows which files those are."""
         super().__init__(lambda: [path for path, _ in self.files])
         self._surfaces: dict[tuple[str, tuple[str, ...]], tuple[SurfaceItem, ...]] = {}
@@ -51,7 +51,7 @@ class SourceTree(SourceReader):
         history = {
             (self.repo_root / name.replace("\\", "/")).resolve()
             for name in self.config.paths.history_docs
-        } - {path.resolve() for path in self.judged()}
+        } - self.judged()
         return [(path, display) for path, display in self.files if path not in history]
 
     @cached_property

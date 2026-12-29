@@ -1375,9 +1375,8 @@ class _Disk:
     def history_doc(self, entry: object) -> list[str]:
         """A history file still read as a doc or a guidance file keeps the check of its
         links, which is all the list gave it."""
-        path = repo_path(str(entry))
-        guidance = {file.display for file in self.graph.guidance_files}
-        if path in guidance or Path(path) in self.graph.by_path:
+        named = self.sides.repo_root / repo_path(str(entry))
+        if named.resolve() in self.graph.judged_files():
             return []
         return self.extra_doc(entry)
 
