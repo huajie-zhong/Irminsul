@@ -8,7 +8,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path, PurePosixPath
 
 from irminsul.docgraph import DocGraph
-from irminsul.git.listed import git_lists, listed_under, repository_of
+from irminsul.git.listed import git_lists, listed_under, nearest, repository_of
 from irminsul.languages import LANGUAGE_REGISTRY
 
 _EXTENSION_RE = re.compile(r"\.[A-Za-z0-9]+")
@@ -81,19 +81,13 @@ def path_exists(graph: DocGraph, path: Path) -> bool:
     paths = graph.config.paths
     own = _own_repositories(graph)
     outside = external_roots(root, [*paths.source_roots, *paths.test_roots])
-    place = _nearest(path, [root, *outside]) or _nearest(path, own)
+    place = nearest(path, [root, *outside]) or nearest(path, own)
     if place is None:
         return not _git_holds_project(graph) and path.exists()
     listed = git_lists(graph.git, path, own)
     if listed or (listed is not None and git_lists(graph.git, place, own)):
         return listed
     return path.exists()
-
-
-def _nearest(path: Path, directories: Iterable[Path]) -> Path | None:
-    """The one of `directories` nearest above `path`, or `path` itself, as they are spelled."""
-    named = {at.as_posix() for at in directories}
-    return next((at for at in (path, *path.parents) if at.as_posix() in named), None)
 
 
 def _git_holds_project(graph: DocGraph) -> bool:

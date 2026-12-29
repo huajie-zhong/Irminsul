@@ -39,7 +39,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:0e14e78e8392
+      src/irminsul/context.py: sha256:0f768bc35be3
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs, governing records, sign-offs and next commands before an edit, findings after it.
 implements:
@@ -54,7 +54,7 @@ implements:
 `irminsul context` tells an agent what governs a file before and after it edits one: the doc that owns the path, the tests that doc declares and the ones that import the file, the dependencies that doc declares, active [RFCs](../GLOSSARY.md#rfc) that affect it, the decision records that govern it, the docs that name the file's code, the sign-offs on it, and the next commands to run. After the edit it says less, because an edit's packet is about the change: each owning doc with the changed files it owns, and the findings the change caused. It is a runtime lookup over the current [DocGraph](docgraph.md), not a generated artifact, and it is a starting map rather than the documentation itself: its excerpts are bounded, so read the owning doc it names before changing code.
 
 The command takes exactly one input mode, and `irminsul context --help` says what each takes: `<path...>` is the packet to read before editing, `--topic` finds the docs for a concept, and `--after-edit` maps the change made and is the one mode that runs checks. That change is the one `check --diff` judges ([A change is judged from its merge base to the working tree](../decisions/a-change-is-judged-from-its-merge-base-to-the-working-tree.md)). A source file under a configured root outside the repository, such as the sibling code repository of the [private-docs layout](../guides/private-docs.md), is named by the display spelling `describes:` uses, and its filesystem path maps to that spelling. A path that is not on disk yet is answered too, because that is when an agent asks which doc a new file belongs to: `_repo_relative` gives it the spelling it would have, the owner is the doc whose `describes` glob covers it, and `ContextResult.missing_inputs` (or `UnmatchedPath.missing`, where no glob does) says the file does not exist. A path outside the repository and every configured root is refused whether or not it exists.
-<!-- anchor: src/irminsul/context.py#_repo_relative @sha256:7def96e6d6f2 -->
+<!-- anchor: src/irminsul/context.py#_repo_relative @sha256:1ee947247a89 -->
 <!-- anchor: src/irminsul/context.py#ContextResult.missing_inputs @sha256:244fe8cd607f -->
 <!-- anchor: src/irminsul/context.py#UnmatchedPath.missing @sha256:7f726f922998 -->
 

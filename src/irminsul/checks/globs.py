@@ -208,15 +208,12 @@ def _decode(
     return external[0] if external else None
 
 
-def on_disk_under_an_external_root(graph: DocGraph, display: PurePosixPath) -> bool:
-    """Whether the disk holds `display` under a source root outside the repository: the
-    question for a path a user types, where `resolve_display_path` answers for one a doc
-    names."""
-    assert graph.repo_root is not None and graph.config is not None
-    if display.is_absolute() or ".." in display.parts:
-        return False
-    roots = external_roots(graph.repo_root, graph.config.paths.source_roots)
-    return any((root / display).exists() for root in roots)
+def on_disk(graph: DocGraph, display: str) -> bool:
+    """Whether the disk holds what `display` names, here or under a source root outside the
+    repository: the question for a path a user types, where `resolve_display_path` answers for
+    one a doc names."""
+    assert graph.config is not None
+    return _decode(graph, display, graph.config.paths.source_roots, Path.exists) is not None
 
 
 def locate_display(graph: DocGraph, display: str) -> Path | None:

@@ -11,7 +11,7 @@ import re
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from enum import StrEnum
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import TYPE_CHECKING, Annotated, Any, Final
 
 import typer
@@ -43,7 +43,7 @@ from irminsul.checks.globs import (
     external_display_for_path,
     inclusions,
     is_exclusion,
-    on_disk_under_an_external_root,
+    on_disk,
     resolve_display_path,
 )
 from irminsul.checks.render import (
@@ -2285,8 +2285,7 @@ def new_component(
         # check would false-warn on every wildcard.
         if (
             not (repo_root / rel).exists()
-            and resolve_display_path(graph, rel) is None
-            and not on_disk_under_an_external_root(graph, PurePosixPath(rel))
+            and not on_disk(graph, rel)
             and not glob.glob(str(repo_root / rel), recursive=True)
         ):
             typer.echo(typer.style(f"warning: path does not exist: {rel}", fg="yellow"))

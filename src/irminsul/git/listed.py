@@ -28,6 +28,13 @@ def with_directories(files: Iterable[str]) -> frozenset[str]:
     return frozenset(held)
 
 
+def nearest(path: Path, folders: Iterable[Path]) -> Path | None:
+    """The one of `folders` nearest above `path`, or `path` itself, each as it is spelled:
+    `Path`s are equal without regard to letter case on Windows."""
+    named = {folder.as_posix() for folder in folders}
+    return next((at for at in (path, *path.parents) if at.as_posix() in named), None)
+
+
 def repository_of(git: GitReader, directory: Path) -> Path | None:
     """The root, resolved, of the working tree git finds `directory` in, whether a `.git`
     above it or `GIT_DIR` names the repository; None where git finds none."""
@@ -46,22 +53,21 @@ def git_lists(git: GitReader, path: Path, own: Collection[Path]) -> bool | None:
     has no answer. `path` is compared as it is spelled, letter case included, whatever the
     disk's own rule is.
     """
-    named = {root.as_posix() for root in own}
-    above = (path, *path.parents)
-    index = next((i for i, at in enumerate(above) if at.as_posix() in named), None)
-    if index is None:
+    top = nearest(path, own)
+    if top is None:
         return None
-    top = above[index]
-    for nested in reversed(above[:index]):
-        if not (nested / ".git").exists():
+    at = top
+    for part in path.relative_to(top).parts:
+        at /= part
+        if not (at / ".git").exists():
             continue
         listed = _holds(git, top, path)
         if listed is not False:
             return listed
-        entered = _holds(git, top, nested)
+        entered = _holds(git, top, at)
         if not entered:
             return entered
-        top = nested
+        top = at
     return _holds(git, top, path)
 
 

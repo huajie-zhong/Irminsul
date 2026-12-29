@@ -26,8 +26,7 @@ from irminsul.checks.globs import (
     external_display_for_path,
     inclusions,
     is_configured_source_path,
-    on_disk_under_an_external_root,
-    resolve_display_path,
+    on_disk,
 )
 from irminsul.checks.pipeline import RunResult, failing_findings, run_checks, run_delta
 from irminsul.checks.uniqueness import resolve_claims
@@ -1020,9 +1019,7 @@ def _repo_relative(repo_root: Path, graph: DocGraph, raw_path: Path) -> tuple[Pa
         return Path(PurePosixPath(*rel.parts)), True
 
     display = PurePosixPath(raw_path.as_posix())
-    if not raw_path.is_absolute() and (
-        resolve_display_path(graph, str(display)) or on_disk_under_an_external_root(graph, display)
-    ):
+    if not raw_path.is_absolute() and on_disk(graph, str(display)):
         return Path(display), True
     repo_abs = repo_root.resolve()
     if resolved.is_relative_to(repo_abs):
