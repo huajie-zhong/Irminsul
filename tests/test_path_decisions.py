@@ -410,6 +410,24 @@ def test_a_file_here_keeps_its_sign_offs_beside_one_a_sibling_source_root_leaves
     assert _reasons(docs, "README.md") == ["the docs readme"]
 
 
+def test_a_walked_file_of_a_sibling_source_root_wins_over_one_of_its_name_here(
+    tmp_path: Path,
+) -> None:
+    docs, code = tmp_path / "docs-repo", tmp_path / "code-repo"
+    write_config(docs, source_roots=["../code-repo/src"])
+    write_record(docs, "kept", "app.py#keep")
+    write(docs, "app.py", "X = 0\n")
+    write(code, "src/app.py", "def keep():\n    pass\n")
+    for repo in (docs, code):
+        git_init(repo)
+        commit_all(repo, "seed", when=_START)
+    _sign(docs, 1, reviewed(_CODE, "app.py", reason="the file here"), touch=("app.py",))
+    _sign(code, 2, reviewed(_CODE, "app.py", reason="the walked file"), touch=("src/app.py",))
+
+    assert _reasons(docs, "app.py") == ["the walked file"]
+    assert "unresolved-governs" not in invoke(docs, "check")[1]
+
+
 def test_a_sign_off_on_a_path_or_a_doc_whose_name_holds_a_hash_is_listed(tmp_path: Path) -> None:
     repo = _repo(tmp_path)
     write(repo, "src/c#/x.py", "X = 0\n")
@@ -424,6 +442,34 @@ def test_a_sign_off_on_a_path_or_a_doc_whose_name_holds_a_hash_is_listed(tmp_pat
     )
 
     assert _reasons(repo, "src/c#/x.py") == ["by its doc", "by its path"]
+
+
+def test_a_path_that_holds_a_hash_is_found_as_a_subject_and_in_a_trailer_that_does_not_parse(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path)
+    path = "src/c#/x.py"
+    _sign(
+        repo,
+        1,
+        reviewed(_CODE, "docs/components/b.md", path, reason="as a subject"),
+        f"Irminsul-Reviewed: {_CODE} {path} and no reason",
+        touch=(path,),
+    )
+
+    [on] = _signed(repo, path)
+
+    assert [signed["subject"] for signed in on["shown"]] == [path, None]
+
+
+def test_a_part_named_in_a_trailer_that_does_not_parse_brings_its_file(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    written = f"{_CODE} src/a.py#A and no reason"
+    _sign(repo, 1, f"Irminsul-Reviewed: {written}")
+
+    [on] = _signed(repo, "src/a.py")
+
+    assert [signed["trailer"] for signed in on["shown"]] == [written]
 
 
 def test_a_walked_file_git_ignores_names_its_record(tmp_path: Path) -> None:

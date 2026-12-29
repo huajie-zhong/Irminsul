@@ -2128,7 +2128,9 @@ repositories, a claim's evidence `README.md#install` is looked for in the code r
 which the source walk leaves out, so a part this repository's file holds is
 `claim-provenance/evidence-part-missing` (run on 2026-12-29). `resolve_display_path` in
 `src/irminsul/checks/globs.py` knows the built-in excludes and not the configured ones, or what
-git ignores. `locate_display` there asks the walk first, as `context` and `governs:` do.
+git ignores. `locate_display` there asks the walk first, as `context` and `governs:` do. It asks
+`resolve_display_path` for a test, so a file of the source root that git ignores hides a test of
+the same name under a sibling test root.
 
 ### `siblings-a-test-is-said-not-to-exist`
 
