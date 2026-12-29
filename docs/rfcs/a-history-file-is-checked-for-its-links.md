@@ -71,7 +71,8 @@ Answered by the owner on 2026-12-29:
 
 2. **Taking a history file off its list while the file is still on disk is certain and
    answered by a trailer, as for a guidance file**, rather than a hint. Once the file is gone
-   it is a hint.
+   it is a hint, and so it is while the run still reads the file as a doc or as guidance, which
+   checks its links too.
 3. **A doc of the graph, or a guidance file read without a setting such as
    `docs/CONTRIBUTING.md`, that `paths.history_docs` names is still judged in full**, rather
    than left out of the checks of prose, refused, or sealed as an addition to the list.
