@@ -25,7 +25,7 @@ Each decision has one record, found from the code it governs, and a change made 
 keeps its reason in its commit, not a new file. A **sign-off**, why one change did
 something on purpose, becomes a line of the commit message. A **decision record** becomes a
 living topic: it lists what it governs, no other record governs the same thing, and a changed
-rule is edited in place with a dated line. Four decisions, all answered.
+rule is edited in place with a dated line. Five decisions, all answered: the fifth was added on 2026-12-29.
 
 ## Problem
 
@@ -303,7 +303,8 @@ stops being stable, and a trailer gives the reason.
   base with the head, whitespace collapsed and each inline link reduced to its text, through
   the reading `_decision_wording` already applies to a Decision. So rewrapping, retargeting a
   link to a renamed doc, or unlinking an RFC that was folded away is no edit; any changed word
-  is. Inserting a new item between old ones fails the date order instead.
+  is. Inserting a new item between old ones fails the date order instead. The items of a record
+  the change deletes are not compared (decision 5).
 - **Required on a Decision edit** (decisions 3 and 4): `diff-integrity/decision-rewritten` when
   the Decision wording of a record stable at the base changed and its `## Changes` gained no
   item. The date is the author's; nothing compares it with a commit time.
