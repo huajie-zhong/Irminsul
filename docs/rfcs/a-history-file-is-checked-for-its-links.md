@@ -43,7 +43,7 @@ A second list in the config names history files. They are read once, by the same
 guidance, and only two things use them: the link check, which reports a link to a file or
 heading that does not exist, and the backlink query, which lists them among the files that
 link to a doc. The checks that judge whether prose matches today's code skip them. Dropping
-a file from the list is sealed in a pull request, as dropping a guidance file is.
+a file from the list is sealed in a pull request.
 
 ## Cost and risk
 
@@ -74,8 +74,10 @@ Answered by the owner on 2026-10-29:
   `code-references`, `retired-references`, `glossary-discipline`, the ignore-comment pass, or
   `list review`: a history file describes a past release, not the code.
 - **The seal.** `diff-integrity` seals `paths.extra_docs` against narrowing with
-  `diff-integrity/extra-doc-removed`; `paths.history_docs` gets the same entry in the config
-  seal table, and the code's message names the list the file left.
+  `diff-integrity/extra-doc-removed`; `paths.history_docs` gets an entry in the config seal
+  table with the same code, and the code's message names the list the file left. An extra doc
+  still on disk is `diff-integrity/files-dropped` instead; a history file is
+  `extra-doc-removed`, as the requirement below says.
 - **Governing record.** `docs-are-atoms-in-six-layers-and-code-has-one-owner` governs
   `paths.docs_root`; its `governs:` gains `paths.extra_docs` and `paths.history_docs`, and its
   Decision states which files are read and how. The seal is stated in

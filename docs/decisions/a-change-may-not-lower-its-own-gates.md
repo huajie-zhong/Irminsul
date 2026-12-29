@@ -99,8 +99,8 @@ exit status cannot be listed.
   way and nothing the other. `checks.schema_leak.protected_paths` has none: unset reads the
   components layer alone, so a list can read more than the default as well as less, and a
   change to it is `unreviewed-setting-change`, answered by a trailer. A narrowing that drops
-  files still on disk is `diff-integrity/files-dropped`, certain, but for a history file, which
-  loses the check of its links alone and stays `extra-doc-removed`.
+  files still on disk is `diff-integrity/files-dropped`, certain. A file taken out of
+  `paths.history_docs` is `extra-doc-removed` whether or not it is still on disk.
 - **A base config that does not load is compared through the newest earlier one that loads**,
   read back through the commits that changed `irminsul.toml`;
   only when none loads is `base-config-unreadable` reported, at info, and

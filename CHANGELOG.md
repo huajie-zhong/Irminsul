@@ -599,7 +599,8 @@ making a feature, a refactor and an RFC-driven change in it.
   `code-references/unknown-env-var` in a doc that names it, `anchors --suggest` does not offer the
   changelog as the place to bind it, and `list review --changed` lists no `rewritten-copy` there.
 - Under `--diff`, taking a file out of `paths.history_docs` is `diff-integrity/extra-doc-removed`,
-  a hint that names the setting, answered by the trailer it prints.
+  a hint that names the setting, also while the file is still on disk, answered by the trailer it
+  prints.
 
 **Queries.**
 - `context --after-edit` counts the findings a change caused by comparing with the merge base
