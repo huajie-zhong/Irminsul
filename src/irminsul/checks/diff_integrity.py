@@ -74,7 +74,6 @@ from irminsul.checks.judged_change import (
     joined,
     parsed_config,
     read_change,
-    repo_path,
 )
 from irminsul.config import (
     CONFIG_FILENAME,
@@ -84,6 +83,7 @@ from irminsul.config import (
     in_layer,
     layer_prefix,
     normalize_layer_path,
+    repo_path,
 )
 from irminsul.declared_tests import governed_as_test, is_test_path
 from irminsul.docgraph import DocGraph

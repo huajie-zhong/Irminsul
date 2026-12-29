@@ -39,7 +39,7 @@ claims:
       src/irminsul/checks/diff_integrity.py#_baseline_ratchet: sha256:8f2bffb60926
       src/irminsul/checks/diff_integrity.py#_adopting: sha256:666fe5decf75
       src/irminsul/checks/diff_integrity.py#_entries: sha256:2b5db0715de2
-      src/irminsul/checks/judged_change.py: sha256:3c4907b81ad0
+      src/irminsul/checks/judged_change.py: sha256:c4e10b0463f3
 ---
 
 # Baseline ratchet

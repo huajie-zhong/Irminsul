@@ -674,6 +674,11 @@ def find_config(start: Path) -> Path:
     return start / CONFIG_FILENAME
 
 
+def repo_path(raw: str) -> str:
+    """A path a setting or a command names, spelled so that `./a` and `a` compare equal."""
+    return posixpath.normpath(raw.replace("\\", "/"))
+
+
 def docs_root_prefix(config: IrminsulConfig) -> str:
     """`docs_root` as a POSIX path prefix with no leading or trailing slash.
 

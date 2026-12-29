@@ -20,8 +20,8 @@ from irminsul.adoption import (
     parse_record,
 )
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity
-from irminsul.checks.judged_change import JudgedChange, finding, frontmatter_of, repo_path
-from irminsul.config import IrminsulConfig, docs_root_prefix
+from irminsul.checks.judged_change import JudgedChange, finding, frontmatter_of
+from irminsul.config import IrminsulConfig, docs_root_prefix, repo_path
 from irminsul.declared_tests import governed_as_test
 from irminsul.docgraph import DocGraph
 from irminsul.git.changes import exists_at_ref, is_ancestor, resolve_ref, tracked_paths_at_ref
