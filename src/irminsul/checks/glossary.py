@@ -75,15 +75,17 @@ def _glossary_layout(text: str) -> tuple[Layout, int]:
     return layout_of(body), len(body_lines(text[: len(text) - len(body)]))
 
 
-def _glossary_of(graph: DocGraph) -> tuple[list[GlossaryEntry], list[GlossaryParseIssue]]:
-    """The entries of the configured glossary. A guidance file that cannot be read has none, and
-    `retired-references` is the check that reports it."""
+def _glossary_of(
+    graph: DocGraph,
+) -> tuple[Path, list[GlossaryEntry], list[GlossaryParseIssue]] | None:
+    """Where the configured glossary is and what it holds. None where no file is there, and
+    where it cannot be read, which `retired-references` is the check to report."""
     assert graph.config is not None
     file = graph.guidance_file(graph.config.checks.glossary_discipline.glossary_path)
     if file is None or file.text is None:
-        return [], []
+        return None
     entries, _anti, issues = _parse_glossary_entries(*_glossary_layout(file.text))
-    return entries, issues
+    return Path(file.display), entries, issues
 
 
 def _parse_glossary_entries(
@@ -445,8 +447,10 @@ class GlossaryDisciplineCheck:
         if graph.config is None or graph.repo_root is None:
             return []
 
-        glossary_rel = Path(graph.config.checks.glossary_discipline.glossary_path)
-        entries, parse_issues = _glossary_of(graph)
+        glossary = _glossary_of(graph)
+        if glossary is None:
+            return []
+        glossary_rel, entries, parse_issues = glossary
         if not entries and not parse_issues:
             return []
 
@@ -510,8 +514,10 @@ class GlossaryDisciplineCheck:
         if not flagged_paths:
             return []
 
-        glossary_rel = Path(graph.config.checks.glossary_discipline.glossary_path)
-        entries, _issues = _glossary_of(graph)
+        glossary = _glossary_of(graph)
+        if glossary is None:
+            return []
+        glossary_rel, entries, _issues = glossary
         glossary_posix = glossary_rel.as_posix()
         flagged = [
             node

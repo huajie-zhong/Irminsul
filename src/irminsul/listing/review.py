@@ -335,7 +335,7 @@ def build_review(
             else:
                 markers = ["edited"]
                 if path not in bound_by_path:
-                    bound_by_path[path] = bound_names(file_body(read(path) or "").layout)
+                    bound_by_path[path] = bound_names(file_body(unmarked(read(path) or "")).layout)
                 unbound = unbound_names(spans, resolver, bound_by_path[path])
                 if unbound:
                     markers.append("unbound-name")

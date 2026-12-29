@@ -974,6 +974,16 @@ def test_a_sentence_after_a_byte_order_mark_and_a_fence_is_asked_about(tmp_path:
     assert "Call `keep()` to hold it." in [item.sentence for item in items]
 
 
+def test_an_anchor_after_a_byte_order_mark_and_a_fence_binds_its_name(tmp_path: Path) -> None:
+    before = "\ufeff```\ncode\n```\n\nText.\n"
+    sentence = "Call `gone_fn()` to hold it."
+    after = before + f"\n{sentence}\n<!-- anchor: src/gone.py#gone_fn -->\n"
+
+    items = _review_file_edit(_repo(tmp_path), "docs/README.md", before, after)
+
+    assert [(i["sentence"], i["markers"]) for i in items] == [(sentence, ["edited"])]
+
+
 def test_a_sentence_deleted_outright_is_removed_and_not_an_edit(tmp_path: Path) -> None:
     items = _review_pipeline_edit(_repo(tmp_path), PARAGRAPH + "\n", f"{FIND} {EMITS}\n")
     assert _removed(items) == [PLAIN]

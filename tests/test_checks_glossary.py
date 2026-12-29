@@ -630,6 +630,19 @@ def test_a_glossary_that_is_not_utf_8_has_no_entries_and_is_reported(tmp_path: P
     assert check_codes(repo) == ["retired-references/guidance-unreadable"]
 
 
+def test_a_glossary_path_with_backslashes_is_the_file_a_link_names(tmp_path: Path) -> None:
+    repo = _write_repo(
+        tmp_path,
+        glossary='## DocGraph\n\nmatch: ["DocGraph"]\ncase_sensitive: maybe\n\nDefinition.\n',
+        docs={"docs/components/widget.md": "See [DocGraph](../GLOSSARY.md#docgraph): a DocGraph."},
+    )
+    replace_text(repo, "irminsul.toml", "docs/GLOSSARY.md", "docs\\\\GLOSSARY.md")
+
+    assert [(f.code, f.path) for f in _run_glossary(repo)] == [
+        ("glossary-discipline/malformed-metadata", Path("docs/GLOSSARY.md"))
+    ]
+
+
 def test_the_frontmatter_of_a_glossary_is_no_entry() -> None:
     from irminsul.checks.glossary import _glossary_layout
 

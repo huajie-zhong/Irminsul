@@ -1755,8 +1755,8 @@ the engine does not know.
 ### `a-byte-order-mark-stays-in-the-text-a-file-is-read-as`
 
 `unmarked` (`src/irminsul/languages/reader.py`) drops a leading UTF-8 byte order mark for
-Python's parser, the surface rules and packs, the exports extractor, Go's `package` clause
-and the part finders (`src/irminsul/parts.py`). `SourceReader.text` (`src/irminsul/inventory/base.py`) still returns the mark, so
+Python's parser, the surface rules and packs, the exports extractor, Go's `package` clause,
+the part finders (`src/irminsul/parts.py`) and the sentences the review queue reads. `SourceReader.text` (`src/irminsul/inventory/base.py`) still returns the mark, so
 two things keep it (read on 2026-11-27): the whitespace-collapsed text a pin hashes for a
 whole file no reader reads; and the lines the review queue compares, where adding or
 removing a mark shows as a change to line 1. Dropping the mark in one helper that
