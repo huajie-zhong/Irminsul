@@ -77,9 +77,8 @@ MARKER_MEANINGS: Final[dict[str, str]] = {
         "sentence if it is not this repository's code, leave it if no anchor can reach it"
     ),
     "names-changed-code": (
-        "a sentence naming a function or class this change edited, renamed or deleted; "
-        "the item gives each one's file and line and says which were removed. Re-read it "
-        "against the current code"
+        "A code span matched a changed or removed function or class. A bare name can match the "
+        "only definition with that name in either revision. Check what the sentence means."
     ),
     "governing-claim": (
         "a claim whose evidence this change touched or rewrote. Under governs-evidence ask "

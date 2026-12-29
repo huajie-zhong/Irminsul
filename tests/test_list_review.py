@@ -16,7 +16,16 @@ from irminsul.git.changes import changed_line_numbers
 from irminsul.git.reader import GitReader
 from irminsul.listing.review import build_review, review_json
 
-from .conftest import commit_all, git, git_init, load_graph, seed_repo, write, write_config
+from .conftest import (
+    commit_all,
+    git,
+    git_init,
+    legend_lines,
+    load_graph,
+    seed_repo,
+    write,
+    write_config,
+)
 
 runner = CliRunner()
 
@@ -1224,12 +1233,6 @@ def test_a_governing_claim_is_queued_when_only_its_code_changed(tmp_path: Path) 
     assert _written_report(root)["items"] == []
 
 
-def _legend(output: str) -> list[str]:
-    """The lines under `markers:`, one for each marker the output explains."""
-    lines = output.splitlines()
-    return lines[lines.index("markers:") + 1 :]
-
-
 def _review_written_plain(root: Path) -> str:
     result = runner.invoke(app, ["list", "review", "--written", "--path", str(root)])
     assert result.exit_code == 0, result.output
@@ -1250,7 +1253,7 @@ def test_plain_review_explains_each_marker_it_shows_once(tmp_path: Path) -> None
     root = _repo(tmp_path)
     _rewrite_one_sentence_and_delete_another(root)
 
-    legend = _legend(_review_written_plain(root))
+    legend = legend_lines(_review_written_plain(root))
 
     assert [line.split()[0] for line in legend] == ["edited", "removed-sentence"]
     assert MARKER_MEANINGS["edited"] in legend[0]
