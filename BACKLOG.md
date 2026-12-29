@@ -1062,16 +1062,21 @@ means, in `resolve_owns_tests`, so that every reader names it at once. Either ch
 answers another question, which docs to read when a test changes, and matches a pattern or a
 directory on purpose, so `resolve_owns_tests` does not serve it.
 
-### `a-pattern-that-does-not-compile-ends-the-run`
+### `an-exclusion-that-does-not-compile-goes-unreported`
 
-A `describes:` entry gitignore cannot read, such as `"!"` or one that ends in a backslash, ends
-`irminsul check` in a `GitIgnorePatternError` traceback from `claims_for` in
-`src/irminsul/checks/uniqueness.py` (run on 2026-12-28; it did so before exclusions too), and an
-inverted range such as `src/[z-a].py` in a `PatternError`. `test_reference_spec` in
-`src/irminsul/declared_tests.py` already has the rule for a test entry: one that does not
-compile matches nothing. With the same reading, `globs/empty-describes-pattern` would report a
-glob that does not compile; an entry that starts with `!` and does not compile would exclude
-nothing and go unreported, as one that matches nothing does.
+A `describes:` entry that starts with `!` and does not compile as a gitignore pattern, such as
+`"!"` or `"!src/[z-a].py"`, leaves out nothing, and no check says so: `globs/empty-describes-pattern` does
+not report an exclusion that matches no file. Reporting one that cannot be read would change what
+that code covers.
+
+### `a-pattern-outside-describes-that-does-not-compile-ends-the-run`
+
+A pattern that does not compile, such as `src/[z-a].py`, ends `irminsul check` in a `PatternError`
+traceback when it is an entry of `paths.source_includes`, `paths.source_excludes`,
+`paths.test_patterns` or `checks.schema_leak.protected_paths`, or a glob of `surface.rules` (run
+on 2026-12-29). The config schema could refuse it when it loads, which changes what a valid config
+is. A line of the repository's own `.gitignore` does it too, and there the matcher is wrong and not
+the line: git reads `[z-a].tmp`.
 
 ### `an-exclusion-can-leave-a-folder-with-no-doc-unreported`
 
