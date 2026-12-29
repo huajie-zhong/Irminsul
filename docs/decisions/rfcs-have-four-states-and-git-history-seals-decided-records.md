@@ -169,11 +169,12 @@ have recorded something false.
   edited once merged, which `adr-structure/malformed-changes`, `diff-integrity/changes-rewritten`
   and `diff-integrity/change-unrecorded` hold. A rewritten Decision is
   `diff-integrity/decision-rewritten`, certain, and a stable record deleted or no longer stable
-  is `accepted-decision-removed`; a commit trailer answers both. A new decision goes into the
-  record that governs what it changes: `change transition <rfc> accepted` appends the dated item
-  there and refuses a `resolved_by` outside the decisions layer, and `irminsul new adr` writes a
-  new record, with its `governs:`, only for something no record governs. This replaces the hint
-  and the superseding record of "History is the seal" above.
+  is `accepted-decision-removed`; a commit trailer answers both. This replaces the hint and the
+  superseding record of "History is the seal" above.
+- **A new decision goes into the record that governs what it changes.** `change transition <rfc>
+  accepted` appends the dated item there and refuses a `resolved_by` outside the decisions layer,
+  and `irminsul new adr` writes a new record, with its `governs:`, only for something no record
+  governs.
 - **A trailer answers removing an implemented RFC**, naming its path at the base, so folding
   one into a decision record has an answer; editing one stays sealed, and a pin, with what
   `anchors --re-pin` writes along with one, is no edit for `implemented-rfc-changed`.
@@ -259,3 +260,5 @@ have recorded something false.
 - 2026-12-28: Tasks T10 and T11 of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)
   are implemented: acceptance writes its dated item into a decision record and refuses a
   `resolved_by` that is none, and `irminsul new adr` refuses what a stable record covers.
+- 2026-12-28: The bullet on a living topic is split, and what it said about `change transition`
+  and `new adr` stands on its own, no longer marked as not yet implemented.
