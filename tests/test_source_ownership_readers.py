@@ -105,11 +105,12 @@ def test_an_exclusion_is_no_entry_point(tmp_path: Path) -> None:
     assert result["entrypoint"] == "src/b.py"
 
 
-def test_a_topic_does_not_find_a_doc_by_the_file_it_leaves_out(tmp_path: Path) -> None:
+def test_a_topic_finds_a_doc_by_any_entry_of_its_describes(tmp_path: Path) -> None:
     root = _repo(tmp_path, "src/*.py", "!src/teleporter.py")
     write(root, "src/teleporter.py", "T = 1\n")
 
-    assert invoke_json(root, "context", "--topic", "teleporter")["results"] == []
+    [result] = invoke_json(root, "context", "--topic", "teleporter")["results"]
+    assert result["owner"]["id"] == "narrow"
 
 
 def test_an_import_of_a_file_two_docs_claim_is_a_new_dependency_on_both(tmp_path: Path) -> None:

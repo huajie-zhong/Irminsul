@@ -1020,7 +1020,7 @@ _TOPIC_METADATA: dict[str, Callable[[DocNode], str]] = {
     "id": lambda node: node.id,
     "title": lambda node: node.frontmatter.title,
     "path": lambda node: node.path.as_posix(),
-    "describes": lambda node: " ".join(inclusions(node.frontmatter.describes)),
+    "describes": lambda node: " ".join(node.frontmatter.describes),
     "tests": lambda node: " ".join(node.frontmatter.effective_recommended_tests),
     "tags": lambda node: " ".join(node.frontmatter.tags),
     "summary": lambda node: node.frontmatter.summary or "",

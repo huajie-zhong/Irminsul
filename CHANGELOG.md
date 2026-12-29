@@ -87,8 +87,8 @@ making a feature, a refactor and an RFC-driven change in it.
   doc with its patterns that match, and a suggestion prints the entry that leaves the file out.
 - A `describes:` entry that starts with `!` leaves the files it matches out of its own doc's
   claim. It goes after the glob it narrows, as `"!src/a.py"` after `src/*.py`, and needs its
-  quotes. `irminsul context --topic` does not search it. `globs/empty-describes-pattern` does not report such an entry, and says when a
-  glob matches nothing because the doc's own exclusions leave out what it would.
+  quotes. `globs/empty-describes-pattern` does not report such an entry, and says when a glob
+  matches nothing because the doc's own exclusions leave out what it would.
 - No ranking decides who owns a file: `check --diff`, `context`, `change`, the import checks and
   `irminsul new component` are each given every doc that claims it. While two do,
   `irminsul context <path>` gives a result for both and exits 0, where it named the more specific
