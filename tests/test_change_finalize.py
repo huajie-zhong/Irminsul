@@ -141,7 +141,22 @@ def test_a_link_to_a_path_markdown_would_cut_is_bracketed(name: str) -> None:
 def test_finalize_draft_rfc_blocks(repo: Path) -> None:
     graph, config = _graph(repo)
     plan = plan_finalize(graph, config, repo, "0004-draft-ready", env={})
-    assert any(b.code == "invalid-state" for b in plan.blockers)
+    [blocker] = [b for b in plan.blockers if b.code == "invalid-state"]
+    assert blocker.suggestion is not None
+    assert "change transition <id> accepted" in blocker.suggestion
+
+
+def test_finalize_does_not_advise_accepting_a_rejected_rfc(repo: Path) -> None:
+    rfc = "docs/rfcs/0004-draft-ready.md"
+    replace_text(repo, rfc, "rfc_state: draft", "rfc_state: rejected")
+    graph, config = _graph(repo)
+
+    plan = plan_finalize(graph, config, repo, "0004-draft-ready", env={})
+
+    [blocker] = [b for b in plan.blockers if b.code == "invalid-state"]
+    assert blocker.suggestion is not None
+    assert "accepted" not in blocker.suggestion
+    assert "`irminsul new rfc`" in blocker.suggestion
 
 
 def test_finalize_unknown_baseline_blocks(fixture_repo: Callable[[str], Path]) -> None:

@@ -104,6 +104,8 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- `irminsul change finalize` tells who runs it on a rejected RFC to propose the change in a new RFC. It
+  said to accept the rejected one, which `change transition` refuses.
 - `retired-references/retirement-still-live` says to take the entry out of the record's
   `retires:`, and to correct its decision, when a command was restored on purpose. It said to retire the tombstone in a new
   decision record, which left the finding standing.

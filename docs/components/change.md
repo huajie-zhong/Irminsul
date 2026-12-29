@@ -31,7 +31,7 @@ claims:
       - src/irminsul/change/finalize.py#plan_finalize
     pinned:
       src/irminsul/change/transition.py: sha256:1262ed89922a
-      src/irminsul/change/finalize.py#plan_finalize: sha256:8690e7bf6b7a
+      src/irminsul/change/finalize.py#plan_finalize: sha256:cfc61545b32b
 summary: Bound-change lifecycle reports and transitions for RFCs.
 implements:
   - every-warning-hint-has-an-answer

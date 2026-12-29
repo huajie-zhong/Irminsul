@@ -40,7 +40,7 @@ from irminsul.checks.rfc_follow_through import (
 from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph, DocNode
 from irminsul.docgraph_index import Requirement, global_requirement_id, slugify
-from irminsul.frontmatter import RfcStateEnum
+from irminsul.frontmatter import RFC_STATE_TRANSITIONS, RfcStateEnum
 from irminsul.frontmatter_edit import setter
 from irminsul.git.changes import GitChangesError, working_tree_changed_paths
 from irminsul.git.reader import GitReader
@@ -154,6 +154,9 @@ def plan_finalize(
                 suggestion=(
                     "run `irminsul change transition <id> accepted --resolved-by <record path> "
                     "--confirm` first"
+                    if RfcStateEnum.accepted in RFC_STATE_TRANSITIONS[fm.rfc_state]
+                    else "no state follows this one: propose the change in a new RFC, with "
+                    "`irminsul new rfc`"
                 ),
             )
         )
