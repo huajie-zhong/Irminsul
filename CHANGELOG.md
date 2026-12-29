@@ -649,9 +649,10 @@ making a feature, a refactor and an RFC-driven change in it.
   read. The item gives the doc and the line of the sentence that replaced the old one, or
   the line the old one had when the change deleted it, then the old sentence and the new
   one, and is a reminder and no finding. A run its own file still holds is not counted, and
-  a place the change touched is not listed. An RFC, `CHANGELOG.md`, `BACKLOG.md` and a test
-  file are not searched unless a setting adds the file, such as a source root that covers
-  it or `paths.extra_docs` naming `CHANGELOG.md`. `--written` and a queue without a change
+  a place the change touched is not listed. An RFC, `BACKLOG.md` and a test file are not
+  searched unless a setting adds the file, such as a source root that covers it, and a
+  history file such as `CHANGELOG.md` is not searched even then. `--written` and a queue
+  without a change
   do not carry the marker. Every item of the JSON gains `rewritten_from`, `null` for the
   other kinds, and `version` stays 2.
 - `irminsul anchors --stale` lists every anchor and claim evidence pin whose file no longer has

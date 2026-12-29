@@ -40,7 +40,7 @@ warnings.
 ## How it works
 
 A second list in the config names history files. They are read once, by the same reader as
-guidance, and only two things use them: the link check, which reports a link to a file or
+guidance, and two things read what they link to: the link check, which reports a link to a file or
 heading that does not exist, and the backlink query, which lists them among the files that
 link to a doc. The checks that judge whether prose matches today's code skip them. Dropping
 a file from the list is sealed in a pull request.

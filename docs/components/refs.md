@@ -23,7 +23,7 @@ owns_tests:
 <!-- anchor: src/irminsul/refs.py#DocRefsReport.target @sha256:17a246bd40b9 -->
 <!-- anchor: tests/test_refs_unit.py#test_a_link_in_a_history_file_is_a_weak_hit_without_a_doc_id @sha256:2bedee38f69c -->
 
-It answers for Markdown files only: a code name has no backlink command of its own, so the docs that name code in a file are named, with that file's owning doc and governing claims, by `irminsul context <path>`, and a name no file in hand defines is found by searching the tree ([Agents get stateless read-only queries and one written loop](../decisions/agents-get-stateless-read-only-queries-and-one-written-loop.md)).
+It answers for docs, guidance files and other Markdown files. A code name has no backlink command of its own, so the docs that name code in a file are named, with that file's owning doc and governing claims, by `irminsul context <path>`, and a name no file in hand defines is found by searching the tree ([Agents get stateless read-only queries and one written loop](../decisions/agents-get-stateless-read-only-queries-and-one-written-loop.md)).
 
 ## Scope & Limitations
 
