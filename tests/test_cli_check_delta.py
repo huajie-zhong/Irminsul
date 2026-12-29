@@ -230,6 +230,8 @@ def test_delta_unresolvable_base_exits_loudly(fixture_repo: Callable[[str], Path
     code, out = invoke(repo, "check", "--delta-base", "no-such-rev")
     assert code == 2
     assert "no-such-rev" in out
+    assert "worktree add" not in out
+    assert "irminsul-delta-" not in out
 
 
 @pytest.mark.parametrize("base", ["--force", "--lock", "--quiet", "--no-checkout", "--"])

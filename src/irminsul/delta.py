@@ -278,9 +278,16 @@ def pristine_checkout(repo_root: Path, rev: str) -> Generator[Path, None, None]:
     scratch_dir = scratch_parent / "base"
     try:
         try:
-            repo.git.worktree("add", "--detach", str(scratch_dir), rev)
-        except GitCommandError as e:
-            raise DeltaError(f"could not check out --delta-base {rev!r}: {e}") from e
+            status, _, stderr = repo.git.worktree(
+                "add",
+                "--detach",
+                str(scratch_dir),
+                rev,
+                with_exceptions=False,
+                with_extended_output=True,
+            )
+            if status:
+                raise DeltaError(f"could not check out --delta-base {rev!r}: {stderr.strip()}")
         finally:
             # Release the handle before the yield rather than after. The caller
             # runs a full check pass in there — seconds, not milliseconds — and

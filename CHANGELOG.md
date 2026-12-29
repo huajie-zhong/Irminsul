@@ -627,6 +627,9 @@ making a feature, a refactor and an RFC-driven change in it.
   inline tag, link text or image description was reported on the right line already.
 - A `describes:` entry git cannot read as a pattern, such as `src/[z-a].py` or one that ends in a
   backslash, is `globs/empty-describes-pattern`, which says so. It ended the run in a traceback.
+- The refusal of a `--delta-base` that cannot be checked out, which `context --after-edit` also
+  prints in a repository with no commit, gives git's own error and no longer the command line,
+  whose temporary folder had another name on each run.
 
 **Queries.**
 - The meaning `list review` gives for `names-changed-code`, in the plain legend and in the JSON
