@@ -267,6 +267,15 @@ def test_the_anchor_a_collapsing_slugger_gave_an_ampersand_heading_is_unknown(
     assert sorted(f.data["anchor"] for f in _run(repo)) == ["notes-1", "scope-limitations"]
 
 
+def test_a_heading_after_a_byte_order_mark_is_linked(tmp_path: Path) -> None:
+    write_config(tmp_path)
+    _doc(tmp_path, "docs/guide.md", "# Guide\n\n[agents](../AGENTS.md#agents)\n")
+    write(tmp_path, "AGENTS.md", "\ufeff# Agents\n\n[self](#agents) [notes](NOTES.md#usage)\n")
+    write(tmp_path, "NOTES.md", "\ufeff# Usage\n")
+
+    assert _run(tmp_path) == []
+
+
 def test_a_guidance_file_links_a_heading_by_the_anchor_github_gives_it(tmp_path: Path) -> None:
     write_config(tmp_path)
     _doc(tmp_path, "docs/guide.md", "# Guide\n\n## Scope & Limitations\n")

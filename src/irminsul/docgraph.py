@@ -520,7 +520,7 @@ def read_guidance(repo_root: Path, config: IrminsulConfig) -> list[GuidanceFile]
         text: str | None
         unreadable: str | None = None
         try:
-            text = absolute.read_text(encoding="utf-8")
+            text = absolute.read_text(encoding="utf-8-sig")
         except FileNotFoundError:
             text = None
         except (OSError, UnicodeDecodeError) as exc:

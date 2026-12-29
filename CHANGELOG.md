@@ -104,6 +104,8 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A link to the first heading of a Markdown file that starts with a byte order mark is no longer
+  reported as `links/unknown-anchor`.
 - `irminsul change finalize` tells who runs it on a rejected RFC to propose the change in a new RFC. It
   said to accept the rejected one, which `change transition` refuses.
 - `retired-references/retirement-still-live` says to take the entry out of the record's

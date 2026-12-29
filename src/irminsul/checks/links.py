@@ -162,7 +162,7 @@ class LinksCheck:
         if guidance is not None and guidance.text is not None:
             return {h.anchor for h in guidance.headings}
         try:
-            text = (graph.repo_root / rel).read_text(encoding="utf-8")
+            text = (graph.repo_root / rel).read_text(encoding="utf-8-sig")
         except (OSError, UnicodeDecodeError):
             return None
         return {h.anchor for h in headings_of(parse_markdown(text))}
