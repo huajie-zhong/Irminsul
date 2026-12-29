@@ -1,8 +1,8 @@
-"""Source files whose owning doc a change moved to another doc.
+"""Source files whose claiming docs a change altered.
 
-A file's owner is the doc whose `describes` claims it most specifically. When a change
-narrows one doc's claim and adds another's, the file keeps a single owner, so nothing
-reports a duplicate claim, yet the old owner's prose about the file can stay behind.
+A file's owner is the doc whose `describes` claims it. When a change narrows one doc's
+claim while another doc claims the file, nothing reports a file without an owner or with
+two, yet the former owner's prose about the file can stay behind.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from irminsul.checks.uniqueness import claims_for, most_specific_claims
+from irminsul.checks.uniqueness import claims_for
 from irminsul.config import docs_root_prefix
 from irminsul.docgraph import DocGraph
 from irminsul.frontmatter_edit import split_frontmatter
@@ -28,9 +28,9 @@ class OwnerMove:
 
 
 def owners(describes: dict[str, list[str]], displays: list[str]) -> dict[str, tuple[str, ...]]:
-    """Each claimed display path's most specific claimants, as sorted doc paths."""
+    """Each claimed display path's claimants, sorted, as `describes` keys them."""
     return {
-        display: tuple(sorted({doc for doc, _, _ in most_specific_claims(found)}))
+        display: tuple(sorted(doc for doc, _ in found))
         for display, found in claims_for(describes.items(), displays).items()
     }
 
@@ -41,7 +41,7 @@ def owner_moves(
     base: str,
     read: Callable[[str, str], str | None] | None = None,
 ) -> list[OwnerMove]:
-    """Files owned by some doc at `base` and by a different doc now.
+    """Files some doc claims both at `base` and now, by a different set of docs.
 
     Docs are matched by id, so a doc that moved to another path keeps its files.
 
@@ -125,7 +125,7 @@ def file_names(display: str) -> list[str]:
 
 @dataclass(frozen=True)
 class Leftover:
-    """A sentence a file's previous owner still has that names the file."""
+    """A sentence a file's former owner still has that names the file."""
 
     doc: str
     file: str

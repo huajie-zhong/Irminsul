@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from irminsul.checks.agents_manifest import AgentsManifestCheck
 from irminsul.checks.pipeline import select_checks
-from irminsul.checks.uniqueness import most_specific_claims
+from irminsul.checks.uniqueness import claims_for
 from irminsul.config import IrminsulConfig, layer_dir
 from irminsul.docgraph import build_graph
 from irminsul.errors import UserError
@@ -97,22 +97,12 @@ def normalize_claim_path(repo_root: Path, raw: str) -> str:
 
 def current_owners(graph: DocGraph, patterns: list[str]) -> dict[str, list[str]]:
     """Docs that own a file these patterns match today, by doc id, with the files."""
-    from pathspec import GitIgnoreSpec
-
     if not patterns:
         return {}
-    displays = [display for _, display in graph.source.files]
-    wanted = set(GitIgnoreSpec.from_lines(patterns).match_files(displays))
-    if not wanted:
-        return {}
     out: dict[str, list[str]] = {}
-    for display, claims in graph.claims.items():
-        if display not in wanted:
-            continue
-        for node, _, _ in most_specific_claims(claims):
-            out.setdefault(node.id, [])
-            if display not in out[node.id]:
-                out[node.id].append(display)
+    for display in claims_for([(None, patterns)], (display for _, display in graph.source.files)):
+        for node, _ in graph.claims.get(display, []):
+            out.setdefault(node.id, []).append(display)
     return {doc: sorted(found) for doc, found in sorted(out.items())}
 
 

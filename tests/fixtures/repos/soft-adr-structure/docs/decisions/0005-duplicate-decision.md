@@ -4,6 +4,7 @@ title: "ADR-0005: Duplicate decision section"
 status: stable
 summary: "ADR-0005: Duplicate decision section."
 describes: []
+governs: [docs/decisions/0005-duplicate-decision.md]
 ---
 
 # ADR-0005: Duplicate decision section

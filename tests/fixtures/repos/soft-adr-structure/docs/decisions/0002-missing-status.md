@@ -4,6 +4,7 @@ title: "ADR-0002: Missing the status section"
 status: stable
 summary: "ADR-0002: Missing the status section."
 describes: []
+governs: [docs/decisions/0002-missing-status.md]
 ---
 
 # ADR-0002: Missing the status section

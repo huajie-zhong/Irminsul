@@ -2,6 +2,7 @@
 id: 0010-malformed-changes
 title: "ADR-0010: A malformed log"
 status: stable
+governs: [docs/decisions/0010-malformed-changes.md]
 summary: "ADR-0010: A malformed log."
 describes: []
 ---

@@ -33,8 +33,8 @@ from irminsul.languages.reader import imported_files
 class SourceOwnership:
     """Which doc owns each configured source file, and each doc's files a reader reads."""
 
-    file_to_doc: dict[Path, str]
-    """Resolved absolute path → owning doc id."""
+    file_to_docs: dict[Path, tuple[str, ...]]
+    """Resolved absolute path → the ids of the docs that claim it."""
     doc_code_files: dict[str, list[Path]]
     """Doc id → the files it owns whose language has a reader, so a second pass need not
     re-match globs. A file of any other language is a relationship the import checks cannot
@@ -45,33 +45,30 @@ class SourceOwnership:
     Resolving a path is a filesystem call that costs about a millisecond on Windows, and
     import candidates repeat across files, so each spelling is resolved at most once."""
 
-    def owner_of(self, candidate: Path) -> str | None:
-        """The doc owning the file `candidate` names, or None when it names no owned file.
+    def owners_of(self, candidate: Path) -> tuple[str, ...]:
+        """The docs that claim the file `candidate` names, none when it names no claimed file.
 
         A path that does not exist resolves to a path that does not exist, and every key of
-        `file_to_doc` is the resolved path of a file that does, so it is skipped without
+        `file_to_docs` is the resolved path of a file that does, so it is skipped without
         resolving. Keyed by the spelling rather than by the `Path`, which compares
         case-insensitively on Windows even where the filesystem does not."""
         key = os.fspath(candidate)
         if key not in self.real_paths:
             self.real_paths[key] = candidate.resolve() if os.path.lexists(candidate) else None
         real = self.real_paths[key]
-        return None if real is None else self.file_to_doc.get(real)
+        return () if real is None else self.file_to_docs.get(real, ())
 
 
 def resolve_ownership(graph: DocGraph) -> SourceOwnership:
-    """Map every configured source file to the doc whose `describes` glob matches best.
-
-    When several docs claim one file the most specific pattern wins, read from the graph's
-    one claims table that `uniqueness` judges; a true tie is an error there, and here it is
-    broken by doc id so two runs agree. Both import checks route through this, so "who
-    owns this file?" has one answer for both.
+    """Map every configured source file to the docs whose `describes` claims it, read from the
+    graph's one claims table that `uniqueness` judges. Both import checks route through this,
+    so "who owns this file?" has one answer for both.
     """
     if graph.config is None or graph.repo_root is None:
-        return SourceOwnership(file_to_doc={}, doc_code_files={})
+        return SourceOwnership(file_to_docs={}, doc_code_files={})
 
     claims_by_file = graph.claims
-    by_real: dict[Path, list[tuple[str, tuple[int, int, int]]]] = {}
+    by_real: dict[Path, dict[str, None]] = {}
     doc_code_files: dict[str, list[Path]] = {
         node.id: [] for node in graph.nodes.values() if node.frontmatter.describes
     }
@@ -84,17 +81,16 @@ def resolve_ownership(graph: DocGraph) -> SourceOwnership:
         real = real_paths.get(os.fspath(abs_path))
         if real is None:
             real = real_paths[os.fspath(abs_path)] = abs_path.resolve()
-        by_real.setdefault(real, []).extend((node.id, score) for node, _, score in claims)
+        doc_ids = [node.id for node, _ in claims]
+        by_real.setdefault(real, {}).update(dict.fromkeys(doc_ids))
         if reader_for(display) is not None:
-            for doc_id in dict.fromkeys(node.id for node, _, _ in claims):
+            for doc_id in doc_ids:
                 doc_code_files[doc_id].append(abs_path)
 
-    file_to_doc: dict[Path, str] = {}
-    for file_path, file_claims in by_real.items():
-        top_score = max(c[1] for c in file_claims)
-        file_to_doc[file_path] = min(c[0] for c in file_claims if c[1] == top_score)
     return SourceOwnership(
-        file_to_doc=file_to_doc, doc_code_files=doc_code_files, real_paths=real_paths
+        file_to_docs={path: tuple(doc_ids) for path, doc_ids in by_real.items()},
+        doc_code_files=doc_code_files,
+        real_paths=real_paths,
     )
 
 
@@ -172,9 +168,8 @@ class DependencyCheck:
                 if reading is None:
                     continue
                 for candidate in imported_files(reading, abs_path, roots):
-                    dep_id = ownership.owner_of(candidate)
-                    if dep_id and dep_id != node.id:
-                        actual_deps.add(dep_id)
+                    actual_deps.update(ownership.owners_of(candidate))
+            actual_deps.discard(node.id)
 
             # Intent-only: flag a declared dependency that has no actual
             # import (a hallucinated/stale declaration), but never the reverse —

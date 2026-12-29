@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import datetime as _dt
 import os
-import posixpath
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -24,11 +23,13 @@ from irminsul.config import (
     LayerName,
     docs_root_prefix,
     layer_of,
+    repo_path,
 )
 from irminsul.frontmatter import (
     DocFrontmatter,
     ParseFailure,
     RfcStateEnum,
+    StatusEnum,
     parse_doc,
 )
 from irminsul.git.mtime import git_root_for, pending_time
@@ -41,6 +42,7 @@ if TYPE_CHECKING:
     from irminsul.checks.uniqueness import Claim
     from irminsul.declared_tests import ResolvedOwnership
     from irminsul.docgraph_index import Heading, Link, RequirementsSection, TasksSection
+    from irminsul.governs import Governs
     from irminsul.markdown_layout import Layout
     from irminsul.source_map import SourceMap
     from irminsul.source_tree import SourceTree
@@ -93,7 +95,7 @@ class DocNode:
 
 @dataclass(frozen=True)
 class GuidanceFile:
-    """A file that carries guidance but is not a doc atom, read once for the graph."""
+    """A guidance file or a history file: no doc atom, and read once for the graph."""
 
     display: str
     """Spelled relative to the repo root, so `../code/README.md` for a sibling repository's."""
@@ -106,6 +108,9 @@ class GuidanceFile:
     """The root of the repository the file lives in, spelled like `display`: what a link in
     it that climbs with `..` is measured against. A link that starts with `/` is not
     judged. None when that repository is not a git checkout, which sets no limit."""
+    history: bool = False
+    """Whether it is here only because `paths.history_docs` names it, so it is read for its
+    links alone."""
 
     @cached_property
     def layout(self) -> Layout:
@@ -251,7 +256,7 @@ class DocGraph:
         default=None, init=False, repr=False, compare=False
     )
     _git: GitReader | None = field(default=None, init=False, repr=False, compare=False)
-    _guidance_files: list[GuidanceFile] | None = field(
+    _guidance: tuple[list[GuidanceFile], list[GuidanceFile]] | None = field(
         default=None, init=False, repr=False, compare=False
     )
     _adoption: tuple[AdoptionRecord | None, str | None] | None = field(
@@ -262,19 +267,47 @@ class DocGraph:
         """The doc a repo-relative path written in frontmatter names, such as `resolved_by`."""
         return self.by_path.get(declared_path(path))
 
+    def _read_guidance(self) -> tuple[list[GuidanceFile], list[GuidanceFile]]:
+        if self.config is None or self.repo_root is None:
+            return [], []
+        if self._guidance is None:
+            read = [
+                file
+                for file in read_guidance(self.repo_root, self.config)
+                if not (file.history and Path(file.display) in self.by_path)
+            ]
+            self._guidance = [file for file in read if not file.history], read
+        return self._guidance
+
     @property
     def guidance_files(self) -> list[GuidanceFile]:
         """The guidance files outside the doc graph, each read once for this graph.
 
         The README and the agent guides are checked for links, ignore comments, code names,
-        retired wording and review sentences, and each of those reads the same text. Shared,
-        so a reader must not change it.
+        retired wording and review sentences, and each of those reads the same text. A history
+        file is not among them, because it describes a past release: a reader that judges prose
+        against today's code asks here. Shared, so a reader must not change it.
         """
-        if self.config is None or self.repo_root is None:
-            return []
-        if self._guidance_files is None:
-            self._guidance_files = read_guidance(self.repo_root, self.config)
-        return self._guidance_files
+        return self._read_guidance()[0]
+
+    @property
+    def guidance_and_history_files(self) -> list[GuidanceFile]:
+        """The guidance files with the history files `paths.history_docs` names, for a reader
+        of links and for one that asks which files a config names outside the docs.
+
+        A history file that is a doc of this graph is left out, since it is read as the doc.
+        Shared, so a reader must not change it.
+        """
+        return self._read_guidance()[1]
+
+    def judged_files(self) -> set[Path]:
+        """The docs and guidance files, resolved, so that a file is known however a setting
+        spells it. Each is judged in full, also when `paths.history_docs` names it."""
+        if self.repo_root is None:
+            return set()
+        guidance = [file.absolute for file in self.guidance_files]
+        docs = [self.repo_root / path for path in self.by_path]
+        return {path.resolve() for path in (*guidance, *docs)}
 
     @property
     def source(self) -> SourceTree:
@@ -289,7 +322,7 @@ class DocGraph:
         if self._source is None:
             from irminsul.source_tree import SourceTree
 
-            self._source = SourceTree(self.repo_root, self.config)
+            self._source = SourceTree(self.repo_root, self.config, judged=self.judged_files)
         return self._source
 
     @property
@@ -305,6 +338,51 @@ class DocGraph:
         if self._git is None:
             self._git = GitReader(pending=None if self.committed_only else pending_time(self.now))
         return self._git
+
+    @cached_property
+    def listed_files(self) -> frozenset[str]:
+        """The files git lists, tracked or not yet ignored, or those on disk where git answers
+        nothing, and the files the source and test walks hold."""
+        from irminsul.checks.file_paths import files_on_disk
+
+        assert self.repo_root is not None
+        listing = self.git.text_live(
+            self.repo_root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"
+        )
+        if listing is None:
+            files = set(files_on_disk(self.repo_root))
+        else:
+            files = {display for display in listing.split("\0") if display}
+        files.update(self._managed_displays)
+        return frozenset(files)
+
+    @cached_property
+    def present_files(self) -> frozenset[str]:
+        """The listed files that are there: git still lists one that was deleted and not
+        staged."""
+        return frozenset(filter(self.holds_file, self.listed_files))
+
+    @cached_property
+    def _managed_displays(self) -> frozenset[str]:
+        from irminsul.adoption import managed_walk
+
+        return frozenset(display for _, display in managed_walk(self.source))
+
+    def holds_file(self, display: str) -> bool:
+        """Whether there is a file at `display`: the managed walk or the disk holds it."""
+        assert self.repo_root is not None
+        return display in self._managed_displays or (self.repo_root / display).is_file()
+
+    @cached_property
+    def governs(self) -> list[tuple[DocNode, Governs]]:
+        """What each decision record's `governs:` covers, by the record's path."""
+        from irminsul.governs import resolve_governs
+
+        return [
+            (node, resolve_governs(self, node.frontmatter.governs))
+            for node in sorted(self.nodes.values(), key=lambda node: node.path.as_posix())
+            if is_decision(node, self.config)
+        ]
 
     @property
     def claims(self) -> dict[str, list[Claim]]:
@@ -325,24 +403,20 @@ class DocGraph:
         """Which docs own each test file, by `owns_tests:` and nothing else, resolved once.
 
         `test-ownership`, the adoption record and seal and the test ranker all ask who owns
-        a test, and reading one table is what keeps them from answering differently. A file
-        exists when the managed walk or the disk holds it. Shared, so a reader must not
-        change it.
+        a test, and reading one table is what keeps them from answering differently. Shared,
+        so a reader must not change it.
         """
         if self._test_owners is None:
-            from irminsul.adoption import managed_walk
             from irminsul.declared_tests import resolve_owns_tests
 
             if self.config is None or self.repo_root is None:
                 raise ValueError("a DocGraph with no config or no repo root has no test owners")
-            repo_root = self.repo_root
-            managed = {display for _, display in managed_walk(self.source)}
             self._test_owners = resolve_owns_tests(
                 ((node, node.frontmatter.owns_tests) for node in self.nodes.values()),
                 self.config,
-                repo_root,
+                self.repo_root,
                 in_test_root=self.source.test_displays,
-                exists=lambda path: path in managed or (repo_root / path).is_file(),
+                exists=self.holds_file,
             )
         return self._test_owners
 
@@ -428,23 +502,33 @@ def guidance_files(repo_root: Path, config: IrminsulConfig) -> list[tuple[str, P
         *(f"{root}/{name}" for name in sorted(EXEMPT_TOPLEVEL_NAMES)),
         config.checks.glossary_discipline.glossary_path,
     ]
+    return sorted(_present(repo_root, candidates).items())
+
+
+def _present(repo_root: Path, candidates: Iterable[str]) -> dict[str, Path]:
+    """The candidates that exist, each once, keyed by its display."""
     out: dict[str, Path] = {}
     for candidate in candidates:
         absolute = repo_root / candidate.replace("\\", "/")
         try:
-            display = os.path.relpath(absolute, repo_root).replace("\\", "/")
+            display = repo_path(os.path.relpath(absolute, repo_root))
         except ValueError:
-            display = absolute.as_posix()
-        display = posixpath.normpath(display)
+            display = repo_path(absolute.as_posix())
         if display not in out and absolute.is_file():
             out[display] = absolute
-    return sorted(out.items())
+    return out
 
 
 def read_guidance(repo_root: Path, config: IrminsulConfig) -> list[GuidanceFile]:
-    """Every guidance file, read; `DocGraph.guidance_files` is the cached way to ask."""
+    """Every guidance file and history file, read; one that is both is guidance.
+
+    `DocGraph.guidance_files` and `DocGraph.guidance_and_history_files` are the cached ways to
+    ask.
+    """
+    guidance = dict(guidance_files(repo_root, config))
+    history = _present(repo_root, config.paths.history_docs)
     out: list[GuidanceFile] = []
-    for display, absolute in guidance_files(repo_root, config):
+    for display, absolute in sorted((history | guidance).items()):
         text: str | None
         unreadable: str | None = None
         try:
@@ -455,7 +539,12 @@ def read_guidance(repo_root: Path, config: IrminsulConfig) -> list[GuidanceFile]
             text, unreadable = None, f"{type(exc).__name__}: {exc}"
         out.append(
             GuidanceFile(
-                display, absolute, text, unreadable, _own_root(repo_root, display, absolute)
+                display,
+                absolute,
+                text,
+                unreadable,
+                _own_root(repo_root, display, absolute),
+                history=display not in guidance,
             )
         )
     return out
@@ -469,7 +558,7 @@ def _own_root(repo_root: Path, display: str, absolute: Path) -> str | None:
     if git_root is None:
         return None
     try:
-        return posixpath.normpath(os.path.relpath(git_root, repo_root.resolve()).replace("\\", "/"))
+        return repo_path(os.path.relpath(git_root, repo_root.resolve()))
     except ValueError:
         return None
 
@@ -482,8 +571,8 @@ def _spelled_from_root(repo_root: Path | None, target: str) -> str:
             rel = os.path.relpath(raw.resolve(), repo_root.resolve())
         except ValueError:
             return target
-        return posixpath.normpath(rel.replace("\\", "/"))
-    return posixpath.normpath(target.replace("\\", "/"))
+        return repo_path(rel)
+    return repo_path(target)
 
 
 def declared_path(path: str) -> Path:
@@ -544,6 +633,11 @@ def is_decision(node: DocNode, config: IrminsulConfig | None) -> bool:
         node.path.name != "INDEX.md"
         and layer_of(config or IrminsulConfig(), node.path) == "decisions"
     )
+
+
+def is_stable_decision(node: DocNode, config: IrminsulConfig | None) -> bool:
+    """A decision record in force: one that is neither a draft nor superseded."""
+    return is_decision(node, config) and node.frontmatter.status == StatusEnum.stable
 
 
 def layer_rules(node: DocNode, config: IrminsulConfig | None) -> tuple[LayerName, Layer] | None:

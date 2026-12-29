@@ -8,7 +8,7 @@ from pathlib import Path
 from irminsul.checks import Severity
 from irminsul.checks.coverage import CoverageCheck
 
-from .conftest import load_graph, run_check, write_config
+from .conftest import component_doc, load_graph, run_check, write, write_config
 
 
 def _run(repo: Path) -> list:
@@ -105,3 +105,10 @@ def test_a_missing_owned_test_is_reported_once(tmp_path: Path) -> None:
     codes = [f.code for f in CoverageCheck().run(graph) + TestOwnershipCheck().run(graph)]
 
     assert codes == ["test-ownership/owned-test-missing"]
+
+
+def test_a_doc_that_only_leaves_files_out_covers_no_source(tmp_path: Path) -> None:
+    write_config(tmp_path, source_roots=["app"])
+    write(tmp_path, "docs/components/x.md", component_doc("x", "!app/a.py"))
+
+    assert _run(tmp_path) == []

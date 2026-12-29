@@ -19,7 +19,7 @@ class RefsError(UserError):
 @dataclass(frozen=True)
 class RefHit:
     doc_id: str | None
-    """None for a guidance file, which is not a doc and has no id."""
+    """None for a guidance file or a history file, neither of which is a doc with an id."""
     path: str
     line: int
 
@@ -112,7 +112,8 @@ def _unknown_target_message(target: str) -> str:
 
 
 def _weak_refs_to(graph: DocGraph, target: Path) -> list[RefHit]:
-    """Every link in a doc or a guidance file, other than the target itself, that resolves to `target`."""
+    """Every link that resolves to `target` in a doc, a guidance file or a history file, other
+    than the target itself."""
     hits = [
         RefHit(doc_id=node.id, path=node.path.as_posix(), line=node.file_line(link.line))
         for node in graph.nodes.values()
@@ -122,7 +123,7 @@ def _weak_refs_to(graph: DocGraph, target: Path) -> list[RefHit]:
     ]
     hits += [
         RefHit(doc_id=None, path=guidance.display, line=link.line)
-        for guidance in graph.guidance_files
+        for guidance in graph.guidance_and_history_files
         if Path(guidance.display) != target
         for link in guidance.links
         if linked_path(guidance.display, link, guidance.root) == target

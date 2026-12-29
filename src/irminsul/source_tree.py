@@ -8,6 +8,7 @@ to a long-running MCP server — builds a new tree and reads the repository agai
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from functools import cached_property
 from pathlib import Path
 
@@ -20,11 +21,19 @@ from irminsul.inventory.base import SourceReader, SurfaceItem
 
 
 class SourceTree(SourceReader):
-    def __init__(self, repo_root: Path, config: IrminsulConfig) -> None:
+    def __init__(
+        self,
+        repo_root: Path,
+        config: IrminsulConfig,
+        judged: Callable[[], set[Path]] = set,
+    ) -> None:
+        """`judged` gives the docs and guidance files, resolved, which stay searched when
+        `paths.history_docs` names them. Only a graph knows which files those are."""
         super().__init__(lambda: [path for path, _ in self.files])
         self._surfaces: dict[tuple[str, tuple[str, ...]], tuple[SurfaceItem, ...]] = {}
         self.repo_root = repo_root
         self.config = config
+        self.judged = judged
 
     @cached_property
     def walk(self) -> SourceWalkResult:
@@ -34,6 +43,16 @@ class SourceTree(SourceReader):
     @property
     def files(self) -> list[tuple[Path, str]]:
         return self.walk.files
+
+    @cached_property
+    def searched_files(self) -> list[tuple[Path, str]]:
+        """The walked files a search for words reads. A history file a source root holds is
+        left out, because it names removed code on purpose and is read for its links alone."""
+        history = {
+            (self.repo_root / name.replace("\\", "/")).resolve()
+            for name in self.config.paths.history_docs
+        } - self.judged()
+        return [(path, display) for path, display in self.files if path not in history]
 
     @cached_property
     def test_walk(self) -> SourceWalkResult:

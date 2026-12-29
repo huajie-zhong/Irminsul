@@ -19,4 +19,4 @@ enabled = [
 ]
 
 [checks.parent_child]
-length_warning_lines = 300
+length_warning_lines = 3

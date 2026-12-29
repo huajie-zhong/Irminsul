@@ -119,7 +119,7 @@ not parse, still take their name from a definition of that name anywhere in the 
 neither is offered.
 <!-- anchor: tests/test_binding.py#test_suggest_offers_no_part_that_would_not_resolve @sha256:59c58e9a9af8 -->
 <!-- anchor: tests/test_binding.py#test_a_file_that_holds_only_the_last_word_of_a_dotted_name_is_no_mention @sha256:c374b15fa838 -->
-<!-- anchor: src/irminsul/parts.py#find_part @sha256:f885a5e5c2ca -->
+<!-- anchor: src/irminsul/parts.py#find_part @sha256:2ed10c0db144 -->
 <!-- anchor: tests/test_binding.py#test_a_symbol_in_a_file_no_reader_reads_is_unsupported_without_markers @sha256:837deb964faf -->
 <!-- anchor: tests/test_binding.py#test_a_marked_region_of_a_file_no_reader_reads_is_the_part @sha256:f5fca8bcd203 -->
 <!-- anchor: tests/test_binding.py#test_a_file_level_anchor_on_a_file_no_reader_reads_keeps_its_hash @sha256:18dd96d25f8a -->
@@ -267,13 +267,13 @@ nothing reads it.
 <!-- anchor: tests/test_claim_parts.py#test_a_re_pin_follows_a_renamed_part_and_drops_the_pin_of_the_old_spelling @sha256:11899126ba21 -->
 
 The check, the review queue and the seals ask what an entry names in one place,
-`src/irminsul/evidence.py`: `resolve_entry` splits it and resolves it on disk for the
-check, and `EvidenceReader` reads it at the two ends of a change for the review queue and
-the seals of `diff-integrity`, finding a part in a file's text at a commit through
-`resolve_revision`, which hashes it as `resolve` hashes the file on disk. The two seals on
-claims ask it one question, `gone`, and the seal on a removed anchor asks the same of what
-the anchor resolves to, `Resolution.gone`. The re-pin and the stale listing hash an entry themselves, through
-`split_part` and `file_pin`.
+`src/irminsul/evidence.py`: `resolve_entry` splits it and resolves it on disk for the check
+and for a decision record's `governs:`, and `EvidenceReader` reads it at the two ends of a
+change for the review queue and the seals of `diff-integrity`, finding a part in a file's
+text at a commit through `resolve_revision`, which hashes it as `resolve` hashes the file on
+disk. The two seals on claims ask it one question, `gone`, and the seal on a removed anchor
+asks the same of what the anchor resolves to, `Resolution.gone`. The re-pin and the stale
+listing hash an entry themselves, through `split_part` and `file_pin`.
 <!-- anchor: tests/test_parts.py#test_a_part_that_does_not_resolve_says_whether_its_file_still_holds_the_name @sha256:a3e81a4ee37a -->
 <!-- anchor: tests/test_part_review.py#test_removing_a_claim_whose_entry_is_not_gone_is_reported @sha256:48e575c51871 -->
 
@@ -343,8 +343,9 @@ finding names only the evidence that changed after the doc.
 Anchors are opt-in — only paragraphs that carry a marker are checked; everything else
 is left to `co-change` and the review queue, which ask by file and by name. In a Markdown file a marker is an HTML comment of the body that the parse finds, so one shown in a code span, a fenced or an indented code block or the frontmatter is an example, and `irminsul:part` written bare in prose is no marker; in any other file a marker is plain text, so `irminsul:part` written in a
 string of a file counts as one. A key or a marker name that holds a space or an `@` cannot be
-written in an anchor. `--suggest` searches the configured source roots for
-definitions, and under `--doc` the declared test roots for the tests that name them, each
+written in an anchor. `--suggest` searches the configured source roots for definitions, but not
+a history file of [`paths.history_docs`](config.md) that one of them holds, and under `--doc`
+the declared test roots for the tests that name them, each
 read from the graph's [source tree](docgraph.md), and a check resolves an anchor through that
 tree's [`SourceReader`](surface.md), so a file many anchors name is read and parsed once
 per run. An anchor proves the *code* has not changed since the claim was pinned; it
@@ -354,6 +355,7 @@ a second function the same paragraph describes, and a behaviour changed through 
 anchor names is not seen. Anchoring each name a paragraph depends on is the answer;
 nothing derives that set.
 <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_part_marker_in_markdown_is_a_comment_of_its_body @sha256:4d7c3c8752b4 -->
+<!-- anchor: tests/test_binding.py#test_a_history_file_a_source_root_holds_is_not_offered @sha256:849f0681ffcd -->
 
 `--stale` lists pins and fails nothing: a pin it lists stays stale until someone re-reads
 the prose and re-pins it, and no gate asks whether anyone ran it. It reads only what is
@@ -395,7 +397,7 @@ test file was read. Nothing measures how much of a function its tests guard.
   <!-- anchor: tests/test_cli_anchors.py#test_anchors_that_share_a_target_are_each_listed_with_one_re_pin @sha256:f161a5bd8ee4 -->
 - **claim-evidence-names-a-part#evidence-names-a-part** — A claim's evidence entry `path#part` SHALL resolve to the lines between `irminsul:part` and `irminsul:end` markers of that name when the file has them, and otherwise through the finder its extension selects. An entry whose file has neither SHALL be reported as `claim-provenance/evidence-part-unsupported`, a certain finding; a bare path SHALL keep the whole-file pin. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
   <!-- anchor: src/irminsul/evidence.py#resolve_entry @sha256:2ed164794631 -->
-  <!-- anchor: src/irminsul/parts.py#find_part @sha256:f885a5e5c2ca -->
+  <!-- anchor: src/irminsul/parts.py#find_part @sha256:2ed10c0db144 -->
   <!-- anchor: tests/test_claim_parts.py#test_a_marker_wins_over_the_function_of_its_name_for_evidence_too @sha256:9a8045190463 -->
   <!-- anchor: tests/test_claim_parts.py#test_a_part_of_a_file_no_finder_reads_is_unsupported_and_fails_the_run @sha256:8d8c5e4ece56 -->
   <!-- anchor: tests/test_claim_parts.py#test_a_section_cited_as_evidence_is_asked_about_when_it_changes_and_not_otherwise @sha256:58e53840e005 -->

@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import posixpath
 import re
 from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, field
@@ -19,12 +18,13 @@ from irminsul.checks.change_range import range_of
 from irminsul.checks.globs import (
     excluded_by_config,
     external_display_for_path,
+    inclusions,
     is_configured_source_path,
     resolve_display_path,
 )
 from irminsul.checks.pipeline import RunResult, failing_findings, run_checks, run_delta
-from irminsul.checks.uniqueness import Claim, most_specific_claims, resolve_claims
-from irminsul.config import IrminsulConfig, in_layer
+from irminsul.checks.uniqueness import resolve_claims
+from irminsul.config import IrminsulConfig, in_layer, repo_path
 from irminsul.declared_tests import governed_as_test, matching_paths
 from irminsul.docgraph import ChangeRange, DocGraph, DocNode, build_graph, unloaded_doc
 from irminsul.docgraph_index import linked_node, prose_of
@@ -238,8 +238,8 @@ class ContextResult:
     #: Why each test in `tests` is named, for the ones that have a reason; `tests` is in
     #: ranked order, and a test absent here is listed for nothing but being owned.
     test_reasons: dict[str, list[str]] = field(default_factory=dict)
-    #: The inputs that do not exist yet. They are owned by the doc whose `describes:` glob
-    #: would cover them, which is what a path packet is asked for before a file is created.
+    #: The inputs that do not exist yet. Their owners are the docs whose `describes:`
+    #: claims them, which is what a path packet is asked for before a file is created.
     missing_inputs: list[str] = field(default_factory=list)
     #: A topic result that needed the doc's body prose: at least one word of the query is in
     #: no other field searched, whatever holds the other words. Such results come after every
@@ -363,14 +363,6 @@ class ContextReport:
 
 
 @dataclass(frozen=True)
-class _Ownership:
-    node: DocNode | None
-    pattern: str | None
-    candidates: tuple[DocNode, ...]
-    reason: str | None
-
-
-@dataclass(frozen=True)
 class _PendingResult:
     node: DocNode
     inputs: tuple[str, ...]
@@ -384,9 +376,21 @@ class _PendingResult:
 @dataclass
 class _ChangedGroup:
     node: DocNode
-    inputs: set[str]
-    source_claims: set[str]
+    inputs: set[str] = field(default_factory=set)
+    source_claims: set[str] = field(default_factory=set)
     missing: set[str] = field(default_factory=set)
+
+    def result(self) -> _PendingResult:
+        """The claims are in the doc's own order, in which an entry that starts with `!`
+        follows the glob it narrows."""
+        return _PendingResult(
+            node=self.node,
+            inputs=tuple(sorted(self.inputs)),
+            source_claims=tuple(
+                entry for entry in self.node.frontmatter.describes if entry in self.source_claims
+            ),
+            missing=tuple(sorted(self.missing)),
+        )
 
 
 def build_context_report(
@@ -687,25 +691,18 @@ def _pending_for_paths(
         path_pending, path_unmatched = _pending_for_path(repo_root, graph, target_path)
         unmatched.extend(path_unmatched)
         for item in path_pending:
-            group = groups.setdefault(
-                item.node.id,
-                _ChangedGroup(node=item.node, inputs=set(), source_claims=set()),
-            )
+            group = groups.setdefault(item.node.id, _ChangedGroup(item.node))
             group.inputs.update(item.inputs)
             group.source_claims.update(item.source_claims)
             group.missing.update(item.missing)
 
-    pending = [
-        _PendingResult(
-            node=group.node,
-            inputs=tuple(sorted(group.inputs)),
-            source_claims=tuple(sorted(group.source_claims)),
-            missing=tuple(sorted(group.missing)),
-        )
-        for group in sorted(groups.values(), key=lambda item: item.node.path.as_posix())
-    ]
     unmatched.sort(key=lambda item: item.path)
-    return pending, unmatched
+    return _by_doc_path(groups), unmatched
+
+
+def _by_doc_path(groups: dict[str, _ChangedGroup]) -> list[_PendingResult]:
+    ordered = sorted(groups.values(), key=lambda group: group.node.path.as_posix())
+    return [group.result() for group in ordered]
 
 
 def _pending_for_path(
@@ -735,48 +732,38 @@ def _pending_for_path(
             for owner in routed
         ], _routed_test_without_owner(graph, display, routed, missing=not exists)
 
-    ownership = _ownership_for_source_path(resolve_claims(graph, [display]).get(display, []))
-    if ownership.node is not None:
+    claims = resolve_claims(graph, [display]).get(display, [])
+    if claims:
         return [
-            _PendingResult(
-                node=ownership.node,
-                inputs=(display,),
-                source_claims=(ownership.pattern,) if ownership.pattern else (),
-                missing=missing,
-            )
-        ], _routed_test_without_owner(graph, display, [ownership.node], missing=not exists)
+            _PendingResult(node=owner, inputs=(display,), source_claims=patterns, missing=missing)
+            for owner, patterns in claims
+        ], _routed_test_without_owner(
+            graph, display, [owner for owner, _ in claims], missing=not exists
+        )
 
-    return [], [
-        _unmatched(graph, display, ownership, _governing_claims(graph, display), missing=not exists)
-    ]
+    return [], [_unmatched(graph, display, _governing_claims(graph, display), missing=not exists)]
 
 
 def _unmatched(
     graph: DocGraph,
     display: str,
-    ownership: _Ownership,
     governed_by: list[GoverningClaim],
     *,
     missing: bool = False,
 ) -> UnmatchedPath:
-    unloaded = None if ownership.candidates else unloaded_doc(graph, display)
     return UnmatchedPath(
         path=display,
-        reason=unloaded or ownership.reason or "no owning doc found",
-        candidates=[_doc_ref(node) for node in ownership.candidates],
+        reason=unloaded_doc(graph, display) or "no owning doc found",
+        candidates=[],
         governed_by=governed_by,
-        recorded_debt=None if ownership.candidates else _recorded_debt_note(graph, display),
+        recorded_debt=_recorded_debt_note(graph, display),
         missing=missing,
     )
 
 
 def _recorded_debt_note(graph: DocGraph, display: str) -> str | None:
-    """What editing `display` costs when the adoption record excepts it, else `None`.
-
-    Only a file the packet found no owner for is asked, and a tie has candidates: a file
-    that two docs claim is owned as far as `diff-integrity` is concerned, so its entry has
-    retired and nothing is owed.
-    """
+    """What editing `display`, a file no doc owns, costs when the adoption record excepts it,
+    else `None`."""
     debt = recorded_debt(graph)
     if debt is None or graph.config is None or display not in debt:
         return None
@@ -895,16 +882,15 @@ def _pending_for_changed(
 
     changed_claims = resolve_claims(graph, changed_paths)
     test_owners = _declared_test_routes(graph, changed_paths)
-    unowned_by_design = _tool_files(graph.config) | {file.display for file in graph.guidance_files}
+    unowned_by_design = _tool_files(graph.config) | {
+        file.display for file in graph.guidance_and_history_files
+    }
 
     for changed_path in changed_paths:
         rel = Path(PurePosixPath(changed_path))
         node = graph.by_path.get(rel)
         if node is not None:
-            group = groups.setdefault(
-                node.id,
-                _ChangedGroup(node=node, inputs=set(), source_claims=set()),
-            )
+            group = groups.setdefault(node.id, _ChangedGroup(node))
             group.inputs.add(changed_path)
             group.source_claims.update(node.frontmatter.describes)
             continue
@@ -912,22 +898,16 @@ def _pending_for_changed(
         declared_owners = test_owners.get(changed_path, ())
         if declared_owners:
             for declared_owner in declared_owners:
-                group = groups.setdefault(
-                    declared_owner.id,
-                    _ChangedGroup(node=declared_owner, inputs=set(), source_claims=set()),
-                )
+                group = groups.setdefault(declared_owner.id, _ChangedGroup(declared_owner))
                 group.inputs.add(changed_path)
             continue
 
-        ownership = _ownership_for_source_path(changed_claims.get(changed_path, []))
-        if ownership.node is not None:
-            group = groups.setdefault(
-                ownership.node.id,
-                _ChangedGroup(node=ownership.node, inputs=set(), source_claims=set()),
-            )
+        claims = changed_claims.get(changed_path, [])
+        for owner, patterns in claims:
+            group = groups.setdefault(owner.id, _ChangedGroup(owner))
             group.inputs.add(changed_path)
-            if ownership.pattern:
-                group.source_claims.add(ownership.pattern)
+            group.source_claims.update(patterns)
+        if claims:
             continue
 
         governed_by = _governing_claims(graph, changed_path)
@@ -936,18 +916,10 @@ def _pending_for_changed(
             or (graph.config is not None and excluded_by_config(graph.config, changed_path))
         ):
             continue
-        unmatched.append(_unmatched(graph, changed_path, ownership, governed_by))
+        unmatched.append(_unmatched(graph, changed_path, governed_by))
 
-    pending = [
-        _PendingResult(
-            node=group.node,
-            inputs=tuple(sorted(group.inputs)),
-            source_claims=tuple(sorted(group.source_claims)),
-        )
-        for group in sorted(groups.values(), key=lambda g: g.node.path.as_posix())
-    ]
     unmatched.sort(key=lambda item: item.path)
-    return pending, unmatched
+    return _by_doc_path(groups), unmatched
 
 
 def _tool_files(config: IrminsulConfig | None) -> frozenset[str]:
@@ -959,7 +931,7 @@ def _tool_files(config: IrminsulConfig | None) -> frozenset[str]:
     if config is None:
         return frozenset()
     names = (config.paths.baseline, config.paths.adoption, manifest_rel_path(config).as_posix())
-    return frozenset(posixpath.normpath(name.replace("\\", "/")) for name in names)
+    return frozenset(repo_path(name) for name in names)
 
 
 def _declared_test_routes(
@@ -1342,33 +1314,6 @@ def _paragraphs(body: str) -> list[tuple[int, int]]:
     return out
 
 
-def _ownership_for_source_path(claims: list[Claim]) -> _Ownership:
-    if not claims:
-        return _Ownership(
-            node=None,
-            pattern=None,
-            candidates=(),
-            reason="no owning doc found",
-        )
-
-    top_claims = sorted(most_specific_claims(claims), key=lambda claim: claim[0].path.as_posix())
-    if len(top_claims) > 1:
-        return _Ownership(
-            node=None,
-            pattern=None,
-            candidates=tuple(node for node, _, _ in top_claims),
-            reason="ambiguous ownership",
-        )
-
-    node, pattern, _ = top_claims[0]
-    return _Ownership(
-        node=node,
-        pattern=pattern,
-        candidates=(node,),
-        reason=None,
-    )
-
-
 def _run_checks(graph: DocGraph) -> RunResult:
     """The run `irminsul check` makes over this graph, baseline and all: the plain run for a
     graph with no range, and the run `check --diff` makes for a graph that carries one.
@@ -1403,7 +1348,7 @@ def _build_result(
         input=list(pending.inputs),
         owner=_doc_ref(node),
         source_claims=list(dict.fromkeys(source_claims)),
-        entrypoint=node.frontmatter.describes[0] if node.frontmatter.describes else None,
+        entrypoint=next(iter(inclusions(node.frontmatter.describes)), None),
         tests=ranking.tests
         if ranking is not None
         else list(node.frontmatter.effective_recommended_tests),

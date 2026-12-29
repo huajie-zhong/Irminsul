@@ -61,16 +61,6 @@ A proposed feature or change in-flight, stored in `docs/rfcs/`
 for review and feedback before final resolution.
 
 
-## Specificity
-
-match: ["Specificity", "specificity"]
-forbidden_synonyms: []
-case_sensitive: true
-
-The ranking by which uniqueness picks the most-specific `describes` claim.
-Fewer wildcards and more literal segments mean higher specificity.
-
-
 ## Anti-glossary
 
 - Don't say *Linter*; Irminsul is a *checker*. Linters are line-level; Irminsul works at the graph level.

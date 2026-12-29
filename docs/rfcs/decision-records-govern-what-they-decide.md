@@ -117,6 +117,10 @@ Answered by the owner on 2026-10-29:
    place is now how a decision changes. The line is the one confirmation: no trailer answers
    the finding or is asked beside the line. The owner chose this on 2026-12-29, which replaces
    the answer of 2026-10-29, that an unanswered edit is an error a trailer answers.
+5. **The items of a deleted draft or deprecated record go unreported.** No trailer answers
+   `changes-rewritten`, so reporting them would leave such a record with no way to be deleted.
+   Deleting an accepted record is still `accepted-decision-removed`, which a trailer answers.
+   The owner chose this on 2026-12-29.
 
 ## Design detail
 
@@ -374,9 +378,9 @@ above. So the answers are four: fix, line, pin and trailer.
 - **`a-source-file-has-one-claim`** (accepted 2026-10-29). This RFC applies its rule to records
   and reuses its matcher and its `!` exclusions. Its acceptance is an in-place edit of
   [Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md),
-  which governs `checks/uniqueness.py`: the record states the one-claim rule beside the sentence
-  "otherwise the most specific claim wins", which is rewritten when the code changes, and its two
-  tombstones join that record's `retires:` in the change that removes the codes.
+  which governs `checks/uniqueness.py`: at acceptance the record stated the one-claim rule beside the
+  sentence "otherwise the most specific claim wins", which the implementation rewrote, and its two
+  tombstones joined that record's `retires:` in the change that removed the codes.
 - **`a-path-is-named-when-git-lists-it`** (accepted 2026-10-29). Its correction of the code-span
   record's "a file on disk" clause is an in-place edit of that record with a dated item, as its
   decision asks.
@@ -486,9 +490,9 @@ reset, before its commit:
 11. Run `irminsul check --fail-on hint,time`. The reset commit has no base, so no `--diff` seal
     applies to it.
 
-Until the tasks T1 and T3 land, nothing reads `governs:`. The change that enables
-`missing-governs` and `duplicate-governance` finds every list resolving with no overlap, as a
-script found at the reset, so it needs no temporary exclusion.
+The change that enables `missing-governs` and `duplicate-governance` finds every list
+resolving with no overlap, as a script found at the reset, so it needs no temporary
+exclusion.
 
 ### Docs this changes
 
@@ -642,7 +646,7 @@ Provenance: code
 `YYYY-MM-DD:` date, or lists its dates out of order; and `diff-integrity` SHALL report
 `diff-integrity/changes-rewritten` for each item of a record's `## Changes` at the base that the
 change removes or alters, compared with whitespace collapsed and each inline link reduced to
-its text.
+its text, unless the change deletes the record.
 
 #### Scenario: An undated item
 - **WHEN** a record's `## Changes` holds the item `- Raised the cache lifetime.`
@@ -655,6 +659,11 @@ its text.
 #### Scenario: A folded RFC unlinked
 - **WHEN** a change deletes an RFC and reduces an item's link to that RFC to the link's text
 - **THEN** no `diff-integrity/changes-rewritten` is reported for that item
+
+#### Scenario: A draft or deprecated record deleted
+- **WHEN** a change deletes a record that was `draft` or `deprecated` at the base and whose
+  `## Changes` held items
+- **THEN** no `diff-integrity/changes-rewritten` is reported for them
 
 ### Requirement: A Decision edit adds a Changes item
 ID: a-decision-edit-adds-a-changes-item

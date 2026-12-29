@@ -69,6 +69,7 @@ class CodeResolver:
         files = tree.files
         self._reader: SourceReader = tree
         self._abs_by_display = {display: abs_path for abs_path, display in files}
+        self._searched_files = tree.searched_files
         self._command_blocks: dict[str, str] | None = None
         self._command_flags: dict[str, frozenset[str]] | None = None
         self._sole_option_files: dict[str, str] | None = None
@@ -151,11 +152,11 @@ class CodeResolver:
         return index
 
     def appears_in_source(self, name: str) -> bool:
-        """Whether `name` occurs as a whole identifier in any source file; a shell `$NAME`
-        counts."""
+        """Whether `name` occurs as a whole identifier in any source file but a history file;
+        a shell `$NAME` counts."""
         if self._source_tokens is None:
             tokens: set[str] = set()
-            for abs_path in self._abs_by_display.values():
+            for abs_path, _ in self._searched_files:
                 text = self._reader.text(abs_path)
                 if text is not None:
                     tokens.update(_IDENTIFIER_RE.findall(text))

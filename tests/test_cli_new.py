@@ -17,7 +17,15 @@ from irminsul.checks.uniqueness import UniquenessCheck
 from irminsul.cli import app
 from irminsul.frontmatter import read_frontmatter
 
-from .conftest import check_codes, check_findings, cli_output, load_graph, write_config
+from .conftest import (
+    check_codes,
+    check_findings,
+    cli_output,
+    component_doc,
+    load_graph,
+    write,
+    write_config,
+)
 
 runner = CliRunner()
 
@@ -530,7 +538,64 @@ def test_new_component_split_from_links_the_owner(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     text = (repo / "docs" / "components" / "small.md").read_text(encoding="utf-8")
     assert "Split from [Big](big.md)." in text
-    assert "remove src/a.py from big's describes" in result.output
+    assert (
+        "next: remove src/a.py from big's describes, or add an entry such as '!src/a.py' after "
+        "a glob there that matches it, and from its prose; irminsul list review --changed lists "
+        "its sentences that name them"
+    ) in result.output
+
+
+def test_new_component_leaves_out_the_files_of_an_exclusion(tmp_path: Path) -> None:
+    """The entry is written repo-relative and quoted, its path is not reported as missing, and
+    the surface table does not list the file."""
+    repo = _make_repo(tmp_path)
+    write_config(repo, source_roots=["src"], enabled=["globs", "uniqueness"])
+    write(repo, "src/a.py", 'import os\n\nALPHA = os.environ["ALPHA"]\n')
+    write(repo, "src/b.py", 'import os\n\nBETA = os.environ["BETA"]\n')
+    write(repo, "docs/components/other.md", component_doc("other", "src/b.py"))
+
+    left_out = f"!{repo / 'src' / 'b.py'}"
+    args = ["new", "component", "Small", "--describes", "src/*.py", "--describes", left_out]
+    result = runner.invoke(app, [*args, "--from-surface", "--path", str(repo)])
+
+    assert result.exit_code == 0, result.output
+    assert "warning" not in result.output
+    text = (repo / "docs" / "components" / "small.md").read_text(encoding="utf-8")
+    parsed = read_frontmatter(text)
+    assert parsed is not None and parsed[0]["describes"] == ["src/*.py", "!src/b.py"]
+    assert "ALPHA" in text and "BETA" not in text
+    assert check_codes(repo) == []
+
+
+def test_an_exclusion_is_no_path_to_derive_a_surface_from(tmp_path: Path) -> None:
+    repo = _owned(tmp_path)
+
+    args = ["new", "component", "Small", "--describes", "!src/a.py", "--from-surface"]
+    result = runner.invoke(app, [*args, "--path", str(repo)])
+
+    assert result.exit_code == 2, result.output
+    assert "--from-surface requires at least one --describes path" in cli_output(result)
+    assert not (repo / "docs" / "components" / "small.md").exists()
+
+
+def test_from_surface_names_no_exclusion_as_a_file_without_a_surface(tmp_path: Path) -> None:
+    repo = _owned(tmp_path)
+    args = ["new", "component", "Small", "--describes", "src/*.py", "--describes", "!src/b.py"]
+    result = runner.invoke(
+        app, [*args, "--split-from", "big", "--from-surface", "--path", str(repo)]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "no derivable surface for: src/*.py (" in cli_output(result)
+
+
+def test_new_component_warns_that_an_excluded_path_does_not_exist(tmp_path: Path) -> None:
+    repo = _owned(tmp_path)
+
+    args = ["new", "component", "Small", "--describes", "!src/gone.py", "--path", str(repo)]
+    result = runner.invoke(app, args)
+
+    assert "warning: path does not exist: src/gone.py\n" in result.output
 
 
 def test_new_component_split_from_an_unknown_doc_is_a_usage_error(tmp_path: Path) -> None:

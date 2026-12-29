@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import posixpath
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
 from pathlib import Path, PurePosixPath
 
 from irminsul.docgraph import DocGraph
@@ -71,17 +71,7 @@ class FileIndex:
         self._files: set[str] = set()
         self._tails: set[str] = set()
         self._walked = False
-        listing = graph.git.text_live(
-            self._root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"
-        )
-        if listing is None:
-            self._walk()
-        else:
-            for display in listing.split("\0"):
-                self._add(display)
-        for _, display in graph.source.files:
-            self._add(display)
-        for display in graph.source.test_displays:
+        for display in graph.listed_files:
             self._add(display)
 
     def holds(self, span: str, doc_dir: str) -> bool:
@@ -94,22 +84,22 @@ class FileIndex:
         if (self._root / span).is_file():
             return True
         if not self._walked:
-            self._walk()
+            self._walked = True
+            for display in files_on_disk(self._root):
+                self._add(display)
         return span in self._tails
 
     def _add(self, display: str) -> None:
-        if not display:
-            return
         self._files.add(display)
         parts = display.split("/")
         self._tails.update("/".join(parts[i:]) for i in range(len(parts)))
 
-    def _walk(self) -> None:
-        """Every file under the repository root outside `.git`, dependency and virtual-env
-        directories, which is how a generated file git ignores is found."""
-        self._walked = True
-        for directory, names, files in os.walk(self._root):
-            names[:] = [n for n in names if not _skipped(Path(directory) / n)]
-            base = Path(directory).relative_to(self._root).as_posix()
-            for name in files:
-                self._add(name if base == "." else f"{base}/{name}")
+
+def files_on_disk(root: Path) -> Iterator[str]:
+    """Every file under `root` outside `.git`, dependency and virtual-env directories, which is
+    how a generated file git ignores is found."""
+    for directory, names, files in os.walk(root):
+        names[:] = [n for n in names if not _skipped(Path(directory) / n)]
+        base = Path(directory).relative_to(root).as_posix()
+        for name in files:
+            yield name if base == "." else f"{base}/{name}"

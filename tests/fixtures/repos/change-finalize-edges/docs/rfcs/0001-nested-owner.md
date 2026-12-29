@@ -13,8 +13,8 @@ required_updates: []
 
 # RFC 0001: Nested component ownership
 
-The bound symbol lives in a file two components could claim; the most-specific
-claim decides the owner.
+The bound symbol lives in a file under the folder one component claims, which that
+component leaves to another with an exclusion.
 
 ## Requirements
 

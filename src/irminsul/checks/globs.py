@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import ClassVar, Literal
@@ -460,6 +461,17 @@ _ISSUE_KIND_TO_CODE = {
 }
 
 
+def is_exclusion(entry: str) -> bool:
+    """Whether an entry of a pattern list takes files out of that list, as a negated gitignore
+    pattern does, rather than naming files."""
+    return entry.startswith("!")
+
+
+def inclusions(entries: Sequence[str]) -> list[str]:
+    """The entries of a pattern list that name files, without its exclusions."""
+    return [entry for entry in entries if not is_exclusion(entry)]
+
+
 def _ambiguous_display_findings(
     source_files: list[tuple[Path, str]], repo_root: Path
 ) -> list[Finding]:
@@ -540,7 +552,9 @@ class GlobsCheck:
         ),
         CODE_EMPTY_DESCRIBES_PATTERN: (
             "A doc's `describes` glob matched zero files. Fix the glob, or remove the "
-            "claim if the source no longer exists."
+            "claim if the source no longer exists. A glob whose every file the doc's own `!` "
+            "entries leave out matches none too, and an `!` entry that matches no file is not "
+            "reported."
         ),
         CODE_AMBIGUOUS_SOURCE_DISPLAY: (
             "Two files share one display path — two source files under the configured "
@@ -600,17 +614,27 @@ class GlobsCheck:
         out.extend(_ambiguous_display_findings(source_files, graph.repo_root))
 
         matched = {
-            (node.id, pattern) for claims in graph.claims.values() for node, pattern, _ in claims
+            (node.id, pattern)
+            for claims in graph.claims.values()
+            for node, patterns in claims
+            for pattern in patterns
         }
+        displays = [display for _, display in source_files]
         for node in graph.nodes.values():
-            for pattern in node.frontmatter.describes:
+            for pattern in inclusions(node.frontmatter.describes):
                 if (node.id, pattern) not in matched:
+                    left_out = any(GitIgnoreSpec.from_lines([pattern]).match_files(displays))
+                    cause = (
+                        ": the doc's own `!` entries leave out every file it would match"
+                        if left_out
+                        else ""
+                    )
                     out.append(
                         Finding(
                             check=self.name,
                             code=CODE_EMPTY_DESCRIBES_PATTERN,
                             severity=Severity.error,
-                            message=(f"describes pattern '{pattern}' matched zero files"),
+                            message=f"describes pattern '{pattern}' matched zero files{cause}",
                             path=node.path,
                             doc_id=node.id,
                         )

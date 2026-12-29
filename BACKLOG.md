@@ -96,10 +96,12 @@ These list nothing:
   word `nis`, which ends the run (`test_an_escape_inside_a_string_literal_breaks_a_run`).
 - A hyphenated word written apart in the copy: `gate-keeper` is one word and `gate keeper`
   two (`test_a_hyphenated_word_written_apart_in_the_copy_breaks_a_run`).
-- A copy in an RFC, in `CHANGELOG.md`, in `BACKLOG.md` or in a test file, unless a setting
-  adds the file, such as a source root that covers it or `paths.extra_docs` naming
-  `CHANGELOG.md` (`test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are`
-  holds the case with no such setting).
+- A copy in an RFC, in `BACKLOG.md` or in a test file, unless a setting adds the file, such
+  as a source root that covers it
+  (`test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are` holds the case
+  with no such setting).
+- A copy in a history file, such as `CHANGELOG.md`, also where a source root covers it
+  (`test_a_history_file_is_not_searched_where_a_source_root_holds_it`).
 - A copy in another doc's frontmatter `summary:`: the queue blanks frontmatter
   (`test_words_the_queue_does_not_read_in_a_doc_are_not_searched`).
 - A copy in a single-line `<!-- -->` comment in a source file: the comment is dropped
@@ -112,6 +114,10 @@ These list nothing:
   the walk skips it below a source root of `.`, so it is not listed; a source root that names
   the directory lists it
   (`test_the_walk_skips_a_dot_directory_below_a_source_root_and_not_one_a_root_names`).
+- A copy in a doc or a guidance file that `paths.history_docs` also names, such as
+  `docs/CONTRIBUTING.md`, deleted and not committed, under `--committed-only`: the graph does
+  not hold it, so it is left out of the search as a history file, where the same file unlisted
+  is searched at `HEAD` (run on 2026-12-29). No test holds this.
 
 These read text that `HEAD` does not hold, under `--committed-only`:
 - A file with an uncommitted change that does not decode as UTF-8, or one of that kind
@@ -186,10 +192,18 @@ leaves behind by walking the working tree (`_Disk` in
 `--committed-only`, whose range ends at `HEAD`. So an untracked file under a root the
 commits removed makes the finding certain in a run that judges the commits alone,
 where `paths.extra_docs` is read at `HEAD` through `Sides.holds`. Seen in review on
-2026-12-09. In the `siblings` layout the finding names such a file by its display
+2026-12-09. `_Disk.history_doc` also takes the docs and guidance files that still read a file
+from the working tree, so an uncommitted edit that names a dropped history file under
+`paths.extra_docs` turns a committed `files-dropped` into the hint (run on 2026-12-29). In the `siblings` layout the finding names such a file by its display
 path, which does not say which root it is under. And on Windows an extra doc respelled
 in another case, `notes.md` for `NOTES.md`, is `files-dropped` though the same file is
-read; on a file system that tells the two apart the finding is right.
+read, and so is a history file respelled so; on a file system that tells the two apart the
+finding is right.
+
+The other way round, `Sides.holds` reads this repository at `HEAD`, so in the `siblings`
+layout a history file of another repository, `../code/CHANGELOG.md`, taken off the list and
+still on disk is `files-dropped` in a normal run and only the hint under `--committed-only`
+(run on 2026-12-29).
 
 ### `a-source-root-made-a-test-root-is-only-a-hint`
 
@@ -271,19 +285,6 @@ The first reaches into a sealed RFC, the last two pass over more than one. One r
 what a sealed record is, read by each check, would end the three readings. Each changes what a
 check reports, so it is the owner's call. A fourth reading, `forbidden-synonym` reading an
 implemented RFC, ended on 2026-12-11 as the owner chose for `unlinked-term`.
-
-### `the-glossary-fix-waits-in-two-places`
-
-Task T11 of `every-warning-hint-has-an-answer` says to link the remaining glossary terms
-with `irminsul fix --confirm`. On 2026-12-09 that was done in 25 docs, and six findings
-of `glossary-discipline/unlinked-term` were left, each at info. Four are closed: the
-detector and the fixer both pass over an implemented RFC, and the owner's word let the
-fix link the three terms in `docs/foundation/anti-patterns.md` and
-`docs/foundation/principles.md`. Two are uses of "specificity", in
-`docs/rfcs/a-source-file-has-one-claim.md` and in the Decision of
-`docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md`: that accepted RFC
-deletes the glossary entry, so a link written now breaks when it lands. Until then the fix
-stays held for those two.
 
 ### `the-sentence-reader-splits-table-rows-by-hand`
 
@@ -459,7 +460,7 @@ rules, per section and per changed definition, were considered and deferred by
 
 ### `governed-code-does-not-re-ask-its-record`
 
-A decision record's `governs:` names the code it decides, and nothing reads that list yet. The
+A decision record's `governs:` names the code it decides, and the checks read that list. The
 accepted RFC `decision-records-govern-what-they-decide` makes `irminsul context <path>` name the
 governing record before an edit; it does not re-ask the record's Decision when that code
 changes. A Decision that names a function or class in a code span is queued by
@@ -469,6 +470,13 @@ and the case `decision-governs-the-function` of `tests/test_seeded_rot.py` pins 
 2026-11-25 every one of the 14 records named code somewhere in its Decision, and 167 of the 339
 Decision sentences named code the queue resolves (a review). Queue a record's Decision when a
 change touches what the record governs.
+
+### `governs-on-another-doc-is-ignored`
+
+A `governs:` list on a doc that is not a decision record is read by no check: `DocGraph.governs`
+resolves decision records alone. The accepted RFC `decision-records-govern-what-they-decide`
+answers that such a key is reported and names no finding code for it. Choose the code and report
+it.
 
 ### `defined-means-two-things`
 
@@ -692,15 +700,15 @@ adds fields to what two checks report, so it is the owner's call.
 
 `base_is_the_working_tree` (`src/irminsul/delta.py`) decides both whether `check --delta` would
 compare a tree with itself and whether `context --after-edit` has a change to judge, from one
-list of watched paths: the docs root, the source roots, the guidance files, `irminsul.toml` and
-the workflows. The two questions have different answers. With only the adoption record changed
-and not committed, `context --after-edit --base-ref HEAD` says the tree is identical to `HEAD`
-and judges no change, though `diff-integrity` judges that record (run on 2026-11-25). A new test
-file no doc owns fails `irminsul check` with `test-ownership/unowned-test` while `check --delta`
-refuses the run as identical to `HEAD`, because `paths.test_roots` is not watched, and deleting
-a file a claim cites as evidence outside those roots, such as `action.yml`, is refused the same
-way (a review, 2026-11-25). Watching the baseline and the adoption record for both was tried
-that day and withdrawn: `--delta` applies no baseline to either side, so a tree that differs
+list of watched paths: the docs root, the source roots, the guidance files, the history files,
+`irminsul.toml` and the workflows. The two questions have different answers. With only the
+adoption record changed and not committed, `context --after-edit --base-ref HEAD` says the tree
+is identical to `HEAD` and judges no change, though `diff-integrity` judges that record (run on
+2026-11-25). A new test file no doc owns fails `irminsul check` with `test-ownership/unowned-test`
+while `check --delta` refuses the run as identical to `HEAD`, because `paths.test_roots` is not
+watched, and deleting a file a claim cites as evidence outside those roots, such as
+`action.yml`, is refused the same way (a review, 2026-11-25). Watching the baseline and the
+adoption record for both was tried that day and withdrawn: `--delta` applies no baseline to either side, so a tree that differs
 only in the baseline compares equal and the run exits 0 having measured nothing, which the
 refusal exists to prevent. The adoption record is different: with one entry removed from it,
 `irminsul check` reports `uniqueness/undocumented-file` while `check --delta` refuses the run as
@@ -1054,21 +1062,49 @@ means, in `resolve_owns_tests`, so that every reader names it at once. Either ch
 answers another question, which docs to read when a test changes, and matches a pattern or a
 directory on purpose, so `resolve_owns_tests` does not serve it.
 
-### `context-gives-a-recorded-test-no-useful-next-step-in-two-cases`
+### `a-pattern-that-does-not-compile-ends-the-run`
 
-Found by the review of the test-ownership change on 2026-12-10. `irminsul context` now
-warns before an edit to a recorded test that no `owns_tests:` entry names, but not in two
-cases. A tie: two docs claim `src/*.py`, the adoption record holds `src/test_x.py`, and no
-entry names it; `context src/test_x.py` prints "ambiguous ownership" with no note, since
-the note is withheld whenever there are candidates (`src/irminsul/context.py`, the code
-that builds `UnmatchedPath.recorded_debt`), and its docstring's "owned as far as
-`diff-integrity` is concerned" is no longer true of a test, yet `check --diff` on an edit
-fails `diff-integrity/adoption-debt-touched` (the repository already fails
-`uniqueness/duplicate-claim` there, so it is rare). And the next action an unmatched test
-brings is `irminsul list undocumented --all`, which never lists a test and printed
+A `describes:` entry gitignore cannot read, such as `"!"` or one that ends in a backslash, ends
+`irminsul check` in a `GitIgnorePatternError` traceback from `claims_for` in
+`src/irminsul/checks/uniqueness.py` (run on 2026-12-28; it did so before exclusions too), and an
+inverted range such as `src/[z-a].py` in a `PatternError`. `test_reference_spec` in
+`src/irminsul/declared_tests.py` already has the rule for a test entry: one that does not
+compile matches nothing. With the same reading, `globs/empty-describes-pattern` would report a
+glob that does not compile; an entry that starts with `!` and does not compile would exclude
+nothing and go unreported, as one that matches nothing does.
+
+### `an-exclusion-can-leave-a-folder-with-no-doc-unreported`
+
+A doc claims `src/**` and leaves out `!src/foo/**`, `src/` holds only folders, and no other doc
+claims `src/foo/c.py`: the run is green, and only `irminsul list undocumented --all` says that the
+folder has no doc (a review, 2026-12-28). `uniqueness/undocumented-file` reports a file only where a claimed file sits in its
+folder, at any depth, or directly in a folder above it, and narrowing a glob always had the same
+effect. A repository with an adoption record is told. Reporting every file an exclusion leaves
+with no owner would widen what the check reports, so it is the owner's call.
+
+### `a-file-added-and-handed-over-reads-as-claimed-at-the-base`
+
+`owner_moves` in `src/irminsul/ownership_moves.py` matches the base's `describes:` against the
+files of today. A change that adds `src/a.py` under a doc's glob, gives it to a new doc and leaves
+it out of the first is told that the first claimed it at the base, where the file did not exist (a
+review, 2026-12-28). It is reported only when the first doc names the file, and a trailer answers
+it. Asking only about files the base held would close it.
+
+### `new-component-keeps-a-glob-path-into-a-sibling-repo`
+
+In a siblings layout, `irminsul new component --describes '../code/src/app/*.py'` writes the glob
+as typed, where the walk spells that file `app/a.py`, so the entry matches nothing (run on
+2026-12-28). `claim` in `src/irminsul/cli.py` respells a path through
+`external_display_for_path`, which leaves a glob as it is. A plain glob then fails
+`globs/empty-describes-pattern`; one that starts with `!` excludes nothing and is not reported.
+
+### `context-sends-an-unmatched-test-to-a-list-of-source`
+
+Found by the review of the test-ownership change on 2026-12-10. The next action an unmatched
+test brings is `irminsul list undocumented --all`, which never lists a test and printed
 "(none)" in a Go repository (`_has_unowned_source` in `src/irminsul/context.py`); the same
-happened on `main` for a colocated test no doc claims. Each changes what `context` prints,
-so it is the owner's call.
+happened on `main` for a colocated test no doc claims. A different action changes what
+`context` prints, so it is the owner's call.
 
 ### `a-recorded-test-still-gets-the-ungoverned-test-file-hint`
 
@@ -1182,9 +1218,6 @@ check or a command reports, so they wait for the owner.
   `rfc-follow-through/missing-required-update-path` item `create`, from `_KIND_MAP` in
   `src/irminsul/listing/command.py`, also where its reason says the required update is
   not loaded and the work is to repair it.
-- **`parent-child` and an `INDEX.md`'s siblings.** The check counts the docs beside an
-  `INDEX.md` from the loaded docs, so an `INDEX.md` with a wildcard `describes:` whose
-  siblings all fail to load is not `parent-child/wildcard-with-children`.
 
 ### `doc-evidence-pins-the-whole-file`
 
@@ -1270,8 +1303,9 @@ out, and each time the claim went unasked:
 `irminsul fix --confirm` applies every held fix at once. An agent confirming the one fix its
 change needed also wrote 60 glossary links into 40 files, stable decision records among them,
 and had to restore `docs` and redo its edits (PR 10c lane, 2026-10-28). On 2026-11-25 a clean
-tree holds 33 such fixes, every one a glossary link for an info finding; since 2026-12-09,
-when the terms were linked, it holds the two of `the-glossary-fix-waits-in-two-places`.
+tree holds 33 such fixes, every one a glossary link for an info finding; when the terms were linked on
+2026-12-09 it held two, both links to the term *Specificity*, and since 2026-12-28, when that
+term was removed, it holds none.
 Let `--confirm` leave info-level fixes alone unless `--only` names their check, or apply
 only the fixes in the files the change touched. The other half of this entry, the held fixes printed one line each, was
 closed on 2026-10-31: `fix` prints one summary line and `--dry-run --confirm` lists them.
@@ -1703,7 +1737,7 @@ TypeScript or Go one through a directory's listing, each read from disk
 (`SourceAtCommit`, `src/irminsul/listing/changed_code.py`), so the `new-dependency` pass reads
 a changed file's old imports against the manifests and directories of the working tree: an
 import of a file the change renamed is not found on the old side and is reported as new
-(2026-11-27, by reading; Python has the same blind spot through `owner_of`, which asks the
+(2026-11-27, by reading; Python has the same blind spot through `owners_of`, which asks the
 disk whether a candidate exists).
 
 ### `python-standard-library-and-program-manifests-are-listed-outside-a-profile`
@@ -1735,16 +1769,6 @@ after `-->` on the line that closes a comment is dropped with the comment, thoug
 is read with that line, its words in the sentence. A review probe found both on 2026-11-26;
 this repository's own `list review --all` is the same before and after the fix that skips
 comment lines, 699 items each.
-
-### `a-deleted-drafts-changes-items-go-unreported`
-
-The accepted RFC `decision-records-govern-what-they-decide` asks `diff-integrity/changes-rewritten`
-for each item of a record's `## Changes` at the base that the change removes. `_sealed_records` in
-`src/irminsul/checks/diff_integrity.py` skips a deleted record that was not stable at the base, so
-its merged items are removed with nothing reported. Reporting them would make such a record
-undeletable, since no trailer answers `changes-rewritten`. Amend the requirement to say a deleted
-record's items are not compared, or give the deletion a trailer, before the RFC is finalized; the
-choice is the owner's.
 
 ### `an-anchor-in-a-changes-item-outlives-its-code`
 
@@ -1941,20 +1965,14 @@ kept by hand. Carry the dotted name, default and description in the surface item
 (`SurfaceItem`, `src/irminsul/inventory/base.py:26`). Found by the PR 12 design survey on
 2026-10-28.
 
-### `docstrings-and-changelog-links-unchecked`
+### `docstrings-and-status-check-names-unchecked`
 
 PR 12 moved the reasons the docs dropped onto docstrings, and no check reads a docstring: a
 docstring that goes stale is found only by reading, and the survey found about a dozen that
-had. Two other hand-kept statements are unchecked too: the links in `CHANGELOG.md`, which
-`paths.extra_docs` does not name, and the status-check names that
-`docs/foundation/enforcement.md:89` lists as required, which nothing compares with the job
-names in `.github/workflows/ci.yml`. For the check names, derive the line from the
-workflow or compare it with it. Found by the PR 12 design survey on 2026-10-28.
-
-The changelog is not guidance: naming it in `paths.extra_docs` raised 39 findings on
-2026-10-29, every one a removed name a changelog records on purpose. The draft RFC
-`a-history-file-is-checked-for-its-links` (branch `rfc/history-files`) checks its links
-alone.
+had. The status-check names that `docs/foundation/enforcement.md:89` lists as required are
+unchecked too: nothing compares them with the job names in `.github/workflows/ci.yml`. Derive
+the line from the workflow or compare it with it. Found by the PR 12 design survey on
+2026-10-28.
 
 The owner's direction, given on 2026-11-29 with the principle "A doc sentence replaces the
 comment" in `docs/foundation/principles.md`: the docs are to replace docstrings too, and
@@ -1965,6 +1983,23 @@ as it is, and `docs/components/file-writing.md` that the docstrings of `yaml_sca
 `toml_string` say why neither writes a value with `tojson`. A reason moved into a doc
 sentence that points at its function gets the re-check a docstring lacks. A docstring a tool
 prints, as Typer prints a command's for `--help`, is one a tool reads and stays.
+
+### `an-unreadable-history-file-is-skipped-in-silence`
+
+A file of `paths.history_docs` that does not decode as UTF-8, such as a changelog saved as
+Latin-1, is skipped by `links` and by `irminsul refs`, and no finding says so: the run is green
+and none of its links were checked (run on 2026-12-28). A guidance file in that state is
+`retired-references/guidance-unreadable`, certain, from a check that does not read a history
+file. Reporting one takes a new finding code that can fail an upgrade, so it is the owner's
+call.
+
+### `a-guidance-file-read-anyway-is-files-dropped`
+
+A file taken out of `paths.extra_docs` that is read as guidance without it, such as
+`docs/CONTRIBUTING.md`, is `diff-integrity/files-dropped`, though the checks that read guidance
+still read it (run on 2026-12-29). The reader for that setting, `_Disk.extra_doc`, asks only
+whether the file is on disk; `_Disk.history_doc` beside it asks what still reads the file. The
+same reader answers for a doc of the graph named there.
 
 ### `manifest-table-is-the-working-tree`
 

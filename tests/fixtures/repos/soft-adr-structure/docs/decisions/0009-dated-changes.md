@@ -2,6 +2,7 @@
 id: 0009-dated-changes
 title: "ADR-0009: A dated log"
 status: stable
+governs: [docs/decisions/0009-dated-changes.md]
 summary: "ADR-0009: A dated log."
 describes: []
 ---

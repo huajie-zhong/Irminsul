@@ -945,23 +945,33 @@ def _owned_repo(root: Path) -> str:
     return commit_all(root, "base")
 
 
+def _give(root: Path, *files: str, text: str = "# Small\n") -> None:
+    """A new doc claims `files`, and the doc whose glob matches them leaves them out of it."""
+    claims = "".join(f"  - {file}\n" for file in files)
+    write(
+        root,
+        "docs/components/small.md",
+        "---\nid: small\ntitle: Small\nstatus: stable\nsummary: A test doc.\n"
+        f"describes:\n{claims}---\n\n{text}",
+    )
+    left_out = "".join(f'  - "!{file}"\n' for file in files)
+    write(root, _BIG, _read(root, _BIG).replace("  - src/*.py\n", f"  - src/*.py\n{left_out}"))
+
+
 def test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed(
     tmp_path: Path,
 ) -> None:
     base = _owned_repo(tmp_path)
-    write(
-        tmp_path,
-        "docs/components/small.md",
-        "---\nid: small\ntitle: Small\nstatus: stable\nsummary: A test doc.\ndescribes:\n  - src/a.py\n---\n\n# Small\n",
-    )
+    _give(tmp_path, "src/a.py")
     commit_all(tmp_path, "split")
     [found] = findings_of(tmp_path, _OWNER_CHANGED, "--diff", base)
-    assert (found["path"], found["line"], found["subject"]) == (_BIG, 12, "src/a.py")
+    assert (found["path"], found["line"], found["subject"]) == (_BIG, 13, "src/a.py")
     assert found["severity"] == "warning"
     assert found["answer"] == "trailer"
     assert found["message"] == (
-        f"src/a.py moved to docs/components/small.md since {base}, and this doc still names "
-        'it: "The parser lives in `a.py` and reads input."'
+        f"src/a.py is claimed by docs/components/small.md and no longer by this doc, as it "
+        f'was at {base}, and this doc still names it: "The parser lives in `a.py` and reads '
+        'input."'
     )
     assert reviewed(_OWNER_CHANGED, _BIG, "src/a.py", "...") in found["suggestion"]
 
@@ -976,17 +986,36 @@ def test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed(
 
 _OWNER_CHANGED = "diff-integrity/owner-changed"
 _BIG = "docs/components/big.md"
-_SMALL = (
-    "---\nid: small\ntitle: Small\nstatus: stable\nsummary: A test doc.\ndescribes:\n"
-    "  - src/a.py\n---\n\n# Small\n"
-)
+
+
+def test_a_second_claim_narrowed_away_is_not_reported_as_a_move(tmp_path: Path) -> None:
+    """The other doc claimed the file at the base too, so nothing moved to it."""
+    _owned_repo(tmp_path)
+    write(
+        tmp_path,
+        "docs/components/small.md",
+        "---\nid: small\ntitle: Small\nstatus: stable\nsummary: A test doc.\n"
+        "describes:\n  - src/a.py\n---\n\n# Small\n",
+    )
+    base = commit_all(tmp_path, "two docs claim a file")
+    write(
+        tmp_path, _BIG, _read(tmp_path, _BIG).replace("src/*.py\n", 'src/*.py\n  - "!src/a.py"\n')
+    )
+    commit_all(tmp_path, "narrow the broad claim")
+
+    [found] = findings_of(tmp_path, _OWNER_CHANGED, "--diff", base)
+
+    assert found["message"].startswith(
+        "src/a.py is claimed by docs/components/small.md and no longer by this doc"
+    )
+    assert "moved" not in found["message"]
 
 
 def test_a_moved_file_the_old_owner_no_longer_names_is_not_reported(tmp_path: Path) -> None:
     """A clean split: the file goes to the new doc and the old doc's sentence about it goes
     too. Its frontmatter still names the file, and frontmatter is no sentence of the body."""
     base = _owned_repo(tmp_path)
-    write(tmp_path, "docs/components/small.md", _SMALL)
+    _give(tmp_path, "src/a.py")
     text = _read(tmp_path, _BIG).replace("summary: A test doc.", "summary: Once held a.py.")
     assert "a.py.\ndescribes" in text
     write(tmp_path, _BIG, text.replace("The parser lives in `a.py` and reads input.\n\n", ""))
@@ -1002,7 +1031,7 @@ def _split(tmp_path: Path, sentence: str) -> list[dict[str, Any]]:
     """The `owner-changed` findings of a split that leaves `sentence` in the old owner where
     its sentence about the moved file stood."""
     base = _owned_repo(tmp_path)
-    write(tmp_path, "docs/components/small.md", _SMALL)
+    _give(tmp_path, "src/a.py")
     write(tmp_path, _BIG, _read(tmp_path, _BIG).replace(_SENTENCE, sentence))
     commit_all(tmp_path, "split")
     return findings_of(tmp_path, _OWNER_CHANGED, "--diff", base)
@@ -1011,7 +1040,7 @@ def _split(tmp_path: Path, sentence: str) -> list[dict[str, Any]]:
 def test_a_sentence_corrected_to_say_where_the_file_went_still_names_it(tmp_path: Path) -> None:
     found = _split(tmp_path, "The parser, `a.py`, is now described by [Small](small.md).")
 
-    assert [(f["severity"], f["line"]) for f in found] == [("warning", 12)]
+    assert [(f["severity"], f["line"]) for f in found] == [("warning", 13)]
 
 
 @pytest.mark.parametrize(
@@ -1044,7 +1073,7 @@ def test_the_quote_of_a_long_sentence_holds_the_files_name(tmp_path: Path) -> No
 
 def test_a_link_between_the_two_docs_does_not_answer_a_leftover_mention(tmp_path: Path) -> None:
     base = _owned_repo(tmp_path)
-    write(tmp_path, "docs/components/small.md", _SMALL + "\nSplit from [Big](big.md).\n")
+    _give(tmp_path, "src/a.py", text="# Small\n\nSplit from [Big](big.md).\n")
     write(tmp_path, _BIG, _read(tmp_path, _BIG) + "\nSee [Small](small.md).\n")
     commit_all(tmp_path, "split and link")
 
@@ -1055,7 +1084,7 @@ def test_a_trailer_that_names_the_moved_file_acknowledges_the_old_owners_mention
     tmp_path: Path,
 ) -> None:
     base = _owned_repo(tmp_path)
-    write(tmp_path, "docs/components/small.md", _SMALL)
+    _give(tmp_path, "src/a.py")
     commit_all(tmp_path, "split\n\n" + reviewed(_OWNER_CHANGED, _BIG, "src/b.py"))
     assert severities_of(tmp_path, _OWNER_CHANGED, "--diff", base) == ["warning"]
 
@@ -1106,18 +1135,14 @@ def test_each_moved_file_the_old_owner_names_is_reported_once_at_its_first_sente
         "It hands `a.py` what `src/b.py` wrote. Nothing else reads `ab.py` or `lib/a.py`.\n",
     )
     base = commit_all(tmp_path, "base")
-    write(
-        tmp_path,
-        "docs/components/small.md",
-        _SMALL.replace("  - src/a.py\n", "  - src/a.py\n  - src/b.py\n"),
-    )
+    _give(tmp_path, "src/a.py", "src/b.py")
     commit_all(tmp_path, "split")
 
     found = findings_of(tmp_path, _OWNER_CHANGED, "--diff", base)
 
     assert [(f["path"], f["line"], f["subject"]) for f in found] == [
-        (_BIG, 14, "src/a.py"),
-        (_BIG, 16, "src/b.py"),
+        (_BIG, 16, "src/a.py"),
+        (_BIG, 18, "src/b.py"),
     ]
     assert 'still names it: "The parser lives in `a.py`."' in found[0]["message"]
 
@@ -1126,7 +1151,7 @@ def test_each_moved_file_the_old_owner_names_is_reported_once_at_its_first_sente
         ["list", "review", "--base-ref", base, "--format", "json", "--path", str(tmp_path)],
     )
     moved = [i for i in json.loads(result.output)["items"] if "moved-file" in i["markers"]]
-    assert [(i["path"], i["line"]) for i in moved] == [(_BIG, 14), (_BIG, 16)]
+    assert [(i["path"], i["line"]) for i in moved] == [(_BIG, 16), (_BIG, 18)]
 
 
 def test_an_unchanged_owner_is_not_reported(tmp_path: Path) -> None:
@@ -2703,7 +2728,7 @@ def test_explain_decision_rewritten_names_the_edit_in_place() -> None:
 
 
 _PATH = "docs/decisions/0001-choice.md"
-_MOVED = "docs/decisions/pick-a-lane.md"
+_NEW_PATH = "docs/decisions/pick-a-lane.md"
 _ALTERED = "diff-integrity/changes-rewritten"
 _REMOVED = "diff-integrity/accepted-decision-removed"
 _REWRITTEN = "diff-integrity/decision-rewritten"
@@ -2888,13 +2913,15 @@ def test_the_items_of_a_renamed_record_are_kept_whatever_its_status(tmp_path: Pa
     before = _LOGGED.replace("status: stable", "status: deprecated")
     write(root, _PATH, before)
     base = commit_all(root, "record", when=_AT)
-    git(root, "mv", _PATH, _MOVED)
-    write(root, _MOVED, before.replace("0001-choice", "pick-a-lane").replace("A second", "A later"))
+    git(root, "mv", _PATH, _NEW_PATH)
+    write(
+        root, _NEW_PATH, before.replace("0001-choice", "pick-a-lane").replace("A second", "A later")
+    )
     commit_all(root, "rename", when=_AT)
 
     [found] = findings_of(root, _ALTERED, "--diff", base)
 
-    assert found["path"] == _MOVED
+    assert found["path"] == _NEW_PATH
     assert f"where it was {_PATH}" in found["message"]
     assert _seals(root, base) == ["changes-rewritten"]
 
@@ -2939,15 +2966,15 @@ def test_a_record_renamed_and_deprecated_is_named_by_its_path_at_the_base(tmp_pa
     root = _repo(tmp_path)
     write(root, _PATH, _LOGGED)
     base = commit_all(root, "record", when=_AT)
-    git(root, "mv", _PATH, _MOVED)
+    git(root, "mv", _PATH, _NEW_PATH)
     after = _LOGGED.replace("id: 0001-choice", "id: pick-a-lane")
-    write(root, _MOVED, after.replace("status: stable", "status: deprecated"))
+    write(root, _NEW_PATH, after.replace("status: stable", "status: deprecated"))
     commit_all(root, "rename and deprecate", when=_AT)
 
     [found] = findings_of(root, _REMOVED, "--diff", base)
 
     assert (found["path"], found["subject"]) == (_PATH, _PATH)
-    assert f"now {_MOVED}" in found["message"]
+    assert f"now {_NEW_PATH}" in found["message"]
 
 
 @pytest.mark.parametrize(("was", "now"), [("draft", "deprecated"), ("deprecated", "draft")])
@@ -3020,3 +3047,321 @@ def test_rewording_an_old_item_is_no_gain(tmp_path: Path) -> None:
         "changes-rewritten",
         "decision-rewritten",
     ]
+
+
+_FOUNDATION = "docs/foundation/principles.md"
+_FOUNDATION_CHANGED = "diff-integrity/foundation-changed"
+
+
+def _principles(
+    body: str = "## Non-goals\n\nNo budgets.\n",
+    *,
+    summary: str = "What it is for.",
+    claim_pin: str = _PIN,
+    anchor_pin: str = _PIN,
+    slug: str = "principles",
+) -> str:
+    return (
+        f"---\nid: {slug}\ntitle: Principles\nstatus: stable\nsummary: {summary}\n"
+        "claims:\n  - id: runs\n    state: implemented\n    kind: invariant\n"
+        "    claim: A runs.\n    evidence:\n      - src/a.py\n"
+        f"    pinned:\n      src/a.py: sha256:{claim_pin}\n---\n\n# Principles\n\n{body}\n"
+        "Every other sentence of this doc stays as it was, so that a rename of the file\n"
+        "is read as a rename and not as a deletion beside an addition.\n\n"
+        f"<!-- anchor: src/a.py#run @sha256:{anchor_pin} -->\n"
+    )
+
+
+def _foundation_repo(root: Path, text: str | None = None) -> str:
+    _repo(root)
+    git(root, "config", "core.autocrlf", "false")
+    write(root, "src/a.py", "def run():\n    return 1\n")
+    (root / _FOUNDATION).parent.mkdir(parents=True)
+    (root / _FOUNDATION).write_bytes((text or _principles()).encode("utf-8"))
+    return commit_all(root, "a foundation doc", when=_AT)
+
+
+def _foundation_reports(root: Path, base: str) -> list[tuple[str, str]]:
+    return [
+        (found["path"], found["severity"])
+        for found in findings_of(root, _FOUNDATION_CHANGED, "--diff", base)
+    ]
+
+
+def _narrowed() -> str:
+    return _principles("## Non-goals\n\nNo budgets, except ours.\n")
+
+
+def test_a_narrowed_non_goal_is_a_hint_naming_the_doc(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, _FOUNDATION, _narrowed())
+    commit_all(tmp_path, "narrow the non-goal", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+    (found,) = findings_of(tmp_path, _FOUNDATION_CHANGED, "--diff", base)
+    assert f'{_FOUNDATION_CHANGED} {_FOUNDATION} reason="..."' in found["suggestion"]
+
+
+def test_an_uncommitted_foundation_edit_is_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, _FOUNDATION, _narrowed())
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        _principles(claim_pin=_MOVED_PIN),
+        _principles(anchor_pin=_MOVED_PIN),
+        _principles(claim_pin=_MOVED_PIN, anchor_pin=_MOVED_PIN),
+        _principles(summary="Said otherwise."),
+        _principles().replace("No budgets.\n", "No\nbudgets.\n"),
+        _principles().replace("\n", "\r\n"),
+        _principles() + "<!-- anchor: src/a.py @sha256:" + _PIN + " -->\n",
+        _principles().replace("src/a.py#run @", "src/a.py#start @"),
+        _principles().replace("No budgets.\n", "No budgets.\n<!-- claim:runs -->\n"),
+        _principles().replace(
+            "No budgets.\n",
+            'No budgets.<!-- irminsul:ignore links reason="a wrap\nover lines" -->\n',
+        ),
+    ],
+    ids=[
+        "claim-pin",
+        "body-pin",
+        "both-pins",
+        "frontmatter",
+        "reflow",
+        "crlf",
+        "anchor-added",
+        "anchor-retargeted",
+        "claim-marker",
+        "ignore-comment",
+    ],
+)
+def test_an_edit_that_leaves_the_body_prose_is_not_reported(tmp_path: Path, head: str) -> None:
+    base = _foundation_repo(tmp_path)
+    (tmp_path / _FOUNDATION).write_bytes(head.encode("utf-8"))
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def test_prose_put_inside_a_comment_is_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, _FOUNDATION, _principles().replace("No budgets.", "<!-- No budgets. -->"))
+
+    (found,) = findings_of(tmp_path, _FOUNDATION_CHANGED, "--diff", base)
+    assert "had its body prose changed" in found["message"]
+
+
+def test_an_edit_to_a_doc_outside_the_foundation_is_not_reported(tmp_path: Path) -> None:
+    _foundation_repo(tmp_path)
+    write(tmp_path, "docs/guides/g.md", _principles(slug="g"))
+    base = commit_all(tmp_path, "a guide", when=_AT)
+    write(tmp_path, "docs/guides/g.md", _principles("Other words.\n", slug="g"))
+    commit_all(tmp_path, "reword the guide", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def test_a_new_foundation_doc_is_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, "docs/foundation/more.md", _principles("One more.\n", slug="more"))
+
+    (found,) = findings_of(tmp_path, _FOUNDATION_CHANGED, "--diff", base)
+    assert found["path"] == "docs/foundation/more.md"
+    assert "was added to the foundation" in found["message"]
+
+
+def test_a_file_that_is_no_doc_in_the_foundation_folder_is_not_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, "docs/foundation/notes.txt", "One more.\n")
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def _adopt(root: Path) -> None:
+    write_config(root, enabled=["frontmatter"])
+    write(root, _FOUNDATION, _principles())
+    commit_all(root, "adopt irminsul", when=_AT)
+
+
+def test_adopting_irminsul_is_not_told_of_the_foundation_docs_it_adds(tmp_path: Path) -> None:
+    base = _before_irminsul(tmp_path)
+    _adopt(tmp_path)
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def test_an_uncommitted_adoption_is_not_told_of_the_foundation_docs_it_adds(
+    tmp_path: Path,
+) -> None:
+    base = _before_irminsul(tmp_path)
+    write_config(tmp_path, enabled=["frontmatter"])
+    write(tmp_path, _FOUNDATION, _principles())
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def test_adopting_irminsul_is_not_told_of_a_doc_it_moves_into_the_foundation(
+    tmp_path: Path,
+) -> None:
+    git_init(tmp_path)
+    write(tmp_path, "docs/principles.md", _principles())
+    base = commit_all(tmp_path, "principles, before irminsul", when=_AT)
+    write_config(tmp_path, enabled=["frontmatter"])
+    (tmp_path / _FOUNDATION).parent.mkdir(parents=True)
+    git(tmp_path, "mv", "docs/principles.md", _FOUNDATION)
+    commit_all(tmp_path, "adopt irminsul", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+@pytest.mark.parametrize(
+    "held",
+    ["irminsul.toml", ".irminsul-baseline.json"],
+    ids=["a-config-and-no-foundation", "a-baseline-and-no-config"],
+)
+def test_a_repository_that_already_uses_irminsul_is_told_of_a_new_foundation_doc(
+    tmp_path: Path, held: str
+) -> None:
+    _before_irminsul(tmp_path)
+    if held == "irminsul.toml":
+        write_config(tmp_path, enabled=["frontmatter"])
+    else:
+        _baseline(tmp_path)
+    base = commit_all(tmp_path, "irminsul, with no foundation doc", when=_AT)
+    _adopt(tmp_path)
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+
+
+@pytest.mark.parametrize("head", [_narrowed, None], ids=["edited", "deleted"])
+def test_adopting_irminsul_is_told_of_a_change_to_a_foundation_doc_it_found(
+    tmp_path: Path, head: Callable[[], str] | None
+) -> None:
+    git_init(tmp_path)
+    write(tmp_path, _FOUNDATION, _principles())
+    base = commit_all(tmp_path, "principles, before irminsul", when=_AT)
+    write_config(tmp_path, enabled=["frontmatter"])
+    if head is None:
+        (tmp_path / _FOUNDATION).unlink()
+    else:
+        write(tmp_path, _FOUNDATION, head())
+    commit_all(tmp_path, "adopt irminsul", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+
+
+def test_a_deleted_foundation_doc_is_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    git(tmp_path, "rm", "-q", _FOUNDATION)
+    commit_all(tmp_path, "drop the principles", when=_AT)
+
+    (found,) = findings_of(tmp_path, _FOUNDATION_CHANGED, "--diff", base)
+    assert found["path"] == _FOUNDATION
+    assert "was taken out of the foundation" in found["message"]
+
+
+def test_a_foundation_doc_renamed_inside_the_layer_is_not_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    git(tmp_path, "mv", _FOUNDATION, "docs/foundation/values.md")
+    write(tmp_path, "docs/foundation/values.md", _principles(slug="values"))
+    commit_all(tmp_path, "rename it", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def test_a_foundation_doc_renamed_and_reworded_is_reported_once(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    git(tmp_path, "mv", _FOUNDATION, "docs/foundation/values.md")
+    write(
+        tmp_path,
+        "docs/foundation/values.md",
+        _principles("## Non-goals\n\nNo budgets, except ours.\n", slug="values"),
+    )
+    commit_all(tmp_path, "rename and narrow", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == [("docs/foundation/values.md", "warning")]
+
+
+def test_a_doc_written_where_a_renamed_foundation_doc_was_is_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    git(tmp_path, "mv", _FOUNDATION, "docs/foundation/values.md")
+    write(tmp_path, "docs/foundation/values.md", _principles(slug="values"))
+    commit_all(tmp_path, "rename it", when=_AT)
+    write(tmp_path, _FOUNDATION, _narrowed())
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+
+
+@pytest.mark.parametrize(
+    ("source", "destination"),
+    [(_FOUNDATION, "docs/guides/principles.md"), ("docs/guides/principles.md", _FOUNDATION)],
+    ids=["out-of-the-layer", "into-the-layer"],
+)
+def test_a_doc_moved_across_the_foundation_boundary_is_reported(
+    tmp_path: Path, source: str, destination: str
+) -> None:
+    _repo(tmp_path)
+    write(tmp_path, source, _principles())
+    base = commit_all(tmp_path, "a doc", when=_AT)
+    (tmp_path / destination).parent.mkdir(parents=True, exist_ok=True)
+    git(tmp_path, "mv", source, destination)
+    commit_all(tmp_path, "move it", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+
+
+def test_moving_the_foundation_folder_leaves_its_docs_unreported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    (tmp_path / "docs/base").mkdir()
+    git(tmp_path, "mv", _FOUNDATION, "docs/base/principles.md")
+    write_config(tmp_path, enabled=["frontmatter"], extra='[layers.foundation]\npath = "base"\n')
+    commit_all(tmp_path, "move the layer", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == []
+    write(tmp_path, "docs/base/principles.md", _narrowed())
+    assert _foundation_reports(tmp_path, base) == [("docs/base/principles.md", "warning")]
+
+
+def test_repointing_the_foundation_layer_takes_no_doc_out_of_it(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write_config(tmp_path, enabled=["frontmatter"], extra='[layers.foundation]\npath = "base"\n')
+    commit_all(tmp_path, "repoint the layer", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == []
+    write(tmp_path, _FOUNDATION, _narrowed())
+    (found,) = findings_of(tmp_path, _FOUNDATION_CHANGED, "--diff", base)
+    assert found["path"] == _FOUNDATION
+    assert "had its body prose changed" in found["message"]
+
+
+def test_an_edit_of_a_doc_moved_out_of_the_foundation_lapses_the_trailer(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    moved = "docs/guides/principles.md"
+    (tmp_path / moved).parent.mkdir(parents=True, exist_ok=True)
+    git(tmp_path, "mv", _FOUNDATION, moved)
+    commit_all(
+        tmp_path,
+        f"move it out\n\n{reviewed(_FOUNDATION_CHANGED, _FOUNDATION)}",
+        when=_AT,
+    )
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "info")]
+
+    write(tmp_path, moved, _narrowed())
+    commit_all(tmp_path, "narrow it where it went", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+
+
+def test_a_trailer_naming_the_doc_accepts_its_foundation_edit(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, _FOUNDATION, _narrowed())
+    commit_all(
+        tmp_path,
+        f"narrow the non-goal\n\n{reviewed(_FOUNDATION_CHANGED, _FOUNDATION)}",
+        when=_AT,
+    )
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "info")]
