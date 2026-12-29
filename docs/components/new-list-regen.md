@@ -178,11 +178,11 @@ A check that judges the manifest's prose reads it through `without_generated_reg
   <!-- anchor: tests/test_languages_go_reader.py#test_editing_late_fee_queues_the_guide_sentence_that_names_it @sha256:fb87b87862c3 -->
   <!-- anchor: tests/test_languages_rust_reader.py#test_an_edit_to_a_rust_function_queues_the_guide_that_names_it @sha256:8dee1f2e01b6 -->
 - **the-change-queue-asks-about-what-the-change-did-not-write#change-queue-holds-no-written-sentence** — `list review --changed` SHALL queue no `edited` item and no `removed-sentence` item, and SHALL queue every other item as it does without this change. (provenance: code; [RFC](../rfcs/the-change-queue-asks-about-what-the-change-did-not-write.md))
-  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:58c88ec43ec9 -->
+  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:e626e8ebdc02 -->
   <!-- anchor: tests/test_list_review.py#test_a_reworded_sentence_queues_its_docs_summary_and_no_edit @sha256:918a135bffac -->
   <!-- anchor: tests/test_list_review.py#test_a_governing_claim_is_queued_when_only_its_code_changed @sha256:3e2c48d3081e -->
 - **the-change-queue-asks-about-what-the-change-did-not-write#written-sentences-are-their-own-list** — `list review --written` SHALL queue the `edited` and `removed-sentence` items of the change, each as `list review --changed` built it before this change, and SHALL queue nothing else. (provenance: code; [RFC](../rfcs/the-change-queue-asks-about-what-the-change-did-not-write.md))
-  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:58c88ec43ec9 -->
+  <!-- anchor: src/irminsul/listing/review.py#build_review @sha256:e626e8ebdc02 -->
   <!-- anchor: tests/test_list_review.py#test_a_reworded_sentence_under_the_flag_is_one_edit_beside_the_one_it_replaced @sha256:0d1c52069390 -->
   <!-- anchor: tests/test_list_review.py#test_a_deleted_sentence_under_the_flag_is_a_removed_sentence @sha256:034e2c315117 -->
 - **the-review-queue-lists-the-copies-of-a-rewritten-sentence#a-place-holding-the-words-that-left-is-listed** — `irminsul list review --changed` SHALL list, as `rewritten-copy`, a place in a doc the queue reads or in a file the walk of the configured source roots returns that holds a run of six words of a sentence the change rewrote or deleted, when the sentence's own file no longer holds that run and the change did not touch the place. (provenance: code; [RFC](../rfcs/the-review-queue-lists-the-copies-of-a-rewritten-sentence.md))
