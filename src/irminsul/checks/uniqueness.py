@@ -98,7 +98,7 @@ def resolve_claims(graph: DocGraph, displays: Iterable[str]) -> dict[str, list[C
 
 def only_pattern(path: str) -> str:
     """The gitignore pattern that matches `path` and no other file."""
-    anchor = "" if "/" in path else "/"
+    anchor = "" if "/" in path and path[0] not in "!#" else "/"
     return anchor + re.sub(r"[\\*?\[\]]", r"\\\g<0>", path)
 
 
@@ -161,8 +161,8 @@ class UniquenessCheck:
             "it, and take it out of the other's `governs:` as the suggestion says: remove the "
             "entry, or add a quoted `!path` or `!path#part` after the entry that covers it. A "
             "setting takes no `!` entry, so list the settings that stay in place of each entry "
-            "that covers it. Where the record that keeps it takes a part of it out, the "
-            "suggestion also keeps that part governed."
+            "that covers it. A part the record that keeps it takes out with a `!` entry is then "
+            "governed only where some record lists it."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
@@ -269,8 +269,8 @@ class UniquenessCheck:
                         ),
                         suggestion=(
                             "keep it in the record that decides about it, and take it out of the "
-                            f"other: in {one}, {give_up(held, also, item, mine, theirs)}; "
-                            f"or in {two}, {give_up(also, held, item, theirs, mine)}"
+                            f"other: in {one}, {give_up(held, also, item)}; or in {two}, "
+                            f"{give_up(also, held, item)}"
                         ),
                     )
                 )

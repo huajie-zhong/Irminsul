@@ -17,7 +17,7 @@ from irminsul.checks.uniqueness import (
     UniquenessCheck,
     claims_for,
 )
-from irminsul.governs import governing, resolve_governs, stable_records
+from irminsul.governs import stable_records
 
 from .conftest import (
     check_codes,
@@ -351,18 +351,7 @@ def test_each_pair_of_three_records_is_reported_once(tmp_path: Path) -> None:
 
 
 def _apply(record: Path, edit: str) -> None:
-    edit, listing, part = edit.partition(", and list `")
-    edit, moving, carved = edit.partition(", and remove `")
     text = record.read_text(encoding="utf-8")
-    if listing:
-        for name in part.removesuffix("` by name").split("` and `"):
-            text = text.replace("governs:\n", f"governs:\n  - '{name}'\n")
-    if moving:
-        for keeper in record.parent.glob("*.md"):
-            if keeper != record:
-                for name in carved.removesuffix("` from the record that keeps it").split("` and `"):
-                    other = keeper.read_text(encoding="utf-8").replace(f"  - '{name}'\n", "")
-                    keeper.write_text(other, encoding="utf-8")
     added = re.fullmatch(r"add `(.+)` after `(.+)`", edit)
     if added:
         new, after = added[1], added[2]
@@ -438,42 +427,33 @@ def test_the_suggested_edit_leaves_only_the_shared_item(
     ] == []
 
 
-@pytest.mark.parametrize("edited", ["a", "b"])
+@pytest.mark.parametrize("edited", ["a", "z"])
 @pytest.mark.parametrize(
-    ("first", "second"),
+    ("area", "part"),
     [
-        (("src/diff.py", "!src/diff.py#_SEALS"), ("src/diff.py",)),
-        (("src/diff.py", "!src/diff.py#Check.run"), ("src/diff.py#Check",)),
-        (("src/*.py", "!src/diff.py#_SEALS"), ("src/*.py",)),
-        (("src/diff.py", "!src/diff.py#_SEALS", "!src/diff.py#Check"), ("src/diff.py",)),
-        (("src/diff.py#Check", "!src/diff.py#Check.run"), ("src/diff.py",)),
-        (("src/diff.py",), ("src/diff.py", "src/diff.py#Check", "!src/diff.py#Check.run")),
+        (("src/diff.py", "!src/diff.py#_SEALS"), "src/diff.py#_SEALS"),
+        (("src/diff.py#Check", "!src/diff.py#Check.run"), "src/diff.py#Check.run"),
     ],
-    ids=["file", "part", "glob", "two-carved", "part-keeps", "listed-part"],
+    ids=["file", "part"],
 )
-def test_the_suggested_edit_leaves_nothing_ungoverned(
-    tmp_path: Path, first: tuple[str, ...], second: tuple[str, ...], edited: str
+def test_the_suggested_edit_leaves_a_part_to_the_record_that_lists_it(
+    tmp_path: Path, area: tuple[str, ...], part: str, edited: str
 ) -> None:
-    root = _records(tmp_path, a=first, b=second)
-    parts = ["_SEALS", "_baseline_ratchet", "Check", "Check.run", "Checks"]
-    governed = [part for part in parts if _records_of(root, f"src/diff.py#{part}")]
+    root = _records(tmp_path, a=area, owner=(part,), z=("src/diff.py",))
     assert _overlapping(root)
 
     for _ in range(4):
         found = [f for f in _run(root) if f.code == CODE_DUPLICATE_GOVERNANCE]
-        if not found:
+        mine = [f for f in found if f"in docs/decisions/{edited}.md, " in (f.suggestion or "")]
+        if not mine:
             break
-        assert found[0].suggestion is not None
-        edit = found[0].suggestion.split(f"in docs/decisions/{edited}.md, ")[1].split("; or in ")[0]
+        assert mine[0].suggestion is not None
+        edit = mine[0].suggestion.split(f"in docs/decisions/{edited}.md, ")[1].split("; or in ")[0]
         _apply(root / f"docs/decisions/{edited}.md", edit)
 
-    assert _overlapping(root) == []
-    assert [part for part in parts if _records_of(root, f"src/diff.py#{part}")] == governed
-
-
-def _records_of(root: Path, entry: str) -> list[str]:
-    graph = load_graph(root)
-    return [node.id for node, _ in governing(graph, resolve_governs(graph, [entry]))]
+    left = [f.message for f in _run(root) if f.code == CODE_DUPLICATE_GOVERNANCE]
+    assert not [message for message in left if f"docs/decisions/{edited}.md" in message]
+    assert part in _held(root)["owner"]
 
 
 def test_a_setting_two_entries_of_a_record_hold_is_taken_out_of_each(tmp_path: Path) -> None:

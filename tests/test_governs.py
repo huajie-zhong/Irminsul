@@ -105,10 +105,14 @@ def test_a_pattern_git_cannot_read_names_nothing(tmp_path: Path, entry: str) -> 
         ("src/app/[id]/page.tsx", "src/app/[id]/page.tsx"),
         ("src/app/[id]/page.tsx", "src/app/[id]/pag.tsx"),
         ("[id].py", "[id].py"),
+        ("src/C#/Program.cs", "src/C#/Program.cs"),
+        ("src/C#/Program.cs", "src/C/Program.cs"),
+        ("!note.txt", "!note.txt"),
+        ("!notes/a.txt", "!notes/a.txt"),
     ],
-    ids=["as-named", "misspelled", "root-file"],
+    ids=["as-named", "misspelled", "root-file", "hash", "hash-dropped", "bang", "bang-folder"],
 )
-def test_the_spelling_offered_for_a_bracketed_name_resolves(
+def test_the_spelling_offered_for_a_name_an_entry_reads_otherwise_resolves(
     tmp_path: Path, path: str, written: str
 ) -> None:
     root = _repo(tmp_path)
@@ -118,6 +122,19 @@ def test_the_spelling_offered_for_a_bracketed_name_resolves(
     offered = failed.why.split("did you mean '")[1].removesuffix("'?)")
 
     assert [item.path for item in _resolve(root, offered).items] == [path]
+
+
+def test_the_spelling_offered_for_an_exclusion_is_an_exclusion(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    write(root, "src/pages/[id].tsx", "x\n")
+    write(root, "src/pages/list.tsx", "x\n")
+
+    for written, offered in [
+        ("!src/pages/[id].tsx", "!src/pages/\\[id\\].tsx"),
+        ("!src/pages/lst.tsx", "!src/pages/list.tsx"),
+    ]:
+        [failed] = _resolve(root, "src/pages/**", written).unresolved
+        assert failed.why == f"matches no file (did you mean '{offered}'?)"
 
 
 def test_a_bare_word_the_schema_declares_is_a_setting_and_any_other_a_path(
@@ -337,6 +354,15 @@ def test_a_dotted_part_holds_what_is_under_it_and_not_what_only_starts_alike(
     assert Item("e", setting="checks.link").shared_with(Item("e", setting="checks.links")) is None
 
 
+def test_an_entry_anchored_at_the_root_is_removed_and_not_excluded(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    write(root, "top.md", "x\n")
+    anywhere, anchored = _resolve(root, "*.md"), _resolve(root, "/top.md")
+    [met] = [met for met in overlaps(anywhere, anchored) if met.item.path == "top.md"]
+
+    assert give_up(met.second, met.first, met.item) == "remove `/top.md`"
+
+
 def test_the_suggested_edit_is_written_for_one_file(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     write(root, "src/[it's].py", "x = 1\n")
@@ -344,12 +370,12 @@ def test_the_suggested_edit_is_written_for_one_file(tmp_path: Path) -> None:
     narrow = _resolve(root, "src/\\[it's\\].py")
     [met] = overlaps(wide, narrow)
 
-    assert give_up(met.first, met.second, met.item, wide, narrow) == (
+    assert give_up(met.first, met.second, met.item) == (
         "add `'!src/\\[it''s\\].py'` after `src/*.py`"
     )
-    assert give_up(met.second, met.first, met.item, narrow, wide) == "remove `src/\\[it's\\].py`"
+    assert give_up(met.second, met.first, met.item) == "remove `src/\\[it's\\].py`"
     part = _resolve(root, "src/[it's].py#x")
     [met] = overlaps(wide, part)
-    assert give_up(met.first, met.second, met.item, wide, part) == (
+    assert give_up(met.first, met.second, met.item) == (
         "add `'!src/[it''s].py#x'` after `src/*.py`"
     )
