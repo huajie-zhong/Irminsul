@@ -187,11 +187,11 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     ),
     CODE_EXTRA_DOC_REMOVED: (
         "The change removed a file from `paths.extra_docs`, so the checks that read "
-        "guidance files no longer read it, or from `paths.history_docs`, so `links` no "
-        "longer checks its links; the message names the list. Whether it held guidance to "
-        "keep true, or links to keep working, is not something a check can tell. An entry of "
-        "`paths.extra_docs` removed while its file is still on disk is "
-        "`diff-integrity/files-dropped` instead."
+        "guidance files no longer read it, or from `paths.history_docs`, after which `links` "
+        "checks its links only where it is still read as a doc or a guidance file; the "
+        "message names the list. Whether it held guidance to keep true, or links to keep "
+        "working, is not something a check can tell. An entry of `paths.extra_docs` removed "
+        "while its file is still on disk is `diff-integrity/files-dropped` instead."
     ),
     CODE_FILES_DROPPED: (
         "The change narrowed a setting that names files, and files it covered are still "
@@ -390,7 +390,7 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
     ),
     CODE_EXTRA_DOC_REMOVED: Answer.trailer(
         "if the file holds no guidance that must stay true and no link that must keep "
-        "working, or `paths.extra_docs` now names it, add this trailer"
+        "working, or is still read as a doc or a guidance file, add this trailer"
     ),
     CODE_FILES_DROPPED: Answer.trailer(
         "if those files are to be left out on purpose, add this trailer and say why"

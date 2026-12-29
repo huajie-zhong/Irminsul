@@ -180,7 +180,8 @@ class Paths(BaseModel):
     history_docs: list[str] = Field(default_factory=lambda: ["CHANGELOG.md"])
     """Files outside the doc graph that record past releases, such as a changelog, spelled as
     `extra_docs` spells one. They name removed commands and code on purpose, so they are read
-    for their links alone. A doc or a guidance file named here is still judged as one."""
+    for their links alone. A doc named here stays a doc, and a guidance file read without a
+    setting stays a guidance file."""
     sources: list[SourceSpec] = Field(default_factory=list)
     """Git repositories other than this one that `source_roots` or `test_roots` reach into,
     each named so the adoption record can bind an entry to it. Empty in a single-repository

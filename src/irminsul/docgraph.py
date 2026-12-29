@@ -107,7 +107,8 @@ class GuidanceFile:
     it that climbs with `..` is measured against. A link that starts with `/` is not
     judged. None when that repository is not a git checkout, which sets no limit."""
     history: bool = False
-    """Whether `paths.history_docs` names it, so it is read for its links alone."""
+    """Whether it is here only because `paths.history_docs` names it, so it is read for its
+    links alone."""
 
     @cached_property
     def layout(self) -> Layout:
