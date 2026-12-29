@@ -96,10 +96,12 @@ These list nothing:
   word `nis`, which ends the run (`test_an_escape_inside_a_string_literal_breaks_a_run`).
 - A hyphenated word written apart in the copy: `gate-keeper` is one word and `gate keeper`
   two (`test_a_hyphenated_word_written_apart_in_the_copy_breaks_a_run`).
-- A copy in an RFC, in `CHANGELOG.md`, in `BACKLOG.md` or in a test file, unless a setting
-  adds the file, such as a source root that covers it or `paths.extra_docs` naming
-  `CHANGELOG.md` (`test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are`
-  holds the case with no such setting).
+- A copy in an RFC, in `BACKLOG.md` or in a test file, unless a setting adds the file, such
+  as a source root that covers it
+  (`test_records_and_tests_are_not_searched_but_other_docs_and_guidance_are` holds the case
+  with no such setting).
+- A copy in a history file, such as `CHANGELOG.md`, also where a source root covers it
+  (`test_a_history_file_is_not_searched_where_a_source_root_holds_it`).
 - A copy in another doc's frontmatter `summary:`: the queue blanks frontmatter
   (`test_words_the_queue_does_not_read_in_a_doc_are_not_searched`).
 - A copy in a single-line `<!-- -->` comment in a source file: the comment is dropped
@@ -112,6 +114,10 @@ These list nothing:
   the walk skips it below a source root of `.`, so it is not listed; a source root that names
   the directory lists it
   (`test_the_walk_skips_a_dot_directory_below_a_source_root_and_not_one_a_root_names`).
+- A copy in a doc or a guidance file that `paths.history_docs` also names, such as
+  `docs/CONTRIBUTING.md`, deleted and not committed, under `--committed-only`: the graph does
+  not hold it, so it is left out of the search as a history file, where the same file unlisted
+  is searched at `HEAD` (run on 2026-12-29). No test holds this.
 
 These read text that `HEAD` does not hold, under `--committed-only`:
 - A file with an uncommitted change that does not decode as UTF-8, or one of that kind
@@ -186,10 +192,18 @@ leaves behind by walking the working tree (`_Disk` in
 `--committed-only`, whose range ends at `HEAD`. So an untracked file under a root the
 commits removed makes the finding certain in a run that judges the commits alone,
 where `paths.extra_docs` is read at `HEAD` through `Sides.holds`. Seen in review on
-2026-12-09. In the `siblings` layout the finding names such a file by its display
+2026-12-09. `_Disk.history_doc` also takes the docs and guidance files that still read a file
+from the working tree, so an uncommitted edit that names a dropped history file under
+`paths.extra_docs` turns a committed `files-dropped` into the hint (run on 2026-12-29). In the `siblings` layout the finding names such a file by its display
 path, which does not say which root it is under. And on Windows an extra doc respelled
 in another case, `notes.md` for `NOTES.md`, is `files-dropped` though the same file is
-read; on a file system that tells the two apart the finding is right.
+read, and so is a history file respelled so; on a file system that tells the two apart the
+finding is right.
+
+The other way round, `Sides.holds` reads this repository at `HEAD`, so in the `siblings`
+layout a history file of another repository, `../code/CHANGELOG.md`, taken off the list and
+still on disk is `files-dropped` in a normal run and only the hint under `--committed-only`
+(run on 2026-12-29).
 
 ### `a-source-root-made-a-test-root-is-only-a-hint`
 
@@ -686,15 +700,15 @@ adds fields to what two checks report, so it is the owner's call.
 
 `base_is_the_working_tree` (`src/irminsul/delta.py`) decides both whether `check --delta` would
 compare a tree with itself and whether `context --after-edit` has a change to judge, from one
-list of watched paths: the docs root, the source roots, the guidance files, `irminsul.toml` and
-the workflows. The two questions have different answers. With only the adoption record changed
-and not committed, `context --after-edit --base-ref HEAD` says the tree is identical to `HEAD`
-and judges no change, though `diff-integrity` judges that record (run on 2026-11-25). A new test
-file no doc owns fails `irminsul check` with `test-ownership/unowned-test` while `check --delta`
-refuses the run as identical to `HEAD`, because `paths.test_roots` is not watched, and deleting
-a file a claim cites as evidence outside those roots, such as `action.yml`, is refused the same
-way (a review, 2026-11-25). Watching the baseline and the adoption record for both was tried
-that day and withdrawn: `--delta` applies no baseline to either side, so a tree that differs
+list of watched paths: the docs root, the source roots, the guidance files, the history files,
+`irminsul.toml` and the workflows. The two questions have different answers. With only the
+adoption record changed and not committed, `context --after-edit --base-ref HEAD` says the tree
+is identical to `HEAD` and judges no change, though `diff-integrity` judges that record (run on
+2026-11-25). A new test file no doc owns fails `irminsul check` with `test-ownership/unowned-test`
+while `check --delta` refuses the run as identical to `HEAD`, because `paths.test_roots` is not
+watched, and deleting a file a claim cites as evidence outside those roots, such as
+`action.yml`, is refused the same way (a review, 2026-11-25). Watching the baseline and the
+adoption record for both was tried that day and withdrawn: `--delta` applies no baseline to either side, so a tree that differs
 only in the baseline compares equal and the run exits 0 having measured nothing, which the
 refusal exists to prevent. The adoption record is different: with one entry removed from it,
 `irminsul check` reports `uniqueness/undocumented-file` while `check --delta` refuses the run as
@@ -1951,20 +1965,14 @@ kept by hand. Carry the dotted name, default and description in the surface item
 (`SurfaceItem`, `src/irminsul/inventory/base.py:26`). Found by the PR 12 design survey on
 2026-10-28.
 
-### `docstrings-and-changelog-links-unchecked`
+### `docstrings-and-status-check-names-unchecked`
 
 PR 12 moved the reasons the docs dropped onto docstrings, and no check reads a docstring: a
 docstring that goes stale is found only by reading, and the survey found about a dozen that
-had. Two other hand-kept statements are unchecked too: the links in `CHANGELOG.md`, which
-`paths.extra_docs` does not name, and the status-check names that
-`docs/foundation/enforcement.md:89` lists as required, which nothing compares with the job
-names in `.github/workflows/ci.yml`. For the check names, derive the line from the
-workflow or compare it with it. Found by the PR 12 design survey on 2026-10-28.
-
-The changelog is not guidance: naming it in `paths.extra_docs` raised 39 findings on
-2026-10-29, every one a removed name a changelog records on purpose. The draft RFC
-`a-history-file-is-checked-for-its-links` (branch `rfc/history-files`) checks its links
-alone.
+had. The status-check names that `docs/foundation/enforcement.md:89` lists as required are
+unchecked too: nothing compares them with the job names in `.github/workflows/ci.yml`. Derive
+the line from the workflow or compare it with it. Found by the PR 12 design survey on
+2026-10-28.
 
 The owner's direction, given on 2026-11-29 with the principle "A doc sentence replaces the
 comment" in `docs/foundation/principles.md`: the docs are to replace docstrings too, and
@@ -1975,6 +1983,23 @@ as it is, and `docs/components/file-writing.md` that the docstrings of `yaml_sca
 `toml_string` say why neither writes a value with `tojson`. A reason moved into a doc
 sentence that points at its function gets the re-check a docstring lacks. A docstring a tool
 prints, as Typer prints a command's for `--help`, is one a tool reads and stays.
+
+### `an-unreadable-history-file-is-skipped-in-silence`
+
+A file of `paths.history_docs` that does not decode as UTF-8, such as a changelog saved as
+Latin-1, is skipped by `links` and by `irminsul refs`, and no finding says so: the run is green
+and none of its links were checked (run on 2026-12-28). A guidance file in that state is
+`retired-references/guidance-unreadable`, certain, from a check that does not read a history
+file. Reporting one takes a new finding code that can fail an upgrade, so it is the owner's
+call.
+
+### `a-guidance-file-read-anyway-is-files-dropped`
+
+A file taken out of `paths.extra_docs` that is read as guidance without it, such as
+`docs/CONTRIBUTING.md`, is `diff-integrity/files-dropped`, though the checks that read guidance
+still read it (run on 2026-12-29). The reader for that setting, `_Disk.extra_doc`, asks only
+whether the file is on disk; `_Disk.history_doc` beside it asks what still reads the file. The
+same reader answers for a doc of the graph named there.
 
 ### `manifest-table-is-the-working-tree`
 

@@ -78,7 +78,6 @@ from irminsul.checks.judged_change import (
     joined,
     parsed_config,
     read_change,
-    repo_path,
 )
 from irminsul.config import (
     CONFIG_FILENAME,
@@ -89,6 +88,7 @@ from irminsul.config import (
     layer_of,
     layer_prefix,
     normalize_layer_path,
+    repo_path,
 )
 from irminsul.declared_tests import governed_as_test, is_test_path
 from irminsul.docgraph import DocGraph
@@ -205,19 +205,29 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     ),
     CODE_EXTRA_DOC_REMOVED: (
         "The change removed a file from `paths.extra_docs`, so the checks that read "
-        "guidance files no longer read it. Whether it held guidance to keep true is not "
-        "something a check can tell. An entry removed while its file is still on disk is "
-        "`diff-integrity/files-dropped` instead."
+        "guidance files no longer read it, or from `paths.history_docs`, so `links` no "
+        "longer checks it as a history file; the message names the list. Whether it held "
+        "guidance to keep true, or links to keep working, is not something a check can "
+        "tell. An entry removed while its file is still on disk is "
+        "`diff-integrity/files-dropped` instead, unless it left `paths.history_docs` and "
+        "the file is still read as a doc or a guidance file."
     ),
     CODE_FILES_DROPPED: (
         "The change narrowed a setting that names files, and files it covered are still "
-        "on disk with nothing the change keeps covering them: a source root removed "
+        "on disk with nothing the change keeps doing for them what the setting did: a "
+        "source root removed "
         "while it holds files no remaining source or test root reaches, which the checks "
         "stop reading; a test root removed while it holds test files no remaining test "
         "root reaches, which leaves them outside the rule that every test has an owner; "
         "`paths.test_patterns` emptied while files only they named as tests are there, "
-        "which the checks now read as source; or a file removed from `paths.extra_docs` "
-        "that still exists. Restore the setting, or remove the files in the same change. "
+        "which the checks now read as source; a file removed from `paths.extra_docs` "
+        "that still exists, which is no longer read as guidance, though `links` still "
+        "checks its links when `paths.history_docs` names it (one read as guidance "
+        "without the setting, such as `docs/CONTRIBUTING.md`, is reported too); or a "
+        "file removed from "
+        "`paths.history_docs` that still exists and is read as neither a doc nor a "
+        "guidance file, whose links are no longer checked. Restore the setting, or "
+        "remove the files in the same change. "
         "The finding names the files, and its subject is the setting's dotted name."
     ),
     CODE_GATE_FILE_CHANGED: (
@@ -407,7 +417,8 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
         "if the files no longer read hold no documented code, add this trailer"
     ),
     CODE_EXTRA_DOC_REMOVED: Answer.trailer(
-        "if the file holds no guidance that must stay true, add this trailer"
+        "if the file holds no guidance that must stay true and no link that must keep "
+        "working, or is still read as a doc or a guidance file, add this trailer"
     ),
     CODE_FILES_DROPPED: Answer.trailer(
         "if those files are to be left out on purpose, add this trailer and say why"
@@ -612,7 +623,7 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
     head_text = after(CONFIG_FILENAME)
     head_config = parsed_config(head_text) if head_text is not None else IrminsulConfig()
     if CONFIG_FILENAME in changed and base_config is not None and head_config is not None:
-        disk = _Disk(base_config, head_config, graph.source, sides)
+        disk = _Disk(base_config, head_config, graph, sides)
         out.extend(_config_weakening(base_config, head_config, base_ref, disk.dropped))
     # A change that adopts Irminsul has no gate to weaken, as with its first baseline.
     if not adopting:
@@ -1379,8 +1390,8 @@ class _Disk:
 
     old: IrminsulConfig
     new: IrminsulConfig
-    kept: SourceTree
-    """The walk under the change's own configuration."""
+    graph: DocGraph
+    """The tree as the change's own configuration reads it."""
     sides: Sides
 
     def dropped(self, setting: str, entry: object) -> list[str]:
@@ -1398,7 +1409,9 @@ class _Disk:
     def under_source_root(self, root: object) -> list[str]:
         """Files under a source root that no root of the change reaches. A root replaced
         by one that holds it, a test root among them, drops nothing."""
-        reached = {path for path, _ in (*self.kept.files, *self.kept.test_walk.files)}
+        reached = {
+            path for path, _ in (*self.graph.source.files, *self.graph.source.test_walk.files)
+        }
         was = self._walked(source_roots=[str(root)])
         return sorted(display for path, display in was.files if path not in reached)
 
@@ -1407,7 +1420,7 @@ class _Disk:
         rule that each has an owner is no longer closed over them."""
         reached = {
             path
-            for path, display in self.kept.test_walk.files
+            for path, display in self.graph.source.test_walk.files
             if governed_as_test(display, self.new, in_test_root=True)
         }
         was = self._walked(test_roots=[str(root)])
@@ -1421,10 +1434,10 @@ class _Disk:
         """Files the base's patterns named as tests that the change, with its patterns
         emptied, governs as source. One the enabled languages' conventions or a test
         root still makes a test is not dropped."""
-        closed = self.kept.test_displays
+        closed = self.graph.source.test_displays
         return sorted(
             display
-            for display in {display for _, display in self.kept.files}
+            for display in {display for _, display in self.graph.source.files}
             if is_test_path(display, self.old)
             and not governed_as_test(display, self.new, in_test_root=display in closed)
         )
@@ -1432,6 +1445,14 @@ class _Disk:
     def extra_doc(self, entry: object) -> list[str]:
         path = repo_path(str(entry))
         return [path] if self.sides.holds(path) else []
+
+    def history_doc(self, entry: object) -> list[str]:
+        """A history file still read as a doc or a guidance file keeps the check of its
+        links, which is all the list gave it."""
+        named = self.sides.repo_root / repo_path(str(entry))
+        if named.resolve() in self.graph.judged_files():
+            return []
+        return self.extra_doc(entry)
 
 
 @dataclass(frozen=True)
@@ -1482,6 +1503,9 @@ _SEALS: Final[dict[str, _Seal]] = {
     ),
     "paths.extra_docs": _Seal(
         "narrowed", CODE_EXTRA_DOC_REMOVED, normalize=repo_path, reads=_Disk.extra_doc
+    ),
+    "paths.history_docs": _Seal(
+        "narrowed", CODE_EXTRA_DOC_REMOVED, normalize=repo_path, reads=_Disk.history_doc
     ),
     "paths.sources": _Seal("removal-by-identity", CODE_SETTING_WEAKENED, identity=("name",)),
     "paths.sources.path": _Seal("any-change", CODE_SETTING_WEAKENED),

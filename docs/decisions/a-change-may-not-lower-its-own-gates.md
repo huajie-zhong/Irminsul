@@ -70,7 +70,8 @@ exit status cannot be listed.
 - **Narrowing what checks read is a hint**, because it is routine and its effect depends on the
   files. `diff-integrity/source-excluded`: an added include or exclude, a removed source root,
   test root or language, emptied test patterns, or gitignore honoured.
-  `diff-integrity/extra-doc-removed`: a file dropped from `paths.extra_docs`.
+  `diff-integrity/extra-doc-removed`: a file dropped from `paths.extra_docs` or
+  `paths.history_docs`, which the message names.
   `diff-integrity/rules-narrowed`: a `surface.rules` entry gone by its `(kind, globs)`, or a
   framework pack dropped.
 - **The seal follows a rule's identity:** under `--diff`, `surface.rules` is compared by
@@ -164,3 +165,8 @@ exit status cannot be listed.
   deleted or moved out of the layer is reported, and a doc added to the layer, or moved into it,
   by the change that adopts Irminsul is not. Body prose leaves out comments, where a marker is
   written, so a new or retargeted anchor is no change.
+- 2026-12-29: Carried out [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
+  as the owner answered that day, a file taken out of `paths.history_docs` while it is still on
+  disk is `files-dropped`, as one taken out of `paths.extra_docs` is, and once it is gone it is
+  `extra-doc-removed`. One still read as a doc or a guidance file keeps the check of its links,
+  so it is `extra-doc-removed` too.

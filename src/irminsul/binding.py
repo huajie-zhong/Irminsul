@@ -159,9 +159,10 @@ Sources = list[tuple[str, list[str]]]
 
 
 def load_sources(tree: SourceTree) -> Sources:
-    """Each readable source file's display path and lines, read once for many names."""
+    """The display path and lines of each readable file a search of the source reads, read
+    once for many names."""
     out: Sources = []
-    for abs_path, display in tree.files:
+    for abs_path, display in tree.searched_files:
         text = tree.text(abs_path)
         if text is not None:
             out.append((display, text.splitlines()))

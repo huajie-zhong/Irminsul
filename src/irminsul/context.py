@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import posixpath
 import re
 from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, field
@@ -31,7 +30,7 @@ from irminsul.checks.globs import (
 )
 from irminsul.checks.pipeline import RunResult, failing_findings, run_checks, run_delta
 from irminsul.checks.uniqueness import resolve_claims
-from irminsul.config import IrminsulConfig, in_layer
+from irminsul.config import IrminsulConfig, in_layer, repo_path
 from irminsul.declared_tests import governed_as_test, matching_paths
 from irminsul.docgraph import ChangeRange, DocGraph, DocNode, build_graph, unloaded_doc
 from irminsul.docgraph_index import linked_node, prose_of
@@ -908,7 +907,9 @@ def _pending_for_changed(
 
     changed_claims = resolve_claims(graph, changed_paths)
     test_owners = _declared_test_routes(graph, changed_paths)
-    unowned_by_design = _tool_files(graph.config) | {file.display for file in graph.guidance_files}
+    unowned_by_design = _tool_files(graph.config) | {
+        file.display for file in graph.guidance_and_history_files
+    }
 
     for changed_path in changed_paths:
         rel = Path(PurePosixPath(changed_path))
@@ -955,7 +956,7 @@ def _tool_files(config: IrminsulConfig | None) -> frozenset[str]:
     if config is None:
         return frozenset()
     names = (config.paths.baseline, config.paths.adoption, manifest_rel_path(config).as_posix())
-    return frozenset(posixpath.normpath(name.replace("\\", "/")) for name in names)
+    return frozenset(repo_path(name) for name in names)
 
 
 def _declared_test_routes(
