@@ -3,7 +3,7 @@ id: a-source-file-has-one-claim
 title: "A source file has one claim"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - checks
   - context
@@ -92,7 +92,7 @@ Answered by the owner on 2026-10-28:
   `checks/co_change.py`, `context.py` (`_ownership_for_source_path` and the changed-claims
   path), `new/command.py` (`current_owners`), and `ownership_moves.py`, which
   `checks/diff_integrity.py` reads for a moved file's owners. `DocGraph.claims` in
-  `docgraph.py` already returns every claim unranked and keeps only the `Score` shape. With
+  `docgraph.py` already returned every claim unranked, and only its `Score` shape goes. With
   one claimant, which is every file in a passing tree, nothing changes for them.
 - **Exclusions** (decision 1a): a `describes:` entry that starts with `!` is a negated
   gitignore pattern; a doc's claim is its positive matches minus its negated ones, built as one
@@ -140,7 +140,8 @@ ID: an-exclusion-removes-files-from-its-docs-claim
 Provenance: code
 
 A `describes:` entry that starts with `!` SHALL remove the files it matches from its own
-doc's claim, so they count toward neither that doc's ownership nor an overlap.
+doc's claim, read in gitignore order with the other entries, so they count toward neither that
+doc's ownership nor an overlap.
 
 #### Scenario: A carve-out from a glob
 - **WHEN** `planner/routing.md` claims `app/planner/routing/*.py` and `!app/planner/routing/entry.py`, and `planner/INDEX.md` claims `app/planner/routing/entry.py`

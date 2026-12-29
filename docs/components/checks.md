@@ -77,6 +77,7 @@ implements:
   - every-warning-hint-has-an-answer
   - a-layers-folder-places-the-docs-directly-in-it
   - a-doc-is-read-through-its-one-parse
+  - a-source-file-has-one-claim
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -266,8 +267,8 @@ Three removal seals are answered by a trailer, and each names what was removed a
 <!-- anchor: tests/test_diff_integrity.py#test_removing_an_anchor_on_a_directory_is_allowed @sha256:6c9b84eaf0ac -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_trailer_answers_an_anchor_whose_code_went_from_a_file_that_cannot_be_read @sha256:e51066c2e296 -->
 
-`diff-integrity/owner-changed` is reported while a doc that owned a file the change moved to another doc still names it. `leftovers` in `src/irminsul/ownership_moves.py` reads the old owner's body sentence by sentence, with `prose_sentences`, the reader of the review queue, and gives each sentence that names the file by its path or its file name, so the check and the `moved-file` items of `list review --changed` are the same sentences ([new, list and fix](new-list-regen.md)). The finding stands on the old owner at the first such sentence, which it quotes, one for each moved file, with the file as its subject. It stands while any sentence of the old owner names the file, so only taking the name out clears it: a sentence corrected to say where the file went still names it, and is acknowledged by a trailer that names the file, as is any mention that is right. The reading is by name, so it also reports a sentence that uses the file's bare name for another file, as `__init__.py` is every package's, one that names a longer file the name opens, as `a.py.bak`, and a name inside a comment that does not open its line; each takes the same trailer. A split that moves the prose with the file reports nothing, and a link between the two docs answers nothing, since a link says nothing about the prose the old doc kept ([Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md)).
-<!-- anchor: tests/test_diff_integrity.py#test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed @sha256:c2d64c6b11e1 -->
+`diff-integrity/owner-changed` is reported while a doc that claimed a file at the base, and no longer does while another doc does, still names it: a file the change moved, or one a second claim was narrowed away from, as when an overlap is fixed. <!-- anchor: tests/test_diff_integrity.py#test_a_second_claim_narrowed_away_is_not_reported_as_a_move @sha256:22c9841dd603 --> `leftovers` in `src/irminsul/ownership_moves.py` reads the old owner's body sentence by sentence, with `prose_sentences`, the reader of the review queue, and gives each sentence that names the file by its path or its file name, so the check and the `moved-file` items of `list review --changed` are the same sentences ([new, list and fix](new-list-regen.md)). The finding stands on the old owner at the first such sentence, which it quotes, one for each moved file, with the file as its subject. It stands while any sentence of the old owner names the file, so only taking the name out clears it: a sentence corrected to say where the file went still names it, and is acknowledged by a trailer that names the file, as is any mention that is right. The reading is by name, so it also reports a sentence that uses the file's bare name for another file, as `__init__.py` is every package's, one that names a longer file the name opens, as `a.py.bak`, and a name inside a comment that does not open its line; each takes the same trailer. A split that moves the prose with the file reports nothing, and a link between the two docs answers nothing, since a link says nothing about the prose the old doc kept ([Docs are atoms in six layers, and code has one owner](../decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md)).
+<!-- anchor: tests/test_diff_integrity.py#test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed @sha256:5ea8e0896870 -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_moved_file_the_old_owner_no_longer_names_is_not_reported @sha256:f568c9a1740e -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_sentence_corrected_to_say_where_the_file_went_still_names_it @sha256:791866759e7f -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_name_shared_with_another_file_or_opening_a_longer_one_is_reported @sha256:415ff2f79ca6 -->
@@ -486,11 +487,11 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_ignore_comments.py#test_a_comment_inside_a_fence_covers_nothing_and_is_not_reported @sha256:ca8afbb6485a -->
 - **every-warning-hint-has-an-answer#line-less-warnings-answered** — `diff-integrity/decision-rewritten` SHALL be acknowledged by a trailer naming the record; `diff-integrity/owner-changed` SHALL be reported only while the old owner's body still names the moved file, on that doc, and SHALL be acknowledged by a trailer naming the file; `rfc-follow-through/stable-doc-links-draft-rfc` SHALL carry the line of its link; and `import-deps` SHALL count a call of `importlib.import_module` with a string literal as an import. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:79fffc62228e -->
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_owner_changes @sha256:23d29efb3219 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_owner_changes @sha256:18e4fd0b59cc -->
   <!-- anchor: src/irminsul/checks/rfc_follow_through.py#RfcFollowThroughCheck._check_draft @sha256:9fe3c7496b7c -->
   <!-- anchor: src/irminsul/languages/python_reader.py#_dynamic_imports @sha256:36a66cce2b3f -->
   <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_typo_fix_in_a_decision_is_info_under_its_own_code @sha256:9c3e7ce88630 -->
-  <!-- anchor: tests/test_diff_integrity.py#test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed @sha256:c2d64c6b11e1 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_file_moved_to_another_doc_is_a_hint_and_its_old_prose_is_listed @sha256:5ea8e0896870 -->
   <!-- anchor: tests/test_diff_integrity.py#test_a_trailer_that_names_the_moved_file_acknowledges_the_old_owners_mention @sha256:070884c41025 -->
   <!-- anchor: tests/test_checks_rfc_lifecycle.py#test_an_ignore_comment_answers_a_link_to_a_draft_rfc_until_the_rfc_is_decided @sha256:69dae2893519 -->
   <!-- anchor: tests/test_checks_dependency.py#test_every_python_import_form_backs_a_dependency @sha256:27e36f5d464b -->
@@ -520,3 +521,14 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: src/irminsul/checks/code_spans.py#code_spans @sha256:7c660f903663 -->
   <!-- anchor: tests/test_checks_inventory_drift.py#test_a_command_across_two_lines_is_one_span_judged_on_the_line_it_opens_on @sha256:0bafed83e2a1 -->
   <!-- anchor: tests/test_checks_code_references.py#test_a_code_name_inside_a_comment_is_still_checked @sha256:d240b8237211 -->
+- **a-source-file-has-one-claim#a-file-two-docs-claim-is-an-error** — `uniqueness` SHALL report `uniqueness/duplicate-claim` for each source file that the `describes:` of two or more docs match, naming every such doc and the pattern that matched, and SHALL NOT report a file exactly one doc's claim matches. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
+  <!-- anchor: src/irminsul/checks/uniqueness.py#UniquenessCheck.run @sha256:7f5795632d31 -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_a_parent_wildcard_over_a_childs_file_is_an_error_that_names_both_docs @sha256:7520162bb27a -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_a_wildcard_that_overlaps_nothing_is_not_reported @sha256:dd44930a6cd4 -->
+- **a-source-file-has-one-claim#an-exclusion-removes-files-from-its-docs-claim** — A `describes:` entry that starts with `!` SHALL remove the files it matches from its own doc's claim, read in gitignore order with the other entries, so they count toward neither that doc's ownership nor an overlap. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
+  <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:200f31253f7e -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_a_carve_out_from_a_glob_leaves_the_file_to_the_doc_that_names_it @sha256:d614351df6c9 -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_an_exclusion_no_other_doc_picks_up_leaves_the_file_undocumented @sha256:1e25c49bed25 -->
+- **a-source-file-has-one-claim#ownership-has-no-tie-break** — Every reader that asks which doc owns a source file SHALL get every doc whose claim matches it, with no ranking among them. (provenance: code; [RFC](../rfcs/a-source-file-has-one-claim.md))
+  <!-- anchor: src/irminsul/checks/uniqueness.py#claims_for @sha256:200f31253f7e -->
+  <!-- anchor: tests/test_source_ownership_readers.py#test_every_reader_names_both_docs_that_claim_a_file @sha256:f43a228299e2 -->

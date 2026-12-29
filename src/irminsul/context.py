@@ -239,8 +239,8 @@ class ContextResult:
     #: Why each test in `tests` is named, for the ones that have a reason; `tests` is in
     #: ranked order, and a test absent here is listed for nothing but being owned.
     test_reasons: dict[str, list[str]] = field(default_factory=dict)
-    #: The inputs that do not exist yet. They are owned by the doc whose `describes:` glob
-    #: would cover them, which is what a path packet is asked for before a file is created.
+    #: The inputs that do not exist yet. Their owners are the docs whose `describes:`
+    #: claims them, which is what a path packet is asked for before a file is created.
     missing_inputs: list[str] = field(default_factory=list)
     #: A topic result that needed the doc's body prose: at least one word of the query is in
     #: no other field searched, whatever holds the other words. Such results come after every
@@ -1020,7 +1020,7 @@ _TOPIC_METADATA: dict[str, Callable[[DocNode], str]] = {
     "id": lambda node: node.id,
     "title": lambda node: node.frontmatter.title,
     "path": lambda node: node.path.as_posix(),
-    "describes": lambda node: " ".join(inclusions(node.frontmatter.describes)),
+    "describes": lambda node: " ".join(node.frontmatter.describes),
     "tests": lambda node: " ".join(node.frontmatter.effective_recommended_tests),
     "tags": lambda node: " ".join(node.frontmatter.tags),
     "summary": lambda node: node.frontmatter.summary or "",

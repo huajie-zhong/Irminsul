@@ -73,9 +73,9 @@ def claims_for[K](
     """Each claimed display's claimants, in the order `declared` gives them, each once with
     its patterns that match the display.
 
-    An owner's entries are one gitignore list, where the last entry that matches a file
-    decides, so an entry that starts with `!` takes files out of its own owner's claim. An
-    owner is whatever the caller keys a list by: a node, or a doc path read at another ref.
+    An owner's entries are matched as one `GitIgnoreSpec`, so an entry that starts with `!`
+    takes files out of its own owner's claim. An owner is whatever the caller keys a list by:
+    a node, or a doc path read at another ref.
     """
     walked = list(dict.fromkeys(displays))
     out: dict[str, list[tuple[K, tuple[str, ...]]]] = {}
@@ -200,7 +200,8 @@ class UniquenessCheck:
                     suggestion=(
                         "keep the file with the doc that should own it and narrow every "
                         "other claim on it, for example with the `describes` entry "
-                        f"{excluding(source_file)} after its glob, in quotes"
+                        f"{excluding(source_file)} after a glob that matches it, in quotes, "
+                        "or by removing an entry that names the file itself"
                     ),
                 )
             )

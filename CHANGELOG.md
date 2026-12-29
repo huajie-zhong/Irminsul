@@ -6,6 +6,10 @@ Gaps that fresh agents hit while adopting Irminsul in a small brownfield project
 making a feature, a refactor and an RFC-driven change in it.
 
 **Adopting and scaffolding.**
+- The agent guidance `irminsul init` writes into the root `AGENTS.md` now asks an agent to check
+  the rule and the inputs a command used before it reports a tool bug, an empty result included.
+  A root `AGENTS.md` written earlier keeps its old section. `irminsul init --force` refreshes it
+  and rewrites other scaffold files too, so copying the paragraph in by hand is the narrower change.
 - `irminsul init` writes `docs/decisions/INDEX.md` and no other `INDEX.md`, since a doc directly
   in a layer's folder needs none to be placed. The scaffolded `docs/README.md` names the
   foundation, architecture, components, RFC and guides folders in code spans instead of
@@ -92,14 +96,18 @@ making a feature, a refactor and an RFC-driven change in it.
   that claims `src/**` over a child that claims `src/a.py` is an error now. The message names each
   doc with its patterns that match, and a suggestion prints the entry that leaves the file out.
 - A `describes:` entry that starts with `!` leaves the files it matches out of its own doc's
-  claim, read in order as the lines of a `.gitignore` are: `"!src/a.py"` after `src/*.py`. It
-  needs its quotes. `globs/empty-describes-pattern` does not report such an entry, and says when a
-  glob matches nothing because the doc's own exclusions leave out what it would.
+  claim. It goes after the glob it narrows, as `"!src/a.py"` after `src/*.py`, and needs its
+  quotes. `globs/empty-describes-pattern` does not report such an entry, and says when a glob
+  matches nothing because the doc's own exclusions leave out what it would. An `inventory:`
+  entry with no `source`, on a doc whose `describes` holds only such entries, is
+  `inventory-drift/no-source-glob`.
 - No ranking decides who owns a file: `check --diff`, `context`, `change`, the import checks and
   `irminsul new component` are each given every doc that claims it. While two do,
   `irminsul context <path>` gives a result for both and exits 0, where it named the more specific
   one alone, or neither when they tied, with "ambiguous ownership" and exit 1.
 - `uniqueness/unlinked-overlap` is retired: a link no longer answers an overlap.
+- The message of `diff-integrity/owner-changed` says the file is claimed by the other doc and no
+  longer by this one, where it said the file had moved: narrowing an overlap moves nothing.
 - `parent-child/wildcard-with-children` is retired: an `INDEX.md` with docs beside it may claim a
   wildcard, and one that matches a child's file is `uniqueness/duplicate-claim`.
 - A file that one doc matches with two equally specific patterns, or that two overlapping
@@ -619,6 +627,10 @@ making a feature, a refactor and an RFC-driven change in it.
   inline tag, link text or image description was reported on the right line already.
 
 **Queries.**
+- The meaning `list review` gives for `names-changed-code`, in the plain legend and in the JSON
+  `markers`, now says that a bare name can match the only definition of that name in either
+  revision and asks the reader to check what the sentence means, so a label that shares a
+  deleted method's name reads as a possible match.
 - `context --after-edit` counts the findings a change caused by comparing with the merge base
   of `--base-ref` and `HEAD`, where the change starts, and not with the tip of the base. When
   the base branch had moved since the branch was cut, a finding the branch inherited and the

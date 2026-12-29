@@ -249,6 +249,12 @@ def invoke(root: Path, *args: str) -> tuple[int, str]:
     return result.exit_code, result.output
 
 
+def legend_lines(output: str) -> list[str]:
+    """The lines under `markers:`, one for each marker the output explains."""
+    lines = output.splitlines()
+    return lines[lines.index("markers:") + 1 :]
+
+
 def invoke_json(root: Path, *args: str) -> Any:
     """What `irminsul <args> --format json` prints for the repository at `root`, parsed. The exit
     code is not read: a run that reports findings exits non-zero and still prints its report."""
