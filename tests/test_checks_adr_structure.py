@@ -7,10 +7,20 @@ from pathlib import Path
 
 import pytest
 
+from irminsul.change.gate import gate_run
 from irminsul.checks.adr_structure import AdrStructureCheck
 from irminsul.checks.base import Finding, Severity
 
-from .conftest import by_doc, run_check, write_config
+from .conftest import (
+    by_doc,
+    config_toml,
+    line_of,
+    load_graph,
+    run_check,
+    write,
+    write_config,
+    write_doc,
+)
 
 
 def _findings(repo: Path) -> list[Finding]:
@@ -92,7 +102,7 @@ def test_a_decision_holding_only_a_code_block_is_empty(tmp_path: Path, code: str
         )
     )
     (repo / "docs" / "decisions" / "pick.md").write_text(
-        f"---\nid: pick\ntitle: Pick\nstatus: stable\n---\n\n# Pick\n\n{sections}\n",
+        f"---\nid: pick\ntitle: Pick\nstatus: stable\ngoverns: [irminsul.toml]\n---\n\n# Pick\n\n{sections}\n",
         encoding="utf-8",
     )
 
@@ -116,8 +126,70 @@ def test_a_decision_is_not_judged_by_its_words(tmp_path: Path) -> None:
         )
     )
     (repo / "docs" / "decisions" / "pick.md").write_text(
-        f"---\nid: pick\ntitle: Pick\nstatus: stable\n---\n\n# Pick\n\n{sections}\n",
+        f"---\nid: pick\ntitle: Pick\nstatus: stable\ngoverns: [irminsul.toml]\n---\n\n# Pick\n\n{sections}\n",
         encoding="utf-8",
     )
 
     assert by_doc(_findings(repo), "pick") == []
+
+
+def _record(root: Path, doc_id: str, *frontmatter: str, status: str = "stable") -> None:
+    write(root, "irminsul.toml", config_toml())
+    write_doc(
+        root,
+        f"docs/decisions/{doc_id}.md",
+        doc_id=doc_id,
+        body="\n\n".join(
+            f"## {name}\n\nText." for name in ("Status", "Context", "Decision", "Consequences")
+        )
+        + "\n\n## Alternatives Considered\n\nNone.\n",
+        status=status,
+        frontmatter_extra=list(frontmatter),
+    )
+
+
+@pytest.mark.parametrize(
+    "governs",
+    [
+        (),
+        ("governs: []",),
+        ("governs:", "  - '!irminsul.toml'"),
+        ("governs:", "  - irminsul.toml", "  - '!irminsul.toml'"),
+        ("governs:", "  - app.toml#t.k", "  - '!app.toml#t.k'"),
+    ],
+    ids=["no-field", "empty", "exclusion-alone", "file-excluded", "part-excluded"],
+)
+def test_a_stable_record_with_no_list_is_reported(tmp_path: Path, governs: tuple[str, ...]) -> None:
+    write(tmp_path, "app.toml", "[t]\nk = 1\n")
+    _record(tmp_path, "pick", *governs)
+
+    [finding] = _findings(tmp_path)
+
+    assert (finding.code, finding.severity) == ("adr-structure/missing-governs", Severity.error)
+
+
+def test_a_draft_with_no_list_is_warned_and_a_superseded_record_is_not_asked(
+    tmp_path: Path,
+) -> None:
+    _record(tmp_path, "draft", status="draft")
+    _record(tmp_path, "old", "governs: [gone.py]", status="deprecated")
+
+    findings = gate_run(load_graph(tmp_path)).run.findings
+
+    assert [
+        (f.doc_id, f.code, f.severity) for f in findings if f.code.startswith("adr-structure/")
+    ] == [("draft", "adr-structure/missing-governs", Severity.warning)]
+
+
+def test_an_entry_that_names_nothing_is_reported_on_its_line(tmp_path: Path) -> None:
+    write(tmp_path, "src/checks.py", "_SEALS = 1\n")
+    _record(tmp_path, "pick", "governs:", "  - irminsul.toml", "  - src/checks.py#_SEAL")
+
+    [finding] = _findings(tmp_path)
+
+    assert finding.code == "adr-structure/unresolved-governs"
+    assert finding.message.startswith(
+        "governs entry 'src/checks.py#_SEAL' names no part of 'src/checks.py'"
+    )
+    assert "_SEALS" in finding.message
+    assert finding.line == line_of(tmp_path, "docs/decisions/pick.md", "#_SEAL")

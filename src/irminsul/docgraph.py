@@ -29,6 +29,7 @@ from irminsul.frontmatter import (
     DocFrontmatter,
     ParseFailure,
     RfcStateEnum,
+    StatusEnum,
     parse_doc,
 )
 from irminsul.git.mtime import git_root_for, pending_time
@@ -41,6 +42,7 @@ if TYPE_CHECKING:
     from irminsul.checks.uniqueness import Claim
     from irminsul.declared_tests import ResolvedOwnership
     from irminsul.docgraph_index import Heading, Link, RequirementsSection, TasksSection
+    from irminsul.governs import Governs
     from irminsul.markdown_layout import Layout
     from irminsul.source_map import SourceMap
     from irminsul.source_tree import SourceTree
@@ -306,6 +308,47 @@ class DocGraph:
             self._git = GitReader(pending=None if self.committed_only else pending_time(self.now))
         return self._git
 
+    @cached_property
+    def listed_files(self) -> frozenset[str]:
+        """The files git lists, tracked or not yet ignored, or those on disk where git answers
+        nothing, and the files the source walk holds."""
+        from irminsul.checks.file_paths import files_on_disk
+
+        assert self.repo_root is not None
+        listing = self.git.text_live(
+            self.repo_root, "ls-files", "-z", "--cached", "--others", "--exclude-standard"
+        )
+        if listing is None:
+            files = set(files_on_disk(self.repo_root))
+        else:
+            files = {display for display in listing.split("\0") if display}
+        files.update(display for _, display in self.source.files)
+        files.update(self.source.test_displays)
+        return frozenset(files)
+
+    @cached_property
+    def present_files(self) -> frozenset[str]:
+        """The listed files that are there: git still lists one that was deleted and not
+        staged."""
+        assert self.repo_root is not None
+        walked = {display for _, display in self.source.files}
+        return frozenset(
+            display
+            for display in self.listed_files
+            if display in walked or (self.repo_root / display).is_file()
+        )
+
+    @cached_property
+    def governs(self) -> list[tuple[DocNode, Governs]]:
+        """What each decision record's `governs:` covers, by the record's path."""
+        from irminsul.governs import resolve_governs
+
+        return [
+            (node, resolve_governs(self, node.frontmatter.governs))
+            for node in sorted(self.nodes.values(), key=lambda node: node.path.as_posix())
+            if is_decision(node, self.config)
+        ]
+
     @property
     def claims(self) -> dict[str, list[Claim]]:
         """Each walked source file's `describes` claims, resolved once for this graph.
@@ -544,6 +587,11 @@ def is_decision(node: DocNode, config: IrminsulConfig | None) -> bool:
         node.path.name != "INDEX.md"
         and layer_of(config or IrminsulConfig(), node.path) == "decisions"
     )
+
+
+def is_stable_decision(node: DocNode, config: IrminsulConfig | None) -> bool:
+    """A decision record in force: one that is neither a draft nor superseded."""
+    return is_decision(node, config) and node.frontmatter.status == StatusEnum.stable
 
 
 def layer_rules(node: DocNode, config: IrminsulConfig | None) -> tuple[LayerName, Layer] | None:

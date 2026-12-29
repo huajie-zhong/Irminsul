@@ -91,12 +91,21 @@ def resolve_claims(graph: DocGraph, displays: Iterable[str]) -> dict[str, list[C
     return claims_for(((node, node.frontmatter.describes) for node in nodes), displays)
 
 
-def excluding(path: str) -> str:
-    """The `describes` entry that leaves `path` out of a claim, and no other file, written as
-    the single-quoted YAML scalar a doc takes."""
+def only_pattern(path: str) -> str:
+    """The gitignore pattern that matches `path` and no other file."""
     anchor = "" if "/" in path else "/"
-    entry = f"!{anchor}" + re.sub(r"[\\*?\[\]]", r"\\\g<0>", path)
+    return anchor + re.sub(r"[\\*?\[\]]", r"\\\g<0>", path)
+
+
+def quoted(entry: str) -> str:
+    """`entry` as the single-quoted YAML scalar a doc's frontmatter takes."""
     return "'" + entry.replace("'", "''") + "'"
+
+
+def excluding(path: str) -> str:
+    """The entry that leaves `path` out of a claim, and no other file, written as a doc takes
+    it."""
+    return quoted("!" + only_pattern(path))
 
 
 def source_ownership(graph: DocGraph) -> tuple[list[str], list[str]]:

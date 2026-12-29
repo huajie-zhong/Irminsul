@@ -90,6 +90,8 @@ class Resolution:
     absent: bool = False
     """Whether the file's finder read it and found no such name: a missing part that is
     known to be gone, where one the file still holds without resolving is not."""
+    lines: tuple[int, int] | None = None
+    """The first and last line of a part that is found by its lines."""
 
     @property
     def gone(self) -> bool:
@@ -231,7 +233,7 @@ def _resolved(
         lambda region: _whole(target, region, reader.read_text(target, region)),
     )
     if part.status == "ok" and part.text is not None:
-        return Resolution("ok", _hash(part.text))
+        return Resolution("ok", _hash(part.text), lines=part.lines)
     status = "missing_symbol" if part.status in ("ok", "missing") else part.status
     return Resolution(status, known=part.known, why=part.why, absent=part.absent)
 

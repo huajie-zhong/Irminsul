@@ -9,6 +9,8 @@ from __future__ import annotations
 import posixpath
 import re
 import tomllib
+from collections.abc import Iterator
+from functools import cache
 from pathlib import Path, PurePosixPath
 from typing import Literal, get_args, get_origin
 
@@ -623,12 +625,33 @@ def _within(model: type[BaseModel], data: object) -> object:
 
 
 def _within_annotation(annotation: object, value: object) -> object:
+    table = _table_of(annotation)
+    if table is None:
+        return value
+    if get_origin(annotation) is list:
+        return [_within(table, entry) for entry in value] if isinstance(value, list) else value
+    return _within(table, value)
+
+
+def _table_of(annotation: object) -> type[BaseModel] | None:
     if isinstance(annotation, type) and issubclass(annotation, BaseModel):
-        return _within(annotation, value)
-    if get_origin(annotation) is list and isinstance(value, list):
-        item = next(iter(get_args(annotation)), None)
-        return [_within_annotation(item, entry) for entry in value]
-    return value
+        return annotation
+    if get_origin(annotation) is list:
+        return _table_of(next(iter(get_args(annotation)), None))
+    return None
+
+
+def _settings_of(model: type[BaseModel], prefix: str = "") -> Iterator[str]:
+    for key, field in model.model_fields.items():
+        yield f"{prefix}{key}"
+        if (table := _table_of(field.annotation)) is not None:
+            yield from _settings_of(table, f"{prefix}{key}.")
+
+
+@cache
+def setting_names() -> tuple[str, ...]:
+    """Every dotted name the schema declares: each table, and each setting under it."""
+    return tuple(_settings_of(IrminsulConfig))
 
 
 class ConfigError(UserError):

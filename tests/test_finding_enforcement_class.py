@@ -28,6 +28,7 @@ id: {slug}
 title: "ADR: {slug}"
 status: {status}
 describes: []
+governs: [irminsul.toml]
 ---
 
 # ADR: {slug}

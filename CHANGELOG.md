@@ -81,6 +81,10 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- A decision record lists what it decides about under `governs:`: a path or glob, `path#part`,
+  `component:<id>`, `check:<name>` or a setting's dotted name, with `!` to take files or a part
+  out. `adr-structure/missing-governs` fails the run on a stable record whose list names nothing,
+  and `adr-structure/unresolved-governs` on an entry that names nothing.
 - `uniqueness/duplicate-claim` is reported for every source file that the `describes:` of two or
   more docs match, where it was reported only when their patterns were equally specific. A parent
   that claims `src/**` over a child that claims `src/a.py` is an error now. The message names each
@@ -964,6 +968,8 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- Give every stable decision record a `governs:`, and add `governs: [irminsul.toml]` to the
+  `adopt-irminsul` record that `irminsul init` wrote.
 - A repository whose docs overlap fails `irminsul check` after the upgrade, with one
   `uniqueness/duplicate-claim` per file. For each, decide which doc keeps the file and narrow
   every other claim on it: name the files that doc keeps, or add after its glob the entry the

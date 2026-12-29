@@ -63,6 +63,8 @@ class Part:
     a heading two share or a marker that does not pair, is not absent, and neither is one
     the finder could not look for, as in a file of several YAML documents: the remedy is
     then in the file. So a case no branch thought of reads as still there."""
+    lines: tuple[int, int] | None = None
+    """The first and last line of the file it spans, where it is found by its lines."""
 
 
 def split_part(spelling: str) -> tuple[str, str | None]:
@@ -91,7 +93,7 @@ def find_part(
         region = written(textwrap.dedent(marked.text))
         if region is None:
             return Part("missing", why="its marked lines do not parse on their own")
-        return Part("ok", region)
+        return Part("ok", region, lines=marked.lines)
     if reading is not None:
         return _defined(reading, name)
     if suffix in _MARKDOWN:
@@ -164,7 +166,7 @@ def _marked(suffix: str, text: str, name: str) -> Part | None:
     if not ends or ends[0] <= opens[0]:
         return Part("missing", why=f"`irminsul:part {name}` has no `irminsul:end {name}` after it")
     lines = body_lines(text) if suffix in _MARKDOWN else text.splitlines()
-    return Part("ok", "\n".join(lines[opens[0] + 1 : ends[0]]))
+    return Part("ok", "\n".join(lines[opens[0] + 1 : ends[0]]), lines=(opens[0] + 1, ends[0] + 1))
 
 
 def _defined(reading: CodeReading, name: str) -> Part:
@@ -196,8 +198,10 @@ def _section(text: str, name: str, written: Written) -> Part:
         return Part("missing", known=known, why=f"{len(matches)} headings share the slug")
     lines = body_lines(body)
     first = headings[matches[0]].line - 1
+    end = section_end(headings, matches[0], len(lines))
+    before = len(body_lines(text)) - len(lines)
     return Part(
-        "ok", written("\n".join(lines[first : section_end(headings, matches[0], len(lines))]))
+        "ok", written("\n".join(lines[first:end])), lines=(before + first + 1, before + end)
     )
 
 

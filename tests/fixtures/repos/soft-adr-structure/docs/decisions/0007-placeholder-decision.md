@@ -4,6 +4,7 @@ title: "ADR-0007: Placeholder decision section"
 status: draft
 summary: "ADR-0007: Placeholder decision section."
 describes: []
+governs: [docs/decisions/0007-placeholder-decision.md]
 ---
 
 # ADR-0007: Placeholder decision section

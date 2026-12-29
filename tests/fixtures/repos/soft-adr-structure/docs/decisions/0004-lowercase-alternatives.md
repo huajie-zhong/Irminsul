@@ -4,6 +4,7 @@ title: "ADR-0004: Lowercase alternatives heading"
 status: stable
 summary: "ADR-0004: Lowercase alternatives heading."
 describes: []
+governs: [docs/decisions/0004-lowercase-alternatives.md]
 ---
 
 # ADR-0004: Lowercase alternatives heading

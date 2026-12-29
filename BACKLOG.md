@@ -446,7 +446,7 @@ rules, per section and per changed definition, were considered and deferred by
 
 ### `governed-code-does-not-re-ask-its-record`
 
-A decision record's `governs:` names the code it decides, and nothing reads that list yet. The
+A decision record's `governs:` names the code it decides, and the checks read that list. The
 accepted RFC `decision-records-govern-what-they-decide` makes `irminsul context <path>` name the
 governing record before an edit; it does not re-ask the record's Decision when that code
 changes. A Decision that names a function or class in a code span is queued by

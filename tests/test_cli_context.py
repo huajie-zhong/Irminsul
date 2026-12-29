@@ -1769,6 +1769,7 @@ def _make_governing_claim(repo: Path) -> None:
                 "status: stable",
                 "summary: A test doc.",
                 "describes: []",
+                "governs: [src/mylib/core.py]",
                 "---",
                 "",
                 "# ADR-0001: Core stays pure",

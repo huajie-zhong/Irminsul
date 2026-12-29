@@ -10,13 +10,11 @@ from typing import ClassVar
 from urllib.parse import urlsplit
 
 from irminsul.checks.base import Finding, FindingClass, Severity, carries_certain_findings
-from irminsul.config import IrminsulConfig
-from irminsul.docgraph import DocGraph, DocNode, is_decision, is_rfc
+from irminsul.docgraph import DocGraph, DocNode, is_rfc, is_stable_decision
 from irminsul.docgraph_index import body_lines, resolve_href
 from irminsul.frontmatter import (
     RetirementEntry,
     RetirementKindEnum,
-    StatusEnum,
 )
 from irminsul.frontmatter_edit import is_frontmatter_delimiter
 from irminsul.markdown_layout import Layout, layout_of
@@ -311,7 +309,7 @@ def retirement_registry(
     for node in sorted(graph.nodes.values(), key=lambda item: item.path.as_posix()):
         if not node.frontmatter.retires:
             continue
-        if not _is_authoritative_owner(node, graph.config):
+        if not is_stable_decision(node, graph.config):
             findings.append(
                 Finding(
                     check=RetiredReferencesCheck.name,
@@ -415,10 +413,6 @@ def retirement_registry(
             rule.phrase,
         ),
     ), findings
-
-
-def _is_authoritative_owner(node: DocNode, config: IrminsulConfig | None) -> bool:
-    return is_decision(node, config) and node.frontmatter.status == StatusEnum.stable
 
 
 def _folds_case(phrase: str, kind: RetirementKindEnum) -> bool:

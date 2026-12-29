@@ -477,9 +477,8 @@ reset, before its commit:
 11. Run `irminsul check --fail-on hint,time`. The reset commit has no base, so no `--diff` seal
     applies to it.
 
-Until the implementation lands, nothing reads `governs:` or `## Changes`: the codes above do not
-exist yet, `decision-rewritten` is still a hint, and a decision record a change adds is still
-the excuse `diff-integrity` accepts. The change that enables `missing-governs` and
+Until the rest of the implementation lands, nothing reads `## Changes`, and
+`decision-rewritten` is still a hint. The change that enables `missing-governs` and
 `duplicate-governance` finds every list resolving with no overlap, as a script found at the
 reset, so it needs no temporary exclusion.
 
