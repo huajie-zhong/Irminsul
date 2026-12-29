@@ -2991,6 +2991,24 @@ def test_repointing_the_foundation_layer_takes_no_doc_out_of_it(tmp_path: Path) 
     assert "had its body prose changed" in found["message"]
 
 
+def test_an_edit_of_a_doc_moved_out_of_the_foundation_lapses_the_trailer(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    moved = "docs/guides/principles.md"
+    (tmp_path / moved).parent.mkdir(parents=True, exist_ok=True)
+    git(tmp_path, "mv", _FOUNDATION, moved)
+    commit_all(
+        tmp_path,
+        f"move it out\n\n{reviewed(_FOUNDATION_CHANGED, _FOUNDATION)}",
+        when=_AT,
+    )
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "info")]
+
+    write(tmp_path, moved, _narrowed())
+    commit_all(tmp_path, "narrow it where it went", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+
+
 def test_a_trailer_naming_the_doc_accepts_its_foundation_edit(tmp_path: Path) -> None:
     base = _foundation_repo(tmp_path)
     write(tmp_path, _FOUNDATION, _narrowed())
