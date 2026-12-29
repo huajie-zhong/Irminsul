@@ -14,7 +14,16 @@ from irminsul.cli import app
 from irminsul.docgraph import DocGraph
 from irminsul.git.changes import option_refusal
 
-from .conftest import invoke, invoke_json, load_graph, seed_repo, set_rfc_tasks
+from .conftest import (
+    commit_all,
+    findings_of,
+    invoke,
+    invoke_json,
+    load_graph,
+    replace_text,
+    seed_repo,
+    set_rfc_tasks,
+)
 
 runner = CliRunner()
 
@@ -547,3 +556,51 @@ def test_status_of_a_terminal_rfc_reports_no_readiness_blockers(repo: Path) -> N
     assert status["state"] == "implemented"
     assert status["blockers"] == []
     assert status["mechanically_ready_for"] == "none"
+
+
+@pytest.mark.parametrize("confirm", [(), ("--confirm",)], ids=["plan", "confirm"])
+def test_an_acceptance_prints_the_trailer_that_answers_the_decision_edit(
+    repo: Path, confirm: tuple[str, ...]
+) -> None:
+    record = repo / _ADR
+    replace_text(repo, _ADR, "Decision\nrecorded here.", "\n\n## Decision\n\nIt is so.")
+    seed_repo(repo, "init")
+
+    code, output = invoke(
+        repo,
+        "change",
+        "transition",
+        "0004-draft-ready",
+        "accepted",
+        "--resolved-by",
+        _ADR,
+        *confirm,
+    )
+
+    assert code == 0, output
+    trailer = f'Irminsul-Reviewed: diff-integrity/decision-rewritten {_ADR} reason="..."'
+    assert f"  {trailer}\n" in output
+    assert f"the `## Decision` of {_ADR}" in output
+    if not confirm:
+        return
+    record.write_text(
+        record.read_text(encoding="utf-8").replace("It is so.", "It is otherwise."),
+        encoding="utf-8",
+    )
+    commit_all(repo, f"accept\n\n{trailer.replace('...', 'the accepted RFC says so')}")
+    [rewritten] = findings_of(repo, "diff-integrity/decision-rewritten", "--diff", "HEAD~1")
+    assert rewritten["severity"] == "info"
+
+
+def test_a_rejection_prints_no_trailer(repo: Path) -> None:
+    replace_text(
+        repo,
+        "docs/rfcs/0004-draft-ready.md",
+        "rfc_state: draft\n",
+        f"rfc_state: draft\nresolved_by: {_ADR}\n",
+    )
+
+    code, output = invoke(repo, "change", "transition", "0004-draft-ready", "rejected")
+
+    assert code == 0, output
+    assert "Irminsul-Reviewed" not in output

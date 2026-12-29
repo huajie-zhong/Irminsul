@@ -210,10 +210,16 @@ def placement(finding: Finding, uncommitted: frozenset[str]) -> str:
 
 
 def trailer_for(finding: Finding) -> str:
-    """The trailer that acknowledges `finding`, with the subject left out when it is the path."""
+    """The trailer that acknowledges `finding`."""
     path = finding.path.as_posix() if finding.path is not None else "<path>"
-    subject = "" if finding.subject in (None, path) else f" {finding.subject}"
-    return f'{TRAILER_KEY}: {finding.code} {path}{subject} reason="{REASON_PLACEHOLDER}"'
+    return trailer_text(finding.code, path, finding.subject)
+
+
+def trailer_text(code: str, path: str, subject: str | None = None) -> str:
+    """The trailer that acknowledges `code` on `path`, with the subject left out when it is the
+    path."""
+    named = "" if subject in (None, path) else f" {subject}"
+    return f'{TRAILER_KEY}: {code} {path}{named} reason="{REASON_PLACEHOLDER}"'
 
 
 def trailer_form(code: str) -> str:

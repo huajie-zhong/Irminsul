@@ -2006,6 +2006,8 @@ def change_transition(
         )
     else:
         typer.echo(typer.style(f"updated {len(result.written)} file(s)", fg="green"))
+    for step in plan.next_steps:
+        typer.echo(f"next: {step}")
     raise typer.Exit(code=0)
 
 
