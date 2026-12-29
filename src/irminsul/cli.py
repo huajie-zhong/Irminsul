@@ -11,7 +11,7 @@ import re
 import sys
 from collections.abc import Callable, Mapping, Sequence
 from enum import StrEnum
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Annotated, Any, Final
 
 import typer
@@ -39,7 +39,11 @@ from irminsul.checks.base import AnswerKind, did_you_mean
 from irminsul.checks.claim_anchor import ClaimAnchorCheck
 from irminsul.checks.code_spans import code_spans, is_live_doc
 from irminsul.checks.external_links import CacheReads
-from irminsul.checks.globs import external_display_for_path, resolve_display_path
+from irminsul.checks.globs import (
+    external_display_for_path,
+    on_disk_under_an_external_root,
+    resolve_display_path,
+)
 from irminsul.checks.render import (
     cached_links,
     escape_github_data,
@@ -2224,6 +2228,7 @@ def new_component(
         if (
             not (repo_root / rel).exists()
             and resolve_display_path(graph, rel) is None
+            and not on_disk_under_an_external_root(graph, PurePosixPath(rel))
             and not glob.glob(str(repo_root / rel), recursive=True)
         ):
             typer.echo(typer.style(f"warning: path does not exist: {rel}", fg="yellow"))

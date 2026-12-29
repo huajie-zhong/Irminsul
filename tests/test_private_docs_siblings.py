@@ -331,6 +331,21 @@ def test_a_sibling_file_git_ignores_is_still_there_when_the_user_types_it(tmp_pa
     assert "does not exist" not in result.output
 
 
+def test_new_component_does_not_call_an_ignored_sibling_file_missing(tmp_path: Path) -> None:
+    repo_root = _build_siblings(tmp_path)
+    code = repo_root.parent / "code"
+    write(code, ".gitignore", "gen/\n")
+    write(code, "src/gen/client.py", "x = 1\n")
+
+    result = runner.invoke(
+        app,
+        ["new", "component", "g1", "--describes", "gen/client.py", "--path", str(repo_root)],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "does not exist" not in result.output
+
+
 def test_a_new_file_under_a_sibling_root_is_owned_by_the_glob_that_covers_it(
     tmp_path: Path,
 ) -> None:
