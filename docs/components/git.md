@@ -157,7 +157,16 @@ because writing a file changes its answer. Two answers that read the working tre
 for the life of the reader all the same, through `GitReader.remember`, because many callers
 in one run ask for them: when each path last changed, and the files `listed.py` lists. A
 graph owns one, `graph.git`, so a run's checks share answers and the next graph asks again;
-a command with no graph makes its own.
+a command with no graph makes its own. A git hook names the project's repository or index in
+`GIT_DIR`, `GIT_WORK_TREE` and `GIT_INDEX_FILE`, and git would answer from that one in a
+sibling repository too. A reader that is given its project, as a graph's is and the one
+`source_ranges` in `src/irminsul/adoption.py` makes, therefore asks without the three in a
+directory outside the project's work tree, or in one that a `.git` below that tree's root
+holds.
+<!-- anchor: tests/test_git_reader.py#test_a_hook_in_a_linked_worktree_does_not_answer_for_a_sibling_repository @sha256:eb82a6916f58 -->
+<!-- anchor: tests/test_git_reader.py#test_a_folder_beside_the_project_in_one_work_tree_shares_its_named_repository @sha256:792cbeabb5f6 -->
+<!-- anchor: tests/test_private_docs_siblings.py#test_a_source_range_is_read_from_its_own_repository_inside_a_hook @sha256:38ee2ae8f180 -->
+<!-- anchor: tests/test_private_docs_siblings.py#test_sibling_evidence_nobody_changed_has_not_drifted_inside_a_hook @sha256:3d385f7bc09b -->
 <!-- anchor: tests/test_git_listed.py#test_a_repository_is_listed_once_for_every_path_asked @sha256:c7594e275875 -->
 
 `blame.py` answers when each line of a file last changed, for the review queue's

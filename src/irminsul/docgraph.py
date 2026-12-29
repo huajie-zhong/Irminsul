@@ -337,7 +337,8 @@ class DocGraph:
         the base side of `--delta`, asks for itself without discarding what this one read.
         """
         if self._git is None:
-            self._git = GitReader(pending=None if self.committed_only else pending_time(self.now))
+            pending = None if self.committed_only else pending_time(self.now)
+            self._git = GitReader(pending, project=self.repo_root)
         return self._git
 
     @cached_property

@@ -219,6 +219,18 @@ def test_claim_evidence_drift_crosses_the_repo_boundary(tmp_path: Path) -> None:
     assert messages == ["claim 'core-works' cites evidence changed after the doc: 'core.py'"]
 
 
+def test_sibling_evidence_nobody_changed_has_not_drifted_inside_a_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo_root = _build_siblings(tmp_path, code_when=_dt.datetime(2026, 1, 1, tzinfo=_dt.UTC))
+    _write_claim_doc(repo_root, "core.py")
+    commit_all(repo_root, "claim doc", when=_dt.datetime(2026, 1, 2, tzinfo=_dt.UTC))
+    monkeypatch.setenv("GIT_DIR", str(repo_root / ".git"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(repo_root / ".git" / "index"))
+
+    assert _claim_findings(repo_root) == []
+
+
 def test_claim_evidence_that_names_nothing_is_still_an_error(tmp_path: Path) -> None:
     """The mirror: widening the spelling must not make every string resolve."""
     repo_root = _build_siblings(tmp_path)
@@ -590,6 +602,24 @@ def test_a_finding_from_the_other_repository_says_the_doc_is_corrected_here(tmp_
 
     assert found["suggestion"].startswith("re-read the doc, which lives in another repository")
     assert "in the same change" not in found["suggestion"]
+
+
+def test_a_source_range_is_read_from_its_own_repository_inside_a_hook(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from irminsul.adoption import source_ranges
+    from irminsul.config import load
+
+    docs, code, base = _two_repositories(tmp_path)
+    write(code, "src/core.py", _CORE_2)
+    commit_all(code, "the source changes", when="2026-01-02T00:00:00+00:00")
+    monkeypatch.setenv("GIT_DIR", str(docs / ".git"))
+    monkeypatch.setenv("GIT_INDEX_FILE", str(docs / ".git" / "index"))
+
+    ranges, failed = source_ranges(docs, load(docs / "irminsul.toml"), {None: base})
+
+    assert failed == {}
+    assert [sorted(found.changed) for found in ranges] == [["core.py"]]
 
 
 def test_one_repository_holding_two_roots_is_one_range_that_spells_the_files_of_both(

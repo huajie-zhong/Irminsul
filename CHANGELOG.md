@@ -694,6 +694,10 @@ making a feature, a refactor and an RFC-driven change in it.
   `diff-integrity`, `list review --changed`, `context --after-edit`, and
   `irminsul anchors --re-pin` and `--stale`. `globs/ambiguous-source-display` no longer counts a
   file of the docs repository that git ignores among the files one display path names.
+- In a git hook, `irminsul check` asks a sibling repository, or one below the project, about its
+  own history and files. The `GIT_DIR` and `GIT_INDEX_FILE` git gives a hook made it answer from
+  the project's repository, so `claim-provenance/evidence-drift` reported evidence nobody had
+  changed, and `--source-diff` said a base the sibling holds did not exist.
 
 **Queries.**
 - `irminsul context <path>` and the MCP tool `context_for_path` name under `governing_records`,

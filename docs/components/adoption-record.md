@@ -28,7 +28,7 @@ claims:
       - src/irminsul/checks/uniqueness.py
       - src/irminsul/checks/owned_tests.py
     pinned:
-      src/irminsul/adoption.py: sha256:4f87c7149564
+      src/irminsul/adoption.py: sha256:12a370546f48
       src/irminsul/checks/uniqueness.py: sha256:ddcf239fc937
       src/irminsul/checks/owned_tests.py: sha256:3972766fa863
   - id: adoption-record-only-shrinks
@@ -42,7 +42,7 @@ claims:
       - src/irminsul/checks/judged_change.py
       - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
     pinned:
-      src/irminsul/adoption.py: sha256:4f87c7149564
+      src/irminsul/adoption.py: sha256:12a370546f48
       src/irminsul/checks/adoption_seal.py: sha256:c11d76ff8e31
       src/irminsul/checks/judged_change.py: sha256:c4e10b0463f3
       src/irminsul/checks/diff_integrity.py#DiffIntegrityPass: sha256:e2bff49abb89
@@ -69,7 +69,7 @@ claims:
       - src/irminsul/checks/uniqueness.py
       - src/irminsul/checks/adoption_record.py
     pinned:
-      src/irminsul/adoption.py: sha256:4f87c7149564
+      src/irminsul/adoption.py: sha256:12a370546f48
       src/irminsul/checks/uniqueness.py: sha256:ddcf239fc937
       src/irminsul/checks/adoption_record.py: sha256:4821676bf711
   - id: adopting-obligations-are-complete
