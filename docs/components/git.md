@@ -40,7 +40,7 @@ of a `--source-diff`, `context --after-edit`, `change status`, `verify` and `fin
 MCP tools that wrap them, and `list review` all ask the rule, so the commands that compare a
 change agree on where it starts. The rest of the module answers questions
 at a ref (a file's content, whether it exists, every tracked path, a merge base, renames,
-trailers, the commits before it that changed a file) and lists the working tree's staged,
+the trailers of a range or of the commits that changed one path, the commits before it that changed a file) and lists the working tree's staged,
 unstaged and untracked files. For a command
 run with no base it can also say how many commits `HEAD` holds that the default branch's
 remote ref lacks, `unmerged_branch_commits`, so that command can name the base it did not use.

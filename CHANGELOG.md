@@ -88,6 +88,21 @@ making a feature, a refactor and an RFC-driven change in it.
 - `retired-references/retirement-still-live` says to take the entry out of the record's
   `retires:` when a command was restored on purpose. It said to retire the tombstone in a new
   decision record, which left the finding standing.
+- A decision record's `## Changes` is checked. `adr-structure/malformed-changes`, an error,
+  reports one that is not the record's last `##` section, holds anything but list items that
+  each open with a `YYYY-MM-DD:` date, or lists its dates out of order. Under `--diff`,
+  `diff-integrity/changes-rewritten`, an error, reports an item that was removed or reworded
+  since the base from a record the change keeps. An item that opened with no such date there may
+  gain one.
+- Under `--diff`, an accepted decision record that is no longer `stable`, such as one set to
+  `deprecated`, is `diff-integrity/accepted-decision-removed`, as a deleted one is, and a trailer
+  naming the path the record had at the base answers both. That includes a record `irminsul fix`
+  deprecates because another doc supersedes it.
+- `diff-integrity/decision-rewritten` is an error where it was a hint. Its suggestion asks for
+  the edit in place and a dated item in `## Changes`, where it asked for a superseding record.
+  It is reported while the record's `## Changes` gained no item, and no trailer answers it. The
+  scaffolded decisions index and agent protocol say so. A decisions `INDEX.md` is no record, so
+  its `## Decision` is no longer asked about.
 - Under `--diff`, a doc in the foundation layer whose body prose changed, or that was added,
   deleted or moved into or out of the layer, is `diff-integrity/foundation-changed`, a hint. A
   commit trailer naming the doc answers it, once the owner agreed to the change. A change to
@@ -533,8 +548,7 @@ making a feature, a refactor and an RFC-driven change in it.
   `adoption-record-removed`, `claim-reworded`, `claim-removed`, `governing-claim-removed`,
   `governing-claim-changed`, `inventory-weakened`, `gate-file-changed`, `check-disabled`,
   `layer-rule-disabled`, `setting-weakened`, `source-excluded`, `extra-doc-removed`,
-  `rules-narrowed`, `unreviewed-setting-change`, `decision-rewritten` and
-  `co-change/unreflected-change`.
+  `rules-narrowed`, `unreviewed-setting-change` and `co-change/unreflected-change`.
 - Three removal seals of `diff-integrity` take a trailer too, each naming what was removed as its
   subject: `anchor-removed` the anchor as `path#symbol`, or the bare path of a whole-file anchor;
   `inventory-removed` the entry as `source#kind`; and `implemented-rfc-removed` the RFC's own
@@ -563,9 +577,7 @@ making a feature, a refactor and an RFC-driven change in it.
   not resolve.
 - A decision record no longer excuses anything. A weakened setting, a removed check, a changed
   gate file, a grown baseline, or a removed or reworded claim needs a trailer naming it, and an
-  added decision record answers none of them. A changed decision still needs a superseding record,
-  unless an accepted RFC already made it; a trailer on `decision-rewritten` covers a correction of
-  the wording, such as a typo, or a change that carries out the accepted RFC.
+  added decision record answers none of them.
 - A trailer that cannot acknowledge a finding is reported at info as `acknowledgement/invalid`: one
   that does not parse, names no path or no reason, or names a code not
   declared `trailer`. One that matches no finding in the change is `acknowledgement/unused`. A
@@ -600,8 +612,8 @@ making a feature, a refactor and an RFC-driven change in it.
   `--suggest --doc` listed as an unbound name in every new component doc.
 - `diff-integrity/decision-rewritten` quotes where the record's `## Decision` first differs from
   the base, as it reads now and as it read there. Its message used to say only "accepted decision
-  section rewritten", which after a later commit that only added an alternative, and so lapsed
-  the trailer that had answered the rewrite, read as a complaint about the alternative.
+  section rewritten", which after a later commit that only added an alternative read as a
+  complaint about the alternative.
 - `irminsul context --after-edit` leaves the files `paths.source_excludes` names out of its
   unmatched list, as it leaves out the files Irminsul writes, unless a claim cites one. Adding a
   fixture repository under an excluded directory listed each of its files as having no owning
@@ -658,6 +670,14 @@ making a feature, a refactor and an RFC-driven change in it.
   still read so, it is the hint `diff-integrity/extra-doc-removed`. Both name the setting.
 
 **Queries.**
+- `irminsul context <path>` and the MCP tool `context_for_path` name under `governing_records`,
+  for each path, the stable decision records that govern it, with the part each covers, and plain
+  output says `governing record: (none)` where there is none. A file a record lists by name keeps
+  naming it while it is deleted or moved. For `irminsul.toml`, a setting that a listed sign-off
+  names adds the record that governs it.
+- `irminsul context <path>` and the MCP tool `context_for_path` list under `sign_offs`, for each
+  path, the newest five `Irminsul-Reviewed` trailers that name it or its owning doc, on the commits
+  that changed it, with a count of the rest.
 - The meaning `list review` gives for `names-changed-code`, in the plain legend and in the JSON
   `markers`, now says that a bare name can match the only definition of that name in either
   revision and asks the reader to check what the sentence means, so a label that shares a
@@ -1037,6 +1057,15 @@ making a feature, a refactor and an RFC-driven change in it.
   frontmatter, pin included, where it read as the words that spell it, so a pin on such a file
   asks once, and a claim that cites one is asked again once; irminsul anchors --stale lists
   each and a re-pin of it answers. No file of this repository is among them.
+- A decision record that already closes with a `## Changes` of another shape fails `irminsul
+  check` on `adr-structure/malformed-changes`. Make it the record's last `##` section, open each
+  item with its day and a colon, `- YYYY-MM-DD: ...`, and order the items by date. Leave the
+  words of an item already merged as they are, a day in another form included, and put the date
+  before them: `diff-integrity/changes-rewritten` reports a word that is gone.
+- A change that rewrites the `## Decision` of a stable decision record fails `irminsul check
+  --diff`, where it warned, until the record gains a dated item in `## Changes`. The
+  `docs/decisions/INDEX.md` that an earlier version scaffolded says to supersede a past decision
+  and never edit it: correct that sentence by hand.
 - A script that reads `check` or `severity` from the rows of
   `irminsul list undocumented --all --format json` finds neither key now; `recorded_debt`
   says which rows are recorded debt.

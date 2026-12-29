@@ -106,12 +106,12 @@ claims:
       src/irminsul/checks/pipeline.py#run_check: sha256:e20a9f7ba209
       src/irminsul/checks/pipeline.py#pass_findings: sha256:7aaa65956453
       src/irminsul/checks/pipeline.py#run_checks: sha256:a1e49a4586a9
-      src/irminsul/context.py#build_context_report: sha256:a1b8906f87fe
+      src/irminsul/context.py#build_context_report: sha256:7b7ffe7149e9
       src/irminsul/context.py#context_report_should_fail: sha256:cd440dec457a
       src/irminsul/context.py#_run_checks: sha256:1c07e6a5decb
       src/irminsul/context.py#_edit_validation: sha256:c27376ba5a42
       src/irminsul/context.py#_change_validation: sha256:f7531758df84
-      src/irminsul/mcp_server.py: sha256:c40f33ebb346
+      src/irminsul/mcp_server.py: sha256:122ff57f1abf
 ---
 
 # Adoption record

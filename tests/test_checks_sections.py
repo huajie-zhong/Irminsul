@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from irminsul.checks.sections import RequiredSection, section_gaps
+from irminsul.checks.sections import RequiredSection, changes_items, section_gaps
+from irminsul.markdown_layout import layout_of
 
 from .conftest import load_graph, write_config, write_doc
 
@@ -56,3 +57,18 @@ def test_a_heading_in_a_fence_is_not_a_section(tmp_path: Path) -> None:
     body = "```\n## Summary\n```\n\n## Problem\n"
 
     assert [(slug, kind) for slug, kind, _ in _gaps(tmp_path, body)] == [("summary", "missing")]
+
+
+def test_changes_items_are_the_entries_of_a_list_in_the_section() -> None:
+    body = (
+        "## Changes\n\n- 2024-01-02: One\n  wraps.\n  - 2024-01-09: nested\n\n"
+        "1. 2024-01-03: Two.\n\n> - 2024-01-04: quoted\n\n- 2024-13-45: no day\n"
+    )
+
+    items = changes_items(layout_of(body))
+
+    assert [(i.first, i.last, str(i.date), i.text) for i in items] == [
+        (3, 5, "2024-01-02", "2024-01-02: One\nwraps.\n- 2024-01-09: nested"),
+        (7, 7, "2024-01-03", "2024-01-03: Two."),
+        (11, 11, "None", "2024-13-45: no day"),
+    ]
