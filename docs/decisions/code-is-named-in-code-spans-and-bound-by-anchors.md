@@ -186,10 +186,11 @@ paragraphs, which trains a reader to re-pin without reading.
   project's, and one that holds a configured source or test root outside the project. Any other
   in a folder of one of them counts only where the outer one lists that folder, as it lists a
   submodule, and no link leads to it. In a project git holds, a path outside them all and
-  outside every configured root names nothing. The disk answers where git does not hold the place: under the project, or
-  under a configured root outside it, that git lists no file under, such as a tree without git
-  or a folder an enclosing repository ignores. One listing per repository serves
-  `code-references` and claim evidence.
+  outside every configured root names nothing. A repository answers for a configured root it
+  ignores too. The disk answers for the project, or for a configured root outside it, where git
+  finds no repository, such as a tree without git, or finds only one around the project that
+  lists no file of either. One listing per repository serves `code-references` and claim
+  evidence.
 - **In a Markdown file a part marker counts only in a comment.** As [A doc's Markdown is read through one CommonMark parse](a-docs-markdown-is-read-through-one-commonmark-parse.md)
   decides for every marker, `irminsul:part <name>` and `irminsul:end <name>` in a Markdown
   file are read only from an HTML comment its parse finds, and a bare one in prose is text.

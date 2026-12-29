@@ -681,6 +681,26 @@ def test_evidence_in_a_sibling_repository_is_what_that_repository_lists(tmp_path
     assert _missing_evidence(root) == ["gen/client.py"]
 
 
+def test_evidence_under_a_root_a_sibling_repository_ignores_is_missing(tmp_path: Path) -> None:
+    root, code = tmp_path / "docs-repo", tmp_path / "code"
+    write_config(
+        root,
+        source_roots=["../code/src", "../code/gen"],
+        extra='test_roots = ["../code/tests"]\nsource_includes = ["*.py"]\n',
+    )
+    _claim_on(root, "core.py", "client.py", "openapi.json", "test_x.py")
+    write(code, "src/core.py", "x = 1\n")
+    write(code, ".gitignore", "gen/\ntests/\n")
+    for repository in (root, code):
+        git_init(repository)
+        commit_all(repository, when=_at(0))
+    write(code, "gen/client.py", "x = 1\n")
+    write(code, "gen/openapi.json", "{}\n")
+    write(code, "tests/test_x.py", "x = 1\n")
+
+    assert _missing_evidence(root) == ["openapi.json", "test_x.py"]
+
+
 def test_an_ignored_file_the_source_walk_holds_is_evidence(tmp_path: Path) -> None:
     write_config(tmp_path, source_roots=["gen/api"])
     write(tmp_path, ".gitignore", "/gen/\n")

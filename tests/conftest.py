@@ -209,9 +209,12 @@ def link_folder(link: Path, target: Path) -> None:
     try:
         link.symlink_to(target, target_is_directory=True)
     except OSError as exc:
-        made = os.name == "nt" and not subprocess.run(
-            ["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True
-        ).returncode
+        made = (
+            os.name == "nt"
+            and not subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(link), str(target)], capture_output=True
+            ).returncode
+        )
         if not made:
             pytest.skip(f"no link to a folder can be made: {exc}")
 

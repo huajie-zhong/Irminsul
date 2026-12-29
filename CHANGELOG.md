@@ -672,28 +672,27 @@ making a feature, a refactor and an RFC-driven change in it.
   still read so, it is the hint `diff-integrity/extra-doc-removed`. Both name the setting.
 - `code-references/unknown-path` reads a path in a code span as existing when git lists it,
   tracked or untracked and not ignored, or when the walk of the source roots holds it, and no
-  longer because a file is on your disk. It now reports on every machine: a generated
-  file git ignores, which only a fresh clone reported; a file in a clone or worktree that sits
-  in an ignored folder; a file deleted from disk that the index still holds; a path in another
-  letter case than git's, which Windows and macOS let pass; a path through a symlinked folder, or
-  into another repository that a Windows junction leads to;
-  an absolute path to a file on your disk; a file outside the repository that no configured
-  root covers and that no sibling repository holding a configured root lists; a test file git
-  ignores that only the walk of the test roots holds; and the bare name of a file inside a submodule that no
-  configured root covers, whose whole path still names it. A span that names a directory holding
-  a listed file, such as `docs/v1.2`, is no longer reported. A path into a sibling repository
-  that holds a configured root is looked up in what that repository lists. The disk answers
-  under the project, or a configured root outside it, that git lists no file under, such as a
-  tree without git, now for a directory too.
+  longer because a file is on your disk. It now reports on every machine: a generated file git
+  ignores, which only a fresh clone reported; a file in a clone or worktree that sits in an
+  ignored folder; a file deleted from disk that the index still holds; a path in another letter
+  case than git's, which Windows and macOS let pass; a path through a symlinked folder, or into
+  another repository that a Windows junction leads to; an absolute path to a file on your disk; a
+  file outside the repository that no configured root covers and that no sibling repository
+  holding a configured root lists; a test file git ignores that only the walk of the test roots
+  holds; and the bare name of a file inside a submodule that no configured root covers, whose
+  whole path still names it. A span that names a directory holding a listed file, such as
+  `docs/v1.2`, is no longer reported. A path into a sibling repository that holds a configured
+  root is looked up in what that repository lists, also where it ignores the root. The disk
+  answers, now for a directory too, where git finds no repository, or finds only one around the
+  project that ignores it.
 - `claim-provenance/evidence-path-missing` reads a claim's evidence path by the same rule, so a
   generated file git ignores, or a path in another letter case than git's, is missing evidence on
   every machine, and so is a test file git ignores that only the walk of the test roots holds.
-  A directory is evidence when git
-  lists a file under it, so an empty one, or one that holds ignored files only, is not. What
-  reads evidence in the working tree follows: the seals of `diff-integrity`,
-  `list review --changed`, `context --after-edit`, and `irminsul anchors --re-pin` and
-  `--stale`. `globs/ambiguous-source-display` no longer counts a file of the docs repository that
-  git ignores among the files one display path names.
+  A directory is evidence when git lists a file under it, so an empty one, or one that holds
+  ignored files only, is not. What reads evidence in the working tree follows: the seals of
+  `diff-integrity`, `list review --changed`, `context --after-edit`, and
+  `irminsul anchors --re-pin` and `--stale`. `globs/ambiguous-source-display` no longer counts a
+  file of the docs repository that git ignores among the files one display path names.
 
 **Queries.**
 - `irminsul context <path>` and the MCP tool `context_for_path` name under `governing_records`,

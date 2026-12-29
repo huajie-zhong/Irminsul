@@ -893,15 +893,55 @@ def test_a_worktree_in_an_ignored_folder_does_not_name_the_checkout_around_it(
     assert _paths(root) == ["../../notes.md"]
 
 
-def test_a_sibling_folder_beside_an_ignored_project_is_read_from_disk(tmp_path: Path) -> None:
-    """The enclosing repository lists no file of the folder, as it lists none of the project."""
+@pytest.mark.parametrize("own_repository", [False, True])
+def test_a_sibling_folder_beside_an_ignored_project_is_read_from_disk(
+    tmp_path: Path, own_repository: bool
+) -> None:
+    """The enclosing repository lists no file of the folder, as it lists none of the project.
+    A file beside both is there only for a project git does not hold."""
     write(tmp_path, ".gitignore", "/scratch/\n")
     git_init(tmp_path)
-    root = _repo(tmp_path / "scratch" / "docs", "See `../code/.github/ci.yml`.")
+    root = _repo(tmp_path / "scratch" / "docs", "See `../code/.github/ci.yml` and `../notes.md`.")
     write_config(root, project_name="tool", source_roots=["../code"])
     write(tmp_path, "scratch/code/.github/ci.yml", "x\n")
+    write(tmp_path, "scratch/notes.md", "x\n")
+    if own_repository:
+        git_init(root)
 
-    assert _paths(root) == []
+    assert _paths(root) == (["../notes.md"] if own_repository else [])
+
+
+@pytest.mark.parametrize("one_repository", [False, True])
+def test_a_repository_answers_for_a_configured_root_it_ignores(
+    tmp_path: Path, one_repository: bool
+) -> None:
+    root = _repo(
+        tmp_path / "docs-repo",
+        "See `../code/gen/openapi.json`, `openapi.json`, `../code/tests/test_x.py`, "
+        "`test_x.py`, `../code/gen/client.py` and `client.py`.",
+    )
+    write_config(
+        root,
+        project_name="tool",
+        source_roots=["src", "../code/src", "../code/gen"],
+        extra='test_roots = ["../code/tests"]\nsource_includes = ["*.py"]\n',
+    )
+    code = tmp_path / "code"
+    write(code, "src/core.py", "x = 1\n")
+    write(code, ".gitignore", "gen/\ntests/\n")
+    write(code, "gen/client.py", "x = 1\n")
+    write(code, "gen/openapi.json", "{}\n")
+    write(code, "tests/test_x.py", "x = 1\n")
+    for repository in [tmp_path] if one_repository else [root, code]:
+        git_init(repository)
+        commit_all(repository)
+
+    assert _paths(root) == [
+        "../code/gen/openapi.json",
+        "../code/tests/test_x.py",
+        "openapi.json",
+        "test_x.py",
+    ]
 
 
 def test_an_ignored_test_file_is_not_named_by_the_walk_of_the_test_roots(tmp_path: Path) -> None:

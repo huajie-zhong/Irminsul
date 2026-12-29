@@ -70,45 +70,46 @@ def path_exists(graph: DocGraph, path: Path) -> bool:
     the source roots holds it. That it is on disk is no reason there, because a file git
     ignores is on one machine and not on the next.
 
-    The disk answers where git does not hold the place: the project, or a configured root
-    outside it, that git lists no file under, such as an extracted tarball or a folder an
-    enclosing repository ignores.
+    The disk answers under a place `_repositories` gives no repository, for a path outside
+    every place where the project is one of those, and where git cannot read the repository.
     """
-    assert graph.repo_root is not None and graph.config is not None
+    assert graph.repo_root is not None
     if graph.source.holds(path):
         return True
-    root = graph.repo_root.resolve()
-    paths = graph.config.paths
-    own = _own_repositories(graph)
-    outside = external_roots(root, [*paths.source_roots, *paths.test_roots])
-    place = nearest(path, [root, *outside]) or nearest(path, own)
+    places = _repositories(graph)
+    own = {top for top in places.values() if top is not None}
+    place = nearest(path, {*places, *own})
     if place is None:
         return not _git_holds_project(graph) and path.exists()
-    listed = git_lists(graph.git, path, own)
-    if listed or (listed is not None and git_lists(graph.git, place, own)):
-        return listed
-    return path.exists()
+    listed = None if places.get(place, place) is None else git_lists(graph.git, path, own)
+    return path.exists() if listed is None else listed
 
 
 def _git_holds_project(graph: DocGraph) -> bool:
     """Whether git lists a file of the project."""
     assert graph.repo_root is not None
-    return bool(git_lists(graph.git, graph.repo_root.resolve(), _own_repositories(graph)))
+    return _repositories(graph)[graph.repo_root.resolve()] is not None
 
 
-def _own_repositories(graph: DocGraph) -> frozenset[Path]:
-    """The repositories that answer for themselves: the project's, and the one that holds
-    each configured source or test root outside the project."""
+def _repositories(graph: DocGraph) -> dict[Path, Path | None]:
+    """The project and each configured source or test root outside it, with the repository
+    that answers for it: the one git finds it in, also where that one ignores it. None where
+    git finds none, or finds only one around the project that lists no file of the project or
+    of the place, as a home folder's repository may."""
     assert graph.repo_root is not None and graph.config is not None
     root = graph.repo_root.resolve()
     paths = graph.config.paths
 
-    def find() -> frozenset[Path]:
-        outside = external_roots(root, [*paths.source_roots, *paths.test_roots])
-        found = {repository_of(graph.git, at) for at in (root, *outside)}
-        return frozenset(at for at in found if at is not None)
+    def find() -> dict[Path, Path | None]:
+        found: dict[Path, Path | None] = {}
+        for place in (root, *external_roots(root, [*paths.source_roots, *paths.test_roots])):
+            top = repository_of(graph.git, place)
+            if top is not None and top != found.get(root) and root.is_relative_to(top):
+                top = top if git_lists(graph.git, place, {top}) else None
+            found[place] = top
+        return found
 
-    return graph.git.remember(("own-repositories", os.fspath(root)), find)
+    return graph.git.remember(("repositories-of-places", os.fspath(root)), find)
 
 
 class FileIndex:
