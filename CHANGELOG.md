@@ -1070,7 +1070,8 @@ making a feature, a refactor and an RFC-driven change in it.
   holds such a path deletes it or names the folder; `diff-integrity` reads `./components` and
   `components` as one folder, so a respelling reports nothing.
 - A changelog with a broken local link fails `irminsul check`: repair the link, or set
-  `history_docs = []` under `[paths]` to check no history file.
+  `history_docs = []` under `[paths]` to check no history file. A relative link that climbs out of
+  the repository, such as `../../compare/v1...v2`, is broken too: write its full URL.
 - A config whose `paths.extra_docs` names `CHANGELOG.md` no longer loads, exit 2, because
   `paths.history_docs` names it too when it is not set. Take it out of `paths.extra_docs` to have
   its links checked and nothing else, or set `history_docs = []` to keep it as guidance. Under
