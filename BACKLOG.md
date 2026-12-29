@@ -1185,14 +1185,13 @@ smallest set found that must stay inside functions, the best of 40,000 random or
 measured with it, which would shorten that set, were not built, by the owner's choice on
 2026-12-10. Tightening the rule changes what the test holds, so it is the owner's call.
 
-### `the-abort-of-change-finalize-is-held-by-no-test`
+### `a-folder-split-out-of-a-wider-glob-is-given-up-file-by-file`
 
-`change_finalize` in `src/irminsul/cli.py` applies the fixes to an RFC's component docs
-before the fixes to the RFC itself, and when one of the first fails it prints `aborted
-before the lifecycle transition; rfc_state unchanged` and exits 1, so that an RFC is not
-marked implemented over docs the run could not write. The message is in no file under
-`tests/` on 2026-12-10, so no test asserts that branch. A test needs a component fix that
-fails to apply.
+A record governs `src/**`, and `irminsul new adr Package --governs 'src/pkg/**' --split-from wide`
+prints one `!` line for each file in `src/pkg/` and not `'!src/pkg/**'` (run on 2026-12-29). The
+next file added there is governed by both records, so `uniqueness/duplicate-governance` fails that
+change and asks for one more line. `give_up` in `src/irminsul/governs.py` answers for one file or
+part at a time, and `duplicate-governance` prints what it returns, so a fix belongs there.
 
 ### `a-doc-that-does-not-load-is-still-treated-as-absent-elsewhere`
 

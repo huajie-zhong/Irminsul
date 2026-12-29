@@ -240,6 +240,15 @@ def test_a_record_named_in_the_rfcs_own_frontmatter_takes_the_item_too(repo: Pat
     assert (repo / _ADR).read_text(encoding="utf-8").endswith(f"## Changes\n\n{_ITEM}\n")
 
 
+def test_a_record_that_links_the_rfc_in_its_context_still_gains_the_item(repo: Path) -> None:
+    link = "[Draft RFC ready for a decision](../rfcs/0004-draft-ready.md)"
+    write(repo, _ADR, _record_text(f"\n## Context\n\nIt answers {link}.\n"))
+
+    _apply(repo, _accept(repo))
+
+    assert (repo / _ADR).read_text(encoding="utf-8").endswith(f"## Changes\n\n{_ITEM}\n")
+
+
 @pytest.mark.parametrize(
     ("tail", "expected"),
     [
