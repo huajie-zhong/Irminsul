@@ -100,7 +100,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: huajie-zhong/irminsul@v0.4.1
+      - uses: huajie-zhong/irminsul@v0.5.0
         with:
           diff: origin/${{ github.base_ref }}
 ```
