@@ -42,6 +42,7 @@ implements:
   - the-change-queue-asks-about-what-the-change-did-not-write
   - the-review-queue-lists-the-copies-of-a-rewritten-sentence
   - the-review-queue-explains-why-a-name-matched
+  - decision-records-govern-what-they-decide
 inventory:
   - kind: cli
     source: src/irminsul/cli.py
@@ -214,3 +215,9 @@ A check that judges the manifest's prose reads it through `without_generated_reg
   <!-- anchor: tests/test_review_changed_code.py#test_a_label_that_shares_a_deleted_methods_name_is_listed_and_explained_once @sha256:b4b6b7a4a4d6 -->
   <!-- anchor: tests/test_review_changed_code.py#test_a_sentence_matched_by_a_new_definition_gets_the_same_rule_in_both_outputs @sha256:ceafa615a5e0 -->
   <!-- anchor: tests/test_review_changed_code.py#test_a_queue_with_no_item_marked_for_changed_code_does_not_give_the_rule @sha256:feb7a1cad854 -->
+- **decision-records-govern-what-they-decide#a-new-record-governs-something-new** — `irminsul new adr` SHALL write each `--governs` entry into the new record's `governs:`, and SHALL refuse, exiting 1 and naming the record, an entry that a stable record already covers, unless `--split-from` names that record. It SHALL refuse an entry that resolves to nothing, exiting 2. (provenance: code; [RFC](../rfcs/decision-records-govern-what-they-decide.md))
+  <!-- anchor: src/irminsul/new/command.py#records_covering @sha256:ff32bda18807 -->
+  <!-- anchor: tests/test_cli_new.py#test_new_adr_refuses_an_area_a_record_governs @sha256:7ec575a1d7ac -->
+  <!-- anchor: tests/test_cli_new.py#test_new_adr_writes_what_it_governs @sha256:ec34f83daa3b -->
+  <!-- anchor: tests/test_cli_new.py#test_new_adr_refuses_an_entry_that_names_nothing @sha256:877b9345d62c -->
+  <!-- anchor: tests/test_cli_new.py#test_a_split_prints_the_edit_each_old_record_needs @sha256:75cbb9859f75 -->

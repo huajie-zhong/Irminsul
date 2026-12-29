@@ -81,6 +81,7 @@ implements:
   - a-change-to-the-foundation-asks-for-the-owners-sign-off
   - a-history-file-is-checked-for-its-links
   - a-path-is-named-when-git-lists-it
+  - decision-records-govern-what-they-decide
 inventory:
   - kind: checks
     source: src/irminsul/checks/*.py
@@ -640,3 +641,35 @@ A path a doc names, in a code span or as a claim's evidence, exists by one rule,
 - **a-path-is-named-when-git-lists-it#without-git-the-disk-answers** — Outside a git repository, a named path SHALL exist when it is on disk. (provenance: code; [RFC](../rfcs/a-path-is-named-when-git-lists-it.md))
   <!-- anchor: src/irminsul/checks/file_paths.py#path_exists @sha256:3cad95329527 -->
   <!-- anchor: tests/test_checks_code_references.py#test_without_git_the_disk_names_a_file @sha256:1999c011d0b0 -->
+- **decision-records-govern-what-they-decide#a-record-declares-what-it-governs** — `adr-structure` SHALL report `adr-structure/missing-governs` for a stable decision record with no `governs:` entry, and `adr-structure/unresolved-governs` for each entry of a stable or draft decision record that resolves to no file, part, component, check or setting. (provenance: code; [RFC](../rfcs/decision-records-govern-what-they-decide.md))
+  <!-- anchor: src/irminsul/checks/adr_structure.py#AdrStructureCheck._governs_findings @sha256:427477bdd78f -->
+  <!-- anchor: tests/test_checks_adr_structure.py#test_a_stable_record_with_no_list_is_reported @sha256:5482c01069ef -->
+  <!-- anchor: tests/test_checks_adr_structure.py#test_an_entry_that_names_nothing_is_reported_on_its_line @sha256:e801a67b798a -->
+  <!-- anchor: tests/test_governs.py#test_a_setting_resolves_where_the_config_does_not_set_it @sha256:7b09e8148fd1 -->
+- **decision-records-govern-what-they-decide#one-record-governs-each-item** — `uniqueness` SHALL report `uniqueness/duplicate-governance` for each file, part or setting that items of two or more stable decision records cover, after each record's exclusions, naming both records and both entries, and SHALL NOT report two parts of one file that do not overlap. (provenance: code; [RFC](../rfcs/decision-records-govern-what-they-decide.md))
+  <!-- anchor: src/irminsul/governs.py#overlaps @sha256:5d5a3b19f901 -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_a_part_inside_a_file_another_record_governs_is_reported @sha256:d66d245044cc -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_two_records_that_share_nothing_are_not_reported @sha256:b70df58fa5bc -->
+  <!-- anchor: tests/test_checks_uniqueness.py#test_what_both_records_cover_is_reported @sha256:29110e0ccbab -->
+- **decision-records-govern-what-they-decide#changes-items-are-dated-and-kept** — `adr-structure` SHALL report `adr-structure/malformed-changes` for a decision record's `## Changes` that is not its last H2, holds anything but list items each opening with a `YYYY-MM-DD:` date and saying something after it, or lists its dates out of order; and `diff-integrity` SHALL report `diff-integrity/changes-rewritten` for each item of a record's `## Changes` at the base whose date or words the change removes or alters, read as the wording of a Decision is read, unless the change deletes the record. An item that opened with no date at the base may gain one, and an item that said nothing there is not compared. (provenance: code; [RFC](../rfcs/decision-records-govern-what-they-decide.md))
+  <!-- anchor: src/irminsul/checks/adr_structure.py#_changes_faults @sha256:1e870a29acc1 -->
+  <!-- anchor: tests/test_checks_adr_structure.py#test_an_undated_changes_item_of_a_draft_is_an_error_on_its_line @sha256:3b9f73ec3b4e -->
+  <!-- anchor: tests/test_checks_adr_structure.py#test_a_changes_section_of_another_shape_is_reported_where_it_breaks @sha256:81a35cfebd4c -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_date_alone_does_not_confirm_a_rewritten_decision @sha256:5a0da08f5221 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_altering_a_merged_changes_item_is_an_error @sha256:6b3e02ab78da -->
+  <!-- anchor: tests/test_diff_integrity.py#test_an_edit_that_changes_no_word_of_an_item_passes @sha256:505fe7a57c14 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_an_item_with_no_date_may_be_put_under_one @sha256:628fd045c631 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_an_item_that_said_nothing_may_gain_its_words @sha256:fe3d306df555 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_deleting_a_record_that_was_not_stable_is_not_reported @sha256:a1e9971162c5 -->
+- **decision-records-govern-what-they-decide#a-decision-edit-adds-a-changes-item** — `diff-integrity` SHALL report `diff-integrity/decision-rewritten`, certain, its subject the record's path, for a decision record stable at the base whose Decision wording changed while its `## Changes` holds no more items than it did at the base. No trailer SHALL answer it, and its suggestion SHALL name the in-place edit and the dated Changes item rather than a superseding record. (provenance: code; [RFC](../rfcs/decision-records-govern-what-they-decide.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_record_edits @sha256:0ff55f4ab96e -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_decision_edit_with_no_changes_item_is_reported @sha256:a8ad2f77ef91 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_decision_edit_with_its_item_is_answered @sha256:cebc5c94e93f -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_rewritten_decision_is_offered_the_edit_in_place @sha256:a90967666ab5 -->
+  <!-- anchor: tests/test_acknowledgement.py#test_no_trailer_answers_a_rewritten_decision @sha256:e0e9875e7624 -->
+- **decision-records-govern-what-they-decide#removing-a-record-is-signed-off** — `diff-integrity/accepted-decision-removed` SHALL be reported for a decision record stable at the base that the change deletes, unless another record holds its text, or leaves with any status other than stable, and SHALL be accepted by a trailer naming that code and the record's path at the base. (provenance: code; [RFC](../rfcs/decision-records-govern-what-they-decide.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_records @sha256:b7ec6fbd2b01 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_record_edits @sha256:0ff55f4ab96e -->
+  <!-- anchor: tests/test_diff_integrity.py#test_a_record_no_longer_stable_is_reported_as_removed @sha256:042bd7f79116 -->
+  <!-- anchor: tests/test_diff_integrity.py#test_deleting_an_accepted_decision_is_an_error @sha256:1727fff84c31 -->
+  <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_fold_of_a_record_is_info_under_its_own_code @sha256:2ca233ea1865 -->

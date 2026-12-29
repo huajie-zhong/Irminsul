@@ -3,7 +3,7 @@ id: decision-records-govern-what-they-decide
 title: "Decision records govern what they decide"
 status: stable
 describes: []
-rfc_state: accepted
+rfc_state: implemented
 affects:
   - checks
   - change

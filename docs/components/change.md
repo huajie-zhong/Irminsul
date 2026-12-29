@@ -35,6 +35,7 @@ claims:
 summary: Bound-change lifecycle reports and transitions for RFCs.
 implements:
   - every-warning-hint-has-an-answer
+  - decision-records-govern-what-they-decide
 inventory:
   - kind: cli
     source: src/irminsul/cli.py
@@ -148,3 +149,8 @@ The module does not implement tasks, judge semantic completion, or transition an
   <!-- anchor: tests/test_change_footprint.py#test_a_change_in_a_declared_component_lists_the_rfc_with_its_open_tasks @sha256:84a88f17f97b -->
   <!-- anchor: tests/test_change_footprint.py#test_a_change_that_is_not_an_open_rfcs_work_lists_none @sha256:f34c979ab4c6 -->
   <!-- anchor: tests/test_change_footprint.py#test_the_reminder_is_no_finding_and_leaves_the_exit_status_alone @sha256:976bf7ab122f -->
+- **decision-records-govern-what-they-decide#acceptance-writes-into-the-governing-record** — `change transition <rfc> accepted` SHALL refuse a `resolved_by` that names no decision record, SHALL append to that record's `## Changes` an item dated today that links the RFC, creating the section when it is absent, unless the record holds that item already, whatever its date, and SHALL create no record. (provenance: code; [RFC](../rfcs/decision-records-govern-what-they-decide.md))
+  <!-- anchor: src/irminsul/change/transition.py#plan_transition @sha256:6bbd5c58239f -->
+  <!-- anchor: tests/test_change_transition.py#test_accepting_appends_a_dated_item_that_links_the_rfc @sha256:eb1ac1d128f1 -->
+  <!-- anchor: tests/test_change_transition.py#test_a_doc_that_is_no_decision_record_is_refused_and_nothing_is_planned @sha256:a799b056a659 -->
+  <!-- anchor: tests/test_change_transition.py#test_an_item_already_written_is_not_written_again_on_a_later_day @sha256:8c072b0521ff -->

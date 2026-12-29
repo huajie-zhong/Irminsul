@@ -47,6 +47,7 @@ implements:
   - a-topic-search-reads-doc-bodies
   - a-change-re-asks-the-sentences-that-name-its-code
   - claim-evidence-names-a-part
+  - decision-records-govern-what-they-decide
 ---
 
 # Agent context command
@@ -316,3 +317,14 @@ Content extraction does not rank relationships, estimate tokens, perform semanti
   <!-- anchor: tests/test_part_review.py#test_before_an_edit_a_file_lists_the_claims_on_its_parts @sha256:d42a082c68ee -->
   <!-- anchor: tests/test_part_review.py#test_a_part_that_is_there_at_one_end_only_asks @sha256:3a21727ec992 -->
   <!-- anchor: tests/test_part_review.py#test_a_part_that_cannot_be_read_asks_whenever_its_file_changes @sha256:36ec10860ac7 -->
+- **decision-records-govern-what-they-decide#context-names-the-governing-record** — `irminsul context <path>` SHALL list, for each input file, every stable decision record with an item in that file, naming each part it governs, and for `irminsul.toml` every stable record that governs a setting, naming each setting or table its `governs:` lists. JSON output SHALL also give the `governs:` entry that covers each item. It SHALL say when no record governs the file. (provenance: code; [RFC](../rfcs/decision-records-govern-what-they-decide.md))
+  <!-- anchor: src/irminsul/governs.py#governing_file @sha256:a3c3970fc248 -->
+  <!-- anchor: src/irminsul/path_decisions.py#_setting_records @sha256:b3ba1a64c2f9 -->
+  <!-- anchor: tests/test_path_decisions.py#test_each_record_is_listed_with_the_part_it_governs @sha256:60c79ff797ab -->
+  <!-- anchor: tests/test_path_decisions.py#test_the_config_file_names_the_record_of_each_governed_setting @sha256:8bcf209fbe0b -->
+  <!-- anchor: tests/test_path_decisions.py#test_a_path_no_record_governs_says_so_and_exits_0 @sha256:1995dce83f80 -->
+- **decision-records-govern-what-they-decide#context-lists-sign-offs** — `irminsul context <path>` SHALL list the `Irminsul-Reviewed` trailers that name each input file or its owning doc, on the commits that changed the file, newest first, at most five with the count of the rest, each with its commit and date, and with its code, subject and reason, or as written when it does not parse, read from git history on every call. (provenance: code; [RFC](../rfcs/decision-records-govern-what-they-decide.md))
+  <!-- anchor: src/irminsul/path_decisions.py#decisions_on @sha256:9d68f0e4db7d -->
+  <!-- anchor: tests/test_path_decisions.py#test_the_newest_five_sign_offs_are_listed_and_the_rest_counted @sha256:15553222c8b2 -->
+  <!-- anchor: tests/test_path_decisions.py#test_a_trailer_that_does_not_parse_is_shown_as_written @sha256:4c948c51b51b -->
+  <!-- anchor: tests/test_path_decisions.py#test_a_setting_raised_is_listed_for_the_config_file @sha256:764a8dcedb6f -->
