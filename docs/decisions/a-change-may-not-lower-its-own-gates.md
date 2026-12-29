@@ -3,7 +3,7 @@ id: a-change-may-not-lower-its-own-gates
 title: A change may not lower its own gates
 status: stable
 describes: []
-summary: Under --diff every config setting and every gate file is compared with the merge base, a weakening is certain or a hint by what it does, and only a commit trailer naming what it weakens clears it.
+summary: Under --diff every config setting and every gate file is compared with the merge base, a weakening is certain or a hint by what it does, a change to the foundation's prose is a hint, and only a commit trailer naming what was weakened or changed clears such a finding.
 governs:
   - src/irminsul/checks/diff_integrity.py#DiffIntegrityPass
   - src/irminsul/checks/diff_integrity.py#_base_config_and_baseline
@@ -82,9 +82,10 @@ exit status cannot be listed.
 - **A change to the foundation is the owner's to sign off.** A doc in the foundation layer
   whose body prose differs from the merge base is `diff-integrity/foundation-changed`, a hint,
   so is one added, deleted or moved into or out of the layer, and the trailer naming the doc
-  answers it. Frontmatter and pins are not body prose, and the body is compared as a record's
-  Decision is, so a reflow, a backtick or an inline link's target is no change. A hint, since an
-  agent cannot honestly answer a certain finding here, and the owner's answer is the trailer.
+  answers it. Frontmatter and comments, where a marker and its pin are written, are not body
+  prose, and a reflow, a backtick or an inline link's target is no change. The change that
+  adopts Irminsul is told of the foundation docs it adds. A hint, since an agent cannot
+  honestly answer a certain finding here, and the owner's answer is the trailer.
 - **A gate file is sealed whole.** A file under `.github/workflows/`, or an `action.yml` or
   `action.yaml` anywhere, whose text mentions irminsul at the merge base or the head is a gate
   file. Adding, deleting, renaming or editing one is `diff-integrity/gate-file-changed`,
@@ -160,3 +161,6 @@ exit status cannot be listed.
 - 2026-12-28: The rule of [A change to the foundation asks for the owner's sign-off](../rfcs/a-change-to-the-foundation-asks-for-the-owners-sign-off.md)
   joins the Decision with its implementation, and covers a foundation doc deleted or moved
   out of the layer, as a deleted doc's declarations are judged removed.
+- 2026-12-28: The foundation rule's body prose leaves out comments, where a marker is written,
+  so a new or retargeted anchor is no change. The change that adopts Irminsul is told of the
+  foundation docs it adds, as the accepted requirement reads.

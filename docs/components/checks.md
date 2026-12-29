@@ -244,11 +244,14 @@ A base configuration that does not load is read back through its history. `_base
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_line_above_a_rule_does_not_hide_a_rewrite_of_the_decision @sha256:54c9f79c1dc5 -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_on_the_decision_heading_does_not_hide_a_rewrite_of_the_decision @sha256:5c48c08fe84e -->
 
-`diff-integrity/foundation-changed` compares the body of each doc in the foundation layer at the merge base with where the change ends. `_foundation_changes` reads both through `_body_wording`, the reading `decision-rewritten` gives a `## Decision`, so frontmatter, anchors' pins, white space, backticks and an inline link's target are left out. A doc added, deleted, or moved into or out of the layer is reported; a rename inside the layer is read at its old path.
+`diff-integrity/foundation-changed` compares the body of each doc in the foundation layer at the merge base with where the change ends. `_foundation_changes` reads both through `_body_wording`, which leaves out frontmatter and comments, so an anchor added, retargeted or re-pinned is no change, and then, as `decision-rewritten` does, white space, backticks and an inline link's target. A doc added, deleted, or moved into or out of the layer is reported, the docs the change that adopts Irminsul adds among them. A rename inside the layer, once git sees it, is read at its old path, and a doc written where the renamed one was is compared with what the base held there.
+<!-- anchor: tests/test_diff_integrity.py#test_prose_put_inside_a_comment_is_reported @sha256:6000a58014f6 -->
+<!-- anchor: tests/test_diff_integrity.py#test_adopting_irminsul_reports_each_foundation_doc_it_adds @sha256:ef510aa3901a -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_doc_written_where_a_renamed_foundation_doc_was_is_reported @sha256:4ddac290d4a8 -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_narrowed_non_goal_is_a_hint_naming_the_doc @sha256:16660e2f1c60 -->
-<!-- anchor: tests/test_diff_integrity.py#test_an_edit_that_leaves_the_body_prose_is_not_reported @sha256:7a4ccbeb1edf -->
-<!-- anchor: tests/test_diff_integrity.py#test_a_new_foundation_doc_is_reported @sha256:49cc444a832d -->
-<!-- anchor: tests/test_diff_integrity.py#test_a_deleted_foundation_doc_is_reported @sha256:e0b1b1f7746d -->
+<!-- anchor: tests/test_diff_integrity.py#test_an_edit_that_leaves_the_body_prose_is_not_reported @sha256:dfb739113630 -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_new_foundation_doc_is_reported @sha256:9a5c15bc3e91 -->
+<!-- anchor: tests/test_diff_integrity.py#test_a_deleted_foundation_doc_is_reported @sha256:e9fa665a67bb -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_doc_moved_across_the_foundation_boundary_is_reported @sha256:4d81dbb6c33a -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_foundation_doc_renamed_inside_the_layer_is_not_reported @sha256:583963e538b6 -->
 

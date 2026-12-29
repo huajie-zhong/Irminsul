@@ -170,9 +170,10 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "diff: it was edited, added or deleted, or moved into or out of the layer. The "
         "foundation is what the other docs answer to, so what it says is the owner's to "
         "change, and nothing here judges whether this change is right. Frontmatter, "
-        "pins, white space, backticks and where an inline link points are not read as "
-        "prose, and neither is a rename inside the layer. Undo the change, or, when the "
-        "owner agreed to it, name the doc in a trailer."
+        "comments such as an anchor or a claim marker, white space, backticks and "
+        "where an inline link points are not read as prose, and neither is a rename "
+        "inside the layer once git sees it. Undo the change, or, when the owner agreed "
+        "to it, name the doc in a trailer."
     ),
     CODE_OWNER_CHANGED: (
         "A source file moved from one doc's `describes` to another's, and the doc that "
@@ -349,9 +350,7 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
         "a changed decision needs a superseding record, unless an accepted RFC already made "
         "it; if this only corrects the wording or carries out that RFC, add this trailer"
     ),
-    CODE_FOUNDATION_CHANGED: Answer.trailer(
-        "if the owner agreed to this change of the foundation, add this trailer and say why"
-    ),
+    CODE_FOUNDATION_CHANGED: Answer.trailer("once the owner agreed, add this trailer and say why"),
     CODE_OWNER_CHANGED: Answer.trailer(
         "if you re-read each sentence of this doc that still names the file and it is right, "
         "add this trailer"
@@ -599,11 +598,7 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
             base_ref,
         )
     )
-    out.extend(
-        _foundation_changes(
-            sealing, config, changed, renames, renamed_from, before, after, base_ref
-        )
-    )
+    out.extend(_foundation_changes(sealing, config, changed, renamed_from, before, after, base_ref))
     out.extend(_owner_changes(graph, changed, base, base_ref, _read, after))
     head_text = after(CONFIG_FILENAME)
     head_config = parsed_config(head_text) if head_text is not None else IrminsulConfig()
@@ -753,7 +748,6 @@ def _foundation_changes(
     sealing: IrminsulConfig,
     config: IrminsulConfig,
     changed: frozenset[str],
-    renames: dict[str, str],
     renamed_from: dict[str, str],
     before: Callable[[str], str | None],
     after: Callable[[str], str | None],
@@ -768,8 +762,6 @@ def _foundation_changes(
 
     out: list[Finding] = []
     for path in sorted(changed):
-        if renames.get(path) in changed:
-            continue  # judged once, under the path it moved to
         old_path = renamed_from.get(path, path)
         old = before(old_path) if doc_in_layer(old_path, sealing) else None
         new = after(path) if doc_in_layer(path, sealing, config) else None
@@ -790,7 +782,7 @@ def _foundation_changes(
                 Severity.warning,
                 named,
                 f"`{named}` {how} since {base_ref}",
-                "undo the change unless the owner agreed to it",
+                "ask the owner whether this change of the foundation stands, and undo it if not",
                 subject=named,
                 about=(old_path, path),
             )
@@ -1811,9 +1803,11 @@ def _decision_wording(text: str | None) -> str | None:
 
 
 def _body_wording(text: str) -> str:
-    """The body of a doc's text, without its frontmatter and its anchors' pins, read as
-    `_wording` reads it."""
-    return _wording(file_body(without_anchor_pins(text)).text)
+    """The body of a doc's text, without its frontmatter and its comments, which is where
+    a marker and its pin are written, read as `_wording` reads it."""
+    layout = file_body(text).layout
+    lines = range(1, len(layout.lines) + 1)
+    return _wording("\n".join(layout.without_comments(number) for number in lines))
 
 
 def _wording(markdown: str) -> str:

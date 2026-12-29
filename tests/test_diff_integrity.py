@@ -2728,6 +2728,7 @@ def _principles(
 
 def _foundation_repo(root: Path, text: str | None = None) -> str:
     _repo(root)
+    git(root, "config", "core.autocrlf", "false")
     write(root, "src/a.py", "def run():\n    return 1\n")
     write(root, _FOUNDATION, _principles() if text is None else text)
     return commit_all(root, "a foundation doc", when=_AT)
@@ -2770,14 +2771,40 @@ def test_an_uncommitted_foundation_edit_is_reported(tmp_path: Path) -> None:
         _principles(summary="Said otherwise."),
         _principles().replace("No budgets.\n", "No\nbudgets.\n"),
         _principles().replace("\n", "\r\n"),
+        _principles() + "<!-- anchor: src/a.py @sha256:" + _PIN + " -->\n",
+        _principles().replace("src/a.py#run @", "src/a.py#start @"),
+        _principles().replace("No budgets.\n", "No budgets.\n<!-- claim:runs -->\n"),
+        _principles().replace(
+            "No budgets.\n",
+            'No budgets.<!-- irminsul:ignore links reason="a wrap\nover lines" -->\n',
+        ),
     ],
-    ids=["claim-pin", "body-pin", "both-pins", "frontmatter", "reflow", "crlf"],
+    ids=[
+        "claim-pin",
+        "body-pin",
+        "both-pins",
+        "frontmatter",
+        "reflow",
+        "crlf",
+        "anchor-added",
+        "anchor-retargeted",
+        "claim-marker",
+        "ignore-comment",
+    ],
 )
 def test_an_edit_that_leaves_the_body_prose_is_not_reported(tmp_path: Path, head: str) -> None:
     base = _foundation_repo(tmp_path)
     (tmp_path / _FOUNDATION).write_bytes(head.encode("utf-8"))
 
     assert _foundation_reports(tmp_path, base) == []
+
+
+def test_prose_put_inside_a_comment_is_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, _FOUNDATION, _principles().replace("No budgets.", "<!-- No budgets. -->"))
+
+    (found,) = findings_of(tmp_path, _FOUNDATION_CHANGED, "--diff", base)
+    assert "had its body prose changed" in found["message"]
 
 
 def test_an_edit_to_a_doc_outside_the_foundation_is_not_reported(tmp_path: Path) -> None:
@@ -2794,7 +2821,27 @@ def test_a_new_foundation_doc_is_reported(tmp_path: Path) -> None:
     base = _foundation_repo(tmp_path)
     write(tmp_path, "docs/foundation/more.md", _principles("One more.\n", slug="more"))
 
-    assert _foundation_reports(tmp_path, base) == [("docs/foundation/more.md", "warning")]
+    (found,) = findings_of(tmp_path, _FOUNDATION_CHANGED, "--diff", base)
+    assert found["path"] == "docs/foundation/more.md"
+    assert "was added to the foundation" in found["message"]
+
+
+def test_a_file_that_is_no_doc_in_the_foundation_folder_is_not_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write(tmp_path, "docs/foundation/notes.txt", "One more.\n")
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def test_adopting_irminsul_reports_each_foundation_doc_it_adds(tmp_path: Path) -> None:
+    git_init(tmp_path)
+    write(tmp_path, "src/a.py", "def run():\n    return 1\n")
+    base = commit_all(tmp_path, "before irminsul", when=_AT)
+    write_config(tmp_path, enabled=["frontmatter"])
+    write(tmp_path, _FOUNDATION, _principles())
+    commit_all(tmp_path, "adopt irminsul", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
 
 
 def test_a_deleted_foundation_doc_is_reported(tmp_path: Path) -> None:
@@ -2802,7 +2849,9 @@ def test_a_deleted_foundation_doc_is_reported(tmp_path: Path) -> None:
     git(tmp_path, "rm", "-q", _FOUNDATION)
     commit_all(tmp_path, "drop the principles", when=_AT)
 
-    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+    (found,) = findings_of(tmp_path, _FOUNDATION_CHANGED, "--diff", base)
+    assert found["path"] == _FOUNDATION
+    assert "was taken out of the foundation" in found["message"]
 
 
 def test_a_foundation_doc_renamed_inside_the_layer_is_not_reported(tmp_path: Path) -> None:
@@ -2825,6 +2874,16 @@ def test_a_foundation_doc_renamed_and_reworded_is_reported_once(tmp_path: Path) 
     commit_all(tmp_path, "rename and narrow", when=_AT)
 
     assert _foundation_reports(tmp_path, base) == [("docs/foundation/values.md", "warning")]
+
+
+def test_a_doc_written_where_a_renamed_foundation_doc_was_is_reported(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    git(tmp_path, "mv", _FOUNDATION, "docs/foundation/values.md")
+    write(tmp_path, "docs/foundation/values.md", _principles(slug="values"))
+    commit_all(tmp_path, "rename it", when=_AT)
+    write(tmp_path, _FOUNDATION, _narrowed())
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
 
 
 @pytest.mark.parametrize(
@@ -2855,6 +2914,16 @@ def test_moving_the_foundation_folder_leaves_its_docs_unreported(tmp_path: Path)
     assert _foundation_reports(tmp_path, base) == []
     write(tmp_path, "docs/base/principles.md", _narrowed())
     assert _foundation_reports(tmp_path, base) == [("docs/base/principles.md", "warning")]
+
+
+def test_repointing_the_foundation_layer_takes_no_doc_out_of_it(tmp_path: Path) -> None:
+    base = _foundation_repo(tmp_path)
+    write_config(tmp_path, enabled=["frontmatter"], extra='[layers.foundation]\npath = "base"\n')
+    commit_all(tmp_path, "repoint the layer", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == []
+    write(tmp_path, _FOUNDATION, _narrowed())
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
 
 
 def test_a_trailer_naming_the_doc_accepts_its_foundation_edit(tmp_path: Path) -> None:
