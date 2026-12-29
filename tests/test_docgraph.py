@@ -287,6 +287,7 @@ def test_a_run_reads_each_guidance_file_once(
 
     assert calls == 1
     assert graph.guidance_files is graph.guidance_files
+    assert graph.guidance_and_history_files is graph.guidance_and_history_files
 
 
 def test_a_guidance_file_carries_its_links_and_why_it_would_not_read(tmp_path: Path) -> None:
@@ -304,4 +305,17 @@ def test_a_guidance_file_carries_its_links_and_why_it_would_not_read(tmp_path: P
     assert [(link.href, link.line, link.target, link.anchor) for link in readme.links] == [
         ("#tool", 3, "", "tool"),
         ("docs/x.md#y", 3, "docs/x.md", "y"),
+    ]
+
+
+def test_a_history_file_is_marked_and_left_out_of_the_guidance_files(tmp_path: Path) -> None:
+    write_config(tmp_path)
+    for name in ("CHANGELOG.md", "README.md"):
+        (tmp_path / name).write_text("# Top\n", encoding="utf-8")
+    graph = load_graph(tmp_path)
+
+    assert [file.display for file in graph.guidance_files] == ["README.md"]
+    assert [(file.display, file.history) for file in graph.guidance_and_history_files] == [
+        ("CHANGELOG.md", True),
+        ("README.md", False),
     ]

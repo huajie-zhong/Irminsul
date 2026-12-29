@@ -53,6 +53,7 @@ def test_defaults_are_valid() -> None:
     assert cfg.paths.source_includes == []
     assert cfg.paths.source_excludes == []
     assert cfg.paths.honor_gitignore is True
+    assert cfg.paths.history_docs == ["CHANGELOG.md"]
     assert cfg.checks.enabled == list(DEFAULT_CHECKS)
 
 

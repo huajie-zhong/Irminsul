@@ -177,6 +177,10 @@ class Paths(BaseModel):
     extra_docs: list[str] = Field(default_factory=lambda: ["README.md", "AGENTS.md", "CLAUDE.md"])
     """Files outside the doc graph that carry guidance, relative to the repository root;
     a siblings layout may name the code repository's own files through `../`."""
+    history_docs: list[str] = Field(default_factory=lambda: ["CHANGELOG.md"])
+    """Files outside the doc graph that record past releases, such as a changelog, spelled as
+    `extra_docs` spells one. They name removed commands and code on purpose, so they are read
+    for their links alone. A doc or a guidance file named here is still judged as one."""
     sources: list[SourceSpec] = Field(default_factory=list)
     """Git repositories other than this one that `source_roots` or `test_roots` reach into,
     each named so the adoption record can bind an entry to it. Empty in a single-repository
@@ -210,6 +214,23 @@ class Paths(BaseModel):
                         "verified against the wrong repository"
                     )
         return value
+
+    @model_validator(mode="after")
+    def _guidance_or_history(self, info: ValidationInfo) -> Paths:
+        """A config an earlier commit wrote is let through: it may name its changelog as
+        guidance from before `history_docs` existed, and refusing it would leave the change
+        that repairs it with no config to be compared with."""
+        history = {repo_path(name) for name in self.history_docs}
+        both = sorted({repo_path(name) for name in self.extra_docs} & history)
+        if both and not _is_snapshot(info):
+            raise ValueError(
+                f"paths.extra_docs and paths.history_docs both name {', '.join(both)}, and a "
+                "file is read as guidance or as history, not both. Take it out of "
+                "paths.extra_docs to have its links checked and nothing else, or out of "
+                "paths.history_docs to keep it as guidance. When paths.history_docs is not "
+                "set, it names CHANGELOG.md; set it to [] to name no file."
+            )
+        return self
 
     @field_validator("docs_root")
     @classmethod

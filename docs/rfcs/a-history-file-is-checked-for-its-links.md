@@ -70,10 +70,9 @@ Answered by the owner on 2026-10-29:
   files, and each `GuidanceFile` says whether it is history, so links and headings parse
   once. The guidance checks iterate guidance files only.
 - **What reads them.** `links` (`broken-link`, `unknown-anchor`, through
-  `_guidance_file_findings`) and `refs`, whose weak hits include guidance files once the fix
-  on branch `fix/dogfood-notes` lands. Not `code-references`, `retired-references`,
-  `glossary-discipline`, the ignore-comment pass, or `list review`: a history file describes
-  a past release, not the code.
+  `_guidance_file_findings`) and `refs`, whose weak hits include guidance files. Not
+  `code-references`, `retired-references`, `glossary-discipline`, the ignore-comment pass, or
+  `list review`: a history file describes a past release, not the code.
 - **The seal.** `diff-integrity` seals `paths.extra_docs` against narrowing with
   `diff-integrity/extra-doc-removed`; `paths.history_docs` gets the same entry in the config
   seal table, and the code's message names the list the file left.

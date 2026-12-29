@@ -587,6 +587,13 @@ making a feature, a refactor and an RFC-driven change in it.
   early for each line break inside one: a broken link on line 5, after a code span that opens
   on line 3 and closes on line 4, was reported on line 4. A link after a wrapped comment,
   inline tag, link text or image description was reported on the right line already.
+- `links` checks the links of a history file, one that records past releases, for a missing file
+  and a missing heading. The new setting `paths.history_docs` names them and is
+  `["CHANGELOG.md"]` when it is not set, so a changelog that links a removed decision record is
+  now `links/broken-link`. A history file names removed commands and code on purpose, so the
+  checks that judge prose against today's code and `list review` do not read it
+  ([Docs are atoms in six layers, and code has one owner](docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md)).
+  `check --delta` counts a changed history file as a change to judge.
 
 **Queries.**
 - `context --after-edit` counts the findings a change caused by comparing with the merge base
@@ -1049,6 +1056,12 @@ making a feature, a refactor and an RFC-driven change in it.
   inside the repository`, since `docs/../notes` stays inside. A repository that
   holds such a path deletes it or names the folder; `diff-integrity` reads `./components` and
   `components` as one folder, so a respelling reports nothing.
+- A changelog with a broken local link fails `irminsul check`: repair the link, or set
+  `history_docs = []` under `[paths]` to check no history file.
+- A config whose `paths.extra_docs` names `CHANGELOG.md` no longer loads, exit 2, because
+  `paths.history_docs` names it too when it is not set. Take it out of `paths.extra_docs` to have
+  its links checked and nothing else, or set `history_docs = []` to keep it as guidance. Under
+  `--diff` either edit is a finding that prints the trailer to answer it with.
 - Irminsul requires `markdown-it-py` 4.0 or later, up from 3.0, and sets no upper bound: 3.0
   reads a mid-line comment that holds `--`, such as `Text <!-- the --diff flag --> more`, as
   text, so whether a marker in it is read would depend on the installed version. Irminsul cannot be

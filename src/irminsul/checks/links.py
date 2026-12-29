@@ -1,7 +1,8 @@
 """LinksCheck — internal markdown link integrity.
 
-Reads each doc's links from `DocNode.links` and verifies every relative link target
-resolves to an existing file inside the repo. Also validates anchor fragments:
+Reads the links of each doc, and of each guidance and history file outside the doc graph,
+and verifies every relative link target resolves to an existing file inside the repo. Also
+validates anchor fragments:
 same-doc (`#heading`) anchors must match a heading in this doc, cross-doc
 anchors (`path.md#heading`) must match a heading in the target doc. External
 URLs (`http`/`https`/`mailto`/`tel`) are skipped; that's `ExternalLinksCheck`.
@@ -147,14 +148,15 @@ class LinksCheck:
         return out
 
     def _anchors(self, graph: DocGraph, rel: Path) -> set[str] | None:
-        """Heading anchors of a markdown file, from the graph when it is a doc or guidance file."""
+        """Heading anchors of a markdown file, from the graph when the graph read the file."""
         node = graph.by_path.get(rel)
         if node is not None:
             return {h.anchor for h in graph.headings.get(node.id, [])}
         if rel.suffix.lower() != ".md" or graph.repo_root is None:
             return None
         display = rel.as_posix()
-        guidance = next((g for g in graph.guidance_files if g.display == display), None)
+        outside = graph.guidance_and_history_files
+        guidance = next((g for g in outside if g.display == display), None)
         if guidance is not None and guidance.text is not None:
             return {h.anchor for h in guidance.headings}
         try:
@@ -164,13 +166,13 @@ class LinksCheck:
         return {h.anchor for h in headings_of(parse_markdown(text))}
 
     def _guidance_file_findings(self, graph: DocGraph) -> list[Finding]:
-        """Broken local links and anchors in guidance files outside the doc graph.
+        """Broken local links and anchors in the guidance and history files.
 
         A link that starts with `/` is not judged.
         """
         assert graph.repo_root is not None
         out: list[Finding] = []
-        for guidance in graph.guidance_files:
+        for guidance in graph.guidance_and_history_files:
             for link in guidance.links:
                 if is_external(link.href) or link.target.startswith("/"):
                     continue

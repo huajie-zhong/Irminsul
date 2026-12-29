@@ -692,15 +692,15 @@ adds fields to what two checks report, so it is the owner's call.
 
 `base_is_the_working_tree` (`src/irminsul/delta.py`) decides both whether `check --delta` would
 compare a tree with itself and whether `context --after-edit` has a change to judge, from one
-list of watched paths: the docs root, the source roots, the guidance files, `irminsul.toml` and
-the workflows. The two questions have different answers. With only the adoption record changed
-and not committed, `context --after-edit --base-ref HEAD` says the tree is identical to `HEAD`
-and judges no change, though `diff-integrity` judges that record (run on 2026-11-25). A new test
-file no doc owns fails `irminsul check` with `test-ownership/unowned-test` while `check --delta`
-refuses the run as identical to `HEAD`, because `paths.test_roots` is not watched, and deleting
-a file a claim cites as evidence outside those roots, such as `action.yml`, is refused the same
-way (a review, 2026-11-25). Watching the baseline and the adoption record for both was tried
-that day and withdrawn: `--delta` applies no baseline to either side, so a tree that differs
+list of watched paths: the docs root, the source roots, the guidance files, the history files,
+`irminsul.toml` and the workflows. The two questions have different answers. With only the
+adoption record changed and not committed, `context --after-edit --base-ref HEAD` says the tree
+is identical to `HEAD` and judges no change, though `diff-integrity` judges that record (run on
+2026-11-25). A new test file no doc owns fails `irminsul check` with `test-ownership/unowned-test`
+while `check --delta` refuses the run as identical to `HEAD`, because `paths.test_roots` is not
+watched, and deleting a file a claim cites as evidence outside those roots, such as
+`action.yml`, is refused the same way (a review, 2026-11-25). Watching the baseline and the
+adoption record for both was tried that day and withdrawn: `--delta` applies no baseline to either side, so a tree that differs
 only in the baseline compares equal and the run exits 0 having measured nothing, which the
 refusal exists to prevent. The adoption record is different: with one entry removed from it,
 `irminsul check` reports `uniqueness/undocumented-file` while `check --delta` refuses the run as
@@ -1940,20 +1940,14 @@ kept by hand. Carry the dotted name, default and description in the surface item
 (`SurfaceItem`, `src/irminsul/inventory/base.py:26`). Found by the PR 12 design survey on
 2026-10-28.
 
-### `docstrings-and-changelog-links-unchecked`
+### `docstrings-and-status-check-names-unchecked`
 
 PR 12 moved the reasons the docs dropped onto docstrings, and no check reads a docstring: a
 docstring that goes stale is found only by reading, and the survey found about a dozen that
-had. Two other hand-kept statements are unchecked too: the links in `CHANGELOG.md`, which
-`paths.extra_docs` does not name, and the status-check names that
-`docs/foundation/enforcement.md:89` lists as required, which nothing compares with the job
-names in `.github/workflows/ci.yml`. For the check names, derive the line from the
-workflow or compare it with it. Found by the PR 12 design survey on 2026-10-28.
-
-The changelog is not guidance: naming it in `paths.extra_docs` raised 39 findings on
-2026-10-29, every one a removed name a changelog records on purpose. The draft RFC
-`a-history-file-is-checked-for-its-links` (branch `rfc/history-files`) checks its links
-alone.
+had. The status-check names that `docs/foundation/enforcement.md:89` lists as required are
+unchecked too: nothing compares them with the job names in `.github/workflows/ci.yml`. Derive
+the line from the workflow or compare it with it. Found by the PR 12 design survey on
+2026-10-28.
 
 The owner's direction, given on 2026-11-29 with the principle "A doc sentence replaces the
 comment" in `docs/foundation/principles.md`: the docs are to replace docstrings too, and
@@ -1964,6 +1958,15 @@ as it is, and `docs/components/file-writing.md` that the docstrings of `yaml_sca
 `toml_string` say why neither writes a value with `tojson`. A reason moved into a doc
 sentence that points at its function gets the re-check a docstring lacks. A docstring a tool
 prints, as Typer prints a command's for `--help`, is one a tool reads and stays.
+
+### `an-unreadable-history-file-is-skipped-in-silence`
+
+A file of `paths.history_docs` that does not decode as UTF-8, such as a changelog saved as
+Latin-1, is skipped by `links` and by `irminsul refs`, and no finding says so: the run is green
+and none of its links were checked (run on 2026-12-28). A guidance file in that state is
+`retired-references/guidance-unreadable`, certain, from a check that does not read a history
+file. Reporting one takes a new finding code that can fail an upgrade, so it is the owner's
+call.
 
 ### `manifest-table-is-the-working-tree`
 

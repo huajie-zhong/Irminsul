@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import datetime as _dt
 import os
-import posixpath
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -24,6 +23,7 @@ from irminsul.config import (
     LayerName,
     docs_root_prefix,
     layer_of,
+    repo_path,
 )
 from irminsul.frontmatter import (
     DocFrontmatter,
@@ -93,7 +93,7 @@ class DocNode:
 
 @dataclass(frozen=True)
 class GuidanceFile:
-    """A file that carries guidance but is not a doc atom, read once for the graph."""
+    """A guidance file or a history file: no doc atom, and read once for the graph."""
 
     display: str
     """Spelled relative to the repo root, so `../code/README.md` for a sibling repository's."""
@@ -106,6 +106,8 @@ class GuidanceFile:
     """The root of the repository the file lives in, spelled like `display`: what a link in
     it that climbs with `..` is measured against. A link that starts with `/` is not
     judged. None when that repository is not a git checkout, which sets no limit."""
+    history: bool = False
+    """Whether `paths.history_docs` names it, so it is read for its links alone."""
 
     @cached_property
     def layout(self) -> Layout:
@@ -251,7 +253,7 @@ class DocGraph:
         default=None, init=False, repr=False, compare=False
     )
     _git: GitReader | None = field(default=None, init=False, repr=False, compare=False)
-    _guidance_files: list[GuidanceFile] | None = field(
+    _guidance: tuple[list[GuidanceFile], list[GuidanceFile]] | None = field(
         default=None, init=False, repr=False, compare=False
     )
     _adoption: tuple[AdoptionRecord | None, str | None] | None = field(
@@ -262,19 +264,38 @@ class DocGraph:
         """The doc a repo-relative path written in frontmatter names, such as `resolved_by`."""
         return self.by_path.get(declared_path(path))
 
+    def _read_guidance(self) -> tuple[list[GuidanceFile], list[GuidanceFile]]:
+        if self.config is None or self.repo_root is None:
+            return [], []
+        if self._guidance is None:
+            read = [
+                file
+                for file in read_guidance(self.repo_root, self.config)
+                if not (file.history and Path(file.display) in self.by_path)
+            ]
+            self._guidance = [file for file in read if not file.history], read
+        return self._guidance
+
     @property
     def guidance_files(self) -> list[GuidanceFile]:
         """The guidance files outside the doc graph, each read once for this graph.
 
         The README and the agent guides are checked for links, ignore comments, code names,
-        retired wording and review sentences, and each of those reads the same text. Shared,
-        so a reader must not change it.
+        retired wording and review sentences, and each of those reads the same text. A history
+        file is not among them, because it describes a past release: a reader that judges prose
+        against today's code asks here. Shared, so a reader must not change it.
         """
-        if self.config is None or self.repo_root is None:
-            return []
-        if self._guidance_files is None:
-            self._guidance_files = read_guidance(self.repo_root, self.config)
-        return self._guidance_files
+        return self._read_guidance()[0]
+
+    @property
+    def guidance_and_history_files(self) -> list[GuidanceFile]:
+        """The guidance files with the history files `paths.history_docs` names, for a reader
+        of links and for one that asks which files a config names outside the docs.
+
+        A history file that is a doc of this graph is left out, since it is read as the doc.
+        Shared, so a reader must not change it.
+        """
+        return self._read_guidance()[1]
 
     @property
     def source(self) -> SourceTree:
@@ -428,23 +449,33 @@ def guidance_files(repo_root: Path, config: IrminsulConfig) -> list[tuple[str, P
         *(f"{root}/{name}" for name in sorted(EXEMPT_TOPLEVEL_NAMES)),
         config.checks.glossary_discipline.glossary_path,
     ]
+    return sorted(_present(repo_root, candidates).items())
+
+
+def _present(repo_root: Path, candidates: Iterable[str]) -> dict[str, Path]:
+    """The candidates that exist, each once, keyed by its display."""
     out: dict[str, Path] = {}
     for candidate in candidates:
         absolute = repo_root / candidate.replace("\\", "/")
         try:
-            display = os.path.relpath(absolute, repo_root).replace("\\", "/")
+            display = repo_path(os.path.relpath(absolute, repo_root))
         except ValueError:
-            display = absolute.as_posix()
-        display = posixpath.normpath(display)
+            display = repo_path(absolute.as_posix())
         if display not in out and absolute.is_file():
             out[display] = absolute
-    return sorted(out.items())
+    return out
 
 
 def read_guidance(repo_root: Path, config: IrminsulConfig) -> list[GuidanceFile]:
-    """Every guidance file, read; `DocGraph.guidance_files` is the cached way to ask."""
+    """Every guidance file and history file, read; one that is both is guidance.
+
+    `DocGraph.guidance_files` and `DocGraph.guidance_and_history_files` are the cached ways to
+    ask.
+    """
+    guidance = dict(guidance_files(repo_root, config))
+    history = _present(repo_root, config.paths.history_docs)
     out: list[GuidanceFile] = []
-    for display, absolute in guidance_files(repo_root, config):
+    for display, absolute in sorted((history | guidance).items()):
         text: str | None
         unreadable: str | None = None
         try:
@@ -455,7 +486,12 @@ def read_guidance(repo_root: Path, config: IrminsulConfig) -> list[GuidanceFile]
             text, unreadable = None, f"{type(exc).__name__}: {exc}"
         out.append(
             GuidanceFile(
-                display, absolute, text, unreadable, _own_root(repo_root, display, absolute)
+                display,
+                absolute,
+                text,
+                unreadable,
+                _own_root(repo_root, display, absolute),
+                history=display not in guidance,
             )
         )
     return out
@@ -469,7 +505,7 @@ def _own_root(repo_root: Path, display: str, absolute: Path) -> str | None:
     if git_root is None:
         return None
     try:
-        return posixpath.normpath(os.path.relpath(git_root, repo_root.resolve()).replace("\\", "/"))
+        return repo_path(os.path.relpath(git_root, repo_root.resolve()))
     except ValueError:
         return None
 
@@ -482,8 +518,8 @@ def _spelled_from_root(repo_root: Path | None, target: str) -> str:
             rel = os.path.relpath(raw.resolve(), repo_root.resolve())
         except ValueError:
             return target
-        return posixpath.normpath(rel.replace("\\", "/"))
-    return posixpath.normpath(target.replace("\\", "/"))
+        return repo_path(rel)
+    return repo_path(target)
 
 
 def declared_path(path: str) -> Path:
