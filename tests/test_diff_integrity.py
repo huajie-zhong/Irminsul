@@ -2730,7 +2730,8 @@ def _foundation_repo(root: Path, text: str | None = None) -> str:
     _repo(root)
     git(root, "config", "core.autocrlf", "false")
     write(root, "src/a.py", "def run():\n    return 1\n")
-    write(root, _FOUNDATION, _principles() if text is None else text)
+    (root / _FOUNDATION).parent.mkdir(parents=True)
+    (root / _FOUNDATION).write_bytes((text or _principles()).encode("utf-8"))
     return commit_all(root, "a foundation doc", when=_AT)
 
 
