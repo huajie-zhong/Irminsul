@@ -311,7 +311,11 @@ class DocGraph:
         if self._source is None:
             from irminsul.source_tree import SourceTree
 
-            self._source = SourceTree(self.repo_root, self.config)
+            self._source = SourceTree(
+                self.repo_root,
+                self.config,
+                history=lambda: [f.absolute for f in self.guidance_and_history_files if f.history],
+            )
         return self._source
 
     @property

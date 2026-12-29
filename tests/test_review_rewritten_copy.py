@@ -298,6 +298,21 @@ def test_a_history_file_is_not_searched_where_a_source_root_holds_it(
     assert [item["path"] for item in _copies(root, base)] == ["NOTES.md"]
 
 
+@pytest.mark.parametrize("name", ["docs/rfcs/plan.md", "docs/CONTRIBUTING.md"])
+def test_a_doc_or_a_guidance_file_named_as_history_is_still_searched(
+    tmp_path: Path, name: str
+) -> None:
+    _write_repo(tmp_path, paths_extra=f'history_docs = ["{name}"]\n', source_roots=(".",))
+    if name.startswith("docs/rfcs/"):
+        write_doc(tmp_path, name, doc_id="plan", body=f"{PROSE_COPY}\n")
+    else:
+        write(tmp_path, name, f"# Contributing\n\n{PROSE_COPY}\n")
+    base = seed_repo(tmp_path, "seed", when=SEEDED)
+    _rewrite(tmp_path, _guide(NEW, KEPT))
+
+    assert [item["path"] for item in _copies(tmp_path, base)] == [name]
+
+
 def test_words_the_queue_does_not_read_in_a_doc_are_not_searched(tmp_path: Path) -> None:
     summary = f"summary: {PROSE_COPY}"
     _repo(tmp_path, files={PY_FILE: PY_COPY})

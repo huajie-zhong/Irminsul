@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from irminsul.checks import pipeline
 from irminsul.checks.code_references import CodeReferencesCheck
 from irminsul.config import load
@@ -89,6 +91,21 @@ def test_a_name_that_only_a_history_file_in_a_source_root_holds_is_unknown(tmp_p
         ("unknown-env-var", "TOOL_ROOT", "warning"),
         ("unknown-symbol", "old_helper", "warning"),
     ]
+
+
+@pytest.mark.parametrize("name", ["docs/components/usage.md", "docs/CONTRIBUTING.md"])
+def test_a_doc_or_a_guidance_file_named_as_history_is_still_searched(
+    tmp_path: Path, name: str
+) -> None:
+    root = _repo(tmp_path, "See the guide.")
+    write_config(root, project_name="tool", source_roots=["."])
+    write(root, name, "---\nid: usage\ntitle: Usage\nstatus: stable\n---\n\nCall `old_helper()`.\n")
+    assert _found(root) == []
+
+    write_config(
+        root, project_name="tool", source_roots=["."], extra=f'history_docs = ["{name}"]\n'
+    )
+    assert _found(root) == []
 
 
 def test_dead_commands_and_options_are_errors_and_calls_are_hints(tmp_path: Path) -> None:

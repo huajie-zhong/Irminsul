@@ -148,6 +148,12 @@ when the list does not name it.
   record retires `list orphans`
 - **THEN** the run reports `retired-references/retired-reference` for that doc
 
+#### Scenario: A source root covers a doc named as history
+- **WHEN** a source root covers the docs, and `paths.history_docs` names a doc of the graph or
+  `docs/CONTRIBUTING.md`
+- **THEN** `code-references` and `list review` search that file for words, as they do when the
+  list does not name it
+
 ### Requirement: Refs lists a history file's links
 ID: refs-lists-history-file-links
 Provenance: code

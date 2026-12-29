@@ -8,6 +8,7 @@ to a long-running MCP server — builds a new tree and reads the repository agai
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from functools import cached_property
 from pathlib import Path
 
@@ -20,11 +21,19 @@ from irminsul.inventory.base import SourceReader, SurfaceItem
 
 
 class SourceTree(SourceReader):
-    def __init__(self, repo_root: Path, config: IrminsulConfig) -> None:
+    def __init__(
+        self,
+        repo_root: Path,
+        config: IrminsulConfig,
+        history: Callable[[], Iterable[Path]] = tuple,
+    ) -> None:
+        """`history` gives the files read as history. Which those are depends on the docs,
+        which only a graph knows, so a tree built without one searches every walked file."""
         super().__init__(lambda: [path for path, _ in self.files])
         self._surfaces: dict[tuple[str, tuple[str, ...]], tuple[SurfaceItem, ...]] = {}
         self.repo_root = repo_root
         self.config = config
+        self.history = history
 
     @cached_property
     def walk(self) -> SourceWalkResult:
@@ -37,12 +46,10 @@ class SourceTree(SourceReader):
 
     @cached_property
     def searched_files(self) -> list[tuple[Path, str]]:
-        """The walked files a search for words reads. A history file a source root holds is
-        left out, because it names removed code on purpose and is read for its links alone."""
-        history = {
-            (self.repo_root / name.replace("\\", "/")).resolve()
-            for name in self.config.paths.history_docs
-        }
+        """The walked files a search for words reads. A file read as history is left out
+        where a source root holds it, because it names removed code on purpose and is read
+        for its links alone."""
+        history = {path.resolve() for path in self.history()}
         return [(path, display) for path, display in self.files if path not in history]
 
     @cached_property
