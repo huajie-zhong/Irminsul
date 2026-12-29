@@ -73,7 +73,7 @@ def path_exists(graph: DocGraph, path: Path) -> bool:
     The disk answers under a place `_repositories` gives no repository, for a path outside
     every place where the project is one of those, and where git cannot read the repository.
     """
-    assert graph.repo_root is not None
+    path = _past_links(graph, path)
     if graph.source.holds(path):
         return True
     places = _repositories(graph)
@@ -83,6 +83,26 @@ def path_exists(graph: DocGraph, path: Path) -> bool:
         return not _git_holds_project(graph) and path.exists()
     listed = None if places.get(place, place) is None else git_lists(graph.git, path, own)
     return path.exists() if listed is None else listed
+
+
+def _past_links(graph: DocGraph, path: Path) -> Path:
+    """`path`, with what a link leads to in place of the link, where the config spells the way
+    to a source or test root outside the project through it."""
+    assert graph.repo_root is not None and graph.config is not None
+    root = graph.repo_root.resolve()
+    paths = graph.config.paths
+
+    def find() -> dict[Path, Path]:
+        spelled = [
+            Path(os.path.normpath(root / entry))
+            for entry in (*paths.source_roots, *paths.test_roots)
+            if external_roots(root, [entry])
+        ]
+        return {at: at.resolve() for way in spelled for at in (way, *way.parents)}
+
+    leads = graph.git.remember(("ways-to-external-roots", os.fspath(root)), find)
+    at = nearest(path, leads)
+    return path if at is None else leads[at] / path.relative_to(at)
 
 
 def _git_holds_project(graph: DocGraph) -> bool:

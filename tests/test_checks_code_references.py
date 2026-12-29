@@ -19,6 +19,7 @@ from .conftest import (
     git,
     git_init,
     line_of,
+    link_folder,
     load_graph,
     replace_text,
     run_check,
@@ -860,6 +861,48 @@ def test_a_sibling_folder_in_another_letter_case_is_not_named(tmp_path: Path) ->
     commit_all(code)
 
     assert _paths(root) == ["../CODE/README.md"]
+
+
+@pytest.mark.parametrize("link", ["code", "code/src"])
+def test_a_configured_root_is_reached_through_the_link_the_config_spells(
+    tmp_path: Path, link: str
+) -> None:
+    """A docs worktree reaches the checkout beside the main one through such a link."""
+    root = _repo(
+        tmp_path / "docs-repo",
+        "See `../code/src/core.py`, `core.py`, `../code/src/data.json`, "
+        "`../code/src/built.json` and `../CODE/src/core.py`.",
+    )
+    write_config(root, project_name="tool", source_roots=["src", "../code/src"])
+    git_init(root)
+    commit_all(root)
+    code = tmp_path / "elsewhere" / "code"
+    write(code, ".gitignore", "built.json\n")
+    write(code, "src/core.py", "x = 1\n")
+    write(code, "src/data.json", "{}\n")
+    git_init(code)
+    commit_all(code)
+    write(code, "src/built.json", "{}\n")
+    link_folder(tmp_path / link, tmp_path / "elsewhere" / link)
+
+    assert _paths(root) == ["../CODE/src/core.py", "../code/src/built.json"]
+
+
+def test_a_sibling_repository_behind_a_link_lists_its_files_outside_the_configured_root(
+    tmp_path: Path,
+) -> None:
+    root = _repo(tmp_path / "docs-repo", "See `../code/README.md` and `../code/gone.md`.")
+    write_config(root, project_name="tool", source_roots=["src", "../code/src"])
+    git_init(root)
+    commit_all(root)
+    code = tmp_path / "elsewhere"
+    write(code, "README.md", "x\n")
+    write(code, "src/core.py", "x = 1\n")
+    git_init(code)
+    commit_all(code)
+    link_folder(tmp_path / "code", code)
+
+    assert _paths(root) == ["../code/gone.md"]
 
 
 @pytest.mark.parametrize("initialise_sibling", [False, True])
