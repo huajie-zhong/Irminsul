@@ -1,6 +1,6 @@
 """Source files whose owning doc a change moved to another doc.
 
-A file's owner is the doc whose `describes` claims it most specifically. When a change
+A file's owner is the doc whose `describes` claims it. When a change
 narrows one doc's claim and adds another's, the file keeps a single owner, so nothing
 reports a duplicate claim, yet the old owner's prose about the file can stay behind.
 """
@@ -12,7 +12,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from irminsul.checks.uniqueness import claims_for, most_specific_claims
+from irminsul.checks.uniqueness import claims_for
 from irminsul.config import docs_root_prefix
 from irminsul.docgraph import DocGraph
 from irminsul.frontmatter_edit import split_frontmatter
@@ -28,9 +28,9 @@ class OwnerMove:
 
 
 def owners(describes: dict[str, list[str]], displays: list[str]) -> dict[str, tuple[str, ...]]:
-    """Each claimed display path's most specific claimants, as sorted doc paths."""
+    """Each claimed display path's claimants, sorted, as `describes` keys them."""
     return {
-        display: tuple(sorted({doc for doc, _, _ in most_specific_claims(found)}))
+        display: tuple(sorted(doc for doc, _ in found))
         for display, found in claims_for(describes.items(), displays).items()
     }
 

@@ -72,8 +72,8 @@ def test_path_mode_aggregates_one_owner(fixture_repo: FixtureRepo) -> None:
     assert report.next_actions[-1].command == "irminsul context --after-edit"
 
 
-def test_path_mode_prefers_most_specific_claim(fixture_repo: FixtureRepo) -> None:
-    repo = fixture_repo("specificity")
+def test_path_mode_names_the_doc_that_claims_each_file(fixture_repo: FixtureRepo) -> None:
+    repo = fixture_repo("component-folder")
     config = _config(repo)
 
     routed = build_context_report(

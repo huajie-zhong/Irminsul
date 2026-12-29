@@ -272,19 +272,6 @@ what a sealed record is, read by each check, would end the three readings. Each 
 check reports, so it is the owner's call. A fourth reading, `forbidden-synonym` reading an
 implemented RFC, ended on 2026-12-11 as the owner chose for `unlinked-term`.
 
-### `the-glossary-fix-waits-in-two-places`
-
-Task T11 of `every-warning-hint-has-an-answer` says to link the remaining glossary terms
-with `irminsul fix --confirm`. On 2026-12-09 that was done in 25 docs, and six findings
-of `glossary-discipline/unlinked-term` were left, each at info. Four are closed: the
-detector and the fixer both pass over an implemented RFC, and the owner's word let the
-fix link the three terms in `docs/foundation/anti-patterns.md` and
-`docs/foundation/principles.md`. Two are uses of "specificity", in
-`docs/rfcs/a-source-file-has-one-claim.md` and in the Decision of
-`docs/decisions/docs-are-atoms-in-six-layers-and-code-has-one-owner.md`: that accepted RFC
-deletes the glossary entry, so a link written now breaks when it lands. Until then the fix
-stays held for those two.
-
 ### `the-sentence-reader-splits-table-rows-by-hand`
 
 `prose_sentences` in `src/irminsul/sentences.py` reads a table row on its own: a line that
@@ -1054,21 +1041,24 @@ means, in `resolve_owns_tests`, so that every reader names it at once. Either ch
 answers another question, which docs to read when a test changes, and matches a pattern or a
 directory on purpose, so `resolve_owns_tests` does not serve it.
 
-### `context-gives-a-recorded-test-no-useful-next-step-in-two-cases`
+### `a-pattern-that-does-not-compile-ends-the-run`
 
-Found by the review of the test-ownership change on 2026-12-10. `irminsul context` now
-warns before an edit to a recorded test that no `owns_tests:` entry names, but not in two
-cases. A tie: two docs claim `src/*.py`, the adoption record holds `src/test_x.py`, and no
-entry names it; `context src/test_x.py` prints "ambiguous ownership" with no note, since
-the note is withheld whenever there are candidates (`src/irminsul/context.py`, the code
-that builds `UnmatchedPath.recorded_debt`), and its docstring's "owned as far as
-`diff-integrity` is concerned" is no longer true of a test, yet `check --diff` on an edit
-fails `diff-integrity/adoption-debt-touched` (the repository already fails
-`uniqueness/duplicate-claim` there, so it is rare). And the next action an unmatched test
-brings is `irminsul list undocumented --all`, which never lists a test and printed
+A `describes:` entry gitignore cannot read, such as `"!"` or one that ends in a backslash, ends
+`irminsul check` in a `GitIgnorePatternError` traceback from `claims_for` in
+`src/irminsul/checks/uniqueness.py` (run on 2026-12-28; it did so before exclusions too), and an
+inverted range such as `src/[z-a].py` in a `PatternError`. `test_reference_spec` in
+`src/irminsul/declared_tests.py` already has the rule for a test entry: one that does not
+compile matches nothing. With the same reading, `globs/empty-describes-pattern` would report a
+glob that does not compile; an entry that starts with `!` and does not compile would exclude
+nothing and go unreported, as one that matches nothing does.
+
+### `context-sends-an-unmatched-test-to-a-list-of-source`
+
+Found by the review of the test-ownership change on 2026-12-10. The next action an unmatched
+test brings is `irminsul list undocumented --all`, which never lists a test and printed
 "(none)" in a Go repository (`_has_unowned_source` in `src/irminsul/context.py`); the same
-happened on `main` for a colocated test no doc claims. Each changes what `context` prints,
-so it is the owner's call.
+happened on `main` for a colocated test no doc claims. A different action changes what
+`context` prints, so it is the owner's call.
 
 ### `a-recorded-test-still-gets-the-ungoverned-test-file-hint`
 
@@ -1271,7 +1261,7 @@ out, and each time the claim went unasked:
 change needed also wrote 60 glossary links into 40 files, stable decision records among them,
 and had to restore `docs` and redo its edits (PR 10c lane, 2026-10-28). On 2026-11-25 a clean
 tree holds 33 such fixes, every one a glossary link for an info finding; since 2026-12-09,
-when the terms were linked, it holds the two of `the-glossary-fix-waits-in-two-places`.
+when the terms were linked, it holds none.
 Let `--confirm` leave info-level fixes alone unless `--only` names their check, or apply
 only the fixes in the files the change touched. The other half of this entry, the held fixes printed one line each, was
 closed on 2026-10-31: `fix` prints one summary line and `--dry-run --confirm` lists them.

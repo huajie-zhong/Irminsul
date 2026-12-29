@@ -74,6 +74,21 @@ making a feature, a refactor and an RFC-driven change in it.
   which is now `--written`'s, so edit that step by hand.
 
 **Findings and messages.**
+- `uniqueness/duplicate-claim` is reported for every source file that the `describes:` of two or
+  more docs match, where it was reported only when their patterns were equally specific. A parent
+  that claims `src/**` over a child that claims `src/a.py` is an error now. The message names each
+  doc with its patterns that match, and a suggestion prints the entry that leaves the file out.
+- A `describes:` entry that starts with `!` leaves the files it matches out of its own doc's
+  claim, read in order as the lines of a `.gitignore` are: `"!src/a.py"` after `src/*.py`. It
+  needs its quotes. `globs/empty-describes-pattern` does not report such an entry, and says when a
+  glob matches nothing because the doc's own exclusions leave out what it would.
+- No ranking decides who owns a file: `check --diff`, `context`, `change`, the import checks and
+  `irminsul new component` are each given every doc that claims it. While two do,
+  `irminsul context <path>` gives a result for both and exits 0, where it named the more specific
+  one alone, or neither when they tied, with "ambiguous ownership" and exit 1.
+- `uniqueness/unlinked-overlap` is retired: a link no longer answers an overlap.
+- A file that one doc matches with two equally specific patterns, or that two overlapping
+  `source_roots` both walk, is not reported as claimed twice by that doc.
 - A code span is read as CommonMark reads it, by `code-references`, `inventory-drift`,
   `rfc-structure`, `irminsul anchors --suggest`, the evidence a draft needs to be queued as
   shipped, the glossary's mask, the ignore-comment scan and the linking of a retired name by
@@ -940,6 +955,14 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- A repository whose docs overlap fails `irminsul check` after the upgrade, with one
+  `uniqueness/duplicate-claim` per file. For each, decide which doc keeps the file and narrow
+  every other claim on it: name the files that doc keeps, or add after its glob the entry the
+  suggestion prints, or one for a whole folder, such as `"!src/routing/**"`. A doc that gave a file
+  up and still names it is then warned about by `check --diff`, as `diff-integrity/owner-changed`,
+  and `irminsul list review --changed` lists each such sentence. An overlap a baseline held is
+  reported again, since its message changed; once it is fixed, `irminsul baseline update` removes
+  the old entry.
 - The hash of a Markdown file that a file-level anchor or a claim's evidence names, and a heading's
   section of one, now keeps an anchor marker it shows in a code span, a code block or its
   frontmatter, pin included, where it read as the words that spell it, so a pin on such a file

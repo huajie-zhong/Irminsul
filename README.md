@@ -72,7 +72,7 @@ Every check is deterministic and makes no LLM call. Each finding has a class: a 
 
 - **Frontmatter validity** — required fields present, enums valid, IDs match filenames
 - **Glob resolution** — every `describes` glob resolves to ≥1 source file
-- **Coverage uniqueness** — every source file is claimed by exactly one most-specific doc
+- **Coverage uniqueness** — every source file is claimed by exactly one doc
 - **Internal link integrity** — no broken `[link](other.md)` references
 - **Schema-leak detection** — no class/type definitions in component docs
 - **Test coverage** — every component doc that claims source declares at least one valid test path

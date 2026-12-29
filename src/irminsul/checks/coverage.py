@@ -6,6 +6,7 @@ from pathlib import Path, PurePosixPath
 from typing import ClassVar
 
 from irminsul.checks.base import Finding, FindingClass, Severity
+from irminsul.checks.globs import inclusions
 from irminsul.declared_tests import classify_test_reference, test_reference_spec
 from irminsul.docgraph import DocGraph, layer_rules
 
@@ -46,7 +47,7 @@ class CoverageCheck:
 
             # Placeholder docs with no describes: claim are not yet covering any
             # source, so requiring tests would be noise. Skip them.
-            if not node.frontmatter.describes:
+            if not inclusions(node.frontmatter.describes):
                 continue
 
             if not node.frontmatter.effective_recommended_tests:

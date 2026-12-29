@@ -42,7 +42,7 @@ components/
 ├── composer.md                # Simple: single file
 ├── interpreter.md
 └── planner/                   # Complex: folder
-    ├── INDEX.md               # folder index doc, explicit files
+    ├── INDEX.md               # folder index doc, its own files
     ├── routing.md             # Subsystem doc, its own slice
     ├── caching.md
     └── error-handling.md
@@ -50,26 +50,28 @@ components/
 
 The folder index doc appears in the components index, claims the component's entry files, and gives the architectural overview. Children describe slices that warrant their own narrative.
 
-## Hierarchical Describes (Specificity Rule)
+## One claim per file
 
-When components are folders, the coverage-uniqueness rule extends to handle nesting: **exactly one *most-specific* doc claims each source file.** Which of two matching patterns is the more specific is defined once, in the [glossary](../GLOSSARY.md#specificity).
+A component folder changes nothing about ownership: **exactly one doc claims each source file.** No ranking decides between two docs whose `describes` match one file. `uniqueness` reports the file as an error until one of them gives it up.
 
-A parent index lists explicit files, never a directory wildcard, so a parent that names one file inside a subfolder is the case this rule resolves:
+A doc gives up one file of its glob with an entry that starts with `!`. Here one file inside the child's subfolder is the parent's:
 
 ```yaml
 # planner/INDEX.md
 describes: [app/planner/plan.py, app/planner/routing/entry.py]
 # planner/routing.md
-describes: [app/planner/routing/*.py]
+describes: [app/planner/routing/*.py, "!app/planner/routing/entry.py"]
 ```
 
-`entry.py` belongs to the parent: its path has four literal segments against the glob's three, so its claim is the more specific one. The child owns every other file under `app/planner/routing/`, and `plan.py` is the parent's alone. Because the two claims overlap on `entry.py`, one doc must link the other, or `uniqueness` reports the overlap between unlinked docs. <!-- irminsul:ignore code-references reason="files of the example layout" -->
+`entry.py` is the parent's, and the child's own list says so. The child owns every other file under `app/planner/routing/`, and a file added there later is the child's with no edit to either doc. <!-- irminsul:ignore code-references reason="files of the example layout" -->
 
-Without the rule, that overlap is a duplicate claim, and the parent could name `entry.py` only if the child dropped its glob and listed every other routing file one by one. The precedent is `.gitignore` and CSS, where the most-specific match wins. From the rule's perspective every source file still has exactly one canonical doc; specificity just picks which one. <!-- irminsul:ignore code-references reason="files of the example layout" -->
+The entries of one doc are read as the lines of a `.gitignore`, where the last one that matches a file decides, so an exclusion comes after the glob it narrows. A file it leaves without an owner is reported as undocumented.
+
+A ranking in which the parent's exact path beats the child's glob would save that entry, and mislead the reader of the child: its glob covers `entry.py`, and nothing in the doc says that another one owns it. <!-- irminsul:ignore code-references reason="files of the example layout" -->
 
 ## Parent-Child Consistency in Component Folders
 
-Hierarchical describes solves source-file coverage. It does not solve *fact* consistency: a parent index doc and its children can both be currently aligned with their source paths while saying contradictory things about overlapping concerns. Nothing that compares a doc with its sources catches this.
+One claim per file solves source-file coverage. It does not solve *fact* consistency: a parent index doc and its children can both be currently aligned with their source paths while saying contradictory things about overlapping concerns. Nothing that compares a doc with its sources catches this.
 
 ### The Doctrine (Primary Principle)
 

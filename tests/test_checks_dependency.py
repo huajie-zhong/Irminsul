@@ -11,7 +11,7 @@ from irminsul.checks.dependency_check import DependencyCheck, SourceOwnership, r
 from irminsul.config import find_config, load
 from irminsul.docgraph import build_graph
 
-from .conftest import run_check, write_config
+from .conftest import component_doc, run_check, write, write_config
 
 
 def _findings(repo: Path) -> list:
@@ -117,23 +117,36 @@ def _ownership(repo: Path) -> SourceOwnership:
     return resolve_ownership(build_graph(repo, load(find_config(repo))))
 
 
-def test_owner_of_answers_for_every_spelling_of_an_owned_file(tmp_path: Path) -> None:
+def test_owners_of_answers_for_every_spelling_of_an_owned_file(tmp_path: Path) -> None:
     files = {"src/pkg/__init__.py": "", "src/pkg/a.py": "x = 1\n", "src/pkg/b.py": "x = 1\n"}
     repo = _two_docs(tmp_path, files, "src/pkg/a.py", "src/pkg/b.py")
     ownership = _ownership(repo)
-    assert ownership.owner_of(repo / "src" / "pkg" / "b.py") == "b"
-    assert ownership.owner_of(repo / "src" / "pkg" / ".." / "pkg" / "b.py") == "b"
-    assert ownership.owner_of(repo / "src" / "pkg" / "a.py") == "a"
+    assert ownership.owners_of(repo / "src" / "pkg" / "b.py") == ("b",)
+    assert ownership.owners_of(repo / "src" / "pkg" / ".." / "pkg" / "b.py") == ("b",)
+    assert ownership.owners_of(repo / "src" / "pkg" / "a.py") == ("a",)
 
 
-def test_owner_of_is_none_for_a_file_that_is_not_there_or_not_owned(tmp_path: Path) -> None:
+def test_owners_of_is_empty_for_a_file_that_is_not_there_or_not_owned(tmp_path: Path) -> None:
     files = {"src/pkg/__init__.py": "", "src/pkg/a.py": "x = 1\n", "src/pkg/b.py": "x = 1\n"}
     repo = _two_docs(tmp_path, files, "src/pkg/a.py", "src/pkg/b.py")
     ownership = _ownership(repo)
-    assert ownership.owner_of(repo / "src" / "pkg" / "missing.py") is None
-    assert ownership.owner_of(repo / "src" / "pkg" / "__init__.py") is None
-    assert ownership.owner_of(repo / "src" / "nothing" / "__init__.py") is None
-    assert ownership.owner_of(repo / "src" / "pkg" / "missing.py") is None
+    assert ownership.owners_of(repo / "src" / "pkg" / "missing.py") == ()
+    assert ownership.owners_of(repo / "src" / "pkg" / "__init__.py") == ()
+    assert ownership.owners_of(repo / "src" / "nothing" / "__init__.py") == ()
+    assert ownership.owners_of(repo / "src" / "pkg" / "missing.py") == ()
+
+
+def test_an_import_of_a_file_two_docs_claim_backs_a_dependency_on_either(tmp_path: Path) -> None:
+    files = {
+        "src/pkg/__init__.py": "",
+        "src/pkg/a.py": "import pkg.b\n",
+        "src/pkg/b.py": "x = 1\n",
+    }
+    repo = _two_docs(tmp_path, files, "src/pkg/a.py", "src/pkg/b.py")
+    write(repo, "docs/components/aa.md", component_doc("aa", "src/pkg/b.py"))
+
+    assert _ownership(repo).owners_of(repo / "src" / "pkg" / "b.py") == ("aa", "b")
+    assert _findings(repo) == []
 
 
 def test_a_file_symlink_backs_the_dependency_on_what_it_points_at(tmp_path: Path) -> None:
@@ -189,6 +202,6 @@ def test_a_source_root_beside_the_docs_repo_still_reports_a_missing_import(
     ]
 
 
-def test_owner_of_names_a_file_in_a_source_root_beside_the_docs_repo(tmp_path: Path) -> None:
+def test_owners_of_names_a_file_in_a_source_root_beside_the_docs_repo(tmp_path: Path) -> None:
     repo = _docs_repo_beside_code(tmp_path, "import json\n")
-    assert _ownership(repo).owner_of(tmp_path / "code" / "src" / "pkg" / "b.py") == "b"
+    assert _ownership(repo).owners_of(tmp_path / "code" / "src" / "pkg" / "b.py") == ("b",)

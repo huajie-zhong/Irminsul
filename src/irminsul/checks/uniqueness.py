@@ -1,17 +1,15 @@
-"""UniquenessCheck — every source file is claimed by exactly one most-specific doc.
+"""UniquenessCheck — a source file is claimed by one doc.
 
-Two docs claiming the same files at the same specificity is an error (silent
-duplication). A source file in a covered directory that no doc claims is an
-error (silent omission): documentation that covers a directory covers its code.
-A child doc claiming a narrower glob wins over a parent's broader claim — that's
-the most-specific-match rule, and it's what lets `planner/INDEX.md` say
-`describes: [app/planner/**]` while `planner/routing.md` adds
-`describes: [app/planner/routing/*.py]` without either docking the other.
+A file that two docs' `describes:` match is an error (silent duplication): a reader of either
+doc cannot tell that the other describes it too, so the broader claim is narrowed, or leaves
+the file out with an entry that starts with `!`. A source file in a covered directory that no
+doc claims is an error too (silent omission): documentation that covers a directory covers its
+code.
 """
 
 from __future__ import annotations
 
-from collections import defaultdict
+import re
 from collections.abc import Iterable, Sequence
 from functools import cache
 from pathlib import Path
@@ -20,7 +18,8 @@ from typing import ClassVar
 from pathspec import GitIgnoreSpec
 
 from irminsul.adoption import recorded_debt
-from irminsul.checks.base import Answer, CheckFlag, Finding, FindingClass, Severity
+from irminsul.checks.base import CheckFlag, Finding, FindingClass, Severity
+from irminsul.checks.globs import inclusions
 from irminsul.config import IrminsulConfig
 from irminsul.declared_tests import governed_as_test
 from irminsul.docgraph import DocGraph, DocNode
@@ -56,58 +55,46 @@ def omitted_from_source_ownership(display: str, config: IrminsulConfig | None) -
     return config is not None and governed_as_test(display, config)
 
 
-def specificity(pattern: str) -> tuple[int, int, int]:
-    """Higher tuple = more specific. Compared lexicographically.
-
-    Components:
-    - count of literal (no-wildcard) path segments — exact paths beat globs
-    - total path depth — deeper claims beat shallower
-    - negated wildcard-character count — fewer wildcards beats more
-    """
-    parts = pattern.split("/")
-    literal_segments = sum(1 for p in parts if "*" not in p and "?" not in p)
-    depth = len(parts)
-    wildcard_chars = sum(p.count("*") + p.count("?") for p in parts)
-    return (literal_segments, depth, -wildcard_chars)
-
-
-Score = tuple[int, int, int]
-# One `describes` claim on a source file: (doc, pattern, specificity score).
-Claim = tuple[DocNode, str, Score]
+# One doc's `describes` claim on a source file: the doc, and its patterns that match the file.
+Claim = tuple[DocNode, tuple[str, ...]]
 
 CODE_DUPLICATE_CLAIM = "uniqueness/duplicate-claim"
 CODE_UNDOCUMENTED_FILE = "uniqueness/undocumented-file"
-CODE_UNLINKED_OVERLAP = "uniqueness/unlinked-overlap"
 
 
 def claims_for[K](
-    describes: Iterable[tuple[K, Sequence[str]]], displays: Sequence[str]
-) -> dict[str, list[tuple[K, str, Score]]]:
-    """Each matched display's claims, `(owner, pattern, specificity)`, in owner then pattern
-    order.
+    declared: Iterable[tuple[K, Sequence[str]]], displays: Iterable[str]
+) -> dict[str, list[tuple[K, tuple[str, ...]]]]:
+    """Each claimed display's claimants, in the order `declared` gives them, each once with
+    its patterns that match the display.
 
-    The single place a `describes` pattern is matched for ownership, so "who owns this
-    file?" has exactly one answer whoever asks it: the uniqueness check, `irminsul list
-    undocumented`, the co-change and import checks, `context`, and the ownership a change
-    moved. An owner is whatever the caller keys a doc by — a node, or a doc path read at
-    another ref.
+    An owner's entries are one gitignore list, where the last entry that matches a file
+    decides, so an entry that starts with `!` takes files out of its own owner's claim. An
+    owner is whatever the caller keys a list by: a node, or a doc path read at another ref.
     """
-    out: dict[str, list[tuple[K, str, Score]]] = {}
-    for owner, patterns in describes:
-        for pattern in patterns:
-            spec = GitIgnoreSpec.from_lines([pattern])
-            score = specificity(pattern)
-            for display in spec.match_files(displays):
-                out.setdefault(display, []).append((owner, pattern, score))
+    walked = list(dict.fromkeys(displays))
+    out: dict[str, list[tuple[K, tuple[str, ...]]]] = {}
+    for owner, entries in declared:
+        if not entries:
+            continue
+        including = [(entry, GitIgnoreSpec.from_lines([entry])) for entry in inclusions(entries)]
+        for display in GitIgnoreSpec.from_lines(entries).match_files(walked):
+            patterns = tuple(entry for entry, spec in including if spec.match_file(display))
+            out.setdefault(display, []).append((owner, patterns))
     return out
 
 
-def resolve_claims(graph: DocGraph, displays: Sequence[str]) -> dict[str, list[Claim]]:
-    """Map each claimed display path to its (doc, pattern, specificity) claims, whether or
-    not the source walk would return it."""
-    return claims_for(
-        ((node, node.frontmatter.describes) for node in graph.nodes.values()), displays
-    )
+def resolve_claims(graph: DocGraph, displays: Iterable[str]) -> dict[str, list[Claim]]:
+    """Each claimed display path's claims, ordered by doc path, whether or not the source walk
+    would return it."""
+    nodes = sorted(graph.nodes.values(), key=lambda node: node.path.as_posix())
+    return claims_for(((node, node.frontmatter.describes) for node in nodes), displays)
+
+
+def excluding(path: str) -> str:
+    """The `describes` entry that leaves `path` out of a claim, and no other file."""
+    anchor = "" if "/" in path else "/"
+    return f"!{anchor}" + re.sub(r"[\\*?\[\]]", r"\\\g<0>", path)
 
 
 def source_ownership(graph: DocGraph) -> tuple[list[str], list[str]]:
@@ -129,25 +116,19 @@ def source_ownership(graph: DocGraph) -> tuple[list[str], list[str]]:
     return managed, [display for display in managed if display not in claims]
 
 
-def most_specific_claims[K](claims: Sequence[tuple[K, str, Score]]) -> list[tuple[K, str, Score]]:
-    """The claims at the highest specificity score — the file's owning docs; none for none.
-
-    A broader parent claim is shadowed by a narrower child claim; only a genuine tie at the
-    top score yields more than one owner.
-    """
-    if not claims:
-        return []
-    top_score = max(c[2] for c in claims)
-    return [c for c in claims if c[2] == top_score]
-
-
 class UniquenessCheck:
     name: ClassVar[str] = "uniqueness"
     flags: ClassVar[frozenset[CheckFlag]] = frozenset({CheckFlag.consults_adoption_record})
     explanations: ClassVar[dict[str, str]] = {
         CODE_DUPLICATE_CLAIM: (
-            "Two or more docs claim the same source file at the same specificity, which is "
-            "silent duplication. Narrow one claim's `describes` glob, or remove it."
+            "The `describes` of two or more docs match the same source file, so a reader of "
+            "one doc cannot tell that another describes the file too. Decide which doc owns "
+            "it, then narrow every other claim on it: name the files that doc keeps, or add "
+            "an entry that starts with `!`, which takes the files it matches out of its own "
+            "doc's claim. The entries of one doc are read in gitignore order, so the "
+            "exclusion comes after the glob it narrows, a folder is left out as "
+            "`'!src/app/routing/**'`, and the quotes stay, since YAML reads a bare `!` as a "
+            "tag."
         ),
         CODE_UNDOCUMENTED_FILE: (
             "A source file sits in a doc-covered directory but no doc's `describes` claims "
@@ -158,20 +139,10 @@ class UniquenessCheck:
             "guess: there, every managed file the record does not except needs an owner, "
             "wherever it sits."
         ),
-        CODE_UNLINKED_OVERLAP: (
-            "A doc's `describes` claims files that a broader claim in another doc also "
-            "matches, and neither doc links the other, so a reader of one never finds the "
-            "other and the two can describe the same code twice. Link them, or narrow the "
-            "broader claim."
-        ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
         CODE_DUPLICATE_CLAIM: FindingClass.certain,
         CODE_UNDOCUMENTED_FILE: FindingClass.certain,
-        CODE_UNLINKED_OVERLAP: FindingClass.hint,
-    }
-    answers: ClassVar[dict[str, Answer]] = {
-        CODE_UNLINKED_OVERLAP: Answer.fix("link the two docs, or narrow the broader claim"),
     }
 
     def run(self, graph: DocGraph) -> list[Finding]:
@@ -184,27 +155,30 @@ class UniquenessCheck:
 
         out: list[Finding] = []
 
-        # Tie at most-specific level → silent duplication, error.
         for source_file, claims in claims_by_file.items():
-            top_claims = most_specific_claims(claims)
-            if len(top_claims) > 1:
-                claim_descs = ", ".join(
-                    f"{node.path.as_posix()} (`{pattern}`)" for node, pattern, _ in top_claims
+            if len(claims) < 2:
+                continue
+            claimants = ", ".join(
+                f"{node.path.as_posix()} ({', '.join(f'`{pattern}`' for pattern in patterns)})"
+                for node, patterns in claims
+            )
+            quoted = excluding(source_file).replace("'", "''")
+            out.append(
+                Finding(
+                    check=self.name,
+                    code=CODE_DUPLICATE_CLAIM,
+                    severity=Severity.error,
+                    path=Path(source_file),
+                    message=(
+                        f"source file '{source_file}' is claimed by {len(claims)} docs: {claimants}"
+                    ),
+                    suggestion=(
+                        "keep the file with the doc that should own it and narrow every "
+                        "other claim on it, for example with the `describes` entry "
+                        f"'{quoted}' after its glob, in quotes"
+                    ),
                 )
-                out.append(
-                    Finding(
-                        check=self.name,
-                        code=CODE_DUPLICATE_CLAIM,
-                        severity=Severity.error,
-                        path=Path(source_file),
-                        message=(
-                            f"source file '{source_file}' is claimed at the same "
-                            f"specificity by: {claim_descs}"
-                        ),
-                    )
-                )
-
-        out.extend(self._unlinked_overlaps(graph, claims_by_file))
+            )
 
         # Covered directories: parents of every claimed file.
         covered_dirs = _covered_dirs(claims_by_file.keys())
@@ -247,48 +221,6 @@ class UniquenessCheck:
             )
 
         return out
-
-    def _unlinked_overlaps(
-        self, graph: DocGraph, claims_by_file: dict[str, list[Claim]]
-    ) -> list[Finding]:
-        files_by_pair: dict[tuple[str, str], list[str]] = defaultdict(list)
-        for source_file, claims in claims_by_file.items():
-            top = most_specific_claims(claims)
-            if len(top) != 1:
-                continue
-            owner = top[0][0]
-            for other in {node.id: node for node, _, _ in claims if node.id != owner.id}.values():
-                if not _linked(graph, owner, other):
-                    files_by_pair[(owner.id, other.id)].append(source_file)
-        out: list[Finding] = []
-        for (owner_id, other_id), files in sorted(files_by_pair.items()):
-            owner, other = graph.nodes[owner_id], graph.nodes[other_id]
-            files.sort()
-            shown = f"'{files[0]}'" + (f" and {len(files) - 1} more" if len(files) > 1 else "")
-            out.append(
-                Finding(
-                    check=self.name,
-                    code=CODE_UNLINKED_OVERLAP,
-                    severity=Severity.warning,
-                    path=owner.path,
-                    doc_id=owner.id,
-                    message=(
-                        f"claims {shown}, which {other.path.as_posix()} also describes, and "
-                        "neither doc links the other"
-                    ),
-                    suggestion=f"link {other.path.as_posix()}, or narrow its claim",
-                )
-            )
-        return out
-
-
-def _linked(graph: DocGraph, first: DocNode, second: DocNode) -> bool:
-    for source, target in ((first, second), (second, first)):
-        if source.id in graph.inbound_strong.get(target.id, set()):
-            return True
-        if source.id in graph.inbound_weak.get(target.id, set()):
-            return True
-    return False
 
 
 def _covered_dirs(claimed_files: Iterable[str]) -> set[str]:
