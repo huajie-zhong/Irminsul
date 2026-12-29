@@ -1774,7 +1774,7 @@ repository" for every repository that has a commit, whatever made git fail (read
 2026-11-27). A reviewer's full test run on a loaded machine failed once that day with this
 message, in
 `tests/test_acknowledgement.py::test_a_reviewed_typo_fix_in_a_decision_is_info_under_its_own_code`,
-whose base is the commit the test itself made a moment before. The test passed five times
+a test since removed, whose base is the commit the test itself made a moment before. The test passed five times
 alone and in the next full run, and the failure was not reproduced, so what failed is not
 known. `base_refusal` (`src/irminsul/git/changes.py`) now tells the causes apart by what git
 says of the value, and a base that exists and whose merge base git cannot compute is the one

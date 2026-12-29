@@ -930,7 +930,7 @@ def test_no_trailer_answers_a_rewritten_decision(tmp_path: Path) -> None:
 def test_a_later_delete_of_a_renamed_records_old_path_lapses_the_trailer_on_its_status(
     tmp_path: Path,
 ) -> None:
-    """A deprecated copy and then a delete of the original reads at the base as one rename.
+    """A draft copy and then a delete of the original reads at the base as one rename.
     The trailer names the path at the base, and the finding is about the new path too."""
     base = _record_repo(tmp_path, _TYPO)
     copy = _record(_TYPO, record_id="pick-a-lane").replace("status: stable", "status: draft")
