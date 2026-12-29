@@ -390,7 +390,10 @@ def test_a_renamed_file_named_in_a_span_is_a_hint(tmp_path: Path) -> None:
     ]
     finding = run_check(CodeReferencesCheck, root)[0]
     assert finding.code == "code-references/unknown-path"
-    assert finding.suggestion == "correct the path; a file git ignores is not named"
+    assert (
+        finding.suggestion
+        == "correct the path; in a git repository a file counts when git lists it or the source walk holds it, not for being on your disk"
+    )
 
 
 def test_a_reported_unknown_path_names_the_comment_that_waives_it(tmp_path: Path) -> None:
@@ -400,7 +403,7 @@ def test_a_reported_unknown_path_names_the_comment_that_waives_it(tmp_path: Path
 
     assert finding["answer"] == "line"
     assert finding["suggestion"] == (
-        "correct the path; a file git ignores is not named; an example path, such as a file a command would create, keeps a "
+        "correct the path; in a git repository a file counts when git lists it or the source walk holds it, not for being on your disk; an example path, such as a file a command would create, keeps a "
         "reasoned ignore comment on its line: "
         '`<!-- irminsul:ignore code-references/unknown-path reason="..." -->`'
     )
