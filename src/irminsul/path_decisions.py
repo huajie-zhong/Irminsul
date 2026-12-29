@@ -11,7 +11,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import asdict, dataclass
 
 from irminsul.anchors import shell_word
-from irminsul.checks.acknowledgement import TRAILER_KEY, parse
+from irminsul.checks.acknowledgement import TRAILER_KEY, parse, target_of
 from irminsul.config import CONFIG_FILENAME, setting_names
 from irminsul.docgraph import DocGraph, _spelled_from_root
 from irminsul.git.changes import trailers_on
@@ -115,8 +115,7 @@ def _naming(graph: DocGraph, commit: str, date: str, value: str, about: set[str]
         signed = SignOff(commit, date, value)
         words = value.split()
     else:
-        path = _spelled_from_root(graph.repo_root, read.path)
-        subject = read.subject or path
+        path, subject = target_of(read, graph)
         signed = SignOff(commit, date, value, read.code, path, subject, read.reason)
         words = [path, subject]
     named = {_spelled_from_root(graph.repo_root, split_part(word)[0] or word) for word in words}
