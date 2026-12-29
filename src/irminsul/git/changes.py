@@ -419,7 +419,7 @@ def trailers_on(git: GitReader, repo_root: Path, path: str, key: str) -> list[tu
     """(abbreviated commit, its date, value) for each `key` trailer on the commits that changed
     a file, newest commit first. A commit from before a rename of the file is listed under the
     old path alone, and none is where git cannot read its history."""
-    found = _trailers(git, repo_root, key, "%h %cd", "--", path)
+    found = _trailers(git, repo_root, key, "%h %cd", "--no-follow", "--", path)
     out: list[tuple[str, str, str]] = []
     for heading, value in found:
         commit, _, date = heading.partition(" ")

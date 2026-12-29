@@ -39,7 +39,7 @@ claims:
       - src/irminsul/context.py
       - src/irminsul/git/mtime.py
     pinned:
-      src/irminsul/context.py: sha256:5ba89393f551
+      src/irminsul/context.py: sha256:bccfe3911aeb
       src/irminsul/git/mtime.py: sha256:9c04fccfa367
 summary: What governs a path — owning doc, ranked tests, active RFCs, governing records, sign-offs and next commands before an edit, findings after it.
 implements:
@@ -119,15 +119,17 @@ For `irminsul.toml`, a setting that a listed sign-off names as its subject also 
 <!-- anchor: tests/test_path_decisions.py#test_a_setting_a_sign_off_names_brings_its_record @sha256:aba24fd62446 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_setting_no_listed_sign_off_names_brings_no_record @sha256:ae3df8772f40 -->
 
-A path packet's `sign_offs` gives, for each input path, the `Irminsul-Reviewed` trailers on the commits that changed it which name that path or its owning doc, newest first, so the reason a change gave is found from the file it is about. A trailer names a path as its path, or as its subject up to a `#`; one that does not parse names a path when one of its words does, and is shown as written. The owner of a test is the doc whose `owns_tests:` reaches it, not one that only recommends it. `decisions_on` keeps the newest five and `omitted` counts the older ones. Each has its commit and date, the trailer as written, and its code, path, subject and reason where it parses, with the path as the subject where the trailer leaves it out. Plain output prints them under the path's governing records. A folder is in neither list, and a topic lookup and an edit's report carry neither key.
+A path packet's `sign_offs` gives, for each input path, the `Irminsul-Reviewed` trailers on the commits that changed it which name that path or its owning doc, newest first, so the reason a change gave is found from the file it is about. A trailer names a path as its path, or as its subject up to a `#`; one that does not parse names a path when one of its words does, and is shown as written. The owning docs are the ones `file_owners` gives: those whose `owns_tests:` names a test, else each doc whose `describes:` claims the file. A doc that only recommends a test is not among them. The list does not say whether the gate accepted a trailer. `decisions_on` keeps the newest five and `omitted` counts the older ones. Each has its commit and date, the trailer as written, and its code, path, subject and reason where it parses, with the path as the subject where the trailer leaves it out. Plain output prints them under the path's governing records. A folder is in neither list, and a topic lookup and an edit's report carry neither key.
 <!-- anchor: src/irminsul/path_decisions.py#decisions_on @sha256:82d086ccb62d -->
 <!-- anchor: tests/test_path_decisions.py#test_the_newest_five_sign_offs_are_listed_and_the_rest_counted @sha256:dcf9a3c19760 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_trailer_that_names_the_owning_doc_is_listed_for_the_code @sha256:88774e8b9a74 -->
 <!-- anchor: tests/test_path_decisions.py#test_the_owner_of_a_test_is_the_doc_that_owns_it_and_no_doc_that_only_runs_it @sha256:0707180fbf74 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_test_that_only_a_describes_claim_owns_lists_that_docs_sign_offs @sha256:540eb563e460 -->
+<!-- anchor: src/irminsul/change/footprint.py#file_owners @sha256:628407102092 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_trailer_that_does_not_parse_is_shown_as_written @sha256:4c948c51b51b -->
 
 `trailers_on` reads them from one `git log` for each path, on every call, in the repository that holds the file, which for a sibling code repository is that one. With no history, or no git to read it, the list is empty and the packet is printed all the same.
-<!-- anchor: src/irminsul/git/changes.py#trailers_on @sha256:400049df328a -->
+<!-- anchor: src/irminsul/git/changes.py#trailers_on @sha256:1fbe6ef6fa4f -->
 <!-- anchor: tests/test_path_decisions.py#test_the_history_of_a_file_in_a_sibling_repository_is_read_there @sha256:ad43e9006a2f -->
 <!-- anchor: tests/test_path_decisions.py#test_a_packet_is_printed_where_git_is_missing @sha256:3f31bd896fe0 -->
 
@@ -275,8 +277,9 @@ A `component:` or `check:` entry of a record covers the files that are there, so
 <!-- anchor: src/irminsul/governs.py#_named_files @sha256:5d2229ba6d5b -->
 <!-- anchor: tests/test_path_decisions.py#test_a_setting_no_listed_sign_off_names_brings_no_record @sha256:ae3df8772f40 -->
 
-A sign-off is found through the commits that changed the path in hand. A trailer on a commit that did not change it is not listed, though it may name it, and the earlier ones of a renamed file are listed under its old path. Git reads a trailer only from the closing block of a message, so a squash merge that joins several messages hides the others, and a shallow clone holds only the commits it fetched. A file no longer on disk in a sibling code repository is looked for in the docs repository, so its sign-offs are not listed.
+A sign-off is found through the commits that changed the path in hand. A trailer on a commit that did not change it is not listed, though it may name it, and the earlier ones of a renamed file are listed under its old path, whatever `log.follow` says. After a merge that left the file as one side had it, git's log of the path leaves out the other side's commits, and their trailers with them. Git reads a trailer only from the closing block of a message, so a squash merge that joins several messages hides the others. A shallow clone holds only the commits it fetched, and counts the oldest ones it holds as having added every file. A file no longer on disk in a sibling code repository is looked for in the docs repository, so its sign-offs are not listed.
 <!-- anchor: tests/test_path_decisions.py#test_a_renamed_file_lists_its_earlier_sign_offs_under_its_old_path @sha256:bb96772f762d -->
+<!-- anchor: tests/test_path_decisions.py#test_sign_offs_do_not_follow_a_rename_where_git_is_set_to @sha256:44f73d42af57 -->
 
 Test ranking is evidence of relation, not of coverage: nothing runs a test, and one that imports a file or changed with it may not exercise the change in hand. Imports are read only in a language that has a [reader](languages.md#readers), and placed only as far as that reader places them, so a test in any other language, or one that reaches a file through a path alias or another crate, ranks by history alone, and the history count follows no rename and skips merge commits.
 

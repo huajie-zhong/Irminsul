@@ -631,3 +631,31 @@ def test_a_subject_that_is_no_setting_brings_no_record(tmp_path: Path) -> None:
 
     assert len(_signed(repo, "irminsul.toml")[0]["shown"]) == 1
     assert _governors(repo, "irminsul.toml") == []
+
+
+def test_a_test_that_only_a_describes_claim_owns_lists_that_docs_sign_offs(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path)
+    write(repo, "docs/components/g.md", component_doc("g", "src/pkg/**"))
+    write(repo, "src/pkg/test_parser.py", "def test_a(): pass\n")
+    commit_all(repo, "docs", when=_START)
+    _sign(
+        repo,
+        1,
+        reviewed(_CODE, "docs/components/g.md", reason="colocated"),
+        touch=("src/pkg/test_parser.py",),
+    )
+
+    assert _reasons(repo, "src/pkg/test_parser.py") == ["colocated"]
+
+
+def test_sign_offs_do_not_follow_a_rename_where_git_is_set_to(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    _sign(repo, 1, reviewed(_CODE, "docs/components/a.md", reason="before"))
+    git(repo, "mv", "src/a.py", "src/c.py")
+    commit_all(repo, "move", when=_START + _dt.timedelta(days=2))
+    git(repo, "config", "log.follow", "true")
+    write(repo, "docs/components/a.md", component_doc("a", "src/c.py"))
+
+    assert _reasons(repo, "src/c.py") == []

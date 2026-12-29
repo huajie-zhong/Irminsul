@@ -12,6 +12,12 @@ from typing import TYPE_CHECKING, Literal
 
 from irminsul.adoption import recorded_debt
 from irminsul.anchors import claim_markers
+from irminsul.change.footprint import (
+    OPEN_TASKS_REMINDER,
+    OpenTasks,
+    file_owners,
+    open_rfc_tasks,
+)
 from irminsul.checks import Finding, finding_records
 from irminsul.checks.acknowledgement import awaits_commit, trailer_block
 from irminsul.checks.boundary import scope_section
@@ -46,7 +52,6 @@ from irminsul.ranked_tests import Ranker
 from irminsul.regen.agents_md import manifest_rel_path
 
 if TYPE_CHECKING:
-    from irminsul.change.footprint import OpenTasks
     from irminsul.change.report import ResolvedBase
     from irminsul.markdown_layout import Layout
 
@@ -485,8 +490,6 @@ def build_context_report(
 
     rfc_tasks: list[OpenTasks] = []
     if mode == "after-edit":
-        from irminsul.change.footprint import open_rfc_tasks
-
         rfc_tasks = open_rfc_tasks(graph, touched)
 
     run = _run_checks(graph) if mode == "after-edit" else None
@@ -534,26 +537,21 @@ def build_context_report(
         records=None if findings is None else _records(findings, graph),
         omitted_matches=omitted_matches,
         named_by=_named_by(graph, subjects) if mode == "path" else None,
-        decisions=(
-            decisions_on(graph, _owning_docs(graph, subjects, pending)) if mode == "path" else None
-        ),
+        decisions=(decisions_on(graph, _owning_docs(graph, subjects)) if mode == "path" else None),
     )
 
 
-def _owning_docs(
-    graph: DocGraph, paths: set[str], pending: Sequence[_PendingResult]
-) -> dict[str, set[str]]:
-    """The paths of the docs that own each of `paths`. A test is owned by `owns_tests:`
-    alone, though the packet also reads it for a doc that only recommends it."""
-    owners: dict[str, set[str]] = {}
-    for path in paths:
-        nodes = (
-            graph.test_owners.owners.get(path, ())
-            if _is_test(graph, path)
-            else [item.node for item in pending if path in item.inputs]
-        )
-        owners[path] = {node.path.as_posix() for node in nodes}
-    return owners
+def _owning_docs(graph: DocGraph, paths: set[str]) -> dict[str, set[str]]:
+    """The paths of the docs that own each of `paths`, which for a test is not every doc the
+    packet reads for it."""
+    claims = resolve_claims(graph, paths)
+    return {
+        path: {
+            graph.nodes[owner].path.as_posix()
+            for owner in file_owners(graph, path, claims.get(path, []))
+        }
+        for path in paths
+    }
 
 
 def context_report_should_fail(report: ContextReport) -> bool:
@@ -676,8 +674,6 @@ def format_context_plain(report: ContextReport) -> str:
         lines.append("  This is a question for you, not a finding: no check can answer it.")
 
     if report.rfc_tasks:
-        from irminsul.change.footprint import OPEN_TASKS_REMINDER
-
         if lines:
             lines.append("")
         lines.append("Accepted RFCs that declare a component this change touched:")
