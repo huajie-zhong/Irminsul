@@ -16,7 +16,8 @@ can answer.
 - an accepted decision record's `## Decision` section was rewritten in place;
 - the body prose of a doc in the foundation layer changed, or such a doc was added,
   deleted or moved across the layer's edge: a hint, since what it says is the owner's. A
-  doc added by the change that adopts Irminsul is not reported;
+  doc added to the layer, or moved into it, by the change that adopts Irminsul is not
+  reported;
 - a source file's owning doc changed, so the old owner's prose about it may stay behind;
 - the config moved a setting the way that makes a check ask less — a check or a layer rule
   turned off, a threshold widened, the tree moved, the source walk or guidance files
@@ -174,9 +175,9 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "comments such as an anchor or a claim marker, white space, backticks and "
         "where an inline link points are not read as prose, and neither is a rename "
         "inside the layer once git sees it. Undo the change, or, when the owner agreed "
-        "to it, name the doc in a trailer. A doc added by a change whose base holds "
-        "neither irminsul.toml nor a baseline is not reported, since that change adopts "
-        "Irminsul."
+        "to it, name the doc in a trailer. A doc added to the layer, or moved into it, by "
+        "a change whose base holds neither irminsul.toml nor a baseline is not reported, "
+        "since that change adopts Irminsul."
     ),
     CODE_OWNER_CHANGED: (
         "A source file moved from one doc's `describes` to another's, and the doc that "
@@ -764,8 +765,8 @@ def _foundation_changes(
 ) -> list[Finding]:
     """Each doc of the foundation layer whose body prose the change edited, added or took
     away. The layer is the merge base's, and for the head the change's own too, so a moved
-    layer folder, which `layer-rule-disabled` reports, edits no doc. A doc added by the
-    change that adopts Irminsul is not reported."""
+    layer folder, which `layer-rule-disabled` reports, edits no doc. A doc added to the
+    layer, or moved into it, by the change that adopts Irminsul is not reported."""
 
     def doc_in_layer(path: str, *configs: IrminsulConfig) -> bool:
         return path.endswith(".md") and any(layer_of(c, path) == "foundation" for c in configs)

@@ -83,10 +83,10 @@ exit status cannot be listed.
   whose body prose differs from the merge base is `diff-integrity/foundation-changed`, a hint,
   so is one added, deleted or moved into or out of the layer, and the trailer naming the doc
   answers it. Frontmatter and comments, where a marker and its pin are written, are not body
-  prose, and a reflow, a backtick or an inline link's target is no change. A doc added by the
-  change that adopts Irminsul, whose base is adopting as below, is not reported. A hint, since
-  an agent cannot honestly answer a certain finding here, and the owner's answer is the
-  trailer.
+  prose, and a reflow, a backtick or an inline link's target is no change. A doc added to the
+  layer, or moved into it, by the change that adopts Irminsul, whose base is adopting as below,
+  is not reported. A hint, since an agent cannot honestly answer a certain finding here, and the
+  owner's answer is the trailer.
 - **A gate file is sealed whole.** A file under `.github/workflows/`, or an `action.yml` or
   `action.yaml` anywhere, whose text mentions irminsul at the merge base or the head is a gate
   file. Adding, deleting, renaming or editing one is `diff-integrity/gate-file-changed`,
@@ -161,6 +161,6 @@ exit status cannot be listed.
   change to it is `unreviewed-setting-change`.
 - 2026-12-29: The rule of [A change to the foundation asks for the owner's sign-off](../rfcs/a-change-to-the-foundation-asks-for-the-owners-sign-off.md)
   joins the Decision with its implementation, as the owner answered that day: a foundation doc
-  deleted or moved out of the layer is reported, and a doc added by the change that adopts
-  Irminsul is not. Body prose leaves out comments, where a marker is written, so a new or
-  retargeted anchor is no change.
+  deleted or moved out of the layer is reported, and a doc added to the layer, or moved into it,
+  by the change that adopts Irminsul is not. Body prose leaves out comments, where a marker is
+  written, so a new or retargeted anchor is no change.

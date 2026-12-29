@@ -82,7 +82,7 @@ making a feature, a refactor and an RFC-driven change in it.
   deleted or moved into or out of the layer, is `diff-integrity/foundation-changed`, a hint. A
   commit trailer naming the doc answers it, once the owner agreed to the change. A change to
   frontmatter or comments alone, such as a re-pin or a new anchor, is not reported, nor is a doc
-  added by the change that adopts Irminsul.
+  added to the layer, or moved into it, by the change that adopts Irminsul.
 - A code span is read as CommonMark reads it, by `code-references`, `inventory-drift`,
   `rfc-structure`, `irminsul anchors --suggest`, the evidence a draft needs to be queued as
   shipped, the glossary's mask, the ignore-comment scan and the linking of a retired name by
