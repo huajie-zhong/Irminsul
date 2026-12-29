@@ -8,7 +8,6 @@ import pytest
 
 from irminsul.evidence import EvidenceReader, Sides
 from irminsul.git.reader import GitReader
-from irminsul.inventory.base import SourceReader
 
 from .conftest import (
     check_codes,
@@ -16,6 +15,7 @@ from .conftest import (
     git,
     git_init,
     invoke_json,
+    load_graph,
     replace_text,
     reviewed,
     write,
@@ -489,7 +489,8 @@ def test_a_repository_with_no_commit_still_asks_about_a_part(tmp_path: Path) -> 
 
 
 def _ends(root: Path, roots: list[str]) -> EvidenceReader:
-    return EvidenceReader(Sides(GitReader(), root, "HEAD", None), roots, SourceReader())
+    write_config(root, source_roots=roots, enabled=["frontmatter"])
+    return EvidenceReader(Sides(GitReader(), root, "HEAD", None), load_graph(root))
 
 
 def test_a_file_whose_text_cannot_be_decoded_is_not_gone(tmp_path: Path) -> None:
@@ -532,3 +533,13 @@ def test_a_marker_opened_twice_is_a_name_the_file_still_holds(tmp_path: Path) ->
     _repoint(tmp_path, ["src/cli.py#fix"])
 
     assert CHANGED in check_codes(tmp_path, "--diff", base)
+
+
+def test_evidence_git_no_longer_lists_is_gone_though_it_is_on_disk(tmp_path: Path) -> None:
+    _repo(tmp_path, {"src/cli.py": CLI}, ["src/cli.py#fix"])
+    git(tmp_path, "rm", "-q", "--cached", "src/cli.py")
+    write(tmp_path, ".gitignore", "src/cli.py\n")
+    ends = _ends(tmp_path, ["src"])
+
+    assert (tmp_path / "src" / "cli.py").is_file()
+    assert ends.gone("src/cli.py") and ends.gone("src/cli.py#fix")

@@ -59,8 +59,8 @@ def named_path(span: str, suffixes: frozenset[str]) -> str | None:
 def path_exists(graph: DocGraph, path: Path) -> bool:
     """Whether a path a doc names, made absolute, exists.
 
-    In a git repository it does when git lists it or a file under it, or when the source
-    walk holds it. That it is on disk is no reason there, because a file git ignores is on
+    In a git repository it does when git lists it or a file under it, or when the walk of
+    the source or test roots holds it. That it is on disk is no reason there, because a file git ignores is on
     one machine and not on the next. The disk answers where git has no answer, and for the
     paths of a project git lists no file of, which its repository only happens to enclose.
     """

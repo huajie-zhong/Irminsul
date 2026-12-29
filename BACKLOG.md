@@ -669,13 +669,24 @@ with `resolve`, which reads the file on disk, and asks the two seals on claims t
 file is then deleted and not committed, and `check --diff <base> --committed-only` reports
 nothing, where the same steps with a claim report `diff-integrity/claim-removed`. It was
 so before the seal asked `Resolution.gone`, and the reviewer of pull request #40 found it.
-`EvidenceReader.after` is not a drop-in, in three ways. It reads a directory and a whole file
+`EvidenceReader.after` is not a drop-in, in four ways. It reads a directory and a whole file
 that does not parse as there, where `resolve` reads the first as missing and the second as
 unreadable. It reads a path that climbs out of the repository with `..` as missing, since
 `resolve_display_path` in `src/irminsul/checks/globs.py` names nothing for one, where
 `resolve` joins the path to the repository root and reads the file, so the seal reports
-that removal today and would let it go. One reader for both seals has to settle those
-three first.
+that removal today and would let it go. And it reads a file git ignores as missing, where
+`resolve` reads the copy on disk. One reader for both seals has to settle those four first.
+
+### `three-checks-still-ask-the-disk-about-a-named-path`
+
+`path_exists` in `src/irminsul/checks/file_paths.py` decides from what git lists and the source
+walk holds whether a path in a code span or a claim's evidence exists. `links/broken-link` in
+`src/irminsul/checks/links.py`, `coverage/tests-path-missing` in
+`src/irminsul/checks/coverage.py` and `claim-anchor/missing-file`, through `resolve` in
+`src/irminsul/anchors.py`, still ask the disk, which the RFC that wrote the rule left out. So a
+link to a generated file git ignores passes on the machine that built it and is an error in a
+fresh clone. Read in the code on 2026-12-28, not run. All three codes are certain, so moving them
+to the rule changes what the gate fails on, and that is the owner's call.
 
 ### `drift-findings-carry-no-subject`
 

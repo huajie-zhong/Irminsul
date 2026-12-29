@@ -267,9 +267,10 @@ nothing reads it.
 <!-- anchor: tests/test_claim_parts.py#test_a_re_pin_follows_a_renamed_part_and_drops_the_pin_of_the_old_spelling @sha256:11899126ba21 -->
 
 The check, the review queue and the seals ask what an entry names in one place,
-`src/irminsul/evidence.py`: `resolve_entry` splits it and resolves it on disk for the
-check, and `EvidenceReader` reads it at the two ends of a change for the review queue and
-the seals of `diff-integrity`, finding a part in a file's text at a commit through
+`src/irminsul/evidence.py`: `resolve_entry` splits it and finds its file for the check, by
+the rule [the checks](checks.md) share for whether a path a doc names exists, and
+`EvidenceReader` reads it at the two ends of a change for the review queue and the seals of
+`diff-integrity`, in the working tree by that same rule, finding a part in a file's text at a commit through
 `resolve_revision`, which hashes it as `resolve` hashes the file on disk. The two seals on
 claims ask it one question, `gone`, and the seal on a removed anchor asks the same of what
 the anchor resolves to, `Resolution.gone`. The re-pin and the stale listing hash an entry themselves, through
@@ -316,7 +317,7 @@ names a target. Plain output prints one row per line and a count, and `--format 
 `{"version": 1, "stale": [...]}`. It writes nothing and exits 0, since the checks are the gate
 ([Code is named in code spans and bound by anchors](../decisions/code-is-named-in-code-spans-and-bound-by-anchors.md)),
 and with `--re-pin` or `--suggest` it exits 2 and writes nothing: one action per run.
-<!-- anchor: src/irminsul/anchors.py#stale_pins @sha256:90479d197591 -->
+<!-- anchor: src/irminsul/anchors.py#stale_pins @sha256:94e535a13aba -->
 <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_a_component_claims_changed_evidence @sha256:8813bfe62f03 -->
 <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_nothing_when_every_pin_matches @sha256:266cf2aec24d -->
 <!-- anchor: tests/test_cli_anchors.py#test_stale_with_another_action_exits_2_and_writes_nothing @sha256:f4c0c567ab07 -->
@@ -388,13 +389,13 @@ test file was read. Nothing measures how much of a function its tests guard.
   <!-- anchor: tests/test_languages_go_reader.py#test_suggest_offers_the_test_that_calls_late_fee_for_the_guide_sentence @sha256:697d9eb5462f -->
   <!-- anchor: tests/test_languages_rust_reader.py#test_suggest_offers_the_integration_test_that_calls_the_function_a_guide_names @sha256:6ed061e33ad5 -->
 - **a-pin-that-no-longer-matches-its-file-is-listed#stale-pins-are-listed** — `irminsul anchors --stale` SHALL list each anchor and each claim evidence pin, in every doc or the one `--doc` names, whose target's current hash differs from its pin, each with the command that re-pins only that pin, or that pin and the other anchors of its doc that name the same target, and SHALL exit 0. (provenance: code; [RFC](../rfcs/a-pin-that-no-longer-matches-its-file-is-listed.md))
-  <!-- anchor: src/irminsul/anchors.py#stale_pins @sha256:90479d197591 -->
+  <!-- anchor: src/irminsul/anchors.py#stale_pins @sha256:94e535a13aba -->
   <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_a_component_claims_changed_evidence @sha256:8813bfe62f03 -->
   <!-- anchor: tests/test_cli_anchors.py#test_stale_lists_nothing_when_every_pin_matches @sha256:266cf2aec24d -->
   <!-- anchor: tests/test_cli_anchors.py#test_stale_with_another_action_exits_2_and_writes_nothing @sha256:f4c0c567ab07 -->
   <!-- anchor: tests/test_cli_anchors.py#test_anchors_that_share_a_target_are_each_listed_with_one_re_pin @sha256:f161a5bd8ee4 -->
 - **claim-evidence-names-a-part#evidence-names-a-part** — A claim's evidence entry `path#part` SHALL resolve to the lines between `irminsul:part` and `irminsul:end` markers of that name when the file has them, and otherwise through the finder its extension selects. An entry whose file has neither SHALL be reported as `claim-provenance/evidence-part-unsupported`, a certain finding; a bare path SHALL keep the whole-file pin. (provenance: code; [RFC](../rfcs/claim-evidence-names-a-part.md))
-  <!-- anchor: src/irminsul/evidence.py#resolve_entry @sha256:2ed164794631 -->
+  <!-- anchor: src/irminsul/evidence.py#resolve_entry @sha256:ea02e2c90322 -->
   <!-- anchor: src/irminsul/parts.py#find_part @sha256:f885a5e5c2ca -->
   <!-- anchor: tests/test_claim_parts.py#test_a_marker_wins_over_the_function_of_its_name_for_evidence_too @sha256:9a8045190463 -->
   <!-- anchor: tests/test_claim_parts.py#test_a_part_of_a_file_no_finder_reads_is_unsupported_and_fails_the_run @sha256:8d8c5e4ece56 -->

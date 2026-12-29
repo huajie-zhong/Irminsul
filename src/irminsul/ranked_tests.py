@@ -228,7 +228,7 @@ class Ranker:
     def _absolute(self, display: str) -> Path:
         graph = self._graph
         assert graph.repo_root is not None and graph.config is not None
-        found = resolve_display_path(graph.repo_root, graph.config.paths.source_roots, display)
+        found = resolve_display_path(graph, display)
         return found if found is not None else graph.repo_root / display
 
     def _test_path(self, display: str) -> Path | None:
@@ -239,9 +239,7 @@ class Ranker:
         if display in self._test_files:
             return self._test_files[display]
         paths = graph.config.paths
-        return resolve_display_path(
-            graph.repo_root, [*paths.source_roots, *paths.test_roots], display
-        )
+        return resolve_display_path(graph, display, [*paths.source_roots, *paths.test_roots])
 
     def _maintainer(self, test: str) -> DocNode | None:
         """The doc `DocGraph.test_owners` gives the test, the first by path where two do."""

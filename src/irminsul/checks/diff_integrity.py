@@ -478,7 +478,7 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
     git, repo_root = sides.git, sides.repo_root
     changed = change.changed
     base_ref, base = change.base, change.merge_base
-    ends = EvidenceReader(sides, config.paths.source_roots, graph.source)
+    ends = EvidenceReader(sides, graph)
     before, after = sides.before, sides.after
 
     def _read(ref: str, path: str) -> str | None:

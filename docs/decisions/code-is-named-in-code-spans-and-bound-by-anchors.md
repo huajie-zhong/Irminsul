@@ -71,9 +71,9 @@ paragraphs, which trains a reader to re-pin without reading.
   `paths.extra_docs` file, that is written like a path and names no file. Written like a path:
   no whitespace, `*` or `://`, and a `/` before a last segment with an extension of letters and
   digits, or a bare name ending `.md`, `.toml`, `.yml`, `.yaml`, `.json` or an enabled
-  language's suffix. Named: a file git lists, a source or test file, or a file on disk outside
-  `.git` and dependency directories, whose path equals the span or ends with `/` and the span;
-  or the file the span reaches from its doc's directory. An example takes
+  language's suffix. Named: a file git lists, or one the source walk or the walk of the test
+  roots holds, whose path equals the span or ends with `/` and the span; or what exists where
+  the span leads from its doc's directory. An example takes
   `<!-- irminsul:ignore code-references reason="..." -->`. A span that invokes a command or
   option the CLI does not declare is certain; one naming a function or environment variable no
   source defines or reads is a hint.
@@ -177,12 +177,12 @@ paragraphs, which trains a reader to re-pin without reading.
   - A marked region is hashed the way a whole file of its type is, so in a language a reader
     reads a comment edit does not re-ask it; a marked Python region that does not parse on its
     own does not resolve.
-- **A path is named when git lists it** (accepted, not yet implemented). In a git repository a
-  path a doc names exists when `git ls-files --cached --others --exclude-standard` lists it, or
-  lists a file under it for a directory, or when the source walk holds it, never because a file
-  is on one machine's disk; outside a git repository the disk answers. One listing serves
-  `code-references` and claim evidence, and this replaces "or a file on disk outside `.git` and
-  dependency directories" in the backticked-path rule above.
+- **A path is named when git lists it.** In a git repository a path a doc names exists when
+  `git ls-files --cached --others --exclude-standard` lists it, or lists a file under it for a
+  directory, or when the walk of the source roots or of the test roots holds it, never because a file is on one machine's disk; a
+  file deleted from disk is not listed, though the index still holds it. Outside a git
+  repository the disk answers, and a project its enclosing repository lists no file of is
+  outside one. One listing per repository serves `code-references` and claim evidence.
 - **In a Markdown file a part marker counts only in a comment.** As [A doc's Markdown is read through one CommonMark parse](a-docs-markdown-is-read-through-one-commonmark-parse.md)
   decides for every marker, `irminsul:part <name>` and `irminsul:end <name>` in a Markdown
   file are read only from an HTML comment its parse finds, and a bare one in prose is text.
@@ -322,3 +322,10 @@ paragraphs, which trains a reader to re-pin without reading.
 - 2026-12-11: Accepted [A doc is read through its one parse](../rfcs/a-doc-is-read-through-its-one-parse.md)
   for its part here: in a Markdown file a part marker counts only inside an HTML comment. This
   repository's Markdown holds no bare one.
+- 2026-12-28: [A path is named when git lists it](../rfcs/a-path-is-named-when-git-lists-it.md)
+  is implemented, so the backticked-path rule no longer names a file for being on disk. Its
+  bullet also says three things the RFC leaves to rules already here: a file deleted from disk
+  does not exist, as [A change is judged from its merge base to the working tree](a-change-is-judged-from-its-merge-base-to-the-working-tree.md)
+  counts a deletion; a project an enclosing repository ignores is outside git, as the
+  `history-depth` pass reads one; and the walk of the test roots counts as the source walk does,
+  for evidence too, as the backticked-path rule already named a test file.

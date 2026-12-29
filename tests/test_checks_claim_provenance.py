@@ -13,6 +13,7 @@ from .conftest import (
     commit_file,
     git_init,
     load_graph,
+    write,
     write_config,
     write_doc,
 )
@@ -606,3 +607,101 @@ def test_claim_provenance_reports_certain_codes_on_a_draft(tmp_path: Path) -> No
         "claim-provenance/evidence-path-missing",
         "claim-provenance/unknown-claim-ref",
     ]
+
+
+def _missing_evidence(root: Path) -> list[str]:
+    return [
+        finding.message.rsplit("'", 2)[1]
+        for finding in ClaimProvenanceCheck().run(load_graph(root))
+        if finding.code == "claim-provenance/evidence-path-missing"
+    ]
+
+
+def _claim_on(root: Path, *evidence: str) -> None:
+    write_doc(
+        root,
+        "docs/components/widget.md",
+        doc_id="widget",
+        body="The widget keeps no state.",
+        frontmatter_extra=[
+            "claims:",
+            "  - id: widget-stateless",
+            "    state: implemented",
+            "    kind: invariant",
+            "    claim: The widget keeps no state.",
+            "    evidence:",
+            *(f"      - {entry}" for entry in evidence),
+        ],
+    )
+
+
+def test_evidence_git_does_not_list_is_missing_though_it_is_on_disk(tmp_path: Path) -> None:
+    write_config(tmp_path, source_roots=["src"])
+    write(tmp_path, "src/widget.py", "x = 1\n")
+    write(tmp_path, "src/old.py", "x = 1\n")
+    write(tmp_path, ".gitignore", "gen/\n")
+    _claim_on(
+        tmp_path, "src/widget.py", "src/new.py", "gen/openapi.json", "src/old.py", "src/Widget.py"
+    )
+    git_init(tmp_path)
+    commit_all(tmp_path, when=_at(0))
+    write(tmp_path, "src/new.py", "x = 1\n")
+    write(tmp_path, "gen/openapi.json", "{}\n")
+    (tmp_path / "src" / "old.py").unlink()
+
+    assert _missing_evidence(tmp_path) == ["gen/openapi.json", "src/old.py", "src/Widget.py"]
+
+
+def test_a_directory_is_evidence_when_git_lists_a_file_under_it(tmp_path: Path) -> None:
+    write_config(tmp_path, source_roots=["src"])
+    write(tmp_path, "src/tool/change/plan.py", "x = 1\n")
+    write(tmp_path, ".gitignore", "gen/\n")
+    _claim_on(tmp_path, "src/tool/change", "gen", "src/empty")
+    git_init(tmp_path)
+    commit_all(tmp_path, when=_at(0))
+    write(tmp_path, "gen/openapi.json", "{}\n")
+    (tmp_path / "src" / "empty").mkdir()
+
+    assert _missing_evidence(tmp_path) == ["gen", "src/empty"]
+
+
+def test_evidence_in_a_sibling_repository_is_what_that_repository_lists(tmp_path: Path) -> None:
+    root = tmp_path / "docs-repo"
+    write_config(root, source_roots=["../code/src"])
+    _claim_on(root, "core.py", "gen/client.py")
+    git_init(root)
+    commit_all(root, when=_at(0))
+    code = tmp_path / "code"
+    write(code, "src/core.py", "x = 1\n")
+    write(code, ".gitignore", "gen/\n")
+    git_init(code)
+    commit_all(code, when=_at(0))
+    write(code, "src/gen/client.py", "x = 1\n")
+
+    assert _missing_evidence(root) == ["gen/client.py"]
+
+
+def test_an_ignored_file_the_source_walk_holds_is_evidence(tmp_path: Path) -> None:
+    write_config(tmp_path, source_roots=["gen/api"])
+    write(tmp_path, ".gitignore", "/gen/\n")
+    _claim_on(tmp_path, "gen/api/client.py", "gen/api", "gen/notes.md")
+    git_init(tmp_path)
+    commit_all(tmp_path, when=_at(0))
+    write(tmp_path, "gen/api/client.py", "x = 1\n")
+    write(tmp_path, "gen/notes.md", "x\n")
+
+    assert _missing_evidence(tmp_path) == ["gen/notes.md"]
+
+
+def test_an_ignored_file_a_declared_test_root_holds_is_evidence(tmp_path: Path) -> None:
+    """A code span names such a file already, and evidence reads it by the same rule."""
+    write_config(tmp_path, source_roots=["src"], extra='test_roots = ["gen/tests"]\n')
+    write(tmp_path, "src/widget.py", "x = 1\n")
+    write(tmp_path, ".gitignore", "/gen/\n")
+    _claim_on(tmp_path, "gen/tests/test_widget.py", "gen/notes.md")
+    git_init(tmp_path)
+    commit_all(tmp_path, when=_at(0))
+    write(tmp_path, "gen/tests/test_widget.py", "def test_x() -> None:\n    pass\n")
+    write(tmp_path, "gen/notes.md", "x\n")
+
+    assert _missing_evidence(tmp_path) == ["gen/notes.md"]

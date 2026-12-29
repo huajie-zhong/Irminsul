@@ -293,6 +293,7 @@ class _TestReader:
 
     def __init__(self, graph: DocGraph) -> None:
         assert graph.config is not None and graph.repo_root is not None
+        self._graph = graph
         self._source = graph.source
         self._source_roots = graph.config.paths.source_roots
         self._repo_root = graph.repo_root
@@ -305,7 +306,7 @@ class _TestReader:
     def module_key(self, definition: Definition) -> str:
         """The file that defines `definition`, spelled as `imports` spells a file, which is
         how `Ranker.importers` spells it too."""
-        path = resolve_display_path(self._repo_root, self._source_roots, definition.path)
+        path = resolve_display_path(self._graph, definition.path)
         return _key(path if path is not None else self._repo_root / definition.path)
 
     def owner(self, definition: Definition) -> str | None:

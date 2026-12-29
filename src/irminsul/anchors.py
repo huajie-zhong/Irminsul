@@ -643,7 +643,7 @@ def stale_pins(graph: DocGraph, doc: str | None = None) -> list[StalePin]:
         return []
 
     def locate(spelling: str) -> Path | None:
-        return resolve_display_path(repo_root, config.paths.source_roots, spelling)
+        return resolve_display_path(graph, spelling)
 
     hashed: dict[tuple[Path, str | None], str | None] = {}
     found: list[StalePin] = []

@@ -588,7 +588,7 @@ making a feature, a refactor and an RFC-driven change in it.
   on line 3 and closes on line 4, was reported on line 4. A link after a wrapped comment,
   inline tag, link text or image description was reported on the right line already.
 - `code-references/unknown-path` reads a path in a code span as existing when git lists it,
-  tracked or untracked and not ignored, or when the source walk holds it, and no longer because
+  tracked or untracked and not ignored, or when the walk of the source or test roots holds it, and no longer because
   a file is on your disk. It now reports on every machine: a generated file git ignores, which
   only a fresh clone reported; a file deleted from disk that the index still holds; a path in
   another letter case than git's, which Windows and macOS let pass; an absolute path to a file on
@@ -596,6 +596,13 @@ making a feature, a refactor and an RFC-driven change in it.
   whole path still names it. A span that names a directory holding a listed file, such as
   `docs/v1.2`, is no longer reported. A path into a sibling repository is looked up in what that
   repository lists. Without a git repository the disk answers, now for a directory too.
+- `claim-provenance/evidence-path-missing` reads a claim's evidence path by the same rule, so a
+  generated file git ignores, or a path in another letter case than git's, is missing evidence on
+  every machine. A directory is evidence when git lists a file under it, so an empty one, or one
+  that holds ignored files only, is not. What reads evidence in the working tree follows: the
+  seals of `diff-integrity`, `list review --changed`, `context --after-edit`, and
+  `irminsul anchors --re-pin` and `--stale`. `globs/ambiguous-source-display` no longer counts a
+  file of the docs repository that git ignores among the files one display path names.
 
 **Queries.**
 - `context --after-edit` counts the findings a change caused by comparing with the merge base
@@ -949,6 +956,12 @@ making a feature, a refactor and an RFC-driven change in it.
   reader cannot parse it, anchor a definition the reader does find, or the whole file.
 
 **Upgrading.**
+- A doc that names a generated file git ignores can report `code-references/unknown-path`, a
+  hint, or `claim-provenance/evidence-path-missing`, an error, on the machine that holds the
+  file, as it did in a fresh clone. Name what generates the file or the committed file it is
+  generated from; a code span can also keep the name with
+  `<!-- irminsul:ignore code-references/unknown-path reason="..." -->` on its line, which no
+  longer turns into an unused comment where the file is on disk.
 - The hash of a Markdown file that a file-level anchor or a claim's evidence names, and a heading's
   section of one, now keeps an anchor marker it shows in a code span, a code block or its
   frontmatter, pin included, where it read as the words that spell it, so a pin on such a file
