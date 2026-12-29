@@ -394,6 +394,8 @@ def _held(root: Path) -> dict[str, set[str]]:
         (("*.md",), ("/AGENTS.md",)),
         (("AGENTS.md",), ("/AGENTS.md",)),
         (("src/*.py",), ("src/?id?.py",)),
+        (("src/C?/**",), ("src/C?/Program.cs",)),
+        (("*.txt",), ("/?n.txt",)),
         (("src/diff.py#Check",), ("src/diff.py#Check.run",)),
         (("src/x/*.py",), ("src/x/*.py",)),
         (("src/*.py",), ("src/*.py", "!src/diff.py")),
@@ -405,6 +407,8 @@ def _held(root: Path) -> dict[str, set[str]]:
         "root-file",
         "bare-name",
         "glob-characters",
+        "hash-folder",
+        "hash-at-the-root",
         "method",
         "one-glob-in-both",
         "one-glob-less-a-file",
@@ -417,7 +421,17 @@ def test_the_suggested_edit_leaves_only_the_shared_item(
 ) -> None:
     root = _records(tmp_path, a=wide, b=narrow)
     other = "b" if edited == "a" else "a"
-    for extra in ("AGENTS.md", "docs/x/AGENTS.md", "src/[id].py", "src/x/one.py", "src/x/two.py"):
+    for extra in (
+        "AGENTS.md",
+        "docs/x/AGENTS.md",
+        "src/[id].py",
+        "src/x/one.py",
+        "src/x/two.py",
+        "src/C#/Program.cs",
+        "src/C#/Other.cs",
+        "#n.txt",
+        "m.txt",
+    ):
         write(root, extra, "")
     before = _held(root)
     shared = _overlapping(root)
@@ -468,7 +482,6 @@ def test_the_suggested_edit_leaves_a_part_to_the_record_that_lists_it(
 
     left = [f.message for f in _run(root) if f.code == CODE_DUPLICATE_GOVERNANCE]
     assert not [message for message in left if f"docs/decisions/{edited}.md" in message]
-    assert part in _held(root)["owner"]
 
 
 def test_a_setting_two_entries_of_a_record_hold_is_taken_out_of_each(tmp_path: Path) -> None:

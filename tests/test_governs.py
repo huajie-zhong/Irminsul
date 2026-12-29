@@ -354,6 +354,16 @@ def test_a_dotted_part_holds_what_is_under_it_and_not_what_only_starts_alike(
     assert Item("e", setting="checks.link").shared_with(Item("e", setting="checks.links")) is None
 
 
+@pytest.mark.parametrize("entry", ["src/**", "src/a.py#keep"])
+def test_an_entry_both_records_hold_is_removed_from_either(tmp_path: Path, entry: str) -> None:
+    root = _repo(tmp_path)
+    write(root, "src/a.py", "def keep():\n    pass\n")
+    one, two = _resolve(root, entry), _resolve(root, entry)
+
+    for met in overlaps(one, two):
+        assert give_up(met.first, met.second, met.item) == f"remove `{entry}`"
+
+
 def test_an_entry_anchored_at_the_root_is_removed_and_not_excluded(tmp_path: Path) -> None:
     root = _repo(tmp_path)
     write(root, "top.md", "x\n")

@@ -202,11 +202,11 @@ def give_up(mine: Item, other: Item, shared: Item) -> str:
     lists `other`. It says to remove the entry only where no other entry of the record covers
     `shared`, and the entry names `shared` alone or the other record holds the same entry and
     takes nothing out."""
-    from irminsul.checks.uniqueness import excluding, only_pattern, quoted
+    from irminsul.checks.uniqueness import quoted
 
     names = {shared.shown}
     if shared.path is not None and shared.part is None:
-        names.add(only_pattern(shared.path).removeprefix("/"))
+        names.add(_alone(shared.path).removeprefix("/"))
     named = mine.sole and mine.entry.removeprefix("/") in names
     if not mine.doubled and (named or (mine.entry == other.entry and not other.cut)):
         return f"remove `{mine.entry}`"
@@ -215,8 +215,8 @@ def give_up(mine: Item, other: Item, shared: Item) -> str:
             "list the settings that stay in place of each entry that covers "
             f"`{shared.shown}`, `{mine.entry}` among them"
         )
-    out = excluding(shared.path) if shared.part is None else quoted(f"!{shared.shown}")
-    return f"add `{out}` after `{mine.entry}`"
+    out = _alone(shared.path) if shared.part is None else shared.shown
+    return f"add `{quoted(f'!{out}')}` after `{mine.entry}`"
 
 
 def _as_listed(items: Sequence[Item], cut: bool) -> list[Item]:
@@ -348,10 +348,14 @@ def _offered(entry: str, path: str) -> str:
 
 def _as_pattern(path: str) -> str:
     """`path` as an entry that matches it, which is the path itself unless a pattern or an entry
-    reads one of its characters. A `#` becomes `?`, since an entry reads what follows it as the
-    name of a part."""
+    reads one of its characters."""
+    pattern = _alone(path)
+    return pattern if path.startswith("!") or pattern.removeprefix("/") != path else path
+
+
+def _alone(path: str) -> str:
+    """The entry for the file at `path` and, unless it holds a `#`, no other file. A `#` becomes
+    `?`, since an entry reads what follows it as the name of a part."""
     from irminsul.checks.uniqueness import only_pattern
 
-    pattern = only_pattern(path)
-    read_otherwise = path.startswith("!") or "#" in path or pattern.removeprefix("/") != path
-    return pattern.replace("#", "?") if read_otherwise else path
+    return only_pattern(path).replace("#", "?")
