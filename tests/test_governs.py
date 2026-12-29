@@ -244,6 +244,19 @@ def test_parts_found_by_their_lines_overlap_where_the_lines_meet(tmp_path: Path)
     assert _resolve(root, "docs/front.md#one").items[0].lines == (6, 7)
 
 
+def test_a_file_of_a_sibling_source_or_test_root_is_there(tmp_path: Path) -> None:
+    root = tmp_path / "docs"
+    write_config(root, source_roots=["../code/src"], extra='test_roots = ["../code/tests"]\n')
+    write(tmp_path, "code/src/app.py", "def run():\n    pass\n")
+    write(tmp_path, "code/tests/test_app.py", "def test_run():\n    pass\n")
+    entries = ["app.py", "app.py#run", "test_app.py", "test_app.py#test_run"]
+
+    governs = _resolve(root, *entries)
+
+    assert governs.unresolved == ()
+    assert _shown(governs) == entries
+
+
 def test_two_regions_whose_names_nest_but_whose_lines_do_not_are_not_shared(
     tmp_path: Path,
 ) -> None:

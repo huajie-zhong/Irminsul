@@ -265,9 +265,8 @@ def _part(graph: DocGraph, entry: str, spelled: str) -> Item | Unresolved:
     if path not in graph.present_files:
         why = f"names a part of '{path}', which is no file here"
         return Unresolved(entry, f"{why}{did_you_mean(path, graph.present_files)}", _CORRECT)
-    found = resolve_entry(
-        graph.repo_root, graph.config.paths.source_roots, spelled, graph.source
-    ).found
+    roots = [*graph.config.paths.source_roots, *graph.config.paths.test_roots]
+    found = resolve_entry(graph.repo_root, roots, spelled, graph.source).found
     if found is not None and part and found.status == "ok":
         return Item(entry, path=path, part=part, lines=found.lines)
     if found is None or not part:
