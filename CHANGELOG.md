@@ -790,6 +790,9 @@ making a feature, a refactor and an RFC-driven change in it.
   when `uniqueness` is off), so `"warning"` was true of no row. A row keeps
   `message`, `path`, `dir`, `doc_id` and `recorded_debt`; `list undocumented --format json`,
   which prints findings, keeps its keys.
+- `irminsul refs <doc>` lists the links a history file, such as `CHANGELOG.md`, holds to the doc
+  among its weak hits, with a null `doc_id`, so the changelog lines to retarget are listed
+  before a decision record is folded into another.
 
 **Reading code.**
 - In Python a call of `importlib.import_module` on a string literal that names a module in

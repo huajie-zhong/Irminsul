@@ -111,7 +111,7 @@ claims:
       src/irminsul/context.py#_run_checks: sha256:1c07e6a5decb
       src/irminsul/context.py#_edit_validation: sha256:c27376ba5a42
       src/irminsul/context.py#_change_validation: sha256:f7531758df84
-      src/irminsul/mcp_server.py: sha256:a96dc80bc158
+      src/irminsul/mcp_server.py: sha256:c40f33ebb346
 ---
 
 # Adoption record

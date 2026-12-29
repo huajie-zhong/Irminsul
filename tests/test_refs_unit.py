@@ -76,6 +76,18 @@ def test_a_link_in_a_guidance_file_is_a_weak_hit_without_a_doc_id(tmp_path: Path
     assert "  docs/AGENTS.md:1" in format_doc_refs_plain(report).splitlines()
 
 
+def test_a_link_in_a_history_file_is_a_weak_hit_without_a_doc_id(tmp_path: Path) -> None:
+    repo = _guidance_repo(tmp_path)
+    write(repo, "CHANGELOG.md", "# Changelog\n\n- [The hub](docs/hub.md) is new.\n")
+    report = build_doc_refs_report(repo, load_graph(repo), "hub")
+
+    assert [(hit.doc_id, hit.path, hit.line) for hit in report.weak] == [
+        (None, "CHANGELOG.md", 3),
+        (None, "README.md", 3),
+        (None, "docs/AGENTS.md", 1),
+    ]
+
+
 def test_a_guidance_file_is_a_target_with_every_link_to_it_as_a_weak_hit(tmp_path: Path) -> None:
     repo = _guidance_repo(tmp_path)
     for target in ("README.md", "./README.md", str(repo / "README.md")):
