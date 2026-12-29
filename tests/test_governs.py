@@ -283,3 +283,18 @@ def test_the_suggested_edit_is_written_for_one_file(tmp_path: Path) -> None:
     assert give_up(met.first, met.second, met.item) == (
         "add `'!src/[it''s].py#x'` after `src/*.py`"
     )
+
+
+def test_an_ignored_file_of_a_sibling_repository_is_governed_by_no_record(tmp_path: Path) -> None:
+    docs, code = tmp_path / "docs-repo", tmp_path / "code"
+    write_config(docs, source_roots=["../code/src"])
+    write(code, "src/app/main.py", "x = 1\n")
+    write(code, "src/app/gen/g.py", "y = 1\n")
+    write(code, ".gitignore", "src/app/gen/\n")
+    git_init(code)
+    git_init(docs)
+    write_record(docs, "area", "app/**")
+    graph = load_graph(docs)
+
+    assert [node.id for node, _ in governing_file(graph, "app/main.py")] == ["area"]
+    assert governing_file(graph, "app/gen/g.py") == []

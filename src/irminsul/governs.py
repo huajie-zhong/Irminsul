@@ -127,7 +127,10 @@ def resolve_governs(graph: DocGraph, entries: Sequence[str]) -> Governs:
         elif not negated and not _NOT_A_NAME & set(spelled) and spelled in setting_names():
             found = Item(entry, setting=spelled)
         else:
-            found = [spelled] if _matches(spelled, listed) else _no_file(graph, entry)
+            matched = _matches(spelled, listed)
+            found = [spelled] if matched else _no_file(graph, entry)
+            if matched is False and _matches(entry, ()) is not None:
+                patterns.append((entry, entry))
         if isinstance(found, Unresolved):
             failed.append(found)
         elif isinstance(found, Item):
@@ -176,18 +179,32 @@ def governing(graph: DocGraph, wanted: Governs) -> list[tuple[DocNode, list[Over
 
 def governing_file(graph: DocGraph, path: str) -> list[tuple[DocNode, list[Item]]]:
     """The stable records with an item in the file at `path`, by path, each with those items:
-    the whole file, or the parts of it. A file not on disk yet is one a glob would cover."""
+    the whole file, or the parts of it. A file that is not on disk is matched by the paths and
+    globs as written, and a part entry whose part is not found in the file is still listed."""
+    from irminsul.checks.globs import resolve_display_path
     from irminsul.checks.uniqueness import claims_for
 
-    assert graph.repo_root is not None
+    assert graph.repo_root is not None and graph.config is not None
+    records = stable_records(graph)
+    if not records:
+        return []
+    file = resolve_display_path(graph.repo_root, list(graph.config.paths.source_roots), path)
+    if path not in graph.present_files and file is not None and file.is_file():
+        return []
     out: list[tuple[DocNode, list[Item]]] = []
-    for node, governs in stable_records(graph):
+    for node, governs in records:
         entry_of = dict(governs.patterns)
-        unlisted = path not in graph.present_files and (graph.repo_root / path).is_file()
-        patterns = [] if unlisted else [pattern for pattern, _ in governs.patterns]
+        patterns = [pattern for pattern, _ in governs.patterns]
         whole = claims_for([(None, patterns)], [path]).get(path, [])
         items = [Item(entry_of[whole[0][1][-1]], path=path)] if whole else []
         items += [item for item in governs.items if item.path == path and item.part is not None]
+        if path != CONFIG_FILENAME:
+            items += [
+                Item(lost.entry, path=path, part=part)
+                for lost in governs.unresolved
+                for named, part in [split_part(lost.entry)]
+                if named == path and part
+            ]
         if items:
             out.append((node, items))
     return out
@@ -213,14 +230,14 @@ def _holds(outer: str, inner: str) -> bool:
     return inner == outer or inner.startswith(f"{outer}.")
 
 
-def _matches(pattern: str, listed: Sequence[str]) -> bool:
-    """Whether a gitignore pattern names any of `listed`; one git cannot read names nothing."""
+def _matches(pattern: str, listed: Sequence[str]) -> bool | None:
+    """Whether a gitignore pattern names any of `listed`, or None where git cannot read it."""
     from irminsul.checks.uniqueness import claims_for
 
     try:
         return bool(claims_for([(None, [pattern])], listed))
     except GitIgnorePatternError:
-        return False
+        return None
 
 
 def _named_files(graph: DocGraph, entry: str, listed: Sequence[str]) -> list[str] | Unresolved:

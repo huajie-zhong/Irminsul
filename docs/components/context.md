@@ -102,15 +102,19 @@ After an edit a report's `rfc_tasks` lists the accepted RFCs the change may be t
 
 ## What was decided about a path
 
-A path packet's `governing_records` gives, for each input path, every stable decision record whose [`governs:`](frontmatter.md) has an item in that file: the record's id and path, the entry that covers it, and the part when the entry names one. `governing_file` in `src/irminsul/governs.py` answers it. A draft or deprecated record is not listed. Plain output prints a `governing record:` line for each record with its parts, and `governing record: (none)` where there is none, which is no fault and leaves the exit code as it was: a file needs a record once somebody has decided something about it. A path that is not on disk yet is matched against the paths and globs the records list, so a new file under a governed folder names its record before it is written.
-<!-- anchor: src/irminsul/governs.py#governing_file @sha256:a2da082f0ee0 -->
+A path packet's `governing_records` gives, for each input path, every stable decision record whose [`governs:`](frontmatter.md) has an item in that file: the record's id and path, the entry that covers it, and the part when the entry names one. `governing_file` in `src/irminsul/governs.py` answers it. A draft or deprecated record is not listed. Plain output prints a `governing record:` line for each record with its parts, after `whole file` where the record has the whole file too, and `governing record: (none)` where there is none, which is no fault and leaves the exit code as it was: a file needs a record once somebody has decided something about it. A path that is not on disk is matched against the paths and globs the records list, excluding entries included, so a new file under a governed folder names its record before it is written, and a file a record lists by name keeps naming it while it is deleted or moved. A `path#part` entry is listed with its part for its path even where the part is not found, as when the file is gone, does not parse or no longer holds it. A file git ignores, in this repository or under a sibling source root, names none.
+<!-- anchor: src/irminsul/governs.py#governing_file @sha256:74ff5ce7088d -->
 <!-- anchor: tests/test_path_decisions.py#test_each_record_is_listed_with_the_part_it_governs @sha256:60c79ff797ab -->
 <!-- anchor: tests/test_path_decisions.py#test_a_path_no_record_governs_says_so_and_exits_0 @sha256:1995dce83f80 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_record_that_is_not_stable_is_not_listed @sha256:c90f65159d38 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_new_file_under_a_governed_folder_names_its_record @sha256:caa306477223 -->
 <!-- anchor: tests/test_governs.py#test_an_ignored_file_is_governed_by_no_record_until_it_is_listed @sha256:73e35e1a7bda -->
+<!-- anchor: tests/test_governs.py#test_an_ignored_file_of_a_sibling_repository_is_governed_by_no_record @sha256:60b58cff3c04 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_file_listed_by_name_that_is_not_on_disk_names_its_record @sha256:eb9fc43e8229 -->
+<!-- anchor: tests/test_path_decisions.py#test_a_part_that_is_not_found_is_still_listed_for_its_file @sha256:ecf9986672fd -->
+<!-- anchor: tests/test_path_decisions.py#test_a_record_of_a_whole_file_and_of_something_in_it_says_both @sha256:5b9014c7687f -->
 
-For `irminsul.toml`, a setting that a listed sign-off names as its subject also adds the record that governs that setting, or the table it is in. `_settings_asked_about` picks those settings.
+For `irminsul.toml`, a setting that a listed sign-off names as its subject also adds the record that governs that setting, the table it is in, or a setting inside it. `_settings_asked_about` picks those settings.
 <!-- anchor: src/irminsul/path_decisions.py#_settings_asked_about @sha256:c1b206160b24 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_setting_a_sign_off_names_brings_its_record @sha256:aba24fd62446 -->
 <!-- anchor: tests/test_path_decisions.py#test_a_setting_no_listed_sign_off_names_brings_no_record @sha256:ae3df8772f40 -->

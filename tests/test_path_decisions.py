@@ -541,3 +541,93 @@ def test_a_record_of_the_config_file_and_a_setting_in_it_is_listed_for_both(
         "irminsul.toml",
         "checks.external_links.ttl_hours",
     ]
+
+
+@pytest.mark.parametrize("path", ["src/moved.py", "src/planned.py"])
+def test_a_file_listed_by_name_that_is_not_on_disk_names_its_record(
+    tmp_path: Path, path: str
+) -> None:
+    repo = _repo(tmp_path)
+    write(repo, "src/moved.py", "M = 0\n")
+    write_record(repo, "named", "src/a.py", path)
+    (repo / "src/moved.py").unlink()
+
+    assert _governors(repo, path) == ["named"]
+
+
+def test_a_file_an_exclusion_names_before_it_is_written_is_not_governed(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "area", "src/**", "!src/planned.py")
+
+    assert _governors(repo, "src/planned.py") == []
+    assert _governors(repo, "src/other.py") == ["area"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [None, "def broken(:\n", "def other():\n    pass\n"],
+    ids=["deleted", "does not parse", "part gone"],
+)
+def test_a_part_that_is_not_found_is_still_listed_for_its_file(
+    tmp_path: Path, text: str | None
+) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "kept", "src/a.py#keep")
+    if text is None:
+        (repo / "src/a.py").unlink()
+    else:
+        write(repo, "src/a.py", text)
+
+    [on] = _records(repo, "src/a.py")
+
+    assert [(r["doc_id"], r["part"]) for r in on["records"]] == [("kept", "keep")]
+
+
+def test_a_file_git_ignores_is_listed_for_no_part(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write(repo, ".gitignore", "notes.py\n")
+    write(repo, "notes.py", "def keep():\n    pass\n")
+    write_record(repo, "kept", "notes.py#keep")
+
+    assert _governors(repo, "notes.py") == []
+
+
+@pytest.mark.parametrize(
+    ("entries", "names"),
+    [
+        (("src/**", "src/a.py#keep"), "whole file, #keep"),
+        (("irminsul.toml", "checks.external_links.ttl_hours"), "whole file, checks."),
+    ],
+)
+def test_a_record_of_a_whole_file_and_of_something_in_it_says_both(
+    tmp_path: Path, entries: tuple[str, ...], names: str
+) -> None:
+    repo = _repo(tmp_path)
+    write(repo, "src/a.py", "def keep():\n    pass\n")
+    write_record(repo, "gate", *entries)
+    _raise_ttl(repo, 1)
+    path = "src/a.py" if entries[0] == "src/**" else entries[0]
+
+    code, out = invoke(repo, "context", path)
+
+    assert code in (0, 1), out
+    assert f"  governing record: gate (docs/decisions/gate.md) {names}" in out
+
+
+def test_a_record_of_two_settings_that_were_named_is_listed_once(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "links", "checks.external_links")
+    _raise_ttl(repo, 1, "checks.external_links.ttl_hours")
+    _raise_ttl(repo, 2, "checks.external_links.timeout_seconds")
+
+    assert _governors(repo, "irminsul.toml") == ["links"]
+
+
+def test_a_subject_that_is_no_setting_brings_no_record(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write(repo, "globs/x.txt", "x\n")
+    write_record(repo, "folder", "globs")
+    _raise_ttl(repo, 1, "globs")
+
+    assert len(_signed(repo, "irminsul.toml")[0]["shown"]) == 1
+    assert _governors(repo, "irminsul.toml") == []

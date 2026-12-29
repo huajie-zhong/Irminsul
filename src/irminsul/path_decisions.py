@@ -155,13 +155,19 @@ def decision_lines(found: list[PathDecisions], *, blank_first: bool) -> list[str
 
 def _record_lines(records: list[GoverningRecord]) -> list[str]:
     covered: dict[str, list[str]] = {}
+    whole: set[str] = set()
     for record in records:
-        names = covered.setdefault(f"{record.doc_id} ({record.path})", [])
+        line = f"{record.doc_id} ({record.path})"
+        names = covered.setdefault(line, [])
         if record.part is not None:
             names.append(f"#{record.part}")
         elif record.entry in setting_names():
             names.append(record.entry)
-    return [
-        f"  governing record: {record}{' ' if names else ''}{', '.join(names)}"
-        for record, names in covered.items()
-    ] or ["  governing record: (none)"]
+        else:
+            whole.add(line)
+    lines = []
+    for line, names in covered.items():
+        if names and line in whole:
+            names = ["whole file", *names]
+        lines.append(f"  governing record: {line}{' ' if names else ''}{', '.join(names)}")
+    return lines or ["  governing record: (none)"]
