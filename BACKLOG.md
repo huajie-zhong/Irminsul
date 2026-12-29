@@ -620,7 +620,7 @@ block are still placed one row early. The probe `p07_nbsp_first_line_of_a_paragr
 today's reading, and `test_an_item_the_layout_locates_is_the_source_at_that_place` is expected
 to fail for it until then. markdown-it-py 4.4.0 keeps such a line in the content (run on
 2026-12-29), so an install that takes the newest version reads these blocks right already, and
-19 tests that pin the old reading fail there. `uv.lock` holds 4.2.0 and `pyproject.toml` asks for
+18 tests that pin the old reading fail there. `uv.lock` holds 4.2.0 and `pyproject.toml` asks for
 4.0 or later: raising that to 4.4 closes this entry, and the case for it in
 `src/irminsul/markdown_layout.py` goes with it.
 
@@ -1123,12 +1123,19 @@ A `describes:` entry that starts with `!` and does not compile as a gitignore pa
 not report an exclusion that matches no file. Reporting one that cannot be read would change what
 that code covers.
 
+### `finalize-of-a-rejected-rfc-lists-blockers-nobody-can-clear`
+
+`irminsul change finalize` on a rejected RFC says to propose the change in a new one, and then lists
+what an accepted RFC would lack. Without a `resolved_by`, that is `missing-adr`, whose advice is to
+pass `--resolved-by` to `change transition`, which refuses a rejected RFC (run on 2026-12-29).
+Leaving the other blockers out changes what the command reports.
+
 ### `a-pattern-outside-describes-that-does-not-compile-ends-the-run`
 
 A pattern that does not compile, such as `src/[z-a].py`, ends `irminsul check` in a `PatternError`
-traceback when it is an entry of `paths.source_includes`, `paths.source_excludes` or
-`checks.schema_leak.protected_paths`, a glob of `surface.rules`, or, once some source file has no
-doc, an entry of `paths.test_patterns` (run on 2026-12-29). The config schema could refuse it when it loads, which changes what a valid config
+traceback when it is an entry of `paths.source_includes`, `paths.source_excludes`,
+`paths.test_patterns` or `checks.schema_leak.protected_paths`, or a glob of `surface.rules` (run
+on 2026-12-29). The config schema could refuse it when it loads, which changes what a valid config
 is. A line of the repository's own `.gitignore` does it too, and there the matcher is wrong and not
 the line: git reads `[z-a].tmp`.
 
