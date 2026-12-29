@@ -167,7 +167,8 @@ def _decision_step(record: DocNode) -> str:
 
 
 def _outside_what_it_governs(graph: DocGraph, record: DocNode, rfc: DocNode) -> list[str]:
-    """A note when `record` governs no file of the components the RFC affects."""
+    """A note when the components the RFC affects describe files and `record` governs none
+    of them."""
     affects = rfc.frontmatter.affects or []
     described = resolve_governs(graph, [f"component:{component}" for component in affects])
     own = next(governs for node, governs in graph.governs if node.path == record.path)

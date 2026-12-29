@@ -560,10 +560,20 @@ def test_status_of_a_terminal_rfc_reports_no_readiness_blockers(repo: Path) -> N
 
 
 @pytest.mark.parametrize("confirm", [(), ("--confirm",)], ids=["plan", "confirm"])
+@pytest.mark.parametrize("named_in", ["option", "frontmatter"])
 def test_an_acceptance_prints_the_trailer_that_answers_the_decision_edit(
-    repo: Path, confirm: tuple[str, ...]
+    repo: Path, confirm: tuple[str, ...], named_in: str
 ) -> None:
     record = repo / _ADR
+    option: tuple[str, ...] = ("--resolved-by", _ADR)
+    if named_in == "frontmatter":
+        replace_text(
+            repo,
+            "docs/rfcs/0004-draft-ready.md",
+            "rfc_state: draft\n",
+            f"rfc_state: draft\nresolved_by: {_ADR}\n",
+        )
+        option = ()
     replace_text(repo, _ADR, "Decision\nrecorded here.", "\n\n## Decision\n\nIt is so.")
     seed_repo(repo, "init")
 
@@ -573,8 +583,7 @@ def test_an_acceptance_prints_the_trailer_that_answers_the_decision_edit(
         "transition",
         "0004-draft-ready",
         "accepted",
-        "--resolved-by",
-        _ADR,
+        *option,
         *confirm,
     )
 
@@ -584,6 +593,7 @@ def test_an_acceptance_prints_the_trailer_that_answers_the_decision_edit(
     assert f"the `## Decision` of {_ADR}" in output
     if not confirm:
         return
+    assert "Accepted [Draft RFC ready for a decision]" in record.read_text(encoding="utf-8")
     record.write_text(
         record.read_text(encoding="utf-8").replace("It is so.", "It is otherwise."),
         encoding="utf-8",

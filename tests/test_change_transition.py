@@ -16,7 +16,7 @@ from irminsul.config import IrminsulConfig
 from irminsul.docgraph import DocGraph, build_graph
 from irminsul.fix import apply_fixes
 
-from .conftest import DECISIONS_INDEX, load_graph, replace_text, write
+from .conftest import DECISIONS_INDEX, load_graph, replace_text, write, write_doc
 
 _ADR = "docs/decisions/0001-adr.md"
 
@@ -371,6 +371,27 @@ def test_a_record_that_governs_an_affected_file_draws_no_note(repo: Path, govern
 
     assert plan.blockers == ()
     assert not [note for note in plan.notes if "governs no file" in note]
+
+
+@pytest.mark.parametrize("affects", ["affects: []\n", "affects:\n  - undescribed\n"])
+def test_affected_components_that_describe_no_file_draw_no_note(repo: Path, affects: str) -> None:
+    write_doc(repo, "docs/components/undescribed.md", doc_id="undescribed", body="# U\n")
+    replace_text(repo, _RFC, "affects:\n  - auth\n", affects)
+
+    plan = _accept(repo)
+
+    assert plan.blockers == ()
+    assert not [note for note in plan.notes if "governs no file" in note]
+
+
+def test_a_draft_record_takes_the_item_and_is_asked_what_it_governs(repo: Path) -> None:
+    write(repo, _ADR, _record_text().replace("status: stable", "status: draft"))
+
+    plan = _accept(repo)
+    _apply(repo, plan)
+
+    assert (repo / _ADR).read_text(encoding="utf-8").endswith(f"## Changes\n\n{_ITEM}\n")
+    assert [note for note in plan.notes if "governs no file" in note]
 
 
 def test_a_rejection_writes_no_item(repo: Path) -> None:

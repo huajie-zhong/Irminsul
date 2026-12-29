@@ -1125,6 +1125,30 @@ def test_a_split_prints_the_edit_each_old_record_needs(tmp_path: Path) -> None:
     assert all(after[path] == text for path, text in before.items() if "decisions/" in path)
 
 
+def test_a_record_that_covers_two_entries_is_named_once_with_each_edit_once(tmp_path: Path) -> None:
+    repo = _governed_repo(tmp_path)
+    _record(repo, "links", "checks.external_links")
+    args = (
+        "--governs",
+        "checks.external_links.ttl_hours",
+        "--governs",
+        "checks.external_links.cache_path",
+    )
+
+    code, output = _new_adr(repo, "Cache", *args)
+
+    assert code == 1, output
+    assert (
+        "checks.external_links.ttl_hours, checks.external_links.cache_path: links "
+        "(docs/decisions/links.md)"
+    ) in output
+
+    code, output = _new_adr(repo, "Cache", *args, "--split-from", "links")
+
+    assert code == 0, output
+    assert output.count("next: in the `governs:` of docs/decisions/links.md") == 1, output
+
+
 @pytest.mark.parametrize("named", ["nobody", "widget"])
 def test_split_from_names_a_decision_record(tmp_path: Path, named: str) -> None:
     repo = _governed_repo(tmp_path)

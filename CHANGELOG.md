@@ -45,8 +45,10 @@ making a feature, a refactor and an RFC-driven change in it.
   file of the affected components. It refuses a `resolved_by` that is no decision record. The
   record is written before the RFC, so running the command again completes an acceptance that a
   failed write stopped.
-- `irminsul change transition <rfc> accepted` prints the trailer that answers the edit of that
-  record's `## Decision`.
+- `irminsul change transition <rfc> accepted` prints the trailer for the edit of that record's
+  `## Decision`.
+- `irminsul change finalize` writes a link to a path that holds a space or a parenthesis in angle
+  brackets, so the link is read whole.
 - `irminsul new adr` takes `--governs <entry>`, repeatable, and refuses an entry a stable
   decision record already covers, naming it. `--split-from <record-id>` writes the new record
   and prints the edit that takes the entry out of the named one. The template has a `governs:`

@@ -7,7 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from irminsul.change.finalize import FinalizePlan, parse_binding_flags, plan_finalize
+from irminsul.change.finalize import (
+    FinalizePlan,
+    parse_binding_flags,
+    plan_finalize,
+    relative_link,
+)
 from irminsul.change.report import ChangeError, build_change_report
 from irminsul.checks.base import Finding
 from irminsul.checks.retired_references import RetiredReferencesCheck
@@ -124,6 +129,13 @@ def test_finalize_rfc_link_is_relative(repo: Path) -> None:
     assert component_result.errors == []
     owner_text = (repo / "docs" / "components" / "auth.md").read_text(encoding="utf-8")
     assert "[RFC](../rfcs/0001-accepted-good.md)" in owner_text
+
+
+@pytest.mark.parametrize("name", ["a draft.md", "a).md", "(a.md"])
+def test_a_link_to_a_path_markdown_would_cut_is_bracketed(name: str) -> None:
+    link = relative_link(Path("docs/components/auth.md"), Path("docs/rfcs", name))
+
+    assert link == f"<../rfcs/{name}>"
 
 
 def test_finalize_draft_rfc_blocks(repo: Path) -> None:

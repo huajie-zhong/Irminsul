@@ -837,6 +837,20 @@ def test_a_draft_is_told_to_name_the_governing_record(repo: Path) -> None:
     assert _HOW_TO_FIND_IT in decide
 
 
+def test_an_rfc_accepted_into_a_component_doc_is_not_refused_again(repo: Path) -> None:
+    replace_text(
+        repo,
+        "docs/rfcs/0001-accepted-good.md",
+        "docs/decisions/0001-adr.md",
+        "docs/components/auth.md",
+    )
+    seed_repo(repo, "init")
+
+    report = build_change_report(repo, load(find_config(repo)), "0001-accepted-good", env={})
+
+    assert "not-a-decision-record" not in [b.code for b in report.blockers]
+
+
 def test_a_draft_that_names_a_component_doc_as_its_record_is_not_ready(repo: Path) -> None:
     _set_resolved_by(repo, "0004-draft-ready", "docs/components/auth.md")
     seed_repo(repo, "init")
