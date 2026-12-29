@@ -2050,15 +2050,6 @@ as it is, and `docs/components/file-writing.md` that the docstrings of `yaml_sca
 sentence that points at its function gets the re-check a docstring lacks. A docstring a tool
 prints, as Typer prints a command's for `--help`, is one a tool reads and stays.
 
-### `an-unreadable-history-file-is-skipped-in-silence`
-
-A file of `paths.history_docs` that does not decode as UTF-8, such as a changelog saved as
-Latin-1, is skipped by `links` and by `irminsul refs`, and no finding says so: the run is green
-and none of its links were checked (run on 2026-12-28). A guidance file in that state is
-`retired-references/guidance-unreadable`, certain, from a check that does not read a history
-file. Reporting one takes a new finding code that can fail an upgrade, so it is the owner's
-call.
-
 ### `a-guidance-file-read-anyway-is-files-dropped`
 
 A file taken out of `paths.extra_docs` that is read as guidance without it, such as

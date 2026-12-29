@@ -8,7 +8,7 @@ import pytest
 
 from irminsul.checks.retired_references import RetiredReferencesCheck, _guidance_sources
 
-from .conftest import load_graph, run_check, write, write_config, write_doc
+from .conftest import findings_of, load_graph, run_check, write, write_config, write_doc
 
 
 def _write_config(repo: Path) -> None:
@@ -35,12 +35,37 @@ def test_a_guidance_file_that_does_not_decode_has_no_lines(tmp_path: Path) -> No
 
     readme = next(source for source in sources if source.path.name == "README.md")
     assert readme.lines == ()
-    assert readme.unreadable is not None
     # The rest of the tree is still read, and the check still runs to completion.
     assert any(source.path.name == "GLOSSARY.md" for source in sources)
     findings = RetiredReferencesCheck().run(graph)
     assert [finding.code for finding in findings] == ["retired-references/guidance-unreadable"]
     assert findings[0].path.name == "README.md"
+    assert "`paths.extra_docs`" in (findings[0].suggestion or "")
+
+
+def test_a_history_file_that_does_not_decode_is_an_error_until_it_is_saved_or_dropped(
+    tmp_path: Path,
+) -> None:
+    write_config(tmp_path, project_name="retirements", source_roots=["src"])
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text("# Changelog\n\nCafé, see [it](gone.md).\n", encoding="latin-1")
+
+    [finding] = findings_of(tmp_path, "retired-references/guidance-unreadable")
+
+    assert (finding["path"], finding["severity"]) == ("CHANGELOG.md", "error")
+    assert finding["message"].startswith("history file cannot be read as UTF-8")
+    assert "`paths.history_docs`" in finding["suggestion"]
+    assert findings_of(tmp_path, "links/broken-link") == []
+
+    write_config(
+        tmp_path, project_name="retirements", source_roots=["src"], extra="history_docs = []\n"
+    )
+    assert findings_of(tmp_path, "retired-references/guidance-unreadable") == []
+
+    _write_config(tmp_path)
+    changelog.write_text(changelog.read_text(encoding="latin-1"), encoding="utf-8")
+    assert findings_of(tmp_path, "retired-references/guidance-unreadable") == []
+    assert len(findings_of(tmp_path, "links/broken-link")) == 1
 
 
 def test_guidance_sources_normalize_rooted_docs_root_paths(tmp_path: Path) -> None:
