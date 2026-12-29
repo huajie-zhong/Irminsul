@@ -238,4 +238,4 @@ rate-limited and makes a run depend on the network.
   are implemented: `context <path>` names the stable records with an item in the path.
 - 2026-12-29: The owner chose that `context irminsul.toml` names the record of every governed
   setting, where [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)
-  named those a listed sign-off was about.
+  as accepted had named only those a listed sign-off was about.

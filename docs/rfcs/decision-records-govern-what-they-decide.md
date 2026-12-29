@@ -229,7 +229,7 @@ Each code with its [finding class](../GLOSSARY.md#finding-class) and the answer 
 |---|---|---|---|
 | `adr-structure/missing-governs` | certain, drafts-exempt | fix | a stable record with no `governs:` entry (decision 2a) |
 | `adr-structure/unresolved-governs` | certain | fix | an entry that resolves to nothing |
-| `adr-structure/misplaced-governs` | certain | fix | a `governs:` list on a doc that is not a decision record |
+| `adr-structure/misplaced-governs` | certain | fix | a `governs:` list on a doc that is not a decision record, a deprecated doc and an implemented RFC aside |
 | `adr-structure/malformed-changes` | certain | fix | a `## Changes` section that is not the last H2, holds anything but list items that open with a date and say something after it, or lists dates out of order |
 | `uniqueness/duplicate-governance` | certain | fix | an item two stable records govern |
 | `diff-integrity/changes-rewritten` | certain | fix | a `## Changes` item at the base that the change removes or alters |
@@ -304,7 +304,8 @@ stops being stable, and a trailer gives the reason.
   base with the head, whitespace collapsed and each inline link reduced to its text, through
   the reading `_decision_wording` already applies to a Decision. So rewrapping, retargeting a
   link to a renamed doc, or unlinking an RFC that was folded away is no edit; any changed word
-  is. Inserting a new item between old ones fails the date order instead. The items of a record
+  is. An item that opened with no date may gain one, and one that said nothing its words.
+  Inserting a new item between old ones fails the date order instead. The items of a record
   the change deletes are not compared (decision 5).
 - **Required on a Decision edit** (decisions 3 and 4): `diff-integrity/decision-rewritten` when
   the Decision wording of a record stable at the base changed and its `## Changes` gained no
@@ -548,7 +549,8 @@ The owner answered on 2026-12-29 what building it left open:
   date.
 - **`context irminsul.toml` names the record of every governed setting**, not only of those a
   listed trailer is about.
-- **Plain `context` output leaves out the `governs:` entry that matched**, which JSON gives.
+- **For a file, plain `context` output leaves out the `governs:` entry that matched**, which JSON
+  gives.
 
 ### Not chosen, and out of scope
 
@@ -576,8 +578,8 @@ ID: a-record-declares-what-it-governs
 Provenance: code
 
 `adr-structure` SHALL report `adr-structure/missing-governs` for a stable decision record with
-no `governs:` entry, and `adr-structure/unresolved-governs` for each entry of a decision record
-that resolves to no file, part, component, check or setting.
+no `governs:` entry, and `adr-structure/unresolved-governs` for each entry of a stable or draft
+decision record that resolves to no file, part, component, check or setting.
 
 #### Scenario: No list
 - **WHEN** a stable decision record has no `governs:` field
@@ -620,10 +622,11 @@ overlap.
 ID: context-names-the-governing-record
 Provenance: code
 
-`irminsul context <path>` SHALL list, for each input path, every stable decision record with
+`irminsul context <path>` SHALL list, for each input file, every stable decision record with
 an item in that file, naming each part it governs, and for `irminsul.toml` every stable record
-that governs a setting, naming each setting. JSON output SHALL also give the `governs:` entry
-that covers each item. It SHALL say when no record governs the path.
+that governs a setting, naming each setting or table its `governs:` lists. JSON output SHALL
+also give the `governs:` entry that covers each item. It SHALL say when no record governs the
+file.
 
 #### Scenario: A file split by part
 - **WHEN** `irminsul context src/irminsul/checks/diff_integrity.py` runs on a tree whose records govern that file's functions
@@ -642,7 +645,7 @@ ID: context-lists-sign-offs
 Provenance: code
 
 `irminsul context <path>` SHALL list the `Irminsul-Reviewed` trailers that name each input
-path or its owning doc, on the commits that changed the path, newest first, at most five with
+file or its owning doc, on the commits that changed the file, newest first, at most five with
 the count of the rest, each with its commit, date, code, subject and reason, read from git
 history on every call.
 
@@ -651,7 +654,7 @@ history on every call.
 - **THEN** the packet lists that trailer with its commit and reason, and names the record that governs the setting
 
 #### Scenario: Seven sign-offs on one file
-- **WHEN** seven commits that changed `docs/components/checks.md` each carried a trailer
+- **WHEN** seven commits that changed `docs/components/checks.md` each carried a trailer naming it
 - **THEN** the packet lists the newest five and says two more exist
 
 ### Requirement: Changes items are dated, ordered and kept
@@ -661,10 +664,10 @@ Provenance: code
 `adr-structure` SHALL report `adr-structure/malformed-changes` for a decision record's
 `## Changes` that is not its last H2, holds anything but list items each opening with a
 `YYYY-MM-DD:` date and saying something after it, or lists its dates out of order; and
-`diff-integrity` SHALL report
-`diff-integrity/changes-rewritten` for each item of a record's `## Changes` at the base that the
-change removes or alters, compared with whitespace collapsed and each inline link reduced to
-its text, unless the change deletes the record.
+`diff-integrity` SHALL report `diff-integrity/changes-rewritten` for each item of a record's
+`## Changes` at the base whose date or words the change removes or alters, read as the wording
+of a Decision is read, unless the change deletes the record. An item that opened with no date at
+the base may gain one, and an item that said nothing there is not compared.
 
 #### Scenario: An undated item
 - **WHEN** a record's `## Changes` holds the item `- Raised the cache lifetime.`
@@ -732,7 +735,8 @@ Provenance: code
 
 `change transition <rfc> accepted` SHALL refuse a `resolved_by` that names no decision record,
 SHALL append to that record's `## Changes` an item dated today that links the RFC, creating the
-section when it is absent, and SHALL create no record.
+section when it is absent, unless the record holds that item already, whatever its date, and
+SHALL create no record.
 
 #### Scenario: Accepting into an existing record
 - **WHEN** `irminsul change transition decision-records-govern-what-they-decide accepted --resolved-by docs/decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md --confirm` runs on 2026-11-02
@@ -748,14 +752,15 @@ Provenance: code
 
 `irminsul new adr` SHALL write each `--governs` entry into the new record's `governs:`, and
 SHALL refuse, exiting 1 and naming the record, an entry that a stable record already covers,
-unless `--split-from` names that record.
+unless `--split-from` names that record. It SHALL refuse an entry that resolves to nothing,
+exiting 2.
 
 #### Scenario: An area already governed
 - **WHEN** `irminsul new adr "Cache unreachable links" --governs checks.external_links.ttl_hours` runs while the agents record governs that setting
 - **THEN** it exits 1, names `agents-get-stateless-read-only-queries-and-one-written-loop`, and writes nothing
 
 #### Scenario: A new component
-- **WHEN** the same command names `--governs src/irminsul/export/**`, which no record covers
+- **WHEN** the same command names `--governs src/irminsul/export/**`, which matches a file and which no record covers
 - **THEN** it writes the record with that entry in its `governs:`
 
 ## Tasks

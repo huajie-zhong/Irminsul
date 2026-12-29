@@ -83,9 +83,10 @@ class AdrStructureCheck:
         CODE_MISPLACED_GOVERNS: (
             "A doc that is not a decision record has a `governs:` list, which has no effect "
             "there: `irminsul context` lists the entries of decision records alone, and so does "
-            "`uniqueness/duplicate-governance`. Move the entries to the decision record that decides about them, or remove "
-            "the list. A doc names the files it covers under `describes:`. An implemented RFC is "
-            "not asked, since it is sealed."
+            "`uniqueness/duplicate-governance`. Move the entries to the decision record that "
+            "decides about them, move the doc into the decisions folder when it is such a record, "
+            "or remove the list. A doc names the files it covers under `describes:`. A deprecated "
+            "doc is not asked, and neither is an implemented RFC, since it is sealed."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
@@ -169,8 +170,8 @@ class AdrStructureCheck:
                 doc_id=node.id,
                 line=entry_line(graph.repo_root / node.path, "governs", entries[0]),
                 suggestion=(
-                    "move the entries to the decision record that decides about them, or remove "
-                    "the list"
+                    "move the entries to the decision record that decides about them, move the "
+                    "doc into the decisions folder when it is such a record, or remove the list"
                 ),
             )
         ]

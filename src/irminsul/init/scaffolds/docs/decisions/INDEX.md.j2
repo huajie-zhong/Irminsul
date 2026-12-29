@@ -10,4 +10,4 @@ describes: []
 
 Each ADR documents one decision. When a decision changes, edit its ADR in place and add one dated item, such as `- 2026-11-02: What changed.`, at the end of a closing `## Changes` section. An item is not edited once merged.
 
-An ADR lists under `governs:` what it decides about, such as a file, a folder's glob or a setting's dotted name. `irminsul context <path>` names the ADR that governs a file, and `irminsul context irminsul.toml` the ADR of each governed setting. Where it names none, run `irminsul new adr "<title>" --governs <entry>`: it names the ADR that covers the entry already, and writes a new one when none does. A new ADR is a draft and governs nothing until you set `status: stable`.
+An ADR lists under `governs:` what it decides about, such as a file, a folder's glob or a setting's dotted name. `irminsul context <path>` names the ADR that governs a file. For a setting, or where `context` names none, run `irminsul new adr "<title>" --governs <entry>`: it names the ADR that covers the entry already, and writes a new one when none does. A new ADR is a draft and governs nothing until you set `status: stable`.

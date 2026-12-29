@@ -86,10 +86,9 @@ change reads those.
    holds every list of names, files and ids, then `## Requirements` and `## Tasks`.
    `rfc-structure` keeps the shape.
 3. **Resolve an accepted RFC in the ADR that governs what it changes.**
-   `irminsul context <path>` names the one that governs a file, and
-   `irminsul context irminsul.toml` the one of each governed setting. Where it names none, run
-   `irminsul new adr "<title>" --governs <entry>`: it names the ADR that covers the entry
-   already, and writes a new one when none does. An entry for a file
+   `irminsul context <path>` names the one that governs a file. For a setting, or where
+   `context` names none, run `irminsul new adr "<title>" --governs <entry>`: it names the ADR
+   that covers the entry already, and writes a new one when none does. An entry for a file
    that does not exist yet is refused, so leave `--governs` out until it does. Accepting is
    the user's decision: run
    `irminsul change transition <id> accepted --resolved-by <adr path> --confirm` only after

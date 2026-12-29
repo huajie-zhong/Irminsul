@@ -86,7 +86,8 @@ def decisions_on(graph: DocGraph, inputs: Mapping[str, Collection[str]]) -> list
             for item in items
         ]
         if path == CONFIG_FILENAME:
-            records = list(dict.fromkeys([*records, *_setting_records(graph)]))
+            records += _setting_records(graph)
+        records = list(dict.fromkeys(records))
         found.append(PathDecisions(path, records, shown, len(signed) - len(shown), history))
     return found
 

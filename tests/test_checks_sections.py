@@ -82,13 +82,21 @@ def test_changes_items_are_the_entries_of_a_list_in_the_section() -> None:
     [
         "- 2024-01-02:",
         "- 2024-01-02: ...",
+        "- 2024-01-02: \u2014",
         "- 2024-01-02: <!-- say\n  what -->",
         "1. 2024-01-02",
         "-",
     ],
-    ids=["date", "dots", "comment", "numbered", "nothing"],
+    ids=["date", "dots", "dash", "comment", "numbered", "nothing"],
 )
 def test_an_item_that_says_nothing_beyond_its_day_is_blank(item: str) -> None:
     [found] = changes_items(layout_of(f"## Changes\n\n{item}\n"))
 
     assert found.blank
+
+
+@pytest.mark.parametrize("said", ["\u6539", "5", "[x](a.md)", "\n  - One."])
+def test_an_item_that_holds_a_letter_or_a_digit_after_its_day_is_not_blank(said: str) -> None:
+    [found] = changes_items(layout_of(f"## Changes\n\n- 2024-01-02: {said}\n"))
+
+    assert not found.blank

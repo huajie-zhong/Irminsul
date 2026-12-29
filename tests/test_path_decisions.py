@@ -588,6 +588,21 @@ def test_the_parts_of_one_record_share_its_line(tmp_path: Path) -> None:
     assert "  governing record: both (docs/decisions/both.md) #keep, #drop\n" in out
 
 
+@pytest.mark.parametrize(
+    ("path", "entry"), [("src/a.py", "src/a.py#keep"), ("irminsul.toml", "checks.enabled")]
+)
+def test_an_entry_a_record_lists_twice_is_listed_once(
+    tmp_path: Path, path: str, entry: str
+) -> None:
+    repo = _repo(tmp_path)
+    write(repo, "src/a.py", "def keep():\n    pass\n")
+    write_record(repo, "twice", entry, entry)
+
+    [on] = _records(repo, path)
+
+    assert [record["entry"] for record in on["records"]] == [entry]
+
+
 def test_a_record_of_a_whole_file_is_listed_with_no_part(tmp_path: Path) -> None:
     repo = _repo(tmp_path)
     write_record(repo, "area", "src/**")
