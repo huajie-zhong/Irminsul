@@ -57,6 +57,8 @@ _REWRITTEN = "diff-integrity/decision-rewritten"
 _RECORD = "docs/decisions/choice.md"
 _REWRITTEN_TO = "docs/decisions/pick-a-lane.md"
 _REWORDED = "diff-integrity/claim-reworded"
+_RETIRED = "diff-integrity/accepted-decision-removed"
+_SECOND_RECORD = "docs/decisions/other.md"
 _WEAKENED = "diff-integrity/setting-weakened"
 _LENGTH = "checks.parent_child.length_warning_lines"
 
@@ -970,6 +972,37 @@ def test_a_later_delete_of_a_renamed_records_old_path_lapses_its_trailer(tmp_pat
     assert severities_of(tmp_path, _REWRITTEN, "--diff", base) == ["warning"]
 
 
+def test_a_reviewed_fold_of_a_record_is_info_under_its_own_code(tmp_path: Path) -> None:
+    write_config(tmp_path, project_name="ack")
+    write(tmp_path, _RECORD, _record(_TYPO))
+    write(tmp_path, _SECOND_RECORD, _record("Ship on Fridays.", record_id="other"))
+    base = seed_repo(tmp_path, "adopted")
+    folded = _record(f"Ship on Fridays. {_TYPO}", record_id="other")
+    write(tmp_path, _SECOND_RECORD, folded)
+    (tmp_path / _RECORD).unlink()
+    commit_all(tmp_path, "fold\n\n" + reviewed(_RETIRED, _RECORD, reason="folded into other"))
+
+    [found] = findings_of(tmp_path, _RETIRED, "--diff", base)
+
+    assert (found["severity"], found["path"]) == ("info", _RECORD)
+    assert found["data"]["reason"] == "folded into other"
+
+
+def test_a_later_commit_to_a_renamed_records_new_path_lapses_the_trailer_on_its_status(
+    tmp_path: Path,
+) -> None:
+    base = _record_repo(tmp_path, _TYPO)
+    git(tmp_path, "mv", _RECORD, _REWRITTEN_TO)
+    after = _record(_TYPO, record_id="pick-a-lane").replace("status: stable", "status: draft")
+    write(tmp_path, _REWRITTEN_TO, after)
+    commit_all(tmp_path, "retire\n\n" + reviewed(_RETIRED, _RECORD, reason="given up"))
+    assert severities_of(tmp_path, _RETIRED, "--diff", base) == ["info"]
+    write(tmp_path, _REWRITTEN_TO, after.replace("Fine.", "Fine still."))
+    commit_all(tmp_path, "edit the consequences")
+
+    assert severities_of(tmp_path, _RETIRED, "--diff", base) == ["error"]
+
+
 def test_a_trailer_whose_later_changes_git_cannot_read_acknowledges_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1106,6 +1139,28 @@ _ROUNDTRIP: list[Any] = [
         _RFC_REMOVED,
         _changed({_FOLDED_RFC: None}, files={_FOLDED_RFC: implemented_rfc()}),
         id="implemented-rfc-removed",
+    ),
+    pytest.param(
+        _RETIRED,
+        _changed({_RECORD: None}),
+        id="accepted-decision-removed",
+    ),
+    pytest.param(
+        _RETIRED,
+        _changed({_RECORD: _record(_TYPO).replace("status: stable", "status: deprecated")}),
+        id="accepted-decision-deprecated",
+    ),
+    pytest.param(
+        _RETIRED,
+        _changed(
+            {
+                _REWRITTEN_TO: _record(_TYPO, record_id="pick-a-lane").replace(
+                    "status: stable", "status: deprecated"
+                )
+            },
+            moves={_RECORD: _REWRITTEN_TO},
+        ),
+        id="accepted-decision-renamed-and-deprecated",
     ),
     pytest.param(
         _ANCHOR_REMOVED,

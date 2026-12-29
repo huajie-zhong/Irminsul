@@ -79,6 +79,10 @@ making a feature, a refactor and an RFC-driven change in it.
   each open with a `YYYY-MM-DD:` date, or lists its dates out of order. Under `--diff`,
   `diff-integrity/changes-rewritten`, an error, reports an item that was removed or reworded
   since the base, unless it opened with no such date there.
+- Under `--diff`, an accepted decision record that is no longer `stable`, such as one set to
+  `deprecated`, is `diff-integrity/accepted-decision-removed`, as a deleted one is, and a trailer
+  naming the path the record had at the base answers both. That includes a record `irminsul fix`
+  deprecates because another doc supersedes it.
 - A code span is read as CommonMark reads it, by `code-references`, `inventory-drift`,
   `rfc-structure`, `irminsul anchors --suggest`, the evidence a draft needs to be queued as
   shipped, the glossary's mask, the ignore-comment scan and the linking of a retired name by

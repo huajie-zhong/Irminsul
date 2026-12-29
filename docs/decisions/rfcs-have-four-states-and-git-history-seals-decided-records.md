@@ -138,9 +138,10 @@ have recorded something false.
 - **History is the seal.** An RFC is implemented once the protected branch records it, which
   `change finalize` writes in the implementation's pull request. Under `--diff`, an RFC
   implemented at the merge base that differs is `diff-integrity/implemented-rfc-changed`, and one
-  that is gone `implemented-rfc-removed`, both certain, so an extension starts a new RFC. An
-  accepted decision record that is gone is `accepted-decision-removed`, certain, and its
-  `## Decision` rewritten in place is `decision-rewritten`, a hint.
+  that is gone `implemented-rfc-removed`, both certain, so an extension starts a new RFC. A
+  decision record stable at the merge base that is gone, or no longer stable, is
+  `accepted-decision-removed`, certain, which a commit trailer answers, and its `## Decision`
+  rewritten in place is `decision-rewritten`, a hint.
 - **A re-pin does not rewrite an accepted record.** `diff-integrity/decision-rewritten`
   compares a `## Decision` section with each anchor's pin left out, so re-pinning an anchor
   that record holds, as a pin-format migration does, leaves its seal intact; where the anchor
@@ -169,9 +170,8 @@ have recorded something false.
   in a closing `## Changes` section, oldest first and never edited once merged, which
   `adr-structure/malformed-changes` and `diff-integrity/changes-rewritten` hold.
 - **An edit of a record is signed off** (accepted, not yet implemented). A rewritten Decision
-  is `diff-integrity/decision-rewritten`, certain, one with no new item is
-  `diff-integrity/change-unrecorded`, and a stable record deleted or no longer stable is
-  `accepted-decision-removed`; a trailer answers the first and the last. A new decision goes
+  is `diff-integrity/decision-rewritten`, certain, which a trailer answers, and one with no new
+  item is `diff-integrity/change-unrecorded`. A new decision goes
   into the record that governs what it changes: `change transition <rfc> accepted` appends the
   dated item there and refuses a `resolved_by` outside the decisions layer, and
   `irminsul new adr` writes a new record, with its `governs:`, only for something no record
@@ -260,3 +260,5 @@ have recorded something false.
 - 2026-12-28: Task T7 of [Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md):
   the checks on the shape of `## Changes` and on its merged items run, so they have a bullet of
   their own with no mark.
+- 2026-12-28: Task T9 of that RFC: a stable record that is deleted, or is no longer stable, is
+  answered by a trailer.

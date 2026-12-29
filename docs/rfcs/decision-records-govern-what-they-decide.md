@@ -750,7 +750,7 @@ unless `--split-from` names that record.
 - [x] `T7` Add `malformed-changes` and `changes-rewritten`, reading items through the reading
   `_decision_wording` applies. (req: changes-items-are-dated-and-kept)
 - [ ] `T8` Add `change-unrecorded`. (req: a-decision-edit-adds-a-changes-item)
-- [ ] `T9` Report a record that stops being stable as `accepted-decision-removed`, and declare that
+- [x] `T9` Report a record that stops being stable as `accepted-decision-removed`, and declare that
   code `trailer`. (req: removing-a-record-is-signed-off)
 - [ ] `T10` Make `change transition` refuse a `resolved_by` outside the decisions layer, append the
   dated item and print the trailer. (req: acceptance-writes-into-the-governing-record)

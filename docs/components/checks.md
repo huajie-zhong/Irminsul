@@ -256,7 +256,11 @@ A base configuration that does not load is read back through its history. `_base
 <!-- anchor: tests/test_diff_integrity.py#test_an_item_undated_at_the_base_may_gain_its_date @sha256:7a2b99fa200d -->
 <!-- anchor: tests/test_diff_integrity.py#test_the_items_of_a_renamed_record_are_kept_whatever_its_status @sha256:a35514160262 -->
 
-Three removal seals are answered by a trailer, and each names what was removed as its subject, because the trailer step matches a finding by its path and its subject, and one doc can lose two things in one change. `diff-integrity/anchor-removed` names the anchor as `path#symbol`, or as the bare path when it bound a whole file. `diff-integrity/inventory-removed` names the entry as `source#kind`, since a doc may hold two entries on one source. `diff-integrity/implemented-rfc-removed` names the RFC's own path, which is the trailer's path too, so folding an implemented RFC into a decision record has an answer. Without a trailer each stays an error, and a trailer that names one of two removed anchors leaves the other one.
+`diff-integrity/accepted-decision-removed` reports a decision record that was stable at the merge base and is gone with no other record holding its text, and one that is still there with a `status` other than `stable`, renamed or not, because either way its decision is no longer in force. A record that `irminsul fix` deprecates because another doc supersedes it is asked about too. A trailer answers it, naming the path the record had at the base, which is the finding's path and its subject.
+<!-- anchor: tests/test_diff_integrity.py#test_a_record_no_longer_stable_is_reported_as_removed @sha256:042bd7f79116 -->
+<!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_fold_of_a_record_is_info_under_its_own_code @sha256:2ca233ea1865 -->
+
+A removed anchor, inventory entry or implemented RFC is answered by a trailer too, and each finding names what was removed as its subject, because the trailer step matches a finding by its path and its subject, and one doc can lose two things in one change. `diff-integrity/anchor-removed` names the anchor as `path#symbol`, or as the bare path when it bound a whole file. `diff-integrity/inventory-removed` names the entry as `source#kind`, since a doc may hold two entries on one source. `diff-integrity/implemented-rfc-removed` names the RFC's own path, which is the trailer's path too, so folding an implemented RFC into a decision record has an answer. Without a trailer each stays an error, and a trailer that names one of two removed anchors leaves the other one.
 <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_pruned_paragraph_is_info_quoting_its_reason @sha256:bf7bb4ab1528 -->
 <!-- anchor: tests/test_acknowledgement.py#test_the_same_pruned_paragraph_with_no_trailer_is_an_error @sha256:70be5d9a38c0 -->
 <!-- anchor: tests/test_acknowledgement.py#test_a_trailer_naming_one_of_two_removed_anchors_leaves_the_other_an_error @sha256:ad1fd3130a6f -->
@@ -455,7 +459,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_checks_glossary.py#test_an_implemented_rfc_is_neither_asked_to_link_a_term_nor_linked_by_the_fix @sha256:f59143ea9ee0 -->
 - **every-warning-hint-has-an-answer#gate-fails-on-hints** — This repository's pull-request gate SHALL run `irminsul check --diff` with `--fail-on hint`, and failing on hints SHALL not include a finding the draft exemption demoted; the draft exemption SHALL be the only place a draft's own findings are excused, and a check may leave a draft out of the docs it reads as current guidance. (provenance: adr; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
 - **every-warning-hint-has-an-answer#implemented-rfc-removal-answered** — A trailer SHALL accept `diff-integrity/implemented-rfc-removed` when it names the path at the base of the implemented RFC that is gone; `diff-integrity/implemented-rfc-changed` SHALL compare an implemented RFC with its pins, and what `irminsul anchors --re-pin` writes with a pin, left out, and SHALL still be reported for any other edit. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_records @sha256:d4351fc4fb5a -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_records @sha256:b7ec6fbd2b01 -->
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:c170bd327499 -->
   <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_removal_of_an_implemented_rfc_is_info_quoting_its_reason @sha256:5ec3dfb4c8cd -->
   <!-- anchor: tests/test_acknowledgement.py#test_the_same_removal_with_no_trailer_is_an_error @sha256:1896cbdf355a -->
@@ -490,7 +494,7 @@ A code span is read as CommonMark reads it, from the doc's layout, by `code-refe
   <!-- anchor: tests/test_ignore_comments.py#test_a_comment_inside_a_fence_covers_nothing_and_is_not_reported @sha256:ca8afbb6485a -->
 - **every-warning-hint-has-an-answer#line-less-warnings-answered** — `diff-integrity/decision-rewritten` SHALL be acknowledged by a trailer naming the record; `diff-integrity/owner-changed` SHALL be reported only while the old owner's body still names the moved file, on that doc, and SHALL be acknowledged by a trailer naming the file; `rfc-follow-through/stable-doc-links-draft-rfc` SHALL carry the line of its link; and `import-deps` SHALL count a call of `importlib.import_module` with a string literal as an import. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:c170bd327499 -->
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_record_edits @sha256:b718fdc329b7 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_record_edits @sha256:bd9f4eaef4ce -->
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_owner_changes @sha256:5e5fc1390cfb -->
   <!-- anchor: src/irminsul/checks/rfc_follow_through.py#RfcFollowThroughCheck._check_draft @sha256:9fe3c7496b7c -->
   <!-- anchor: src/irminsul/languages/python_reader.py#_dynamic_imports @sha256:36a66cce2b3f -->

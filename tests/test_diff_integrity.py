@@ -2706,6 +2706,7 @@ def test_explain_decision_rewritten_is_answered_by_a_trailer_or_a_superseding_re
 _PATH = "docs/decisions/0001-choice.md"
 _MOVED = "docs/decisions/pick-a-lane.md"
 _ALTERED = "diff-integrity/changes-rewritten"
+_REMOVED = "diff-integrity/accepted-decision-removed"
 _FIRST = "- 2024-01-02: Accepted [the RFC](../rfcs/0001-x.md): A it is, `now`.\n"
 _SECOND = "- 2024-01-03: A second item\n  that wraps.\n"
 _THIRD = "- 2024-01-04: B replaced A.\n"
@@ -2822,3 +2823,50 @@ def test_the_decisions_index_is_no_record(tmp_path: Path) -> None:
     commit_all(root, "rewrite the index", when=_AT)
 
     assert _seals(root, base) == []
+
+
+@pytest.mark.parametrize(
+    ("status", "reads"),
+    [
+        ("status: draft\n", "its `status` is `draft`"),
+        ("status: deprecated\n", "its `status` is `deprecated`"),
+        ("status: retired\n", "its `status` is `retired`"),
+        ("", "it has no readable `status`"),
+    ],
+    ids=["draft", "deprecated", "unknown", "none"],
+)
+def test_a_record_no_longer_stable_is_reported_as_removed(
+    tmp_path: Path, status: str, reads: str
+) -> None:
+    base = _record_change(tmp_path, _LOGGED, _LOGGED.replace("status: stable\n", status))
+
+    [found] = findings_of(tmp_path, _REMOVED, "--diff", base)
+
+    assert (found["severity"], found["path"], found["subject"]) == ("error", _PATH, _PATH)
+    assert reads in found["message"]
+    assert _seals(tmp_path, base) == ["accepted-decision-removed"]
+
+
+def test_a_record_renamed_and_deprecated_is_named_by_its_path_at_the_base(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    write(root, _PATH, _LOGGED)
+    base = commit_all(root, "record", when=_AT)
+    git(root, "mv", _PATH, _MOVED)
+    after = _LOGGED.replace("id: 0001-choice", "id: pick-a-lane")
+    write(root, _MOVED, after.replace("status: stable", "status: deprecated"))
+    commit_all(root, "rename and deprecate", when=_AT)
+
+    [found] = findings_of(root, _REMOVED, "--diff", base)
+
+    assert (found["path"], found["subject"]) == (_PATH, _PATH)
+    assert f"now {_MOVED}" in found["message"]
+
+
+@pytest.mark.parametrize(("was", "now"), [("draft", "deprecated"), ("deprecated", "draft")])
+def test_a_record_that_was_not_stable_may_change_its_status(
+    tmp_path: Path, was: str, now: str
+) -> None:
+    before = _LOGGED.replace("status: stable", f"status: {was}")
+    base = _record_change(tmp_path, before, before.replace(f"status: {was}", f"status: {now}"))
+
+    assert _seals(tmp_path, base) == []

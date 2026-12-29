@@ -12,7 +12,7 @@ can answer.
 - an RFC that was implemented at the base changed, or no longer exists. A change whose
   only difference is a reference pointed at a doc the same diff renamed, or a pin and
   the form a re-pin writes one in, is not a change;
-- a decision record that was accepted at the base no longer exists;
+- a decision record that was accepted at the base no longer exists, or is no longer stable;
 - an accepted decision record's `## Decision` section was rewritten in place;
 - an item that a decision record's `## Changes` held at the base was removed or altered;
 - a source file's owning doc changed, so the old owner's prose about it may stay behind;
@@ -154,8 +154,10 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     ),
     CODE_ACCEPTED_DECISION_REMOVED: (
         "A decision record that was accepted at the base of the diff no longer exists, "
-        "and no record elsewhere holds its text. Restore it; a changed decision belongs "
-        "in a new ADR that supersedes it."
+        "and no record elsewhere holds its text, or its `status` is no longer `stable`. "
+        "Either way its decision stops being in force. Restore the record or its status, "
+        "or, when another record now holds what it decided or the decision is given up, "
+        "name the path the record had at the base in a trailer whose reason says which."
     ),
     CODE_DECISION_REWRITTEN: (
         "An accepted decision record's `## Decision` section was rewritten in place. A "
@@ -343,6 +345,10 @@ _CLASSES: Final[Mapping[str, FindingClass]] = {
     CODE_RULES_NARROWED: FindingClass.hint,
 }
 _ANSWERS: Final[Mapping[str, Answer]] = {
+    CODE_ACCEPTED_DECISION_REMOVED: Answer.trailer(
+        "if another record now holds what it decided, or the decision is given up, add this "
+        "trailer and say which"
+    ),
     CODE_DECISION_REWRITTEN: Answer.trailer(
         "a changed decision needs a superseding record, unless an accepted RFC already made "
         "it; if this only corrects the wording or carries out that RFC, add this trailer"
@@ -688,8 +694,8 @@ def _sealed_records(
                     Severity.error,
                     path,
                     f"{kind.noun} at {base_ref} no longer exists",
-                    kind.restore,
-                    subject=path if kind.named_by_a_trailer else None,
+                    "restore the record",
+                    subject=path,
                 )
             )
     return out
@@ -730,31 +736,46 @@ def _record_edits(old: str, new: str, old_path: str, path: str, base_ref: str) -
     """What this change did to a decision record it keeps, at `path` now, that asks for an
     answer.
 
-    Only a record that was accepted at the base is held to its Decision. Its `## Changes` is a
-    log whatever its status, so each dated item the base held is looked for among the items of
-    now, wherever it stands there: the order is `adr-structure`'s to judge. An item with no
-    date is let go, because that check asks for the edit that gives it one.
+    Only a record that was accepted at the base is held to its status and its Decision. Its
+    `## Changes` is a log whatever its status, so each dated item the base held is looked for
+    among the items of now, wherever it stands there: the order is `adr-structure`'s to judge.
+    An item with no date is let go, because that check asks for the edit that gives it one.
     """
     since = base_ref if old_path == path else f"{base_ref}, where it was {old_path}"
+    about = (old_path, path)
     out: list[Finding] = []
-    if (
-        _accepted(frontmatter_of(old))
-        and _decision(old) is not None
-        and _decision_wording(old) != _decision_wording(new)
-    ):
-        out.append(
-            finding(
-                CODE_DECISION_REWRITTEN,
-                Severity.warning,
-                path,
-                _decision_rewritten_message(old, new, since),
-                _DECISION_REWRITTEN_SUGGESTION,
-                subject=path,
-                about=(old_path, path),
+    was, now = _changes_items(old), _changes_items(new)
+    if _accepted(frontmatter_of(old)):
+        meta = frontmatter_of(new)
+        if not _accepted(meta):
+            status = meta.get("status")
+            reads = f"its `status` is `{status}`" if status else "it has no readable `status`"
+            moved = "" if old_path == path else f", now {path},"
+            out.append(
+                finding(
+                    CODE_ACCEPTED_DECISION_REMOVED,
+                    Severity.error,
+                    old_path,
+                    f"accepted decision record at {base_ref}{moved} is no longer stable: {reads}",
+                    "restore `status: stable`",
+                    subject=old_path,
+                    about=about,
+                )
             )
-        )
-    kept = Counter(_wording(without_anchor_pins(item.text)) for item in _changes_items(new))
-    for item in _changes_items(old):
+        if _decision(old) is not None and _decision_wording(old) != _decision_wording(new):
+            out.append(
+                finding(
+                    CODE_DECISION_REWRITTEN,
+                    Severity.warning,
+                    path,
+                    _decision_rewritten_message(old, new, since),
+                    _DECISION_REWRITTEN_SUGGESTION,
+                    subject=path,
+                    about=about,
+                )
+            )
+    kept = Counter(_wording(without_anchor_pins(item.text)) for item in now)
+    for item in was:
         if item.date is None:
             continue
         words = _wording(without_anchor_pins(item.text))
@@ -1680,8 +1701,6 @@ class _SealedKind:
     removed: str
     sealed: Callable[[dict[str, object]], bool]
     noun: str
-    restore: str
-    named_by_a_trailer: bool
 
 
 _SEALED_KINDS: Final = (
@@ -1690,16 +1709,12 @@ _SEALED_KINDS: Final = (
         CODE_IMPLEMENTED_RFC_REMOVED,
         _implemented,
         "implemented RFC",
-        "restore the record",
-        named_by_a_trailer=True,
     ),
     _SealedKind(
         "decisions",
         CODE_ACCEPTED_DECISION_REMOVED,
         _accepted,
         "accepted decision record",
-        "restore the record; retire it by superseding it with a new one",
-        named_by_a_trailer=False,
     ),
 )
 
