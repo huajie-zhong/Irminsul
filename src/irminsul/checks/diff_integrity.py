@@ -14,8 +14,8 @@ can answer.
   the form a re-pin writes one in, is not a change;
 - a decision record that was accepted at the base no longer exists, or is no longer stable;
 - an accepted decision record's `## Decision` section was rewritten;
-- such a record's `## Decision` was rewritten and its `## Changes` gained no item;
-- an item that a decision record's `## Changes` held at the base was removed or altered;
+- such a record's `## Decision` was rewritten and its `## Changes` holds no more items;
+- a decision record the change keeps lost or altered an item its `## Changes` held at the base;
 - a source file's owning doc changed, so the old owner's prose about it may stay behind;
 - the config moved a setting the way that makes a check ask less — a check or a layer rule
   turned off, a threshold widened, the tree moved, the source walk or guidance files
@@ -55,7 +55,6 @@ from __future__ import annotations
 import json
 import posixpath
 import re
-from collections import Counter
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
@@ -79,7 +78,7 @@ from irminsul.checks.judged_change import (
     read_change,
     repo_path,
 )
-from irminsul.checks.sections import ChangesItem, changes_items
+from irminsul.checks.sections import ChangesItem, changes_items, without_opening_day
 from irminsul.config import (
     CONFIG_FILENAME,
     LAYER_NAMES,
@@ -178,9 +177,11 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "An item that a decision record's `## Changes` held at the base of the diff is gone "
         "or reads differently now. An item says what was decided on its day, so it is not "
         "edited once merged: restore its words, and add an item at the end for what changed "
-        "since. Rewrapping an item, moving it, retargeting a link in it and reducing a link "
-        "to its text change no word of it. An item that opened with no `YYYY-MM-DD:` date at "
-        "the base is not compared, since `adr-structure/malformed-changes` asks for its date."
+        "since. Rewrapping an item, moving it, retargeting a link in it and reducing an inline "
+        "link to its text change no word of it. An item that opened with no `YYYY-MM-DD:` "
+        "date at the base may gain one, as `adr-structure/malformed-changes` asks: put it "
+        "before the item's words, in place of a day written without the colon, and keep the "
+        "rest. A record the change deletes has no item compared."
     ),
     CODE_OWNER_CHANGED: (
         "A source file moved from one doc's `describes` to another's, and the doc that "
@@ -748,7 +749,8 @@ def _record_edits(old: str, new: str, old_path: str, path: str, base_ref: str) -
     Only a record that was accepted at the base is held to its status and its Decision. Its
     `## Changes` is a log whatever its status, so each dated item the base held is looked for
     among the items of now, wherever it stands there: the order is `adr-structure`'s to judge.
-    An item with no date is let go, because that check asks for the edit that gives it one.
+    An item with no date is looked for by its words alone, since that check asks for the edit
+    that puts one before them.
     """
     since = base_ref if old_path == path else f"{base_ref}, where it was {old_path}"
     about = (old_path, path)
@@ -792,18 +794,18 @@ def _record_edits(old: str, new: str, old_path: str, path: str, base_ref: str) -
                         Severity.error,
                         path,
                         "the `## Decision` section of this accepted record was rewritten since "
-                        f"{since}, and its `## Changes` gained no item",
+                        f"{since}, and its `## Changes` holds no more items than it did then",
                         "add an item at the end of `## Changes`, the record's last section, in "
                         "the form `- YYYY-MM-DD: what changed`",
                     )
                 )
-    kept = Counter(_wording(without_anchor_pins(item.text)) for item in now)
-    for item in was:
-        if item.date is None:
-            continue
-        words = _wording(without_anchor_pins(item.text))
-        if kept[words]:
-            kept[words] -= 1
+    unmatched = [_unpinned_wording(item.text) for item in now]
+    for item in sorted(was, key=lambda item: item.date is None):
+        words = _unpinned_wording(item.text)
+        read: Callable[[str], str] = without_opening_day if item.date is None else str
+        match = next((other for other in unmatched if read(other) == read(words)), None)
+        if match is not None:
+            unmatched.remove(match)
             continue
         out.append(
             finding(
@@ -812,7 +814,7 @@ def _record_edits(old: str, new: str, old_path: str, path: str, base_ref: str) -
                 path,
                 f"since {since}, an item of its `## Changes` was removed or altered: "
                 f'"{excerpt(words.split())}"',
-                "restore the item as it was, and say what changed since in a new item at the end",
+                "restore the item's words, and say what changed since in a new item at the end",
             )
         )
     return out
@@ -1810,7 +1812,12 @@ def _decision_wording(text: str | None) -> str | None:
     section = _decision_text(text) if text is not None else None
     if section is None:
         return None
-    return _wording(without_anchor_pins(section))
+    return _unpinned_wording(section)
+
+
+def _unpinned_wording(markdown: str) -> str:
+    """The words of `markdown`, with each anchor's pin left out."""
+    return _wording(without_anchor_pins(markdown))
 
 
 def _wording(markdown: str) -> str:

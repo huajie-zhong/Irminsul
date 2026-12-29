@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import re
+import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -23,7 +24,9 @@ from irminsul.markdown_layout import Layout
 _MARKDOWN_DECORATION_RE = re.compile(r"[\s`*_>#.\-:;!?]+")
 
 CHANGES_SLUG = "changes"
-_OPENING_DATE_RE = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2}):")
+_DAY = r"[0-9]{4}-[0-9]{2}-[0-9]{2}"
+_OPENING_DATE_RE = re.compile(rf"({_DAY}):")
+_OPENING_DAY_RE = re.compile(rf"^{_DAY}:?\s*")
 
 
 @dataclass(frozen=True)
@@ -91,7 +94,8 @@ class ChangesItem:
     date: _dt.date | None
     """The day it opens with, `YYYY-MM-DD:`, or None where it opens with no such day."""
     text: str
-    """Its source, a wrapped item's every line, without the list marker."""
+    """Its source, a wrapped item's every line, without the list marker and the indent its
+    further lines share."""
 
 
 def changes_items(layout: Layout) -> list[ChangesItem]:
@@ -112,9 +116,16 @@ def changes_items(layout: Layout) -> list[ChangesItem]:
         while last > first and not layout.lines[last - 1].strip():
             last -= 1
         source = "\n".join(layout.lines[first - 1 : last]).lstrip()
-        text = source.removeprefix(f"{token.info}{token.markup}").strip()
+        head, _, rest = source.removeprefix(f"{token.info}{token.markup}").partition("\n")
+        text = f"{head.strip()}\n{textwrap.dedent(rest)}".strip()
         out.append(ChangesItem(first, last, _opening_date(text), text))
     return out
+
+
+def without_opening_day(words: str) -> str:
+    """`words` without the `YYYY-MM-DD` they open with, its colon included, whether or not
+    that day exists. What opens with none is returned as it is."""
+    return _OPENING_DAY_RE.sub("", words)
 
 
 def _opening_date(text: str) -> _dt.date | None:

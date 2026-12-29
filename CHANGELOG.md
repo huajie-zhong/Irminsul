@@ -78,7 +78,8 @@ making a feature, a refactor and an RFC-driven change in it.
   reports one that is not the record's last `##` section, holds anything but list items that
   each open with a `YYYY-MM-DD:` date, or lists its dates out of order. Under `--diff`,
   `diff-integrity/changes-rewritten`, an error, reports an item that was removed or reworded
-  since the base, unless it opened with no such date there.
+  since the base from a record the change keeps. An item that opened with no such date there may
+  gain one.
 - Under `--diff`, an accepted decision record that is no longer `stable`, such as one set to
   `deprecated`, is `diff-integrity/accepted-decision-removed`, as a deleted one is, and a trailer
   naming the path the record had at the base answers both. That includes a record `irminsul fix`
@@ -87,7 +88,8 @@ making a feature, a refactor and an RFC-driven change in it.
   the edit in place, a dated item in `## Changes` and the trailer, where it asked for a
   superseding record, and `diff-integrity/change-unrecorded`, an error that no trailer answers,
   reports a rewritten Decision whose record gained no item. The scaffolded decisions index and
-  agent protocol say so.
+  agent protocol say so. A decisions `INDEX.md` is no record, so its `## Decision` is no longer
+  asked about.
 - A code span is read as CommonMark reads it, by `code-references`, `inventory-drift`,
   `rfc-structure`, `irminsul anchors --suggest`, the evidence a draft needs to be queued as
   shipped, the glossary's mask, the ignore-comment scan and the linking of a retired name by

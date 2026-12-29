@@ -68,7 +68,7 @@ def test_changes_items_are_the_entries_of_a_list_in_the_section() -> None:
     items = changes_items(layout_of(body))
 
     assert [(i.first, i.last, str(i.date), i.text) for i in items] == [
-        (3, 5, "2024-01-02", "2024-01-02: One\n  wraps.\n  - 2024-01-09: nested"),
+        (3, 5, "2024-01-02", "2024-01-02: One\nwraps.\n- 2024-01-09: nested"),
         (7, 7, "2024-01-03", "2024-01-03: Two."),
         (11, 11, "None", "2024-13-45: no day"),
     ]

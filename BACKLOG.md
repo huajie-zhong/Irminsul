@@ -1748,15 +1748,15 @@ the answer of every other seal. Tasks T6 to T8 are built as the RFC was accepted
 answers, so merging the two into one means amending the RFC and changing that code; accepting
 the amendment is the owner's.
 
-### `an-undated-changes-item-is-not-held`
+### `a-deleted-drafts-changes-items-go-unreported`
 
 The accepted RFC `decision-records-govern-what-they-decide` asks `diff-integrity/changes-rewritten`
-for each item of a record's `## Changes` at the base that the change removes or alters.
-`_record_edits` in `src/irminsul/checks/diff_integrity.py` passes over an item that opened with no
-`YYYY-MM-DD:` date there, because `adr-structure/malformed-changes` asks for the edit that dates
-it and no trailer answers `changes-rewritten`. So such an item can also be reworded or deleted
-unreported. Amend the requirement, or hold an undated item to everything but its date, before the
-RFC is finalized; the choice is the owner's.
+for each item of a record's `## Changes` at the base that the change removes. `_sealed_records` in
+`src/irminsul/checks/diff_integrity.py` skips a deleted record that was not stable at the base, so
+its merged items are removed with nothing reported. Reporting them would make such a record
+undeletable, since no trailer answers `changes-rewritten`. Amend the requirement to say a deleted
+record's items are not compared, or give the deletion a trailer, before the RFC is finalized; the
+choice is the owner's.
 
 ### `after-edit-names-plain-check-when-it-could-not-compare`
 

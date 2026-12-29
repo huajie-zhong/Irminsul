@@ -2784,11 +2784,88 @@ def test_one_of_two_equal_items_removed_is_an_error(tmp_path: Path) -> None:
     assert _seals(tmp_path, base) == ["changes-rewritten"]
 
 
-def test_an_item_undated_at_the_base_may_gain_its_date(tmp_path: Path) -> None:
+def test_an_item_that_lacked_the_colon_may_gain_it(tmp_path: Path) -> None:
     before = _LOGGED.replace("2024-01-03:", "2024-01-03")
     base = _record_change(tmp_path, before, _LOGGED)
 
     assert _seals(tmp_path, base) == []
+
+
+_UNDATED = "- Raised the cache.\n"
+
+
+@pytest.mark.parametrize(
+    "dated",
+    ["- 2024-01-05: Raised the cache.\n", "- 2024-01-05 Raised the cache.\n"],
+    ids=["colon", "no-colon"],
+)
+def test_an_item_with_no_date_may_be_put_under_one(tmp_path: Path, dated: str) -> None:
+    base = _record_change(tmp_path, _LOGGED + _UNDATED, _LOGGED + dated)
+
+    assert _seals(tmp_path, base) == []
+
+
+@pytest.mark.parametrize(
+    "after",
+    [
+        _LOGGED,
+        _LOGGED + "- 2024-01-05: Lowered the cache.\n",
+        _LOGGED + "- Lowered the cache.\n",
+        _LOGGED.split("\n## Changes")[0],
+    ],
+    ids=["removed", "reworded-and-dated", "reworded", "section-gone"],
+)
+def test_an_item_with_no_date_at_the_base_keeps_its_words(tmp_path: Path, after: str) -> None:
+    base = _record_change(tmp_path, _LOGGED + _UNDATED, after)
+
+    assert "changes-rewritten" in _seals(tmp_path, base)
+
+
+def test_one_item_cannot_stand_for_a_dated_and_an_undated_one(tmp_path: Path) -> None:
+    dated = "- 2024-01-05: Raised the cache.\n"
+    base = _record_change(tmp_path, _LOGGED + _UNDATED + dated, _LOGGED + dated)
+
+    assert _seals(tmp_path, base) == ["changes-rewritten"]
+
+
+@pytest.mark.parametrize("status", ["draft", "deprecated"])
+def test_deleting_a_record_that_was_not_stable_is_not_reported(tmp_path: Path, status: str) -> None:
+    base = _record_change(tmp_path, _LOGGED.replace("status: stable", f"status: {status}"), None)
+
+    assert _seals(tmp_path, base) == []
+
+
+def test_a_record_that_gains_its_first_decision_is_not_rewritten(tmp_path: Path) -> None:
+    before = _LOGGED.replace("## Decision\n", "## Notes\n")
+    base = _record_change(tmp_path, before, _LOGGED)
+
+    assert _seals(tmp_path, base) == []
+
+
+@pytest.mark.parametrize("indent", ["  ", "    "])
+def test_re_pinning_an_anchor_inside_an_item_changes_no_word_of_it(
+    tmp_path: Path, indent: str
+) -> None:
+    pin = f"\n{indent}<!-- anchor: src/a.py#run @sha256:000000000000 -->\n"
+    before = _LOGGED + "- 2024-01-05: C.\n" + pin
+    base = _record_change(tmp_path, before, before.replace("0" * 12, "1" * 12))
+
+    assert _seals(tmp_path, base) == []
+
+
+def test_a_renamed_draft_rfc_may_be_edited(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    old, new = "docs/rfcs/0001-x.md", "docs/rfcs/pick-x.md"
+    text = "---\nid: 0001-x\ntitle: X\nstatus: draft\nrfc_state: draft\n---\n\n# X\n\n" + (
+        "A paragraph that stays as it is, so git pairs the two paths.\n" * 4
+    )
+    write(root, old, text)
+    base = commit_all(root, "rfc", when=_AT)
+    git(root, "mv", old, new)
+    write(root, new, text.replace("id: 0001-x", "id: pick-x") + "\nMore.\n")
+    commit_all(root, "rename and edit", when=_AT)
+
+    assert _seals(root, base) == []
 
 
 @pytest.mark.parametrize("status", ["draft", "deprecated"])
@@ -2811,6 +2888,7 @@ def test_the_items_of_a_renamed_record_are_kept_whatever_its_status(tmp_path: Pa
     [found] = findings_of(root, _ALTERED, "--diff", base)
 
     assert found["path"] == _MOVED
+    assert f"where it was {_PATH}" in found["message"]
     assert _seals(root, base) == ["changes-rewritten"]
 
 
