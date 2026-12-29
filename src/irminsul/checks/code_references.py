@@ -43,7 +43,7 @@ CODE_OPTION_NOT_ON_COMMAND = "code-references/option-not-on-command"
 CODE_UNKNOWN_ENV_VAR = "code-references/unknown-env-var"
 CODE_UNKNOWN_PATH = "code-references/unknown-path"
 
-_PATH_SUGGESTION = "correct the path"
+_PATH_SUGGESTION = "correct the path; a file git ignores is not named"
 _NAME_SUGGESTION = (
     "name what exists now; delete the sentence only if the behaviour it documents is gone"
 )
@@ -81,11 +81,12 @@ class CodeReferencesCheck:
         CODE_UNKNOWN_PATH: (
             "A code span written like a file path names no file: none is at that path or "
             "ends with it, and none is at it from the doc's own directory. In a git "
-            "repository the files are the ones git tracks or would add and the ones a walk "
-            "of the source or test roots holds, so the copy on your disk of a file git "
-            "ignores does not count: a fresh clone does not have it, nor a file beside the "
-            "repository that no repository holds and no configured root covers. The file "
-            "was renamed or deleted, or the path is wrong; correct the span. For a generated file, name what generates it "
+            "repository the files are the ones git tracks or would add and the ones the walk "
+            "of the source roots holds, so the copy on your disk of a file git ignores does "
+            "not count: a fresh clone does not have it. Nor does a file outside the "
+            "repository, unless a configured source or test root covers it or it is listed "
+            "by a sibling repository that holds one. The file was renamed or deleted, or the "
+            "path is wrong; correct the span. For a generated file, name what generates it "
             "or the committed file it is generated from."
         ),
     }

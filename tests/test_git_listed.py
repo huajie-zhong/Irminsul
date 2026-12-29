@@ -80,7 +80,10 @@ def test_a_repository_is_listed_once_for_every_path_asked(
         git_lists(reader, root / path, {root})
     listed_under(reader, root / "src")
 
-    assert [args[-1] for args in asked] == ["--exclude-standard", "--deleted"]
+    assert [args[-1] for args in asked if args[0] == "ls-files"] == [
+        "--exclude-standard",
+        "--deleted",
+    ]
 
 
 def test_a_submodule_is_one_entry_and_its_files_are_asked_of_it(tmp_path: Path) -> None:
@@ -127,23 +130,33 @@ def test_a_repository_in_an_ignored_folder_adds_nothing_to_the_one_around_it(
     assert _lists(root / "vendored/lib.py", root) is True
 
 
-def test_a_neighbour_of_the_own_repository_is_asked_from_its_outermost_folder(
-    tmp_path: Path,
-) -> None:
+def test_a_path_under_no_named_repository_has_no_answer(tmp_path: Path) -> None:
     own = _seed(tmp_path / "r")
     code = _seed(tmp_path / "code")
-    write(code, "gen/clone/lib.py", "x = 1\n")
-    git_init(code / "gen" / "clone")
 
-    assert _lists(code / "src/a.py", own) is True
-    assert _lists(code / "gen/clone/lib.py", own) is False
-    assert _lists(tmp_path / "CODE/src/a.py", own) is not True
+    assert _lists(code / "src/a.py", own) is None
+    assert _lists(code / "src/a.py", own, code) is True
+    assert _lists(tmp_path / "CODE/src/a.py", own, code) is None
+
+
+def test_a_repository_nested_in_a_nested_one_is_asked_where_each_is_listed(
+    tmp_path: Path,
+) -> None:
+    root = _seed(tmp_path / "r")
+    write(root, "outer/inner/lib.py", "x = 1\n")
+    git_init(root / "outer" / "inner")
+    git_init(root / "outer")
+
+    assert _lists(root / "outer/inner/lib.py", root) is True
+    assert _lists(root / "outer/inner/gone.py", root) is False
 
 
 def test_git_is_asked_where_it_finds_the_repository(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A work tree may name its repository in the environment and hold no `.git`."""
+    git_init(tmp_path)
+    write(tmp_path, ".gitignore", "/r/\n")
     root = _seed(tmp_path / "r")
     (root / ".git").rename(tmp_path / "store.git")
     monkeypatch.setenv("GIT_DIR", str(tmp_path / "store.git"))

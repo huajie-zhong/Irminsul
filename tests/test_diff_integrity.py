@@ -2715,3 +2715,19 @@ def test_explain_decision_rewritten_is_answered_by_a_trailer_or_a_superseding_re
     ) in result.output
     assert "acknowledge with: Irminsul-Reviewed: diff-integrity/decision-rewritten" in result.output
     assert "supersedes this one" in result.output
+
+
+def test_a_repository_git_dir_names_keeps_its_records_below_another_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    git_init(tmp_path)
+    write(tmp_path, ".gitignore", "/w/\n")
+    root = _repo(tmp_path / "w" / "project")
+    write(root, "docs/decisions/0001-choice.md", _ADR)
+    base = commit_all(root, "adr")
+    (root / ".git").rename(tmp_path / "w" / "store.git")
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "w" / "store.git"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(root))
+    write(root, "README.md", "x\n")
+
+    assert "diff-integrity/accepted-decision-removed" not in check_codes(root, "--diff", base)

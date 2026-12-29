@@ -180,11 +180,16 @@ paragraphs, which trains a reader to re-pin without reading.
 - **A path is named when git lists it.** In a git repository a path a doc names exists when
   `git ls-files --cached --others --exclude-standard` lists it, or lists a file under it for a
   directory, or when the source walk holds it, never because a file is on one machine's disk; a
-  file deleted from disk is not listed, though the index still holds it. A repository in a
-  folder of another counts only where the outer one lists that folder, as it lists a submodule.
-  Outside a git repository the disk answers: for a project its enclosing repository lists no
-  file of, and for a path under a configured root that no repository holds. One listing per
-  repository serves `code-references` and claim evidence.
+  file deleted from disk is not listed, though the index still holds it. The walk of the test
+  roots is not the source walk, so a code span finds a test file by its path or the end of it
+  only where this rule holds the file. Two kinds of repository answer for themselves: the
+  project's, and one that holds a configured source or test root outside the project. Any other
+  in a folder of one of them counts only where the outer one lists that folder, as it lists a
+  submodule, and in a project git holds, a path outside them all and outside every configured
+  root names nothing. The disk answers where git does not hold the place: under the project, or
+  under a configured root outside it, that git lists no file under, such as a tree without git
+  or a folder an enclosing repository ignores. One listing per repository serves
+  `code-references` and claim evidence.
 - **In a Markdown file a part marker counts only in a comment.** As [A doc's Markdown is read through one CommonMark parse](a-docs-markdown-is-read-through-one-commonmark-parse.md)
   decides for every marker, `irminsul:part <name>` and `irminsul:end <name>` in a Markdown
   file are read only from an HTML comment its parse finds, and a bare one in prose is text.
@@ -332,3 +337,9 @@ paragraphs, which trains a reader to re-pin without reading.
   [A change is judged from its merge base to the working tree](a-change-is-judged-from-its-merge-base-to-the-working-tree.md)
   counts a deletion, and a project an enclosing repository ignores is outside git, as the
   `history-depth` pass reads one.
+- 2026-12-29: A review found the implementation wider than
+  [A path is named when git lists it](../rfcs/a-path-is-named-when-git-lists-it.md) in two
+  places, and both are narrowed. A code span no longer names a test file git ignores that only
+  the walk of the test roots holds, as claim evidence does not. A repository that holds no
+  configured root answers no path outside the project. A configured root outside the project
+  that git lists no file under is read from disk, as the project is.

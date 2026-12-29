@@ -255,7 +255,7 @@ def is_external_source_location(
 
     The `siblings` counterpart to the lexical prefix test that classifies
     in-repo source: a source-root-relative display carries no prefix to match,
-    so membership can only be settled on disk. It takes the resolved location
+    so the resolved location settles membership. It takes that location
     rather than the display because `ClaimProvenanceCheck` resolves each
     evidence spelling once and should not pay for a second resolution.
 

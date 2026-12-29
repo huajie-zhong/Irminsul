@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from irminsul.checks import pipeline
 from irminsul.checks.code_references import CodeReferencesCheck
 from irminsul.config import load
@@ -14,6 +16,7 @@ from .conftest import (
     check_codes,
     check_findings,
     commit_all,
+    git,
     git_init,
     line_of,
     load_graph,
@@ -357,7 +360,7 @@ def test_a_renamed_file_named_in_a_span_is_a_hint(tmp_path: Path) -> None:
     ]
     finding = run_check(CodeReferencesCheck, root)[0]
     assert finding.code == "code-references/unknown-path"
-    assert finding.suggestion == "correct the path"
+    assert finding.suggestion == "correct the path; a file git ignores is not named"
 
 
 def test_a_reported_unknown_path_names_the_comment_that_waives_it(tmp_path: Path) -> None:
@@ -367,7 +370,7 @@ def test_a_reported_unknown_path_names_the_comment_that_waives_it(tmp_path: Path
 
     assert finding["answer"] == "line"
     assert finding["suggestion"] == (
-        "correct the path; an example path, such as a file a command would create, keeps a "
+        "correct the path; a file git ignores is not named; an example path, such as a file a command would create, keeps a "
         "reasoned ignore comment on its line: "
         '`<!-- irminsul:ignore code-references/unknown-path reason="..." -->`'
     )
@@ -477,8 +480,10 @@ def test_a_project_an_enclosing_repository_ignores_is_read_from_disk(tmp_path: P
 def test_a_sibling_repository_answers_for_a_project_git_does_not_hold(tmp_path: Path) -> None:
     """The project is read from disk, and a file the sibling ignores is still not there."""
     root = _repo(tmp_path / "docs-repo", "See `../code/README.md` and `../code/gen/api.json`.")
+    write_config(root, project_name="tool", source_roots=["src", "../code/src"])
     code = tmp_path / "code"
     write(code, "README.md", "x\n")
+    write(code, "src/core.py", "x = 1\n")
     write(code, ".gitignore", "gen/\n")
     git_init(code)
     commit_all(code)
@@ -557,10 +562,12 @@ def test_a_path_into_a_sibling_repository_is_asked_of_that_repository(tmp_path: 
         tmp_path / "docs-repo",
         "See `../code/README.md`, `../code/gen/api.json` and `../code/x.md`.",
     )
+    write_config(root, project_name="tool", source_roots=["src", "../code/src"])
     git_init(root)
     commit_all(root)
     code = tmp_path / "code"
     write(code, "README.md", "x\n")
+    write(code, "src/core.py", "x = 1\n")
     write(code, ".gitignore", "gen/\n")
     git_init(code)
     commit_all(code)
@@ -788,16 +795,23 @@ def test_a_clone_in_an_ignored_folder_names_no_file(tmp_path: Path) -> None:
 
 
 def test_a_file_no_repository_holds_is_not_named_from_a_project_in_git(tmp_path: Path) -> None:
-    """A fresh clone elsewhere has nothing beside it. A configured root without a repository
-    of its own is read from disk."""
+    """A fresh clone elsewhere has nothing beside it. A configured root that no repository
+    holds is read from disk, for a file its walk leaves out too."""
     root = _repo(
         tmp_path / "r",
-        "See `../outside.md`, `../../outside.md`, `../tools/gen.json` and `../code/api.json`.",
+        "See `../outside.md`, `../../outside.md`, `../tools/gen.json`, "
+        "`../code/.github/ci.yml` and `../checks/.github/ci.yml`.",
     )
-    write_config(root, project_name="tool", source_roots=["src", "../code"])
+    write_config(
+        root,
+        project_name="tool",
+        source_roots=["src", "../code"],
+        extra='test_roots = ["../checks"]\n',
+    )
+    write(tmp_path, "code/.github/ci.yml", "x\n")
+    write(tmp_path, "checks/.github/ci.yml", "x\n")
     write(tmp_path, "outside.md", "x\n")
     write(tmp_path, "tools/gen.json", "{}\n")
-    write(tmp_path, "code/api.json", "{}\n")
 
     assert _paths(root) == ["../../outside.md"]
     git_init(root)
@@ -807,11 +821,87 @@ def test_a_file_no_repository_holds_is_not_named_from_a_project_in_git(tmp_path:
 
 def test_a_sibling_folder_in_another_letter_case_is_not_named(tmp_path: Path) -> None:
     root = _repo(tmp_path / "docs-repo", "See `../code/README.md` and `../CODE/README.md`.")
+    write_config(root, project_name="tool", source_roots=["src", "../code/src"])
     git_init(root)
     commit_all(root)
     code = tmp_path / "code"
     write(code, "README.md", "x\n")
+    write(code, "src/core.py", "x = 1\n")
     git_init(code)
     commit_all(code)
 
     assert _paths(root) == ["../CODE/README.md"]
+
+
+@pytest.mark.parametrize("initialise_sibling", [False, True])
+def test_a_repository_that_holds_no_configured_root_names_no_file(
+    tmp_path: Path, initialise_sibling: bool
+) -> None:
+    """A fresh clone of the project has no checkout beside it."""
+    root = _repo(tmp_path / "r", "See `../other/README.md`.")
+    git_init(root)
+    commit_all(root)
+    write(tmp_path, "other/README.md", "x\n")
+    if initialise_sibling:
+        git_init(tmp_path / "other")
+        commit_all(tmp_path / "other")
+
+    assert _paths(root) == ["../other/README.md"]
+
+
+def test_a_worktree_in_an_ignored_folder_does_not_name_the_checkout_around_it(
+    tmp_path: Path,
+) -> None:
+    outer = _repo(tmp_path / "outer", "x")
+    write(outer, ".gitignore", "worktrees/\n")
+    git_init(outer)
+    commit_all(outer)
+    git(outer, "worktree", "add", "-q", "worktrees/one")
+    root = outer / "worktrees" / "one"
+    write(outer, "notes.md", "x\n")
+    _repo(root, "See `../../notes.md`.")
+
+    assert _paths(root) == ["../../notes.md"]
+
+
+def test_a_sibling_folder_beside_an_ignored_project_is_read_from_disk(tmp_path: Path) -> None:
+    """The enclosing repository lists no file of the folder, as it lists none of the project."""
+    write(tmp_path, ".gitignore", "/scratch/\n")
+    git_init(tmp_path)
+    root = _repo(tmp_path / "scratch" / "docs", "See `../code/.github/ci.yml`.")
+    write_config(root, project_name="tool", source_roots=["../code"])
+    write(tmp_path, "scratch/code/.github/ci.yml", "x\n")
+
+    assert _paths(root) == []
+
+
+def test_an_ignored_test_file_is_not_named_by_the_walk_of_the_test_roots(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "See `gen/tests/test_a.py`, `test_a.py` and `test_b.py`.")
+    write_config(
+        root, project_name="tool", source_roots=["src"], extra='test_roots = ["gen/tests"]\n'
+    )
+    write(root, ".gitignore", "/gen/\n")
+    write(root, "gen/tests/test_b.py", "x = 1\n")
+    git_init(root)
+    commit_all(root)
+    git(root, "add", "-f", "gen/tests/test_b.py")
+    write(root, "gen/tests/test_a.py", "x = 1\n")
+
+    assert _paths(root) == ["gen/tests/test_a.py", "test_a.py"]
+
+
+def test_a_clone_that_holds_a_source_root_inside_the_project_names_only_walked_files(
+    tmp_path: Path,
+) -> None:
+    root = _repo(tmp_path, "See `third_party/lib/src/a.py` and `third_party/lib/NOTES.md`.")
+    write_config(root, project_name="tool", source_roots=["src", "third_party/lib/src"])
+    write(root, ".gitignore", "third_party/\n")
+    git_init(root)
+    commit_all(root)
+    library = root / "third_party" / "lib"
+    write(library, "NOTES.md", "x\n")
+    write(library, "src/a.py", "x = 1\n")
+    git_init(library)
+    commit_all(library)
+
+    assert _paths(root) == ["third_party/lib/NOTES.md"]

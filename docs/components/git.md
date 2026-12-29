@@ -125,24 +125,25 @@ that begins with a dash.
 `listed.py` answers which paths a repository holds in its working tree: the files git
 tracks and the untracked ones it does not ignore, without those deleted from disk, which
 is what the next commit could hold. `git_lists` is told which repositories answer for
-themselves, such as the project's and a sibling source repository, and goes from one into
-a repository in a folder below only where the outer one lists that folder. A submodule
+themselves, the project's and one that holds a configured root outside it, and goes from
+one into a repository in a folder below only where the outer one lists that folder. A submodule
 that is checked out is therefore asked for its files, one that is not is one entry, and a
 clone in an ignored folder adds nothing. A symlinked folder is one entry too, so a path
 through it is not listed. A directory is listed when a file under it is. Letter case
 counts, in the folders that lead to a repository as below it, so a path spelled in
-another case than git's is not listed on Windows and macOS either. Where no repository
-holds the path, or git cannot read the one that does, there is no answer, and the caller
-decides. `listed_under` gives the files below a directory, relative to it, and asks git
-from the directory where no `.git` is above it, so a repository named by `GIT_DIR`
-answers.
+another case than git's is not listed on Windows and macOS either. Where the path lies
+in none of those repositories, or git cannot read the one it has to ask, there is no answer,
+and the caller decides. `repository_of` asks git where a directory's working tree starts, so
+one named by `GIT_DIR` is found whatever lies above it, and `listed_under` gives the files
+below a directory, relative to it, from that repository's listing.
 <!-- anchor: tests/test_git_listed.py#test_the_listing_holds_what_the_next_commit_could @sha256:c4f32d96a372 -->
 <!-- anchor: tests/test_git_listed.py#test_a_path_is_listed_as_git_spells_it @sha256:e45341ba0d66 -->
 <!-- anchor: tests/test_git_listed.py#test_a_submodule_is_one_entry_and_its_files_are_asked_of_it @sha256:6079bc051a76 -->
 <!-- anchor: tests/test_git_listed.py#test_git_has_no_answer_without_a_repository_it_can_read @sha256:4a1ea16e9f68 -->
 <!-- anchor: tests/test_git_listed.py#test_a_repository_in_an_ignored_folder_adds_nothing_to_the_one_around_it @sha256:cacace658fab -->
-<!-- anchor: tests/test_git_listed.py#test_a_neighbour_of_the_own_repository_is_asked_from_its_outermost_folder @sha256:c9fb412c46b4 -->
-<!-- anchor: tests/test_git_listed.py#test_git_is_asked_where_it_finds_the_repository @sha256:fdf7fc1c1f4c -->
+<!-- anchor: tests/test_git_listed.py#test_a_path_under_no_named_repository_has_no_answer @sha256:1d5cf9fa30f3 -->
+<!-- anchor: tests/test_git_listed.py#test_a_repository_nested_in_a_nested_one_is_asked_where_each_is_listed @sha256:a59215928351 -->
+<!-- anchor: tests/test_git_listed.py#test_git_is_asked_where_it_finds_the_repository @sha256:667d319f56f0 -->
 
 `reader.py` holds `GitReader`, which every helper here asks through. It runs a git command
 at most once per reader and keeps the answers a run cannot change (what a commit, a ref or
@@ -152,7 +153,7 @@ for the life of the reader all the same, through `GitReader.remember`, because m
 in one run ask for them: when each path last changed, and the files `listed.py` lists. A
 graph owns one, `graph.git`, so a run's checks share answers and the next graph asks again;
 a command with no graph makes its own.
-<!-- anchor: tests/test_git_listed.py#test_a_repository_is_listed_once_for_every_path_asked @sha256:ed5b2edc607c -->
+<!-- anchor: tests/test_git_listed.py#test_a_repository_is_listed_once_for_every_path_asked @sha256:c7594e275875 -->
 
 `blame.py` answers when each line of a file last changed, for the review queue's
 per-definition freshness; an uncommitted line reads as changed at the reader's pending

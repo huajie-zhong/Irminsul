@@ -8,8 +8,7 @@ from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path, PurePosixPath
 
 from irminsul.docgraph import DocGraph
-from irminsul.git.listed import git_lists, listed_under
-from irminsul.git.mtime import git_root_for
+from irminsul.git.listed import git_lists, listed_under, repository_of
 from irminsul.languages import LANGUAGE_REGISTRY
 
 _EXTENSION_RE = re.compile(r"\.[A-Za-z0-9]+")
@@ -69,25 +68,32 @@ def path_exists(graph: DocGraph, path: Path) -> bool:
 
     In a git repository it does when git lists it or a file under it, or when the walk of
     the source roots holds it. That it is on disk is no reason there, because a file git
-    ignores is on one machine and not on the next. Outside one the disk answers: for every
-    path of a project git lists no file of, which its repository at most happens to
-    enclose, and for a path no repository holds under a configured root outside the project.
+    ignores is on one machine and not on the next.
+
+    The disk answers where git does not hold the place: the project, or a configured root
+    outside it, that git lists no file under, such as an extracted tarball or a folder an
+    enclosing repository ignores.
     """
     assert graph.repo_root is not None and graph.config is not None
     if graph.source.holds(path):
         return True
     root = graph.repo_root.resolve()
-    held = _git_holds_project(graph)
-    if not held and path.is_relative_to(root):
-        return path.exists()
-    listed = git_lists(graph.git, path, _own_repositories(graph))
-    if listed is not None:
-        return listed
     paths = graph.config.paths
+    own = _own_repositories(graph)
     outside = external_roots(root, [*paths.source_roots, *paths.test_roots])
-    if held and not any(path.is_relative_to(at) for at in (root, *outside)):
-        return False
+    place = _nearest(path, [root, *outside]) or _nearest(path, own)
+    if place is None:
+        return not _git_holds_project(graph) and path.exists()
+    listed = git_lists(graph.git, path, own)
+    if listed or (listed is not None and git_lists(graph.git, place, own)):
+        return listed
     return path.exists()
+
+
+def _nearest(path: Path, directories: Iterable[Path]) -> Path | None:
+    """The one of `directories` nearest above `path`, or `path` itself, as they are spelled."""
+    named = {at.as_posix() for at in directories}
+    return next((at for at in (path, *path.parents) if at.as_posix() in named), None)
 
 
 def _git_holds_project(graph: DocGraph) -> bool:
@@ -97,17 +103,15 @@ def _git_holds_project(graph: DocGraph) -> bool:
 
 
 def _own_repositories(graph: DocGraph) -> frozenset[Path]:
-    """The repositories that answer for themselves: the project's, as git finds it, and the
-    one that holds each configured source or test root."""
+    """The repositories that answer for themselves: the project's, and the one that holds
+    each configured source or test root outside the project."""
     assert graph.repo_root is not None and graph.config is not None
     root = graph.repo_root.resolve()
     paths = graph.config.paths
 
     def find() -> frozenset[Path]:
-        found = {git_root_for(root / at) for at in (*paths.source_roots, *paths.test_roots)}
-        top = graph.git.text(root, "rev-parse", "--show-toplevel")
-        if top is not None:
-            found.add(Path(top.rstrip("\r\n")).resolve())
+        outside = external_roots(root, [*paths.source_roots, *paths.test_roots])
+        found = {repository_of(graph.git, at) for at in (root, *outside)}
         return frozenset(at for at in found if at is not None)
 
     return graph.git.remember(("own-repositories", os.fspath(root)), find)
@@ -118,8 +122,9 @@ class FileIndex:
 
     A file counts under its repo-relative path and under each tail of it, so `links.py` and
     `checks/links.py` both name `src/irminsul/checks/links.py`. The files are the ones git
-    lists, or every file on disk where git has no answer, and the walked source and test
-    files, which a root outside the repository spells its own way.
+    lists or, where it lists none, every file on disk outside the skipped directories; and
+    the walked source files and those walked test files that exist by `path_exists`, which
+    a root outside the repository spells its own way.
     """
 
     def __init__(self, graph: DocGraph) -> None:
@@ -130,7 +135,9 @@ class FileIndex:
         self._tails: set[str] = set()
         self._add(listed or self._walk())
         self._add(display for _, display in graph.source.files)
-        self._add(graph.source.test_displays)
+        self._add(
+            display for path, display in graph.source.test_walk.files if path_exists(graph, path)
+        )
 
     def holds(self, span: str, doc_dir: str) -> bool:
         """Whether a file is named by `span`, written in a doc in `doc_dir` (repo-relative).

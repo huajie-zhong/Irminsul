@@ -579,7 +579,7 @@ def test_external_display_for_path_spells_a_sibling_file_git_ignores(tmp_path: P
     docs = tmp_path / "docs"
     docs.mkdir()
     code = tmp_path / "code"
-    _make_tree(code, ["src/gen/client.py"])
+    _make_tree(code, ["src/core.py", "src/gen/client.py"])
     (code / ".gitignore").write_text("gen/\n", encoding="utf-8")
     git_init(code)
     graph = _graph(docs, ["../code/src"])
