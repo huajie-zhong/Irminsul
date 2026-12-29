@@ -92,9 +92,11 @@ def resolve_claims(graph: DocGraph, displays: Iterable[str]) -> dict[str, list[C
 
 
 def excluding(path: str) -> str:
-    """The `describes` entry that leaves `path` out of a claim, and no other file."""
+    """The `describes` entry that leaves `path` out of a claim, and no other file, written as
+    the single-quoted YAML scalar a doc takes."""
     anchor = "" if "/" in path else "/"
-    return f"!{anchor}" + re.sub(r"[\\*?\[\]]", r"\\\g<0>", path)
+    entry = f"!{anchor}" + re.sub(r"[\\*?\[\]]", r"\\\g<0>", path)
+    return "'" + entry.replace("'", "''") + "'"
 
 
 def source_ownership(graph: DocGraph) -> tuple[list[str], list[str]]:
@@ -162,7 +164,6 @@ class UniquenessCheck:
                 f"{node.path.as_posix()} ({', '.join(f'`{pattern}`' for pattern in patterns)})"
                 for node, patterns in claims
             )
-            quoted = excluding(source_file).replace("'", "''")
             out.append(
                 Finding(
                     check=self.name,
@@ -175,7 +176,7 @@ class UniquenessCheck:
                     suggestion=(
                         "keep the file with the doc that should own it and narrow every "
                         "other claim on it, for example with the `describes` entry "
-                        f"'{quoted}' after its glob, in quotes"
+                        f"{excluding(source_file)} after its glob, in quotes"
                     ),
                 )
             )
