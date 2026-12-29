@@ -1949,6 +1949,31 @@ def change_verify(
     )
 
 
+def _apply_lifecycle(
+    repo_root: Path, records: list[Fix], rfc: list[Fix], *, dry_run: bool
+) -> tuple[int, int]:
+    """Apply a lifecycle command's edits, those of the RFC itself last and only when every
+    other one was made, and return how many were planned and how many files were written."""
+    first = apply_fixes(repo_root, records, dry_run=dry_run, confirm=True)
+    _echo_fix_result(first, dry_run=dry_run)
+    if first.errors:
+        for error in first.errors:
+            typer.echo(typer.style(error, fg="red"), err=True)
+        typer.echo(
+            typer.style("aborted before the lifecycle transition; rfc_state unchanged", fg="red"),
+            err=True,
+        )
+        raise typer.Exit(code=1)
+
+    last = apply_fixes(repo_root, rfc, dry_run=dry_run, confirm=True)
+    _echo_fix_result(last, dry_run=dry_run)
+    if last.errors:
+        for error in last.errors:
+            typer.echo(typer.style(error, fg="red"), err=True)
+        raise typer.Exit(code=1)
+    return len(first.planned) + len(last.planned), len(first.written) + len(last.written)
+
+
 @_change_app.command("transition")
 def change_transition(
     change_id: Annotated[str, typer.Argument(help="RFC id, number, or repo-relative path.")],
@@ -1972,10 +1997,11 @@ def change_transition(
     ] = False,
     path: PathOpt = Path("."),
 ) -> None:
-    """Validate and apply a lifecycle decision atomically.
+    """Validate and apply a lifecycle decision.
 
-    `implemented` is not a valid target here: only `change finalize` may write
-    it, after verification.
+    The decision record is written before the RFC, so a failed write never leaves
+    an accepted RFC without its item. `implemented` is not a valid target here:
+    only `change finalize` may write it, after verification.
     """
     from irminsul.change.transition import plan_transition
 
@@ -1990,22 +2016,19 @@ def change_transition(
         typer.echo(typer.style(f"  note: {note}", fg="yellow"))
 
     plan_only = not confirm
-    result = apply_fixes(repo_root, list(plan.fixes), dry_run=plan_only, confirm=True)
-    _echo_fix_result(result, dry_run=plan_only)
-    if result.errors:
-        for error in result.errors:
-            typer.echo(typer.style(error, fg="red"), err=True)
-        raise typer.Exit(code=1)
+    planned, written = _apply_lifecycle(
+        repo_root,
+        [fix for fix in plan.fixes if fix.path != plan.path],
+        [fix for fix in plan.fixes if fix.path == plan.path],
+        dry_run=plan_only,
+    )
 
     if plan_only:
         typer.echo(
-            typer.style(
-                f"planned {len(result.planned)} edit(s); re-run with --confirm to apply",
-                fg="green",
-            )
+            typer.style(f"planned {planned} edit(s); re-run with --confirm to apply", fg="green")
         )
     else:
-        typer.echo(typer.style(f"updated {len(result.written)} file(s)", fg="green"))
+        typer.echo(typer.style(f"updated {written} file(s)", fg="green"))
     for step in plan.next_steps:
         typer.echo(f"next: {step}")
     raise typer.Exit(code=0)
@@ -2087,28 +2110,9 @@ def change_finalize(
             )
 
     plan_only = not confirm
-    component_result = apply_fixes(
-        repo_root, list(plan.component_fixes), dry_run=plan_only, confirm=True
+    total_planned, total_written = _apply_lifecycle(
+        repo_root, list(plan.component_fixes), list(plan.rfc_fixes), dry_run=plan_only
     )
-    _echo_fix_result(component_result, dry_run=plan_only)
-    if component_result.errors:
-        for error in component_result.errors:
-            typer.echo(typer.style(error, fg="red"), err=True)
-        typer.echo(
-            typer.style("aborted before the lifecycle transition; rfc_state unchanged", fg="red"),
-            err=True,
-        )
-        raise typer.Exit(code=1)
-
-    rfc_result = apply_fixes(repo_root, list(plan.rfc_fixes), dry_run=plan_only, confirm=True)
-    _echo_fix_result(rfc_result, dry_run=plan_only)
-    if rfc_result.errors:
-        for error in rfc_result.errors:
-            typer.echo(typer.style(error, fg="red"), err=True)
-        raise typer.Exit(code=1)
-
-    total_planned = len(component_result.planned) + len(rfc_result.planned)
-    total_written = len(component_result.written) + len(rfc_result.written)
     if plan_only:
         typer.echo(
             typer.style(

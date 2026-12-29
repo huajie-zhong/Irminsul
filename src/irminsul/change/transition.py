@@ -1,8 +1,8 @@
-"""`change transition`: apply a human-authorized decision atomically.
+"""`change transition`: apply a human-authorized decision.
 
 Acceptance and rejection are human decisions; this module only validates that
-the transition is mechanically legal and applies every coupled edit in one
-confirmed pass — `rfc_state`, `status: stable`, `resolved_by`, an empty
+the transition is mechanically legal and plans every coupled edit for one
+confirmed run — `rfc_state`, `status: stable`, `resolved_by`, an empty
 `required_updates`, the terminal scaffolding section and, on acceptance, a dated item in the
 decision record's `## Changes` — reusing the dry-run/confirm contract of `irminsul fix`.
 """
@@ -140,11 +140,18 @@ def plan_transition(
 def _changes_fix(graph: DocGraph, record: DocNode, rfc: DocNode) -> Fix:
     title = re.sub(r"([\\\[\]])", r"\\\1", " ".join(rfc.frontmatter.title.split()))
     link = relative_link(record.path, rfc.path)
-    item = f"- {today(graph.now).isoformat()}: Accepted [{title}]({link})."
+    accepted = f": Accepted [{title}]({link})."
+    item = f"- {today(graph.now).isoformat()}{accepted}"
+
+    def apply(text: str) -> str:
+        if accepted in text:
+            return text
+        return append_to_section(text, "Changes", item)
+
     return Fix(
         path=record.path,
         description=f"add a `## Changes` item in {record.path.as_posix()}",
-        apply=lambda text: append_to_section(text, "Changes", item),
+        apply=apply,
         requires_confirm=True,
     )
 

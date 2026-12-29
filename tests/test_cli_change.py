@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from irminsul import fix as fix_module
 from irminsul.change.transition import plan_transition
 from irminsul.cli import app
 from irminsul.docgraph import DocGraph
@@ -604,3 +605,35 @@ def test_a_rejection_prints_no_trailer(repo: Path) -> None:
 
     assert code == 0, output
     assert "Irminsul-Reviewed" not in output
+
+
+@pytest.mark.parametrize("unwritable", [_ADR, "docs/rfcs/0004-draft-ready.md"])
+def test_an_acceptance_a_write_failed_in_is_completed_by_running_it_again(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, unwritable: str
+) -> None:
+    record = repo / _ADR
+    rfc = repo / "docs" / "rfcs" / "0004-draft-ready.md"
+    before_record, before_rfc = record.read_bytes(), rfc.read_bytes()
+    args = ("change", "transition", "0004-draft-ready", "accepted", "--resolved-by", _ADR)
+    write_atomic = fix_module.write_atomic
+
+    def refuse(target: Path, text: str) -> None:
+        if target.samefile(repo / unwritable):
+            raise PermissionError("read-only")
+        write_atomic(target, text)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(fix_module, "write_atomic", refuse)
+        code, output = invoke(repo, *args, "--confirm")
+
+    assert code == 1, output
+    assert rfc.read_bytes() == before_rfc
+    if unwritable == _ADR:
+        assert record.read_bytes() == before_record
+        assert "rfc_state unchanged" in output
+
+    code, output = invoke(repo, *args, "--confirm")
+
+    assert code == 0, output
+    assert "rfc_state: accepted" in rfc.read_text(encoding="utf-8")
+    assert record.read_text(encoding="utf-8").count("Accepted [Draft RFC ready") == 1

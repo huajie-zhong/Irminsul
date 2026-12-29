@@ -42,7 +42,9 @@ making a feature, a refactor and an RFC-driven change in it.
   file with no surface in one note that says what a surface is.
 - `irminsul change transition <rfc> accepted` adds a dated item that links the RFC to the
   `## Changes` of the decision record `resolved_by` names, and notes a record that governs no
-  file of the affected components. It refuses a `resolved_by` that is no decision record.
+  file of the affected components. It refuses a `resolved_by` that is no decision record. The
+  record is written before the RFC, so running the command again completes an acceptance that a
+  failed write stopped.
 - `irminsul change transition <rfc> accepted` prints the trailer that answers the edit of that
   record's `## Decision`.
 - `irminsul new adr` takes `--governs <entry>`, repeatable, and refuses an entry a stable

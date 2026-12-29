@@ -276,6 +276,19 @@ def test_the_item_goes_after_the_last_one(repo: Path, tail: str, expected: str) 
     assert (repo / _ADR).read_text(encoding="utf-8") == _record_text(expected)
 
 
+def test_an_item_already_written_is_not_written_again_on_a_later_day(repo: Path) -> None:
+    [item] = [fix for fix in _accept(repo).fixes if fix.path.as_posix() == _ADR]
+    apply_fixes(repo, [item], dry_run=False, confirm=True)
+    graph = load_graph(repo, now=date(2026, 11, 3))
+
+    _apply(
+        repo,
+        plan_transition(graph, graph.config, "0004-draft-ready", "accepted", resolved_by=_ADR),
+    )
+
+    assert (repo / _ADR).read_text(encoding="utf-8").endswith(f"## Changes\n\n{_ITEM}\n")
+
+
 def test_a_record_keeps_its_line_endings(repo: Path) -> None:
     text = _record_text("\n## Changes\n\n- 2026-01-01: One.\n")
     (repo / _ADR).write_bytes(text.replace("\n", "\r\n").encode())
