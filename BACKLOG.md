@@ -706,12 +706,13 @@ Git lists a tracked file that a sparse checkout leaves off the disk, so a claim'
 is not a file" and advice to mark the lines (run on 2026-12-29). The message could say that the
 file is not checked out.
 
-### `context-on-python-3-12-ends-on-a-path-it-cannot-read`
+### `context-ends-on-a-path-it-cannot-read`
 
-On Python 3.12, `irminsul context` ends in a traceback for a path longer than a file name may be
-and for one in a folder that cannot be read (run on Linux on 2026-12-29); Python 3.13 answers.
-There `Path.exists` and `Path.is_file` raise what the functions of `os.path` answer with False, and
-`context` asks them in several modules, the first in `_repo_relative` of `src/irminsul/context.py`.
+On Python 3.12 and 3.13, `irminsul context` ends in a traceback for a path longer than a file name
+may be and for one in a folder that cannot be read (run on Linux on 2026-12-29). There `Path.exists`
+and `Path.is_file` raise what the functions of `os.path` answer with False; Python 3.14's answer
+False too. `context` asks them in several modules, the first in `_repo_relative` of
+`src/irminsul/context.py`.
 
 ### `other-checks-still-ask-the-disk-about-a-named-path`
 

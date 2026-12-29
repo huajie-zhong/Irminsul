@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -387,6 +388,18 @@ def test_a_span_longer_than_a_file_name_may_be_names_no_file(tmp_path: Path, in_
         git_init(root)
 
     assert _paths(root) == [long]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="chmod takes no read right away on Windows")
+def test_a_folder_that_cannot_be_read_names_no_file(tmp_path: Path) -> None:
+    root = _repo(tmp_path, "See `private/notes.toml`.")
+    private = root / "private"
+    private.mkdir()
+    private.chmod(0)
+    try:
+        assert _paths(root) == ["private/notes.toml"]
+    finally:
+        private.chmod(0o755)
 
 
 def test_a_renamed_file_named_in_a_span_is_a_hint(tmp_path: Path) -> None:

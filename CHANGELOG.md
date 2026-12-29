@@ -718,7 +718,7 @@ making a feature, a refactor and an RFC-driven change in it.
   changed, and `--source-diff` said a base the sibling holds did not exist. In a linked worktree, a
   project in a sub-folder is answered as it is outside the hook.
 - A code span longer than a file name may be, or one that leads into a folder that cannot be read,
-  no longer ends `irminsul check` in a traceback on Python 3.12.
+  no longer ends `irminsul check` in a traceback on Python 3.12 and 3.13.
 
 **Queries.**
 - `irminsul context <path>` and the MCP tool `context_for_path` name under `governing_records`,
