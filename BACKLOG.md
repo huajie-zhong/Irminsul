@@ -1055,8 +1055,8 @@ nothing and go unreported, as one that matches nothing does.
 ### `an-exclusion-can-leave-a-folder-with-no-doc-unreported`
 
 A doc claims `src/**` and leaves out `!src/foo/**`, `src/` holds only folders, and no other doc
-claims `src/foo/c.py`: the run is green and nothing says that the folder has no doc (a review,
-2026-12-28). `uniqueness/undocumented-file` reports a file only where a claimed file sits in its
+claims `src/foo/c.py`: the run is green, and only `irminsul list undocumented --all` says that the
+folder has no doc (a review, 2026-12-28). `uniqueness/undocumented-file` reports a file only where a claimed file sits in its
 folder, at any depth, or directly in a folder above it, and narrowing a glob always had the same
 effect. A repository with an adoption record is told. Reporting every file an exclusion leaves
 with no owner would widen what the check reports, so it is the owner's call.
