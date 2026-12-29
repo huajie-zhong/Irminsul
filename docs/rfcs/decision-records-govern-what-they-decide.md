@@ -229,7 +229,7 @@ Each code with its [finding class](../GLOSSARY.md#finding-class) and the answer 
 |---|---|---|---|
 | `adr-structure/missing-governs` | certain, drafts-exempt | fix | a stable record with no `governs:` entry (decision 2a) |
 | `adr-structure/unresolved-governs` | certain | fix | an entry that resolves to nothing |
-| `adr-structure/misplaced-governs` | certain | fix | a `governs:` list on a doc that is not a decision record, a deprecated doc and an implemented RFC aside |
+| `adr-structure/misplaced-governs` | certain | fix | a `governs:` list on a stable or draft doc that is not a decision record, an implemented RFC aside |
 | `adr-structure/malformed-changes` | certain | fix | a `## Changes` section that is not the last H2, holds anything but list items that open with a date and say something after it, or lists dates out of order |
 | `uniqueness/duplicate-governance` | certain | fix | an item two stable records govern |
 | `diff-integrity/changes-rewritten` | certain | fix | a `## Changes` item at the base that the change removes or alters |
@@ -646,8 +646,8 @@ Provenance: code
 
 `irminsul context <path>` SHALL list the `Irminsul-Reviewed` trailers that name each input
 file or its owning doc, on the commits that changed the file, newest first, at most five with
-the count of the rest, each with its commit, date, code, subject and reason, read from git
-history on every call.
+the count of the rest, each with its commit and date, and with its code, subject and reason, or
+as written when it does not parse, read from git history on every call.
 
 #### Scenario: A setting raised last week
 - **WHEN** a commit that raised `checks.external_links.ttl_hours` carried a trailer naming `diff-integrity/setting-weakened`, `irminsul.toml` and that setting, and `irminsul context irminsul.toml` runs
@@ -739,7 +739,7 @@ section when it is absent, unless the record holds that item already, whatever i
 SHALL create no record.
 
 #### Scenario: Accepting into an existing record
-- **WHEN** `irminsul change transition decision-records-govern-what-they-decide accepted --resolved-by docs/decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md --confirm` runs on 2026-11-02
+- **WHEN** `irminsul change transition decision-records-govern-what-they-decide accepted --resolved-by docs/decisions/rfcs-have-four-states-and-git-history-seals-decided-records.md --confirm` runs on 2026-11-02, while that record holds no such item
 - **THEN** that record's `## Changes` ends with an item opening `2026-11-02:` that links the RFC, and `rfc-follow-through/adr-missing-rfc-link` is not reported for it
 
 #### Scenario: A component doc named as the record
@@ -790,7 +790,7 @@ exiting 2.
   append the dated item. (req: acceptance-writes-into-the-governing-record)
 - [x] `T11` Add `--governs` and `--split-from` to `new adr`, and give the ADR template and the
   scaffolded adoption record their `governs:`. (req: a-new-record-governs-something-new)
-- [ ] `T12` Update the decisions index's remaining rules, its scaffold, the agent loop's step 2
+- [x] `T12` Update the decisions index's remaining rules, its scaffold, the agent loop's step 2
   with its template, the agent protocol with its scaffold, and the component docs listed above;
   the records' `governs:` were written at the second history reset.
   (req: a-record-declares-what-it-governs)

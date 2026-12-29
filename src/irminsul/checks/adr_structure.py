@@ -86,7 +86,7 @@ class AdrStructureCheck:
             "`uniqueness/duplicate-governance`. Move the entries to the decision record that "
             "decides about them, move the doc into the decisions folder when it is such a record, "
             "or remove the list. A doc names the files it covers under `describes:`. A deprecated "
-            "doc is not asked, and neither is an implemented RFC, since it is sealed."
+            "or removed doc is not asked, and neither is an implemented RFC, since it is sealed."
         ),
     }
     classes: ClassVar[dict[str, FindingClass]] = {
