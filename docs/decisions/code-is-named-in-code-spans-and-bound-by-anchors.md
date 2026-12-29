@@ -73,7 +73,8 @@ paragraphs, which trains a reader to re-pin without reading.
   digits, or a bare name ending `.md`, `.toml`, `.yml`, `.yaml`, `.json` or an enabled
   language's suffix. Named: a file git lists or the source walk holds, whose path in the
   project, or the one a walk of the source or test roots gives it, equals the span or ends
-  with `/` and the span; or what exists where the span leads from its doc's directory. An example takes
+  with `/` and the span; or what exists where the span leads from the project root or from its
+  doc's directory. An example takes
   `<!-- irminsul:ignore code-references reason="..." -->`. A span that invokes a command or
   option the CLI does not declare is certain; one naming a function or environment variable no
   source defines or reads is a hint.
