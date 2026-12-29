@@ -6,6 +6,12 @@ Gaps that fresh agents hit while adopting Irminsul in a small brownfield project
 making a feature, a refactor and an RFC-driven change in it.
 
 **Adopting and scaffolding.**
+- The scaffolded `AGENTS.md`, `CONTRIBUTING.md`, decisions index and agent protocol send an agent to
+  the decision record that governs a path, which `irminsul context <path>` names, and say to
+  resolve an accepted RFC in that record and to write a new one only where none governs the path.
+  The index, the protocol and the template of `irminsul new adr` say that a new record is a draft
+  and governs nothing until its `status:` is `stable`, and the skill pointer names the
+  `--resolved-by` an acceptance needs.
 - The agent guidance `irminsul init` writes into the root `AGENTS.md` now asks an agent to check
   the rule and the inputs a command used before it reports a tool bug, an empty result included.
   A root `AGENTS.md` written earlier keeps its old section. `irminsul init --force` refreshes it

@@ -16,8 +16,8 @@ Work every change in this order. `irminsul orient` lists the commands; each take
    [`docs/AGENTS.md`](docs/AGENTS.md), the map of the docs tree.
 2. Before editing, run `irminsul context <path...>` for the files you intend to touch,
    or `irminsul context --topic <query>` while locating them, then read the owning docs
-   it names and the decision records they link. It runs no checks, so it is fast and it
-   is not a green light.
+   it names and the decision record that governs each path. It runs no checks, so it is
+   fast and it is not a green light.
 3. Make the change, with the doc updates **in the same commit** as the code they
    describe. When a sentence explains code — what it does, why it works this way, what
    it guarantees — name that code in a code span, anchor the paragraph to it, or declare
