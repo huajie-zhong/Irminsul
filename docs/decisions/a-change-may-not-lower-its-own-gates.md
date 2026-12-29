@@ -153,5 +153,6 @@ exit status cannot be listed.
   change to it is `unreviewed-setting-change`.
 - 2026-12-29: Carried out [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
   as the owner answered that day, a file taken out of `paths.history_docs` while it is still on
-  disk and read neither as a doc nor as a guidance file is `files-dropped`, as one taken out of
-  `paths.extra_docs` is, and otherwise it is `extra-doc-removed`.
+  disk is `files-dropped`, as one taken out of `paths.extra_docs` is, and once it is gone it is
+  `extra-doc-removed`. One still read as a doc or a guidance file keeps the check of its links,
+  so it is `extra-doc-removed` too.

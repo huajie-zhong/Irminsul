@@ -188,10 +188,13 @@ leaves behind by walking the working tree (`_Disk` in
 `--committed-only`, whose range ends at `HEAD`. So an untracked file under a root the
 commits removed makes the finding certain in a run that judges the commits alone,
 where `paths.extra_docs` is read at `HEAD` through `Sides.holds`. Seen in review on
-2026-12-09. In the `siblings` layout the finding names such a file by its display
+2026-12-09. `_Disk.history_doc` also takes the docs and guidance files that still read a file
+from the working tree, so an uncommitted edit that names a dropped history file under
+`paths.extra_docs` turns a committed `files-dropped` into the hint (run on 2026-12-29). In the `siblings` layout the finding names such a file by its display
 path, which does not say which root it is under. And on Windows an extra doc respelled
 in another case, `notes.md` for `NOTES.md`, is `files-dropped` though the same file is
-read; on a file system that tells the two apart the finding is right.
+read, and so is a history file respelled so; on a file system that tells the two apart the
+finding is right.
 
 ### `a-source-root-made-a-test-root-is-only-a-hint`
 
