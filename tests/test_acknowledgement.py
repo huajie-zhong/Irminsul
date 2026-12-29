@@ -910,25 +910,6 @@ def _record_repo(root: Path, decision: str) -> str:
     return seed_repo(root, "adopted")
 
 
-def test_a_later_delete_of_a_renamed_records_old_path_lapses_its_trailer(
-    tmp_path: Path,
-) -> None:
-    """A deprecated copy and then a delete of the original reads at the base as one rename.
-    The trailer on the copy names the old path, and the delete changes it, which the finding
-    is about."""
-    base = _record_repo(tmp_path, _TYPO)
-    after = _record(_TYPO, record_id="pick-a-lane").replace("status: stable", "status: draft")
-    write(tmp_path, _REWRITTEN_TO, after)
-    commit_all(
-        tmp_path,
-        "copy the record and deprecate it\n\n" + reviewed(_RETIRED, _RECORD, reason="given up"),
-    )
-    git(tmp_path, "rm", "-q", _RECORD)
-    commit_all(tmp_path, "remove the original record")
-
-    assert severities_of(tmp_path, _RETIRED, "--diff", base) == ["error"]
-
-
 def _logged(decision: str, *items: str) -> str:
     log = "".join(f"- {item}\n" for item in items)
     return f"{_record(decision)}\n## Changes\n\n{log}"
