@@ -446,10 +446,9 @@ rules, per section and per changed definition, were considered and deferred by
 
 ### `governed-code-does-not-re-ask-its-record`
 
-A decision record's `governs:` names the code it decides, and the checks read that list. The
-accepted RFC `decision-records-govern-what-they-decide` makes `irminsul context <path>` name the
-governing record before an edit; it does not re-ask the record's Decision when that code
-changes. A Decision that names a function or class in a code span is queued by
+A decision record's `governs:` names the code it decides, the checks read that list, and
+`irminsul context <path>` names the record before an edit. Nothing asks about the record's
+Decision when that code changes. A Decision that names a function or class in a code span is queued by
 `list review --changed` when the change touches it, marked `names-changed-code`. One that names
 only a command, an option or a file, or states the rule in plain words, is reached by neither,
 and the case `decision-governs-the-function` of `tests/test_seeded_rot.py` pins the last. On

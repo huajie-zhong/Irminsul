@@ -1,8 +1,10 @@
-"""`irminsul context <path>` lists the commit trailers about each path, newest first."""
+"""`irminsul context <path>` names the decision records that govern each path, and lists the
+commit trailers about it, newest first."""
 
 from __future__ import annotations
 
 import datetime as _dt
+import json
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +22,7 @@ from .conftest import (
     reviewed,
     write,
     write_config,
+    write_record,
 )
 
 _CODE = "co-change/unreflected-change"
@@ -86,6 +89,7 @@ def test_the_newest_five_sign_offs_are_listed_and_the_rest_counted(tmp_path: Pat
     assert code == 0, out
     assert (
         f"Decisions about {doc}:\n"
+        "  governing record: (none)\n"
         f'  signed off in {commits[6]} on 2025-03-08: {_CODE} {doc} reason="reason 7"\n'
     ) in out
     assert 'reason="reason 2"' not in out
@@ -135,15 +139,6 @@ def test_a_trailer_that_names_the_path_is_left_out_of_commits_that_did_not_chang
     _sign(repo, 1, reviewed(_CODE, "src/a.py"), touch=("src/b.py",))
 
     assert _signed(repo, "src/a.py") == [{"input": "src/a.py", "shown": [], "omitted": 0}]
-
-
-def test_a_path_with_no_sign_off_gets_no_plain_block(tmp_path: Path) -> None:
-    repo = _repo(tmp_path)
-
-    code, out = invoke(repo, "context", "src/a.py")
-
-    assert code == 0, out
-    assert "Decisions about" not in out
 
 
 def test_a_trailer_that_names_the_owning_doc_is_listed_for_the_code(tmp_path: Path) -> None:
@@ -311,7 +306,10 @@ def test_a_packet_is_printed_where_git_is_missing(
 
     monkeypatch.setattr(GitReader, "run_live", no_git)
 
+    write_record(repo, "area", "src/**")
+
     assert _signed(repo, "src/a.py") == [{"input": "src/a.py", "shown": [], "omitted": 0}]
+    assert _governors(repo, "src/a.py") == ["area"]
 
 
 def test_the_history_of_a_file_in_a_sibling_repository_is_read_there(tmp_path: Path) -> None:
@@ -333,8 +331,213 @@ def test_the_history_of_a_file_in_a_sibling_repository_is_read_there(tmp_path: P
     assert f'`git -C "{code.resolve().as_posix()}" log -- src/app.py` shows the commits' in out
 
 
-def test_the_list_is_left_out_of_the_other_two_modes(tmp_path: Path) -> None:
+def test_the_lists_are_left_out_of_the_other_two_modes(tmp_path: Path) -> None:
     repo = _repo(tmp_path)
+    write_record(repo, "choice", "src/**")
 
     for args in (("--topic", "a"), ("--after-edit",)):
-        assert "sign_offs" not in invoke_json(repo, "context", *args, "--format", "json")
+        packet = invoke_json(repo, "context", *args, "--format", "json")
+        assert "sign_offs" not in packet
+        assert "governing_records" not in packet
+
+
+def _records(repo: Path, *paths: str) -> list[dict[str, Any]]:
+    return invoke_json(repo, "context", *paths, "--format", "json")["governing_records"]
+
+
+def _governors(repo: Path, path: str) -> list[str]:
+    [on] = _records(repo, path)
+    return [record["doc_id"] for record in on["records"]]
+
+
+def test_each_record_is_listed_with_the_part_it_governs(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write(repo, "src/a.py", "def keep():\n    pass\n\n\ndef drop():\n    pass\n")
+    write_record(repo, "kept", "src/a.py#keep")
+    write_record(repo, "dropped", "src/a.py#drop", "src/b.py")
+
+    [on] = _records(repo, "src/a.py")
+
+    assert on == {
+        "input": "src/a.py",
+        "records": [
+            {
+                "doc_id": "dropped",
+                "path": "docs/decisions/dropped.md",
+                "entry": "src/a.py#drop",
+                "part": "drop",
+            },
+            {
+                "doc_id": "kept",
+                "path": "docs/decisions/kept.md",
+                "entry": "src/a.py#keep",
+                "part": "keep",
+            },
+        ],
+    }
+
+    code, out = invoke(repo, "context", "src/a.py")
+
+    assert code == 0, out
+    assert (
+        "Decisions about src/a.py:\n"
+        "  governing record: dropped (docs/decisions/dropped.md) #drop\n"
+        "  governing record: kept (docs/decisions/kept.md) #keep\n"
+    ) in out
+
+
+def test_the_parts_of_one_record_share_its_line(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write(repo, "src/a.py", "def keep():\n    pass\n\n\ndef drop():\n    pass\n")
+    write_record(repo, "both", "src/a.py#keep", "src/a.py#drop")
+
+    code, out = invoke(repo, "context", "src/a.py")
+
+    assert code == 0, out
+    assert "  governing record: both (docs/decisions/both.md) #keep, #drop\n" in out
+
+
+def test_a_record_of_a_whole_file_is_listed_with_no_part(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "area", "src/**")
+
+    [on] = _records(repo, "src/a.py")
+    _, out = invoke(repo, "context", "src/a.py")
+
+    assert [(r["entry"], r["part"]) for r in on["records"]] == [("src/**", None)]
+    assert "  governing record: area (docs/decisions/area.md)\n" in out
+
+
+def test_a_path_no_record_governs_says_so_and_exits_0(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "other", "src/b.py")
+
+    code, out = invoke(repo, "context", "src/a.py")
+
+    assert code == 0, out
+    assert "Decisions about src/a.py:\n  governing record: (none)\n" in out
+    assert _records(repo, "src/a.py") == [{"input": "src/a.py", "records": []}]
+
+
+@pytest.mark.parametrize("status", ["draft", "deprecated"])
+def test_a_record_that_is_not_stable_is_not_listed(tmp_path: Path, status: str) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "off", "src/a.py", status=status)
+
+    assert _governors(repo, "src/a.py") == []
+
+
+def test_a_new_file_under_a_governed_folder_names_its_record(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "area", "src/**")
+
+    assert _governors(repo, "src/sub/new.py") == ["area"]
+
+
+def test_a_deleted_file_a_glob_covers_still_names_its_record(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "area", "src/**")
+    (repo / "src/a.py").unlink()
+
+    assert _governors(repo, "src/a.py") == ["area"]
+
+
+def test_a_folder_is_in_neither_list(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write(repo, "src/sub/c.py", "C = 0\n")
+    write_record(repo, "area", "src/**")
+
+    code, out = invoke(repo, "context", "src/sub")
+    _, listed = invoke(repo, "context", "src/sub", "--format", "json")
+    packet = json.loads(listed)
+
+    assert code == 1, out
+    assert "governing record" not in out
+    assert packet["governing_records"] == []
+    assert packet["sign_offs"] == []
+
+
+def test_a_folder_of_a_sibling_repository_is_in_neither_list(tmp_path: Path) -> None:
+    docs, code = tmp_path / "docs-repo", tmp_path / "code-repo"
+    write_config(docs, project_name="docs", source_roots=["../code-repo/src"])
+    write(code, "src/pkg/app.py", "A = 0\n")
+    write_record(docs, "area", "**")
+
+    _, out = invoke(docs, "context", "pkg", "--format", "json")
+    packet = json.loads(out)
+
+    assert packet["governing_records"] == []
+    assert packet["sign_offs"] == []
+    assert _governors(docs, "pkg/app.py") == ["area"]
+
+
+def _raise_ttl(repo: Path, day: int, setting: str = "checks.external_links.ttl_hours") -> None:
+    _sign(
+        repo,
+        day,
+        reviewed("diff-integrity/setting-weakened", "irminsul.toml", setting),
+        touch=("irminsul.toml",),
+    )
+
+
+def test_a_setting_a_sign_off_names_brings_its_record(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "cache", "checks.external_links")
+    write_record(repo, "other", "checks.enabled")
+    _raise_ttl(repo, 1)
+
+    [on] = _records(repo, "irminsul.toml")
+
+    assert on["records"] == [
+        {
+            "doc_id": "cache",
+            "path": "docs/decisions/cache.md",
+            "entry": "checks.external_links",
+            "part": None,
+        }
+    ]
+
+    _, out = invoke(repo, "context", "irminsul.toml")
+
+    assert "  governing record: cache (docs/decisions/cache.md) checks.external_links\n" in out
+
+
+def test_a_setting_no_listed_sign_off_names_brings_no_record(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "cache", "checks.external_links.ttl_hours")
+    _raise_ttl(repo, 1)
+    for day in range(2, 7):
+        _raise_ttl(repo, day, "checks.enabled")
+
+    [on] = _records(repo, "irminsul.toml")
+
+    assert on["records"] == []
+
+
+def test_a_setting_is_looked_up_for_the_config_file_alone(tmp_path: Path) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "cache", "checks.external_links.ttl_hours")
+    _sign(
+        repo,
+        1,
+        reviewed(_CODE, "src/a.py", "checks.external_links.ttl_hours"),
+    )
+
+    assert len(_signed(repo, "src/a.py")[0]["shown"]) == 1
+    assert _governors(repo, "src/a.py") == []
+
+
+def test_a_record_of_the_config_file_and_a_setting_in_it_is_listed_for_both(
+    tmp_path: Path,
+) -> None:
+    repo = _repo(tmp_path)
+    write_record(repo, "gate", "irminsul.toml", "checks.external_links.ttl_hours")
+    _raise_ttl(repo, 1)
+    _raise_ttl(repo, 2)
+
+    [on] = _records(repo, "irminsul.toml")
+
+    assert [record["entry"] for record in on["records"]] == [
+        "irminsul.toml",
+        "checks.external_links.ttl_hours",
+    ]

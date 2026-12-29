@@ -179,10 +179,13 @@ def governing_file(graph: DocGraph, path: str) -> list[tuple[DocNode, list[Item]
     the whole file, or the parts of it. A file not on disk yet is one a glob would cover."""
     from irminsul.checks.uniqueness import claims_for
 
+    assert graph.repo_root is not None
     out: list[tuple[DocNode, list[Item]]] = []
     for node, governs in stable_records(graph):
         entry_of = dict(governs.patterns)
-        whole = claims_for([(None, [p for p, _ in governs.patterns])], [path]).get(path, [])
+        unlisted = path not in graph.present_files and (graph.repo_root / path).is_file()
+        patterns = [] if unlisted else [pattern for pattern, _ in governs.patterns]
+        whole = claims_for([(None, patterns)], [path]).get(path, [])
         items = [Item(entry_of[whole[0][1][-1]], path=path)] if whole else []
         items += [item for item in governs.items if item.path == path and item.part is not None]
         if items:

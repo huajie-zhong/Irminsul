@@ -1033,8 +1033,8 @@ def context_command(
             help=(
                 "Source or doc paths to package before editing: owners, tests, active "
                 "RFCs, requirements and excerpts, and the docs that name code in each path, "
-                "with how many sentences of each do, and the sign-offs on each path. "
-                "Runs no checks."
+                "with how many sentences of each do, the decision records that govern each path, "
+                "and the sign-offs on it. Runs no checks."
             )
         ),
     ] = None,

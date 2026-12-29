@@ -39,6 +39,7 @@ from irminsul.path_decisions import (
     PathDecisions,
     decision_lines,
     decisions_on,
+    governing_records_json,
     sign_offs_json,
 )
 from irminsul.ranked_tests import Ranker
@@ -367,7 +368,7 @@ class ContextReport:
     omitted_matches: OmittedMatches = field(default_factory=OmittedMatches)
     #: The docs that name code in the paths in hand; `None` outside a path packet.
     named_by: list[NamingDoc] | None = None
-    #: The sign-offs on each input path; `None` outside a path packet.
+    #: The governing records and sign-offs of each input path; `None` outside a path packet.
     decisions: list[PathDecisions] | None = None
 
 
@@ -2035,6 +2036,7 @@ def _report_to_dict(report: ContextReport) -> dict[str, object]:
             for work in report.rfc_tasks
         ]
     if report.decisions is not None:
+        payload["governing_records"] = governing_records_json(report.decisions)
         payload["sign_offs"] = sign_offs_json(report.decisions)
     if report.named_by is not None:
         payload["named_by"] = [

@@ -1,7 +1,8 @@
 """What was decided about a path, for the packet `irminsul context <path>` prints.
 
-For each path it lists the commit trailers that name the file or its owning doc, on the
-commits that changed the file. They are read from git history on every call.
+For each path it names the stable decision records whose `governs:` covers the file or a part of
+it, and lists the commit trailers that name the file or its owning doc, on the commits that
+changed the file. Both are read on every call, from the graph and from git history.
 """
 
 from __future__ import annotations
@@ -11,12 +12,25 @@ from dataclasses import asdict, dataclass
 
 from irminsul.anchors import shell_word
 from irminsul.checks.acknowledgement import TRAILER_KEY, parse
+from irminsul.config import CONFIG_FILENAME, setting_names
 from irminsul.docgraph import DocGraph, _spelled_from_root
 from irminsul.git.changes import trailers_on
+from irminsul.governs import governing, governing_file, resolve_governs
 from irminsul.parts import split_part
-from irminsul.ranked_tests import repository_of
+from irminsul.ranked_tests import absolute_path, repository_of
 
 _MAX_SIGN_OFFS = 5
+
+
+@dataclass(frozen=True)
+class GoverningRecord:
+    """A stable decision record that covers a path, by one entry of its `governs:`."""
+
+    doc_id: str
+    path: str
+    entry: str
+    part: str | None
+    """The part of the file it covers, None for the whole file or for a setting."""
 
 
 @dataclass(frozen=True)
@@ -35,22 +49,23 @@ class SignOff:
 
 @dataclass(frozen=True)
 class PathDecisions:
-    """The newest sign-offs on one input path, a count of the rest, and the command that
-    shows the commits."""
+    """The records that govern one input path, its newest sign-offs, a count of the rest, and
+    the command that shows the commits."""
 
     input: str
+    records: list[GoverningRecord]
     sign_offs: list[SignOff]
     omitted: int
     history: str
 
 
 def decisions_on(graph: DocGraph, inputs: Mapping[str, Collection[str]]) -> list[PathDecisions]:
-    """The sign-offs on each file of `inputs`, which gives the paths of its owning docs. A
+    """The decisions on each file of `inputs`, which gives the paths of its owning docs. A
     folder is left out."""
     assert graph.repo_root is not None
     found: list[PathDecisions] = []
     for path, owners in sorted(inputs.items()):
-        if (graph.repo_root / path).is_dir():
+        if absolute_path(graph, path).is_dir():
             continue
         held = repository_of(graph, path)
         signed: list[SignOff] = []
@@ -65,8 +80,31 @@ def decisions_on(graph: DocGraph, inputs: Mapping[str, Collection[str]]) -> list
             if (root / within).resolve() != (graph.repo_root / path).resolve():
                 history = f"git -C {shell_word(root.as_posix())} log -- {shell_word(within)}"
         shown = signed[:_MAX_SIGN_OFFS]
-        found.append(PathDecisions(path, shown, len(signed) - len(shown), history))
+        records = [
+            GoverningRecord(node.id, node.path.as_posix(), item.entry, item.part)
+            for node, items in governing_file(graph, path)
+            for item in items
+        ]
+        if path == CONFIG_FILENAME:
+            records = list(dict.fromkeys([*records, *_setting_records(graph, shown)]))
+        found.append(PathDecisions(path, records, shown, len(signed) - len(shown), history))
     return found
+
+
+def _settings_asked_about(shown: list[SignOff]) -> list[str]:
+    """The settings whose records `context` names for the config file: those a listed sign-off
+    names as its subject."""
+    names = set(setting_names())
+    return list(dict.fromkeys(s.subject for s in shown if s.subject in names))
+
+
+def _setting_records(graph: DocGraph, shown: list[SignOff]) -> list[GoverningRecord]:
+    wanted = resolve_governs(graph, _settings_asked_about(shown))
+    return [
+        GoverningRecord(node.id, node.path.as_posix(), overlap.first.entry, None)
+        for node, met in governing(graph, wanted)
+        for overlap in met
+    ]
 
 
 def _naming(graph: DocGraph, commit: str, date: str, value: str, about: set[str]) -> SignOff | None:
@@ -85,6 +123,10 @@ def _naming(graph: DocGraph, commit: str, date: str, value: str, about: set[str]
     return signed if named & about else None
 
 
+def governing_records_json(found: list[PathDecisions]) -> list[dict[str, object]]:
+    return [{"input": on.input, "records": [asdict(r) for r in on.records]} for on in found]
+
+
 def sign_offs_json(found: list[PathDecisions]) -> list[dict[str, object]]:
     return [
         {"input": on.input, "shown": [asdict(s) for s in on.sign_offs], "omitted": on.omitted}
@@ -93,14 +135,14 @@ def sign_offs_json(found: list[PathDecisions]) -> list[dict[str, object]]:
 
 
 def decision_lines(found: list[PathDecisions], *, blank_first: bool) -> list[str]:
-    """One block for each path that has a sign-off."""
+    """One block for each path: a line for each record with the parts or settings it covers,
+    then the sign-offs."""
     lines: list[str] = []
     for on in found:
-        if not on.sign_offs:
-            continue
         if blank_first or lines:
             lines.append("")
         lines.append(f"Decisions about {on.input}:")
+        lines += _record_lines(on.records)
         for signed in on.sign_offs:
             lines.append(f"  signed off in {signed.commit} on {signed.date}: {signed.trailer}")
         if on.omitted:
@@ -109,3 +151,17 @@ def decision_lines(found: list[PathDecisions], *, blank_first: bool) -> list[str
                 f"`{on.history}` shows the commits"
             )
     return lines
+
+
+def _record_lines(records: list[GoverningRecord]) -> list[str]:
+    covered: dict[str, list[str]] = {}
+    for record in records:
+        names = covered.setdefault(f"{record.doc_id} ({record.path})", [])
+        if record.part is not None:
+            names.append(f"#{record.part}")
+        elif record.entry in setting_names():
+            names.append(record.entry)
+    return [
+        f"  governing record: {record}{' ' if names else ''}{', '.join(names)}"
+        for record, names in covered.items()
+    ] or ["  governing record: (none)"]

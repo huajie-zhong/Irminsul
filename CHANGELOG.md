@@ -617,6 +617,10 @@ making a feature, a refactor and an RFC-driven change in it.
   inline tag, link text or image description was reported on the right line already.
 
 **Queries.**
+- `irminsul context <path>` and the MCP tool `context_for_path` name under `governing_records`,
+  for each path, the stable decision records that govern it, with the part each covers, and plain
+  output says `governing record: (none)` where there is none. For `irminsul.toml`, a setting that
+  a listed sign-off names adds the record that governs it.
 - `irminsul context <path>` and the MCP tool `context_for_path` list under `sign_offs`, for each
   path, the newest five `Irminsul-Reviewed` trailers that name it or its owning doc, on the commits
   that changed it, with a count of the rest.

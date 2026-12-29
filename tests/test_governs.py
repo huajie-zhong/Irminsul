@@ -16,21 +16,7 @@ from irminsul.governs import (
     resolve_governs,
 )
 
-from .conftest import component_doc, git_init, load_graph, write, write_config, write_doc
-
-_DECIDED = "## Decision\n\nIt is so.\n"
-
-
-def _record(root: Path, doc_id: str, *entries: str, status: str = "stable") -> None:
-    listed = [f"  - '{entry}'" for entry in entries]
-    write_doc(
-        root,
-        f"docs/decisions/{doc_id}.md",
-        doc_id=doc_id,
-        body=_DECIDED,
-        status=status,
-        frontmatter_extra=["governs:", *listed],
-    )
+from .conftest import component_doc, git_init, load_graph, write, write_config, write_record
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -189,17 +175,30 @@ def test_a_record_is_resolved_where_there_is_no_git(tmp_path: Path) -> None:
 
 def test_a_file_put_back_by_a_later_entry_is_governed_for_every_reader(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    _record(root, "kept", "src/**", "!src/a.py", "src/**")
+    write_record(root, "kept", "src/**", "!src/a.py", "src/**")
     graph = load_graph(root)
 
     assert "src/a.py" in _shown(resolve_governs(graph, ["src/**", "!src/a.py", "src/**"]))
     assert [node.id for node, _ in governing_file(graph, "src/a.py")] == ["kept"]
 
 
+def test_an_ignored_file_is_governed_by_no_record_until_it_is_listed(tmp_path: Path) -> None:
+    root = _repo(tmp_path)
+    git_init(root)
+    write(root, ".gitignore", "notes/ignored.txt\n")
+    write(root, "notes/ignored.txt", "x\n")
+    write(root, "notes/new.txt", "x\n")
+    write_record(root, "area", "notes/**")
+    graph = load_graph(root)
+
+    assert [node.id for node, _ in governing_file(graph, "notes/new.txt")] == ["area"]
+    assert governing_file(graph, "notes/ignored.txt") == []
+
+
 def test_a_file_not_on_disk_is_matched_by_a_records_globs(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    _record(root, "area", "src/sub/**")
-    _record(root, "draft", "src/**", status="draft")
+    write_record(root, "area", "src/sub/**")
+    write_record(root, "draft", "src/**", status="draft")
 
     found = governing_file(load_graph(root), "src/sub/new.py")
 
@@ -210,8 +209,8 @@ def test_a_file_not_on_disk_is_matched_by_a_records_globs(tmp_path: Path) -> Non
 
 def test_governing_names_the_records_that_cover_what_is_wanted(tmp_path: Path) -> None:
     root = _repo(tmp_path)
-    _record(root, "area", "src/a.py")
-    _record(root, "other", "src/b.py")
+    write_record(root, "area", "src/a.py")
+    write_record(root, "other", "src/b.py")
     graph = load_graph(root)
 
     found = governing(graph, resolve_governs(graph, ["src/a.py#keep"]))

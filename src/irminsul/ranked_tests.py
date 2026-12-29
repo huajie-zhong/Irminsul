@@ -125,7 +125,7 @@ class Ranker:
         assert config is not None and graph.repo_root is not None
         found: dict[str, list[str]] = {subject: [] for subject in subjects}
         read = {
-            subject: (reader, _absolute(graph, subject))
+            subject: (reader, absolute_path(graph, subject))
             for subject in subjects
             if (reader := reader_for(subject)) is not None
         }
@@ -248,13 +248,14 @@ def _key(path: Path) -> str:
 
 def repository_of(graph: DocGraph, display: str) -> tuple[Path, str] | None:
     """The root of the git repository that holds a file, and the file's path in it."""
-    path = _absolute(graph, display)
+    path = absolute_path(graph, display)
     root = git_root_for(path)
     relative = _relative(path, root) if root is not None else None
     return None if root is None or relative is None else (root, relative)
 
 
-def _absolute(graph: DocGraph, display: str) -> Path:
+def absolute_path(graph: DocGraph, display: str) -> Path:
+    """Where the file or folder `display` names is, or would be in this repository."""
     assert graph.repo_root is not None and graph.config is not None
     found = resolve_display_path(graph.repo_root, graph.config.paths.source_roots, display)
     return found if found is not None else graph.repo_root / display
