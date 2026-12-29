@@ -15,8 +15,8 @@ passing gate. No command or flag is removed.
   error, `uniqueness/duplicate-claim`, where the more specific glob used to win. An entry such as
   `"!src/a.py"` takes a file out of a wider glob.
 - **A decision record says what it governs.** `governs:` lists files, parts of files,
-  components, checks and settings, and `irminsul context <path>` names the record to read before
-  an edit and the newest sign-offs on that path. A changed decision is edited in its own record,
+  components and settings, and `irminsul context <path>` names the record to read before an edit
+  and the newest sign-offs on that path. A changed decision is edited in its own record,
   with a dated item under `## Changes`, where it took a second record that supersedes the first.
 - **Each finding says how it is answered.** `irminsul explain <code>` prints one of four answers:
   a fix, an ignore comment on the line, a re-pin, or a commit trailer. A gate loosened on purpose
@@ -24,7 +24,8 @@ passing gate. No command or flag is removed.
   longer excuses it.
 - **TypeScript, JavaScript, Go and Rust are read through a parser.** A sentence can name a
   function or type there and be asked about when it changes, an anchor pins its syntax and not
-  its layout, and `irminsul context` finds the tests that import a file.
+  its layout, and `irminsul context` finds the tests that import a file once `paths.test_roots`
+  names their folder.
 - **An anchor or a claim can name a part of a file.** `path#part` is a definition, a Markdown
   section, a key in a TOML, YAML or JSON file, or lines marked in any text file, so a claim about
   one function is not asked again when another one changes. `irminsul anchors --stale` lists the
@@ -33,9 +34,10 @@ passing gate. No command or flag is removed.
   the sentences that name a function or class you changed, the claims whose evidence you touched
   and the places that still hold words of a sentence you rewrote. The sentences you wrote are in
   `irminsul list review --written`, for whoever reviews the change.
-- **A path exists when git lists it.** A doc that names a file only your disk holds is reported on
-  your machine too, not first in CI. Markdown is read through one CommonMark parse, so the checks
-  agree on what is code, a comment or a heading.
+- **A path exists when git lists it.** A code span or a claim's evidence that names a
+  file only your disk holds is reported on your machine too, where it failed first in CI.
+  Markdown is read through one CommonMark parse, so the checks agree on what is code, a comment
+  or a heading.
 - **Three more things are asked about.** Broken links in `CHANGELOG.md` and an accepted RFC whose
   tasks are all ticked are errors, and a change to the prose of a foundation doc is a hint that
   asks for the owner's sign-off. `mtime-drift`, which asked about a doc by its age, is gone.
@@ -47,14 +49,19 @@ with more docs, decisions or languages also meets the sections after them. Move 
 workflow pin in the same change, and do not repair with `irminsul init --force`, which also
 overwrites `irminsul.toml` and the foundation and architecture docs.
 
-1. In `irminsul.toml`, delete `"mtime-drift"` from `checks.enabled` and the `[overrides]` table.
-2. In `docs/decisions/adopt-irminsul.md`, add `governs: [irminsul.toml]` to the frontmatter.
-3. In the workflows `init` wrote, change `@v0.4.1` to `@v0.5.0`.
-4. Refresh the agent guidance, whose old text describes 0.4.1. In an empty folder run
-   `irminsul init --fresh --language <name>`. Copy the text between `irminsul:agents-start` and
-   `irminsul:agents-end` of its `AGENTS.md` over yours, and its `docs/guides/agent-protocol.md`
-   and `docs/decisions/INDEX.md` over yours where you have not edited them.
-5. Commit with one trailer for each gate the change touches:
+1. Install 0.5.0. If 0.4.1 reports `claim-anchor/pinned-drift`, answer it before you upgrade:
+   section 3 says why.
+2. In `irminsul.toml`, delete `"mtime-drift"` from `checks.enabled` and the `[overrides]` table,
+   and add `"agents-manifest"` to `checks.enabled`, as 0.5.0's `init` does.
+3. In `docs/decisions/adopt-irminsul.md`, add `governs: [irminsul.toml]` to the frontmatter.
+4. In the workflows `init` wrote, change `@v0.4.1` to `@v0.5.0`.
+5. Refresh the agent guidance, whose old text describes 0.4.1. In an empty folder run
+   `irminsul init --fresh --no-interactive --language python`, or `typescript`, `go` or `rust`.
+   Copy the text between `irminsul:agents-start` and `irminsul:agents-end` of its `AGENTS.md`
+   over yours, and its `docs/guides/agent-protocol.md` and `docs/decisions/INDEX.md` over yours
+   where you have not edited them. Then run `irminsul fix`, which rewrites the table of
+   `docs/AGENTS.md`.
+6. Commit with one trailer for each gate the change touches:
 
    ```text
    Irminsul-Reviewed: diff-integrity/check-disabled irminsul.toml mtime-drift reason="0.5.0 removed the check"
@@ -62,15 +69,14 @@ overwrites `irminsul.toml` and the foundation and architecture docs.
    Irminsul-Reviewed: diff-integrity/gate-file-changed .github/workflows/docs-nightly.yml reason="moved to v0.5.0"
    ```
 
-6. Run `irminsul check --diff <base>`. It prints the trailer for anything still open.
+7. Run `irminsul check --diff origin/main`. It prints a trailer for each finding one can answer;
+   the sections below cover the rest.
 
 **1. The config does not load (exit 2) until it is edited.**
 - Delete `mtime-drift` from `checks.enabled` and the `[overrides]` table from `irminsul.toml`:
   a config that keeps either does not load, and the error says the check is gone. `init` wrote
   both. The change that deletes them reports `diff-integrity/check-disabled` under `--diff`;
-  answer it with the trailer the finding prints, which names `mtime-drift`. In the `siblings`
-  layout, the code repository's pull-request workflow already passes `source-diff`, which is
-  where a code change now asks its docs.
+  answer it with the trailer the finding prints, which names `mtime-drift`.
 - A config whose `paths.extra_docs` names `CHANGELOG.md` no longer loads, exit 2, because
   `paths.history_docs` names it too when it is not set. Take it out of `paths.extra_docs` to have
   its links checked and nothing else, or set `history_docs = []` to keep it as guidance. Under
@@ -86,10 +92,11 @@ overwrites `irminsul.toml` and the foundation and architecture docs.
 
 **2. What most projects meet in `irminsul check`.**
 - Give every stable decision record a `governs:`, or `adr-structure/missing-governs` fails the
-  run. A record that decides about no code names the file that shows its decision, such as a
-  workflow, `pyproject.toml` or a guide. No two stable records may govern the same item, a file
-  and the component that holds it included: `uniqueness/duplicate-governance` prints the edit
-  that leaves it to either one.
+  run. An entry is a path or a glob, `path#part`, `component:<doc id>`, or a setting such as
+  `checks.enabled`. A record that decides about no code names the file that shows its decision,
+  such as a workflow, `pyproject.toml` or a guide. No two stable records may govern the same
+  item, a file and the component that holds it included: `uniqueness/duplicate-governance`
+  prints the edit that leaves it to either one.
 - A repository whose docs overlap fails `irminsul check` after the upgrade, with one
   `uniqueness/duplicate-claim` per file. For each, decide which doc keeps the file and narrow
   every other claim on it: name the files that doc keeps, or add after its glob the entry the
@@ -98,8 +105,8 @@ overwrites `irminsul.toml` and the foundation and architecture docs.
   `diff-integrity/owner-changed`, and `irminsul list review --changed` lists each such
   sentence. Where the exclusions leave a doc no file, such as a parent whose children own
   everything, write `describes: []`, or it is `globs/empty-describes-pattern`. An overlap a
-  baseline held is reported again, since its message changed; section 4 says how to re-create
-  the baseline.
+  baseline held is reported again, since its message changed; section 4 says how to make the
+  baseline again.
 - A layer that holds only the `INDEX.md` 0.4.1 scaffolded, as the RFC and component layers do
   before their first doc, is the warning `phantom-layer/hollow-layer`, where it was an info. It
   fails no run while the INDEX is a draft, and goes with the first doc, or with the INDEX and
@@ -132,15 +139,18 @@ overwrites `irminsul.toml` and the foundation and architecture docs.
 **3. What a project meets if it uses the feature.**
 - Every pin into a TypeScript, JavaScript, Go or Rust file moves once, because it now hashes
   the syntax tree and not the text. Each such anchor reports `claim-anchor/pinned-drift`, and a
-  claim pin on such a file stops matching; `irminsul anchors --stale` lists them all. Before
-  `irminsul anchors --re-pin --all` moves them, answer each `claim-provenance/evidence-drift`
-  and re-read each `--stale` row for another kind of file: `--all` accepts those too, and they
-  are code that changed, not a changed format.
+  claim pin on such a file stops matching; `irminsul anchors --stale` lists them all. Answer
+  each `claim-anchor/pinned-drift` 0.4.1 reports before you upgrade: afterwards a pin that was
+  already stale looks like one whose format moved. Before `irminsul anchors --re-pin --all`
+  moves them, answer each `claim-provenance/evidence-drift` and re-read each `--stale` row for
+  another kind of file: `--all` accepts those too, and they are code that changed, not a
+  changed format.
 - An anchor into one of those files whose symbol is not a definition, such as a key of an
   object literal, a local variable, or a name the file only mentions, resolved by a search of
   the text and is now `claim-anchor/missing-symbol`, a certain finding. Point it at the
   definition the paragraph is about, or at the whole file. A method or a field needs its type:
-  `store.go#Store.Open`, where `store.go#Open` used to resolve.
+  `store.go#Store.Open`, where `store.go#Open` used to resolve. In an implemented RFC, which
+  cannot be edited, record the error in the baseline.
 - An anchor with a `#symbol` into a file no reader reads, such as a Ruby, shell or template
   file, resolved by a search of the text and is now `claim-anchor/part-unsupported`, a
   certain finding. Mark the lines with `irminsul:part <name>` and `irminsul:end <name>`, or
@@ -175,7 +185,7 @@ overwrites `irminsul.toml` and the foundation and architecture docs.
 - A change that rewrites the `## Decision` of a stable decision record fails `irminsul check
   --diff`, where it warned, until the record gains a dated item in `## Changes`. The
   `docs/decisions/INDEX.md` that an earlier version scaffolded says to supersede a past
-  decision and never edit it, which step 4 of the short path replaces.
+  decision and never edit it, which step 5 of the short path replaces.
 - `governs:` is now a field of the frontmatter schema, so a value that is not a list, such as
   `governs: the payments team` on any doc, is `frontmatter/parse-error`, a list on a doc that is
   no decision record is `adr-structure/misplaced-governs`, and a key spelled close
@@ -200,19 +210,19 @@ overwrites `irminsul.toml` and the foundation and architecture docs.
 - Once an accepted RFC's tasks carry checkboxes and the last is ticked, `irminsul check`
   fails on `rfc-follow-through/all-tasks-done` until `irminsul change finalize` has run.
   A task list with no box reports nothing new.
-- With code and docs in two repositories, move the workflow pins of both together: 0.4.1
-  refuses a `describes:` entry that starts with `!`, and 0.5.0 does not load the old config. A
-  pull request in the code repository is now also asked about each doc that claims a file it
-  changed, `co-change/unreflected-change`, a hint.
+- With code and docs in two repositories, merge the docs repository's upgrade first and the
+  code repository's after it: 0.5.0 does not load the old config, while 0.4.1 reads the new
+  docs until a `describes:` entry starts with `!`. A pull request in the code repository is now
+  also asked about each doc that claims a file it changed, `co-change/unreflected-change`, a
+  hint.
 
 **4. What the upgrade's pull request is asked under `--diff`.**
-- A change that bumps the Action's version in a workflow needs a `gate-file-changed` trailer
-  for that path: `Irminsul-Reviewed: diff-integrity/gate-file-changed <workflow path>
-  reason="..."`.
-- A baseline made under 0.4.1 is made again: fix what you can, delete the file, run `irminsul
-  baseline init`, and add the trailer `Irminsul-Reviewed: diff-integrity/baseline-grew
-  <baseline path> reason="..."`. `irminsul baseline update` refuses while the tree holds an
-  error the old file does not name.
+- A baseline made under 0.4.1 still holds the findings whose message did not change. To record
+  others, fix what you can, delete the file, run `irminsul baseline init`, and add the trailer
+  `Irminsul-Reviewed: diff-integrity/baseline-grew <baseline path> reason="..."`. `irminsul
+  baseline update` refuses while a certain finding is not in the file, the warning
+  `phantom-layer/hollow-layer` included. A decision record about the baseline governs
+  `paths.baseline`, not the file, which is gone while you make it again.
 - A `co-change` trailer names a doc by its path, so `co-change alpha` is now
   `acknowledgement/unused`, and `co-change docs/components/alpha.md` still acknowledges it.
 - A change to code whose owning doc is only re-pinned now reports
@@ -225,7 +235,8 @@ overwrites `irminsul.toml` and the foundation and architecture docs.
 
 **5. JSON and MCP.**
 - The change report and the context report are version 2 in their JSON (`version`). A consumer
-  that read version 1 should check the shapes listed above before it relies on a field.
+  that read version 1 should check the shapes listed under *What changed* before it relies on a
+  field.
 - The review queue's JSON is version 2 too, from `list review` and the MCP tool `list_docs`
   alike. A script that read the `edited` and `removed-sentence` items of `list review --changed`
   reads them from `list review --written`.
@@ -247,11 +258,11 @@ overwrites `irminsul.toml` and the foundation and architecture docs.
   says which rows are recorded debt.
 
 **6. The agent guidance.**
-- Nothing makes you refresh the text 0.4.1 wrote, but three of its rules are out of date. The
+- Nothing makes you refresh the text 0.4.1 wrote, but some of its rules are out of date. The
   root `AGENTS.md` says a baseline needs a decision record that names it, where a trailer does,
   and that `list review --changed` re-reads the sentences you added, which `list review
   --written` does now. `docs/decisions/INDEX.md` says to supersede a decision and never edit
-  it. Step 4 of the short path replaces all three.
+  it, and the table of `docs/AGENTS.md` repeats that. Step 5 of the short path replaces them.
 
 **7. Installing.**
 - Irminsul requires `markdown-it-py` 4.0 or later, up from 3.0, and sets no upper bound: 3.0
@@ -1385,12 +1396,14 @@ less than it looks.
   an edit. After it, a Decision that neither names the changed function or class nor anchors the
   code is not asked about.
 - **An implemented RFC cannot be repaired.** The seal refuses an edit to it, also one another
-  finding asks for: removing an ignore comment that no longer waives anything, or respelling an
-  anchor after its function was renamed. Merge that one change past the gate, or fold the RFC
-  into its decision record and sign off the removal.
+  finding asks for. When a function it anchors is renamed, record the anchor's error in the
+  baseline. When an ignore comment in it no longer waives anything, no baseline holds that error:
+  merge that one change past the gate, or fold the RFC into its decision record and sign off the
+  removal.
+- **A link to a file git ignores passes on your machine.** `links` asks the disk, so such a link
+  fails first in CI, where a code span that names the file fails in both places.
 - **A folder with no doc can pass.** Without an adoption record, an unclaimed file is reported
-  when it sits near documented ones. `irminsul list undocumented --all` shows the rest, including
-  a folder that a `!` entry leaves out.
+  when it sits near documented ones. `irminsul list undocumented --all` shows the rest.
 - **Tests outside the source roots are not read until you declare them.** `irminsul init` writes
   no `paths.test_roots`, so such a test with no owning doc is not reported. Declare the roots
   before `irminsul adoption init`, which then records existing tests; declared later, each
