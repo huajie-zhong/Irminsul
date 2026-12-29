@@ -88,7 +88,9 @@ making a feature, a refactor and an RFC-driven change in it.
 - A `describes:` entry that starts with `!` leaves the files it matches out of its own doc's
   claim. It goes after the glob it narrows, as `"!src/a.py"` after `src/*.py`, and needs its
   quotes. `globs/empty-describes-pattern` does not report such an entry, and says when a glob
-  matches nothing because the doc's own exclusions leave out what it would.
+  matches nothing because the doc's own exclusions leave out what it would. An `inventory:`
+  entry with no `source`, on a doc whose `describes` holds only such entries, is
+  `inventory-drift/no-source-glob`.
 - No ranking decides who owns a file: `check --diff`, `context`, `change`, the import checks and
   `irminsul new component` are each given every doc that claims it. While two do,
   `irminsul context <path>` gives a result for both and exits 0, where it named the more specific
