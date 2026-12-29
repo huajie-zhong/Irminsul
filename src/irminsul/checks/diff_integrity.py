@@ -15,7 +15,8 @@ can answer.
 - a decision record that was accepted at the base no longer exists;
 - an accepted decision record's `## Decision` section was rewritten in place;
 - the body prose of a doc in the foundation layer changed, or such a doc was added,
-  deleted or moved across the layer's edge: a hint, since what it says is the owner's;
+  deleted or moved across the layer's edge: a hint, since what it says is the owner's. A
+  doc added by the change that adopts Irminsul is not reported;
 - a source file's owning doc changed, so the old owner's prose about it may stay behind;
 - the config moved a setting the way that makes a check ask less — a check or a layer rule
   turned off, a threshold widened, the tree moved, the source walk or guidance files
@@ -173,7 +174,9 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "comments such as an anchor or a claim marker, white space, backticks and "
         "where an inline link points are not read as prose, and neither is a rename "
         "inside the layer once git sees it. Undo the change, or, when the owner agreed "
-        "to it, name the doc in a trailer."
+        "to it, name the doc in a trailer. A doc added by a change whose base holds "
+        "neither irminsul.toml nor a baseline is not reported, since that change adopts "
+        "Irminsul."
     ),
     CODE_OWNER_CHANGED: (
         "A source file moved from one doc's `describes` to another's, and the doc that "
@@ -598,7 +601,12 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
             base_ref,
         )
     )
-    out.extend(_foundation_changes(sealing, config, changed, renamed_from, before, after, base_ref))
+    adopting = _adopting(git, repo_root, base, base_baseline)
+    out.extend(
+        _foundation_changes(
+            sealing, config, changed, renamed_from, before, after, base_ref, adopting
+        )
+    )
     out.extend(_owner_changes(graph, changed, base, base_ref, _read, after))
     head_text = after(CONFIG_FILENAME)
     head_config = parsed_config(head_text) if head_text is not None else IrminsulConfig()
@@ -606,7 +614,7 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
         disk = _Disk(base_config, head_config, graph.source, sides)
         out.extend(_config_weakening(base_config, head_config, base_ref, disk.dropped))
     # A change that adopts Irminsul has no gate to weaken, as with its first baseline.
-    if not _adopting(git, repo_root, base, base_baseline):
+    if not adopting:
         out.extend(_changed_gate_files(changed, renames, renamed_from, before, after, base_ref))
     return out
 
@@ -752,10 +760,12 @@ def _foundation_changes(
     before: Callable[[str], str | None],
     after: Callable[[str], str | None],
     base_ref: str,
+    adopting: bool,
 ) -> list[Finding]:
     """Each doc of the foundation layer whose body prose the change edited, added or took
     away. The layer is the merge base's, and for the head the change's own too, so a moved
-    layer folder, which `layer-rule-disabled` reports, edits no doc."""
+    layer folder, which `layer-rule-disabled` reports, edits no doc. A doc added by the
+    change that adopts Irminsul is not reported."""
 
     def doc_in_layer(path: str, *configs: IrminsulConfig) -> bool:
         return path.endswith(".md") and any(layer_of(c, path) == "foundation" for c in configs)
@@ -765,7 +775,7 @@ def _foundation_changes(
         old_path = renamed_from.get(path, path)
         old = before(old_path) if doc_in_layer(old_path, sealing) else None
         new = after(path) if doc_in_layer(path, sealing, config) else None
-        if old is None and new is None:
+        if old is None and (new is None or adopting):
             continue
         if old is not None and new is not None and _body_wording(old) == _body_wording(new):
             continue

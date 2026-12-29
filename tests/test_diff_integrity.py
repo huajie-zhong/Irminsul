@@ -2834,12 +2834,74 @@ def test_a_file_that_is_no_doc_in_the_foundation_folder_is_not_reported(tmp_path
     assert _foundation_reports(tmp_path, base) == []
 
 
-def test_adopting_irminsul_reports_each_foundation_doc_it_adds(tmp_path: Path) -> None:
-    git_init(tmp_path)
-    write(tmp_path, "src/a.py", "def run():\n    return 1\n")
-    base = commit_all(tmp_path, "before irminsul", when=_AT)
+def _adopt(root: Path) -> None:
+    write_config(root, enabled=["frontmatter"])
+    write(root, _FOUNDATION, _principles())
+    commit_all(root, "adopt irminsul", when=_AT)
+
+
+def test_adopting_irminsul_is_not_told_of_the_foundation_docs_it_adds(tmp_path: Path) -> None:
+    base = _before_irminsul(tmp_path)
+    _adopt(tmp_path)
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def test_an_uncommitted_adoption_is_not_told_of_the_foundation_docs_it_adds(
+    tmp_path: Path,
+) -> None:
+    base = _before_irminsul(tmp_path)
     write_config(tmp_path, enabled=["frontmatter"])
     write(tmp_path, _FOUNDATION, _principles())
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+def test_adopting_irminsul_is_not_told_of_a_doc_it_moves_into_the_foundation(
+    tmp_path: Path,
+) -> None:
+    git_init(tmp_path)
+    write(tmp_path, "docs/principles.md", _principles())
+    base = commit_all(tmp_path, "principles, before irminsul", when=_AT)
+    write_config(tmp_path, enabled=["frontmatter"])
+    (tmp_path / _FOUNDATION).parent.mkdir(parents=True)
+    git(tmp_path, "mv", "docs/principles.md", _FOUNDATION)
+    commit_all(tmp_path, "adopt irminsul", when=_AT)
+
+    assert _foundation_reports(tmp_path, base) == []
+
+
+@pytest.mark.parametrize(
+    "held",
+    ["irminsul.toml", ".irminsul-baseline.json"],
+    ids=["a-config-and-no-foundation", "a-baseline-and-no-config"],
+)
+def test_a_repository_that_already_uses_irminsul_is_told_of_a_new_foundation_doc(
+    tmp_path: Path, held: str
+) -> None:
+    _before_irminsul(tmp_path)
+    if held == "irminsul.toml":
+        write_config(tmp_path, enabled=["frontmatter"])
+    else:
+        _baseline(tmp_path)
+    base = commit_all(tmp_path, "irminsul, with no foundation doc", when=_AT)
+    _adopt(tmp_path)
+
+    assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
+
+
+@pytest.mark.parametrize("head", [_narrowed, None], ids=["edited", "deleted"])
+def test_adopting_irminsul_is_told_of_a_change_to_a_foundation_doc_it_found(
+    tmp_path: Path, head: Callable[[], str] | None
+) -> None:
+    git_init(tmp_path)
+    write(tmp_path, _FOUNDATION, _principles())
+    base = commit_all(tmp_path, "principles, before irminsul", when=_AT)
+    write_config(tmp_path, enabled=["frontmatter"])
+    if head is None:
+        (tmp_path / _FOUNDATION).unlink()
+    else:
+        write(tmp_path, _FOUNDATION, head())
     commit_all(tmp_path, "adopt irminsul", when=_AT)
 
     assert _foundation_reports(tmp_path, base) == [(_FOUNDATION, "warning")]
