@@ -195,13 +195,16 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     ),
     CODE_FILES_DROPPED: (
         "The change narrowed a setting that names files, and files it covered are still "
-        "on disk with nothing the change keeps covering them: a source root removed "
+        "on disk with nothing the change keeps doing for them what the setting did: a "
+        "source root removed "
         "while it holds files no remaining source or test root reaches, which the checks "
         "stop reading; a test root removed while it holds test files no remaining test "
         "root reaches, which leaves them outside the rule that every test has an owner; "
         "`paths.test_patterns` emptied while files only they named as tests are there, "
         "which the checks now read as source; or a file removed from `paths.extra_docs` "
-        "that still exists. Restore the setting, or remove the files in the same change. "
+        "that still exists, which is no longer read as guidance, though `links` still "
+        "checks its links when `paths.history_docs` names it. Restore the setting, or "
+        "remove the files in the same change. "
         "The finding names the files, and its subject is the setting's dotted name."
     ),
     CODE_GATE_FILE_CHANGED: (
