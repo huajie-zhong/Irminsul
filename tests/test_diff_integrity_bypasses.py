@@ -644,6 +644,60 @@ def test_a_narrowing_is_certain_only_while_the_files_it_drops_are_on_disk(
     assert sorted((f["code"].split("/", 1)[1], f["severity"]) for f in found) == expected
 
 
+@pytest.mark.parametrize(
+    ("after", "deleted", "reported"),
+    [
+        pytest.param("history_docs = []\n", False, True, id="its-file-still-there"),
+        pytest.param("history_docs = []\n", True, True, id="its-file-gone"),
+        pytest.param(
+            'extra_docs = ["README.md", "AGENTS.md", "CLAUDE.md", "CHANGELOG.md"]\n'
+            "history_docs = []\n",
+            False,
+            True,
+            id="made-guidance",
+        ),
+        pytest.param(
+            'history_docs = ["./CHANGELOG.md", "NEWS.md"]\n', False, False, id="respelled"
+        ),
+    ],
+)
+def test_a_file_taken_off_the_history_list_is_a_hint_that_names_the_list(
+    tmp_path: Path, after: str, deleted: bool, reported: bool
+) -> None:
+    _repo(tmp_path)
+    write(tmp_path, "CHANGELOG.md", "# Changelog\n")
+    write(tmp_path, "irminsul.toml", _paths_config(_SRC))
+    base = commit_all(tmp_path, "base")
+    if deleted:
+        (tmp_path / "CHANGELOG.md").unlink()
+    write(tmp_path, "irminsul.toml", _paths_config(_SRC + after))
+    commit_all(tmp_path, "narrow")
+
+    found = [f for f in check_findings(tmp_path, "--diff", base) if f["path"] == "irminsul.toml"]
+
+    assert [(f["code"], f["severity"]) for f in found] == (
+        [("diff-integrity/extra-doc-removed", "warning")] if reported else []
+    )
+    for f in found:
+        assert f["message"].startswith("'CHANGELOG.md' was removed from paths.history_docs since")
+        assert "extra-doc-removed irminsul.toml paths.history_docs" in f["suggestion"]
+
+
+def test_a_changelog_moved_from_guidance_to_history_is_files_dropped(tmp_path: Path) -> None:
+    _repo(tmp_path)
+    write(tmp_path, "CHANGELOG.md", "# Changelog\n")
+    write(tmp_path, "irminsul.toml", _paths_config(_SRC + 'extra_docs = ["CHANGELOG.md"]\n'))
+    base = commit_all(tmp_path, "base")
+    write(tmp_path, "irminsul.toml", _paths_config(_SRC + "extra_docs = []\n"))
+    commit_all(tmp_path, "narrow")
+
+    found = [f for f in check_findings(tmp_path, "--diff", base) if f["path"] == "irminsul.toml"]
+
+    assert [(f["code"], f["severity"]) for f in found] == [
+        ("diff-integrity/files-dropped", "error")
+    ]
+
+
 def test_files_dropped_names_the_files_and_the_setting(tmp_path: Path) -> None:
     _repo(tmp_path)
     for name in ("a", "b", "c", "d", "e"):

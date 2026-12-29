@@ -187,8 +187,10 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     ),
     CODE_EXTRA_DOC_REMOVED: (
         "The change removed a file from `paths.extra_docs`, so the checks that read "
-        "guidance files no longer read it. Whether it held guidance to keep true is not "
-        "something a check can tell. An entry removed while its file is still on disk is "
+        "guidance files no longer read it, or from `paths.history_docs`, so `links` no "
+        "longer checks its links; the message names the list. Whether it held guidance to "
+        "keep true, or links to keep working, is not something a check can tell. An entry of "
+        "`paths.extra_docs` removed while its file is still on disk is "
         "`diff-integrity/files-dropped` instead."
     ),
     CODE_FILES_DROPPED: (
@@ -387,7 +389,8 @@ _ANSWERS: Final[Mapping[str, Answer]] = {
         "if the files no longer read hold no documented code, add this trailer"
     ),
     CODE_EXTRA_DOC_REMOVED: Answer.trailer(
-        "if the file holds no guidance that must stay true, add this trailer"
+        "if the file holds no guidance that must stay true and no link that must keep "
+        "working, or `paths.extra_docs` now names it, add this trailer"
     ),
     CODE_FILES_DROPPED: Answer.trailer(
         "if those files are to be left out on purpose, add this trailer and say why"
@@ -1409,6 +1412,7 @@ _SEALS: Final[dict[str, _Seal]] = {
     "paths.extra_docs": _Seal(
         "narrowed", CODE_EXTRA_DOC_REMOVED, normalize=repo_path, reads=_Disk.extra_doc
     ),
+    "paths.history_docs": _Seal("narrowed", CODE_EXTRA_DOC_REMOVED, normalize=repo_path),
     "paths.sources": _Seal("removal-by-identity", CODE_SETTING_WEAKENED, identity=("name",)),
     "paths.sources.path": _Seal("any-change", CODE_SETTING_WEAKENED),
     "paths.sources.ref": _Seal("any-change", CODE_SETTING_WEAKENED),

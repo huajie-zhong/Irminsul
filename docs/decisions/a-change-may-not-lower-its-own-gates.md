@@ -69,7 +69,8 @@ exit status cannot be listed.
 - **Narrowing what checks read is a hint**, because it is routine and its effect depends on the
   files. `diff-integrity/source-excluded`: an added include or exclude, a removed source root,
   test root or language, emptied test patterns, or gitignore honoured.
-  `diff-integrity/extra-doc-removed`: a file dropped from `paths.extra_docs`.
+  `diff-integrity/extra-doc-removed`: a file dropped from `paths.extra_docs` or
+  `paths.history_docs`, which the message names.
   `diff-integrity/rules-narrowed`: a `surface.rules` entry gone by its `(kind, globs)`, or a
   framework pack dropped.
 - **The seal follows a rule's identity:** under `--diff`, `surface.rules` is compared by
@@ -98,7 +99,8 @@ exit status cannot be listed.
   way and nothing the other. `checks.schema_leak.protected_paths` has none: unset reads the
   components layer alone, so a list can read more than the default as well as less, and a
   change to it is `unreviewed-setting-change`, answered by a trailer. A narrowing that drops
-  files still on disk is `diff-integrity/files-dropped`, certain.
+  files still on disk is `diff-integrity/files-dropped`, certain, but for a history file, which
+  loses the check of its links alone and stays `extra-doc-removed`.
 - **A base config that does not load is compared through the newest earlier one that loads**,
   read back through the commits that changed `irminsul.toml`;
   only when none loads is `base-config-unreadable` reported, at info, and
@@ -150,3 +152,5 @@ exit status cannot be listed.
   `checks.schema_leak.protected_paths` has no direction, since unset reads the components
   layer alone and a list can read more as well as less, so three settings have one and a
   change to it is `unreviewed-setting-change`.
+- 2026-12-28: Carried out [A history file is checked for its links](../rfcs/a-history-file-is-checked-for-its-links.md):
+  a file dropped from `paths.history_docs` is `extra-doc-removed`, on disk or not.
