@@ -273,14 +273,18 @@ An error that stands in an implemented RFC can ask for an edit there, and that e
 
 - A function an anchor in the RFC names is renamed. `claim-anchor/missing-symbol` asks for the
   new name, and both respelling the anchor and removing it are refused. 0.4.1 did the same.
+  Recording the error with `irminsul baseline init` and a `diff-integrity/baseline-grew` trailer
+  passes, and leaves a permanent entry for an RFC nobody did wrong.
 - An ignore comment names `claim-anchor`, a check with no `line` code. 0.4.1 let it waive a hint,
   and it is now `ignore-comment/unused`, which `baseline init` does not record. Removing it is
   refused.
 
-What is left is merging that change past the gate, or deleting the RFC with a trailer. The seal
+For the second, what is left is merging that change past the gate, or deleting the RFC with a
+trailer. The seal
 on a foundation doc, `diff-integrity/foundation-changed`, reads the body without its comments,
 where both an anchor and an ignore comment are written; an implemented RFC read that way would
-end both cases, and `diff-integrity/anchor-removed` would still report an anchor that goes. The
+end both cases, and `diff-integrity/anchor-removed` would still report an anchor that goes
+while its code is there. The
 requirement `implemented-rfc-removal-answered` says any other edit is reported, so this is the
 owner's decision. Found by a trial upgrade from 0.4.1.
 
