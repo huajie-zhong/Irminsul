@@ -125,4 +125,5 @@ def test_the_frontmatter_is_compared_as_written() -> None:
     assert not same_but_comments(text, text.replace("title: X", "title:  X"))
     assert not same_but_comments(text, text.replace("title: X", "title: X # a note"))
     assert not same_but_comments(text, text.replace("title: X", "title: <!-- c --> X"))
+    assert not same_but_comments(text, text.replace("---\n\n", "--- \n\n"))
     assert not same_but_comments(text, "One.\n")

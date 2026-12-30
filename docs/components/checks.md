@@ -337,7 +337,7 @@ A claim's pin stands in the frontmatter, so the old version is first given the `
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_of_an_implemented_rfc_may_change_once_its_code_is_gone @sha256:59fe46f0278b -->
 <!-- anchor: tests/test_diff_integrity.py#test_removing_an_ignore_comment_that_waives_nothing_answers_it_in_an_implemented_rfc @sha256:02181f2acbe5 -->
 <!-- anchor: tests/test_sealed_text.py#test_every_other_edit_is_a_change @sha256:ca6deb708399 -->
-<!-- anchor: tests/test_sealed_text.py#test_the_frontmatter_is_compared_as_written @sha256:915711adc370 -->
+<!-- anchor: tests/test_sealed_text.py#test_the_frontmatter_is_compared_as_written @sha256:ff93a6845d71 -->
 <!-- anchor: tests/test_diff_integrity.py#test_moving_an_anchors_pin_in_an_implemented_rfc_is_not_a_change @sha256:202993da3f29 -->
 <!-- anchor: tests/test_diff_integrity.py#test_re_pinning_a_drifted_claim_of_an_implemented_rfc_answers_the_drift_and_trips_no_seal @sha256:5249ad6d9ef2 -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_bare_re_pin_of_an_implemented_rfc_trips_no_seal @sha256:fedd9495115c -->
@@ -375,7 +375,7 @@ No check names a language. What the source walk leaves out of a language's tools
 
 ## Scope & Limitations
 
-`diff-integrity/implemented-rfc-changed` still reports two rare re-pins of an implemented RFC, both through the frontmatter a claim's pin is written in. A record that ends its lines with a carriage return alone and still holds a newline, as after its last line, reaches the re-pin with its carriage returns, and a re-pin that writes a claim's pin then lays the frontmatter out without its indentation; writing the record's line endings as newlines first is no change to it, and the re-pin after that is none either. Two re-pins, the second of which brings a claim's pin back to the hash it had, leave the frontmatter laid out again where no claim's pin changed, which restoring the record's text answers. A comment that leaves each line the kind of line it was is not reported either, though it can break what spans lines or parts of one: on a line of its own inside a wrapped paragraph it splits the paragraph, at the left edge inside a list it ends the list, and between a link's text and its target it breaks the link.
+`diff-integrity/implemented-rfc-changed` still reports two rare re-pins of an implemented RFC, both through the frontmatter a claim's pin is written in. A record that ends its lines with a carriage return alone and still holds a newline, as after its last line, reaches the re-pin with its carriage returns, and a re-pin that writes a claim's pin then lays the frontmatter out without its indentation; writing the record's line endings as newlines first is no change to it, and the re-pin after that is none either. Two re-pins, the second of which brings a claim's pin back to the hash it had, leave the frontmatter laid out again where no claim's pin changed, which restoring the record's text answers. A comment that leaves each line the kind of line it was, and brings no blank line where there was none, is not reported either, though it can break what spans lines or parts of one: on a line of its own inside a wrapped paragraph it splits the paragraph, at the left edge inside a list it ends the list, and between a link's text and its target it breaks the link.
 
 Checks do not apply fixes; `irminsul fix` remediates. They do not evaluate prose quality or writing style, and they do not modify source files or docs. Neither the source walk nor the doc walk follows a directory symlink.
 
