@@ -326,14 +326,14 @@ A removed anchor, inventory entry or implemented RFC is answered by a trailer to
 
 `diff-integrity/implemented-rfc-changed` compares an implemented RFC with what it was, the comments of its body aside, which is where an anchor with its pin, and an ignore comment, are written. So running `anchors --re-pin` inside one is no change to the record, and neither is respelling an anchor whose function was renamed, taking out an ignore comment that waives nothing any more, or adding one with its reason: each answers a finding that stands in the RFC and changes no word a reader sees. Whether an anchor may go is for `diff-integrity/anchor-removed` to judge, as in any doc.
 
-`same_but_comments` in `src/irminsul/checks/sealed_text.py` compares the two line by line. A comment is one the parse finds, so one shown in a code span or a code block is text, and a sentence put into a comment, or taken out of one, is a change. Apart from the white space that ends the file, spacing may differ only beside a comment, since taking one out leaves some: the spaces of a line that holds one, and the blank lines around one on a line of its own, where one of them stays if there were any. A comment that turns another line into something else is a change too: one between two rows ends the table, and one put at the front of a line makes the line HTML, so its Markdown shows as it is typed. Write it after the words it is about, or below the block. Taking one out from the front of a line is no change. `foundation-changed` leaves comments out as well, but compares words, which here would let a sealed record change a link's target.
+`same_but_comments` in `src/irminsul/checks/sealed_text.py` compares the two line by line. A comment is one the parse finds, so one shown in a code span or a code block is text, and a sentence put into a comment, or taken out of one, is a change. Apart from the white space that ends the file, spacing may differ only beside a comment, since taking one out leaves some: the spaces of a line that holds one, its code spans aside, and the blank lines around one on a line of its own, where one of them stays if there were any. A comment that turns another line into something else is a change too: one between two rows ends the table, and one put at the front of a line makes the line HTML, so its Markdown shows as it is typed. Write it after the words it is about, or below the block. Taking one out from the front of a line is no change. `foundation-changed` leaves comments out as well, but compares words, which here would let a sealed record change a link's target.
 
 A claim's pin stands in the frontmatter, so the old version is first given the `pinned` maps of the new one by `with_claim_pins_of`, through the writer the re-pin uses, which writes the whole frontmatter back where a map changed. A reference pointed at a doc the same change renamed is no change either. Any other edit of an implemented RFC is an error, which no trailer answers: a word of prose, a blank line, or frontmatter laid out again where no claim's pin changed.
-<!-- anchor: src/irminsul/checks/sealed_text.py @sha256:aaf4194a1d8c -->
+<!-- anchor: src/irminsul/checks/sealed_text.py @sha256:0243fc421a66 -->
 <!-- anchor: src/irminsul/frontmatter_edit.py#with_claim_pins_of @sha256:c941b5d653ea -->
 <!-- anchor: tests/test_sealed_text.py#test_a_comment_added_or_taken_out_leaves_the_text_the_same @sha256:567839328270 -->
 <!-- anchor: tests/test_sealed_text.py#test_a_comment_may_leave_the_front_of_a_line_and_not_be_put_there @sha256:40e99d0d784b -->
-<!-- anchor: tests/test_sealed_text.py#test_a_comment_that_makes_another_line_something_else_is_a_change @sha256:27d84070189c -->
+<!-- anchor: tests/test_sealed_text.py#test_a_comment_that_makes_another_line_something_else_is_a_change @sha256:60863017315e -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_of_an_implemented_rfc_may_change_once_its_code_is_gone @sha256:59fe46f0278b -->
 <!-- anchor: tests/test_diff_integrity.py#test_removing_an_ignore_comment_that_waives_nothing_answers_it_in_an_implemented_rfc @sha256:02181f2acbe5 -->
 <!-- anchor: tests/test_sealed_text.py#test_every_other_edit_is_a_change @sha256:ca6deb708399 -->
@@ -549,7 +549,7 @@ A path a doc names, in a code span or as a claim's evidence, exists by one rule,
   <!-- anchor: tests/test_acknowledgement.py#test_the_same_removal_with_no_trailer_is_an_error @sha256:1896cbdf355a -->
   <!-- anchor: tests/test_diff_integrity.py#test_moving_an_anchors_pin_in_an_implemented_rfc_is_not_a_change @sha256:202993da3f29 -->
   <!-- anchor: tests/test_sealed_text.py#test_a_comment_added_or_taken_out_leaves_the_text_the_same @sha256:567839328270 -->
-  <!-- anchor: tests/test_sealed_text.py#test_a_comment_that_makes_another_line_something_else_is_a_change @sha256:27d84070189c -->
+  <!-- anchor: tests/test_sealed_text.py#test_a_comment_that_makes_another_line_something_else_is_a_change @sha256:60863017315e -->
   <!-- anchor: tests/test_sealed_text.py#test_every_other_edit_is_a_change @sha256:ca6deb708399 -->
   <!-- anchor: tests/test_diff_integrity.py#test_an_edit_of_an_implemented_rfc_that_is_not_a_pin_is_a_change @sha256:cc4f2a450ec3 -->
   <!-- anchor: tests/test_acknowledgement.py#test_a_trailer_for_an_edited_implemented_rfc_is_invalid_and_the_edit_stays_an_error @sha256:0237dfe9fb39 -->
