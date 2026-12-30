@@ -11,6 +11,7 @@ from irminsul.frontmatter_edit import (
     set_claim_pins,
     set_value,
     strip_claim_pins,
+    with_claim_pins_of,
 )
 
 DOC = """\
@@ -287,8 +288,22 @@ def test_claim_pins_gives_a_claim_with_no_pin_an_empty_map() -> None:
 def test_the_pins_one_text_holds_written_into_another_make_it_that_text() -> None:
     repinned = PINNED.replace("sha256:aaaa", "sha256:cccc")
 
-    assert set_claim_pins(PINNED, claim_pins(repinned)) == repinned
-    assert set_claim_pins(repinned, claim_pins(repinned)) == repinned
+    assert with_claim_pins_of(PINNED, repinned) == repinned
+    assert with_claim_pins_of(repinned, repinned) == repinned
+
+
+def test_a_pin_the_other_text_does_not_hold_is_removed() -> None:
+    unpinned = PINNED.replace("    pinned:\n      src/b.py: sha256:bbbb\n", "")
+
+    assert with_claim_pins_of(PINNED, unpinned) == unpinned
+    assert with_claim_pins_of(unpinned, PINNED) == PINNED
+
+
+def test_text_whose_frontmatter_does_not_parse_takes_no_pins() -> None:
+    broken = "---\nid: foo\nclaims: [unclosed\n---\nBody.\n"
+
+    assert with_claim_pins_of(broken, PINNED) == broken
+    assert with_claim_pins_of(PINNED, broken) == PINNED
 
 
 @pytest.mark.parametrize("held", ["5", "true", "[src/a.py]"])

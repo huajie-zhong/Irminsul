@@ -178,8 +178,11 @@ have recorded something false.
   and `irminsul new adr` writes a new record, with its `governs:`, only for something no record
   governs.
 - **A trailer answers removing an implemented RFC**, naming its path at the base, so folding
-  one into a decision record has an answer; editing one stays sealed, and a pin, with what
-  `anchors --re-pin` writes along with one, is no edit for `implemented-rfc-changed`.
+  one into a decision record has an answer; editing one stays sealed.
+- **The seal on an implemented RFC is on what a reader sees.** Its comments, where anchors and
+  ignore comments are written, are left out of the comparison `implemented-rfc-changed` makes,
+  and so is a claim's pin, with what `anchors --re-pin` writes along with one. An anchor taken
+  out while its code is there is still `anchor-removed`.
 - **Tasks carry checkboxes.** `- [x]` marks a task done and
   `change status` counts them. An accepted RFC whose every task is ticked is
   `rfc-follow-through/all-tasks-done`, certain, which `change finalize` answers and which never
@@ -204,6 +207,9 @@ have recorded something false.
 - **Freeze implemented RFCs against renames, ignore their link targets, or exempt them from
   `links`.** Rejected: the first freezes every doc an old RFC linked, the second lets a sealed
   record change what it cites, and a broken link is broken for the reader whatever the state.
+- **Seal the comments of an implemented RFC too.** Rejected: an anchor whose function was renamed
+  and an ignore comment that waives nothing any more are errors there, and the edit that answers
+  each would be refused.
 - **Numbers or creation dates.** Rejected: a number catches a collision only after both branches
   merged, the date a branch started a record is not when it landed, and no command needs the
   order.
@@ -281,3 +287,8 @@ have recorded something false.
   date alone confirms no Decision edit, and that a `governs:` list on a doc that is no decision
   record is `adr-structure/misplaced-governs`
   ([Decision records govern what they decide](../rfcs/decision-records-govern-what-they-decide.md)).
+- 2026-12-29: The owner chose that the seal on an implemented RFC passes over its comments, so an
+  anchor or an ignore comment there can be mended, where it had passed over their pins alone. The
+  requirement `implemented-rfc-removal-answered` that
+  [Each finding code has one answer](../rfcs/every-warning-hint-has-an-answer.md) promoted says so
+  in its component doc.

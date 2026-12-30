@@ -589,15 +589,15 @@ making a feature, a refactor and an RFC-driven change in it.
   one. So pruning a paragraph whose code is still there, giving up a watched surface, and folding
   an implemented RFC into a decision record each have an answer (tasks T13 and T14 of
   `every-warning-hint-has-an-answer`).
-- `diff-integrity/implemented-rfc-changed` reads an implemented RFC as a re-pin could have left
-  it, so running `irminsul anchors --re-pin` inside one is not reported. A pin is no change, and
-  neither is what the re-pin writes with one: an anchor marker in the spacing it gives one, the
-  frontmatter laid out again where a claim's pin changed, and lines joined by a newline where it
-  rewrote a marker. Any other edit still is, and no trailer answers it. Three rare re-pins are
-  still reported, which `docs/components/checks.md` names under its limits: one that deletes
-  a YAML comment holding an anchor marker, a second one that brings a pin back, and one that
-  writes a claim's pin and rewrites no marker in a file of carriage returns that also holds
-  a newline.
+- `diff-integrity/implemented-rfc-changed` compares an implemented RFC without the comments of its
+  body, so an anchor there can be re-pinned, or respelled after its function was renamed, and an
+  ignore comment added or taken out. What taking a comment out leaves, blank lines and gaps between
+  words outside a code block, is no change either, and neither is a claim's pin, with the
+  frontmatter as `irminsul anchors --re-pin` lays it out again where one changed. Any other edit
+  still is, and no trailer answers it. An anchor taken out while its code is there is still
+  `diff-integrity/anchor-removed`. Two rare re-pins are still reported, which
+  `docs/components/checks.md` names under its limits: a second one that brings a claim's pin back,
+  and one that writes a claim's pin in a file of carriage returns that also holds a newline.
 - `irminsul fix` and `irminsul anchors --re-pin` read a file that ends its lines with a
   carriage return alone, and holds no newline, as they read any other: the fix is handed
   newlines, and the file is written back with its carriage returns. A re-pin of such a file dropped the ending of its

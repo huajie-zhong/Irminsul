@@ -9,8 +9,8 @@ answer, so the lists below say what the pass reports, not what a trailer can ans
 
 - the baseline gained entries, so new findings were recorded instead of fixed;
 - an RFC that was implemented at the base changed, or no longer exists. A change whose
-  only difference is a reference pointed at a doc the same diff renamed, or a pin and
-  the form a re-pin writes one in, is not a change;
+  only difference is a reference pointed at a doc the same diff renamed, a comment, or a
+  claim's pin and the frontmatter as a re-pin lays it out with one, is not a change;
 - a decision record that was accepted at the base no longer exists, or is no longer stable;
 - an accepted decision record's `## Decision` was rewritten while its `## Changes` holds no
   more items than it did at the base;
@@ -67,7 +67,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, Literal
 from pathspec import GitIgnoreSpec
 from pydantic import BaseModel
 
-from irminsul.anchors import with_pins_of, without_anchor_pins
+from irminsul.anchors import without_anchor_pins
 from irminsul.checks import adoption_seal
 from irminsul.checks.base import Answer, Finding, FindingClass, Severity, excerpt
 from irminsul.checks.change_range import after_paths
@@ -95,6 +95,7 @@ from irminsul.config import (
 from irminsul.declared_tests import governed_as_test, is_test_path
 from irminsul.docgraph import DocGraph
 from irminsul.evidence import EvidenceReader, Sides
+from irminsul.frontmatter_edit import with_claim_pins_of
 from irminsul.git.changes import exists_at_ref
 from irminsul.markdown_layout import file_body
 from irminsul.source_tree import SourceTree
@@ -132,6 +133,7 @@ CODE_RULES_NARROWED: Final = "diff-integrity/rules-narrowed"
 _DECISION_SLUG: Final = "decision"
 _INLINE_LINK_RE = re.compile(r"(?<!!)\[([^\]\n]*)\]\([^)\n]*\)")
 _ID_LINE_RE = re.compile(r"(?m)^id:[^\n]*\n")
+_GAP_RE = re.compile(r"(?<=\S)[ \t]+")
 
 
 _EXPLANATIONS: Final[Mapping[str, str]] = {
@@ -144,9 +146,11 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
     CODE_IMPLEMENTED_RFC_CHANGED: (
         "An RFC that was implemented at the base of the diff changed. Restore the record "
         "and propose the change in a new RFC. A reference pointed at a doc the same "
-        "change renamed is not a change, and neither is a pin, nor what `irminsul anchors --re-pin` "
-        "writes with one: an anchor marker in the spacing it gives one, and the frontmatter "
-        "laid out again where a claim's pin changed. Any other edit is."
+        "change renamed is not a change, and neither is an HTML comment added, edited or removed, "
+        "which is where an anchor and an ignore comment are written, nor the blank lines and the "
+        "gaps between words that taking one out leaves. A claim's pin, and the frontmatter laid "
+        "out again as `irminsul anchors --re-pin` writes it with one, is no change either. Any "
+        "other edit is."
     ),
     CODE_IMPLEMENTED_RFC_REMOVED: (
         "An RFC that was implemented at the base of the diff no longer exists, and no "
@@ -749,11 +753,11 @@ def _sealed_rewrites(
 ) -> list[Finding]:
     """A sealed record edited in place: an implemented RFC, or a decision record.
 
-    An implemented RFC is read as holding the pins of `new`, here and nowhere before: the
+    An implemented RFC is read as `_sealed_reading` reads it, here and nowhere before: the
     seals on what a doc declares have already read this change as it is written.
     """
     if in_layer(sealing, path, "rfcs") and _implemented(frontmatter_of(old)):
-        same = _repinned_as(new, _normalized)
+        same = _sealed_reading(new, _normalized)
         if same(old) == same(new) or retargeted(old, new, path, same):
             return []
         return [
@@ -1366,7 +1370,7 @@ def _renamed_record(
         return _record_edits(old, new, old_path, new_path, base_ref)
     if not _implemented(frontmatter_of(old)):
         return []
-    same = _repinned_as(new, _without_id)
+    same = _sealed_reading(new, _without_id)
     if same(old) == same(new) or retargeted(old, new, old_path, same):
         return []
     return [
@@ -1842,11 +1846,29 @@ def _without_id(text: str) -> str:
     return _ID_LINE_RE.sub("", _normalized(text), count=1)
 
 
-def _repinned_as(new: str, same: Callable[[str], str]) -> Callable[[str], str]:
-    """`same`, the reading that compares a sealed record, of a text once it holds the pins of
-    `new`. An implemented RFC is read this way, so a pin of its anchors or claims, and
-    the form a re-pin writes one in, is no change to it, and any other edit still is."""
-    return lambda text: same(with_pins_of(text, new))
+def _sealed_reading(new: str, same: Callable[[str], str]) -> Callable[[str], str]:
+    """`same`, the reading that compares a record, of a text once its claims hold the pins of
+    `new`, and then without the comments of its body. An implemented RFC is read this way, so
+    a re-pin, and an anchor or an ignore comment mended, is no change to it."""
+    return lambda text: _without_comments(same(with_claim_pins_of(text, new)))
+
+
+def _without_comments(text: str) -> str:
+    """A doc's text with the comments of its body taken out, and with what taking one out can
+    leave: outside a code block, blank lines, and more than one space between two words or
+    any after the last. The frontmatter, a code block and a line's indentation stay as
+    written."""
+    body = file_body(text)
+    layout = body.layout
+    lines: list[str] = []
+    for number in range(1, len(layout.lines) + 1):
+        line = layout.without_comments(number)
+        if not layout.is_code(number):
+            line = _GAP_RE.sub(" ", line).rstrip(" \t")
+            if not line:
+                continue
+        lines.append(line)
+    return "\n".join([text[: body.offset].rstrip(), *lines])
 
 
 def _entries(text: str | None) -> set[tuple[str, str, str]]:

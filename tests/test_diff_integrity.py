@@ -383,16 +383,113 @@ def test_moving_a_pin_together_with_a_prose_edit_is_still_a_change(tmp_path: Pat
     assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
 
 
-def test_retargeting_an_anchor_of_an_implemented_rfc_is_still_a_change(tmp_path: Path) -> None:
-    base = _pinned_rfc_repo(tmp_path)
-    write(
-        tmp_path,
-        _RFC_PATH,
-        _PINNED_RFC.replace("src/a.py#run", "src/a.py#walk"),
-    )
-    commit_all(tmp_path, "point the anchor at another symbol", when=_AT)
+_ANCHOR_GONE = "diff-integrity/anchor-removed"
 
-    assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
+
+@pytest.mark.parametrize(
+    ("code_after", "expected"),
+    [
+        pytest.param("def run():\n    return 1\n", [_ANCHOR_GONE], id="the-code-is-there"),
+        pytest.param("def walk():\n    return 1\n", [], id="the-code-was-renamed"),
+    ],
+)
+@pytest.mark.parametrize("anchor_after", ["<!-- anchor: src/a.py#walk -->", ""])
+def test_an_anchor_of_an_implemented_rfc_may_change_once_its_code_is_gone(
+    tmp_path: Path, anchor_after: str, code_after: str, expected: list[str]
+) -> None:
+    write(tmp_path, "src/a.py", "def run():\n    return 1\n")
+    base = _pinned_rfc_repo(tmp_path)
+    write(tmp_path, "src/a.py", code_after)
+    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_MARKER, anchor_after))
+    commit_all(tmp_path, "respell or remove the anchor", when=_AT)
+
+    assert _diff_integrity_codes(tmp_path, base) == expected
+
+
+_NOTE = '<!-- irminsul:ignore claim-anchor reason="the symbol is generated" -->'
+_WHERE_A_COMMENT_STANDS: list[Any] = [
+    pytest.param("One.\n\n@\n\nTwo.\n", "One.\n\nTwo.\n", id="between-paragraphs"),
+    pytest.param("One.\n\n@\n\nTwo.\n", "One.\n\n\n\nTwo.\n", id="blank-lines-left"),
+    pytest.param("One.\n@\nTwo.\n", "One.\nTwo.\n", id="between-lines"),
+    pytest.param("One.\n@\nTwo.\n", "One.\n\nTwo.\n", id="an-empty-line-left"),
+    pytest.param("One @ two.\n", "One two.\n", id="inside-a-sentence"),
+    pytest.param("One @ two.\n", "One  two.\n", id="two-spaces-left"),
+    pytest.param("One. @\n", "One.\n", id="at-the-end-of-a-line"),
+    pytest.param("- One.\n  @\n- Two.\n", "- One.\n- Two.\n", id="in-a-list"),
+    pytest.param(
+        "| A | B |\n| --- | --- |\n| one @ | two |\n",
+        "| A | B |\n| --- | --- |\n| one | two |\n",
+        id="in-a-table",
+    ),
+    pytest.param(
+        "One.\n\n<!--\n@\nanother note\n-->\n", "One.\n", id="a-comment-that-wraps-at-the-end"
+    ),
+]
+
+
+@pytest.mark.parametrize(("with_comment", "without"), _WHERE_A_COMMENT_STANDS)
+@pytest.mark.parametrize("removed", [True, False], ids=["removed", "added"])
+def test_a_comment_removed_from_or_added_to_an_implemented_rfc_is_not_a_change(
+    tmp_path: Path, with_comment: str, without: str, removed: bool
+) -> None:
+    note = "a note" if "<!--" in with_comment else _NOTE
+    texts = [implemented_rfc(body=with_comment.replace("@", note)), implemented_rfc(body=without)]
+    before, after = texts if removed else reversed(texts)
+    _repo(tmp_path)
+    write(tmp_path, _RFC_PATH, before)
+    base = commit_all(tmp_path, "an implemented RFC", when=_AT)
+    write(tmp_path, _RFC_PATH, after)
+    commit_all(tmp_path, "edit its comment", when=_AT)
+
+    assert _diff_integrity_codes(tmp_path, base) == []
+
+
+@pytest.mark.parametrize(
+    ("one", "other"),
+    [
+        pytest.param("One. Two.\n", "One. <!-- Two. -->\n", id="a-sentence"),
+        pytest.param("One.\n\nTwo.\n", "One.\n\n<!--\nTwo.\n-->\n", id="a-paragraph"),
+        pytest.param("One.\n\nTwo.\n", "One.\n\n<!--\n\nTwo.\n", id="everything-after-an-opener"),
+        pytest.param("`<!-- a -->` is one.\n", "`<!-- b -->` is one.\n", id="one-in-a-code-span"),
+        pytest.param("- One.\n  - Two.\n", "- One.\n- Two.\n", id="a-list-items-level"),
+        pytest.param("```\na  b\n```\n", "```\na b\n```\n", id="a-space-in-code"),
+        pytest.param("```\na\n\nb\n```\n", "```\na\nb\n```\n", id="a-blank-line-in-code"),
+        pytest.param(
+            "[One](https://a.example)\n", "[One](https://b.example)\n", id="a-links-target"
+        ),
+    ],
+)
+@pytest.mark.parametrize("forward", [True, False], ids=["there", "back"])
+def test_what_a_reader_of_an_implemented_rfc_sees_is_still_sealed(
+    tmp_path: Path, one: str, other: str, forward: bool
+) -> None:
+    before, after = (one, other) if forward else (other, one)
+    _repo(tmp_path)
+    write(tmp_path, _RFC_PATH, implemented_rfc(body=before))
+    base = commit_all(tmp_path, "an implemented RFC", when=_AT)
+    write(tmp_path, _RFC_PATH, implemented_rfc(body=after))
+    commit_all(tmp_path, "edit what it shows", when=_AT)
+
+    assert _diff_integrity_codes(tmp_path, base) == [_RFC_CHANGED]
+
+
+def test_removing_an_ignore_comment_that_waives_nothing_answers_it_in_an_implemented_rfc(
+    tmp_path: Path,
+) -> None:
+    unused = "ignore-comment/unused"
+    git_init(tmp_path)
+    write_config(tmp_path, source_roots=["src"], enabled=["claim-anchor"])
+    write(tmp_path, "src/a.py", "def run():\n    return 1\n")
+    write(tmp_path, _RFC_PATH, implemented_rfc(body=f"Proposal 0001-x.\n\n{_NOTE}"))
+    base = commit_all(tmp_path, "an implemented RFC with a comment nothing needs", when=_AT)
+    assert unused in check_codes(tmp_path, "--diff", base)
+
+    write(tmp_path, _RFC_PATH, implemented_rfc())
+    commit_all(tmp_path, "remove the comment", when=_AT)
+
+    codes = check_codes(tmp_path, "--diff", base)
+    assert unused not in codes
+    assert _RFC_CHANGED not in codes
 
 
 def _renamed_pinned_rfc(root: Path, base: str, **kwargs: str | None) -> list[str]:
@@ -426,7 +523,6 @@ def test_renaming_and_re_pinning_an_implemented_rfc_with_a_prose_edit_is_still_a
 
 _MARKER = f"<!-- anchor: src/a.py#run @sha256:{_PIN} -->"
 _WORDS = "anchor src/a.py#run"
-_ANCHOR_GONE = "diff-integrity/anchor-removed"
 
 
 @pytest.mark.parametrize(
@@ -483,37 +579,14 @@ _NOT_A_PIN: list[Any] = [
 def test_an_edit_of_an_implemented_rfc_that_is_not_a_pin_is_a_change(
     tmp_path: Path, edit: tuple[str, str], claim_pin: str
 ) -> None:
-    """Each edit is one the YAML writer or a pattern for markers would pass over: frontmatter
-    that reads the same to a parser, and a hash that no anchor holds."""
+    """Each edit is one the YAML writer or a pattern for comments would pass over:
+    frontmatter that reads the same to a parser, and a comment shown as code."""
     base = _pinned_rfc_repo(tmp_path)
     old, new = edit
     assert _PINNED_RFC.count(old) == 1
     edited = _PINNED_RFC.replace(old, new).replace(_CLAIM_PIN, _CLAIM_PIN.replace(_PIN, claim_pin))
     write(tmp_path, _RFC_PATH, edited)
     commit_all(tmp_path, "edit the record", when=_AT)
-
-    assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
-
-
-_SPACED_MARKER = _MARKER.replace("<!-- anchor: ", "<!--anchor:  ")
-
-
-def test_a_marker_respaced_into_the_form_a_re_pin_writes_is_not_a_change(tmp_path: Path) -> None:
-    """The re-pin gives every marker it resolves its own form, moved pin or not, so this is
-    what running it on the record leaves."""
-    _repo(tmp_path)
-    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_MARKER, _SPACED_MARKER))
-    base = commit_all(tmp_path, "an implemented RFC whose marker is spaced its own way", when=_AT)
-    write(tmp_path, _RFC_PATH, _PINNED_RFC)
-    commit_all(tmp_path, "respace the marker", when=_AT)
-
-    assert _diff_integrity_codes(tmp_path, base) == []
-
-
-def test_a_marker_respaced_into_another_form_is_a_change(tmp_path: Path) -> None:
-    base = _pinned_rfc_repo(tmp_path)
-    write(tmp_path, _RFC_PATH, _PINNED_RFC.replace(_MARKER, _SPACED_MARKER))
-    commit_all(tmp_path, "respace the marker", when=_AT)
 
     assert _RFC_CHANGED in _diff_integrity_codes(tmp_path, base)
 

@@ -207,6 +207,16 @@ def claim_pins(text: str) -> dict[str, dict[str, str]]:
     return pins
 
 
+def with_claim_pins_of(text: str, other: str) -> str:
+    """`text` with each claim's `pinned` map as `other` holds it, written by the writer a
+    re-pin uses, so the frontmatter reads as a re-pin that left those pins would have written
+    it. Text whose YAML does not parse comes back unchanged."""
+    try:
+        return set_claim_pins(text, claim_pins(other))
+    except (ValueError, YAMLError):
+        return text
+
+
 def strip_claim_pins(text: str) -> str:
     """`text` with the `pinned` map of every claim removed, which is how a doc's words are
     compared without its pins. Text with no frontmatter, or whose YAML does not parse or

@@ -575,22 +575,15 @@ a YAML comment on the line after the map goes with it: run on 2026-12-08, a `# K
 line after `src/a.py: sha256:aaaa` was gone from what it returned for a moved pin. So
 `irminsul anchors --re-pin` deletes such a comment, where `docs/components/frontmatter.md`
 says a rewrite of one value shows in a diff as one line. The reviewer of pull request #39
-found it. `with_pins_of` writes pins the same way, so `diff-integrity/implemented-rfc-changed`
+found it. `with_claim_pins_of` writes pins the same way, so `diff-integrity/implemented-rfc-changed`
 passes over a comment deleted there beside a moved claim pin, as it must while the re-pin
 deletes it.
 
-Two re-pins of an implemented RFC that the seal does report follow from the same writer,
-each run on 2026-12-08 and found by the reviewer of pull request #39:
-
-- **The deleted comment held an anchor marker.** With `# see <!-- anchor: src/b.py#go -->`
-  after a claim's pins, a bare re-pin pins that marker and then deletes it with the comment.
-  The two versions no longer hold the same markers, so `with_pins_of` pairs none, and the
-  moved pin of an anchor in the body is reported. Restoring the record leaves the claim's
-  pin stale, so nothing answers this one.
-- **A second re-pin brings a pin back.** The writer lays the whole frontmatter out again,
-  as `title:    X` into `title: X`. When the evidence changes and is changed back, with a
-  re-pin after each, the claim holds the pin the base held and the layout differs, which
-  is a change where no claim's pin changed. Restoring the record's text answers it.
+A second re-pin that brings a pin back is one the seal does report, run on 2026-12-08 and again
+on 2026-12-29. The writer lays the whole frontmatter out again, as `title:    X` into
+`title: X`. When the evidence changes and is changed back, with a re-pin after each, the claim
+holds the pin the base held and the layout differs, which is a change where no claim's pin
+changed. Restoring the record's text answers it.
 
 ### `a-block-whose-first-line-holds-only-a-no-break-space`
 
@@ -638,11 +631,8 @@ one it rewrote among the re-pinned. `test_a_bare_re_pin_of_an_implemented_rfc_tr
 in `tests/test_diff_integrity.py` shows it: a marker written `<!--anchor:src/a.py#run   @...`
 with a current pin comes back in the re-pin's form. The reviewer of pull request #39 saw the
 command print `re-pinned 1 anchor(s)` on 2026-12-08 for a doc where no pin moved. So the
-count says a pin moved where none did, and `diff-integrity/implemented-rfc-changed`, which
-passes over what the re-pin writes, passes over any marker of an implemented RFC respaced
-into that form. Leaving a marker whose pin is current as written would let the seal report
-such a respacing again. That changes what the command writes and counts, so it is the
-owner's call.
+count says a pin moved where none did. Leaving a marker whose pin is current as written
+changes what the command writes and counts, so it is the owner's call.
 
 ### `a-file-of-carriage-returns-that-holds-a-newline-reaches-a-fix-with-them`
 
@@ -654,7 +644,7 @@ such an implemented RFC, with 23 carriage returns and one newline: a re-pin that
 only its anchor marker wrote every carriage return back as a newline and was not reported,
 which the re-pin no longer does since it writes a marker in place, and one with `--claim`
 laid the frontmatter out without its indentation, kept 8 carriage returns, and was reported
-by `diff-integrity/implemented-rfc-changed`; that one was not run again. A bare re-pin of the same record without its
+by `diff-integrity/implemented-rfc-changed`, as it was again on 2026-12-29. A bare re-pin of the same record without its
 marker, which has a claim's pin to write and no marker to rewrite, is reported as the
 `--claim` one is. Writing the file's line endings as newlines first is not reported, and
 the re-pin after that is not either. The reviewer of pull request #40 found it.
