@@ -219,12 +219,12 @@ doc does not re-ask the claims citing it, while a change to its words still does
 reads as the words that spell it. `repin_text` gives every marker it resolves its own form
 whether or not its pin moved, and every character of the text outside the markers stays
 where it was; a claim's `pinned` map goes through the YAML writer, which writes the whole
-frontmatter back where a map changed. The re-pin finds the markers with
-`_with_markers`, which finds a marker where the parse of the body finds it and replaces it there, leaving as written a marker whose place an earlier edit already covers, so two edits do not write at one place; `irminsul anchors --re-pin` counts only the markers it wrote and names each one it left, by its line in the file. Two equal markers in the cells of one table row are two places, since the layout places a cell's items by the cell's number in its row ([DocGraph](docgraph.md)). A marker the parse places on the wrong line, as in a block that opens with a line of only a no-break space, is not read, so the re-pin never writes at a place that holds something else. The re-pin hands the text through `read_lf` and writes it back through `write_atomic`, which gives the file the line ending most of its lines had: a file whose line feeds are mostly part of a CRLF comes back with CRLF at every line feed, one that holds only the odd CRLF comes back with LF at each, and a carriage return beside line feeds is a character of the text and stays. A test runs the re-pin itself, once where pins move and
+frontmatter back where a map changed. `_rewritten`, the walk both
+use, finds a marker where the parse of the body finds it and replaces it there, leaving as written a marker whose place an earlier edit already covers, so two edits do not write at one place; `irminsul anchors --re-pin` counts only the markers it wrote and names each one it left, by its line in the file. Two equal markers in the cells of one table row are two places, since the layout places a cell's items by the cell's number in its row ([DocGraph](docgraph.md)). A marker the parse places on the wrong line, as in a block that opens with a line of only a no-break space, is not read, so the re-pin never writes at a place that holds something else. The re-pin hands the text through `read_lf` and writes it back through `write_atomic`, which gives the file the line ending most of its lines had: a file whose line feeds are mostly part of a CRLF comes back with CRLF at every line feed, one that holds only the odd CRLF comes back with LF at each, and a carriage return beside line feeds is a character of the text and stays. A test runs the re-pin itself, once where pins move and
 once where it only gives a marker spaced by hand its form back. The seal on an implemented
 [RFC](../GLOSSARY.md#rfc) passes over what it writes, two rare re-pins aside
 ([checks](checks.md#scope--limitations)).
-<!-- anchor: src/irminsul/anchors.py#_with_markers @sha256:dd3d64039d85 -->
+<!-- anchor: src/irminsul/anchors.py#_rewritten @sha256:6ab8dcae8d83 -->
 <!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_re_pin_writes_each_of_two_identical_anchors_of_one_row_in_its_own_cell @sha256:e203d1489655 -->
 <!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_re_pin_leaves_a_marker_whose_place_another_edit_already_covers @sha256:9e9982aafa46 -->
 <!-- anchor: tests/test_a_table_is_read_as_github_reads_it.py#test_a_re_pin_counts_and_names_only_what_it_wrote @sha256:3bd4e6deb3c8 -->
@@ -232,7 +232,7 @@ once where it only gives a marker spaced by hand its form back. The seal on an i
 <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_re_pin_with_one_line_ending_changes_only_the_pins_it_writes @sha256:ea4ca2045c35 -->
 <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_re_pin_writes_a_file_with_the_line_ending_most_of_its_lines_had @sha256:b1439ba15b7c -->
 <!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_a_marker_in_a_block_the_parse_places_wrongly_is_not_read_or_written @sha256:4674a205a668 -->
-<!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_the_checks_and_the_re_pin_read_the_same_markers @sha256:c9cbe150330e -->
+<!-- anchor: tests/test_a_marker_is_a_comment_the_parse_found.py#test_the_checks_and_the_re_pin_read_the_same_markers @sha256:541d1ada09a4 -->
 
 The acknowledgement is per document, so `--re-pin` requires `--doc <id|path>`: nobody
 re-reads a whole repository at once, and `--all` is for the rare case that is really what

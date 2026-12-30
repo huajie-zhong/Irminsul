@@ -54,6 +54,7 @@ owns_tests:
   - tests/test_checks_rfc_structure.py
   - tests/test_checks_schema_leak.py
   - tests/test_checks_sections.py
+  - tests/test_sealed_text.py
   - tests/test_checks_stale_reaper.py
   - tests/test_checks_supersession.py
   - tests/test_checks_uniqueness.py
@@ -323,15 +324,20 @@ A removed anchor, inventory entry or implemented RFC is answered by a trailer to
 <!-- anchor: tests/test_diff_integrity.py#test_a_trailer_that_names_the_moved_file_acknowledges_the_old_owners_mention @sha256:070884c41025 -->
 <!-- anchor: tests/test_diff_integrity.py#test_each_moved_file_the_old_owner_names_is_reported_once_at_its_first_sentence @sha256:065f586c302f -->
 
-`diff-integrity/implemented-rfc-changed` compares an implemented RFC with what it was without the comments of its body, which is where an anchor with its pin, and an ignore comment, are written. So running `anchors --re-pin` inside one is no change to the record, and neither is respelling an anchor whose function was renamed, taking out an ignore comment that waives nothing any more, or adding one with its reason: each answers a finding that stands in the RFC and changes no word a reader sees. An anchor taken out while its code is there is still `diff-integrity/anchor-removed`. `_without_comments` in `src/irminsul/checks/diff_integrity.py` takes out the comments the parse finds, so one shown in a code span or a code block is text, and a sentence put into a comment, or taken out of one, is a change. A comment taken out can leave blank lines and gaps, so outside a code block blank lines count for nothing, and neither do the number of spaces between two words or any after the last. A link's target, unless it follows a doc the same change renamed, a line's indentation, a code block and the frontmatter are compared as written; `foundation-changed` leaves comments out as well, and passes over a link's target too, which here would let a sealed record change what it cites.
+`diff-integrity/implemented-rfc-changed` compares an implemented RFC with what it was, the comments of its body aside, which is where an anchor with its pin, and an ignore comment, are written. So running `anchors --re-pin` inside one is no change to the record, and neither is respelling an anchor whose function was renamed, taking out an ignore comment that waives nothing any more, or adding one with its reason: each answers a finding that stands in the RFC and changes no word a reader sees. Whether an anchor may go is for `diff-integrity/anchor-removed` to judge, as in any doc.
 
-A claim's pin stands in the frontmatter, so the old version is first given the `pinned` maps of the new one by `with_claim_pins_of`, through the writer the re-pin uses, which writes the whole frontmatter back where a map changed. Any other edit of an implemented RFC is an error, which no trailer answers: a word of prose, or frontmatter laid out again where no claim's pin changed.
-<!-- anchor: src/irminsul/checks/diff_integrity.py#_without_comments @sha256:d491cd340670 -->
+`same_but_comments` in `src/irminsul/checks/sealed_text.py` compares the two line by line. A comment is one the parse finds, so one shown in a code span or a code block is text, and a sentence put into a comment, or taken out of one, is a change. Spacing may differ only beside a comment, since taking one out leaves some: the spaces of a line that holds one, and the blank lines around one on a line of its own, where one of them stays if there were any. A comment that turns another line into something else is a change too, as one between two rows ends the table and one in front of a `#` ends the heading, so write it at the end of its line or below the block. `foundation-changed` leaves comments out as well, but compares words, which here would let a sealed record change a link's target.
+
+A claim's pin stands in the frontmatter, so the old version is first given the `pinned` maps of the new one by `with_claim_pins_of`, through the writer the re-pin uses, which writes the whole frontmatter back where a map changed. A reference pointed at a doc the same change renamed is no change either. Any other edit of an implemented RFC is an error, which no trailer answers: a word of prose, a blank line, or frontmatter laid out again where no claim's pin changed.
+<!-- anchor: src/irminsul/checks/sealed_text.py @sha256:f7e37fa9dc4f -->
 <!-- anchor: src/irminsul/frontmatter_edit.py#with_claim_pins_of @sha256:c941b5d653ea -->
-<!-- anchor: tests/test_diff_integrity.py#test_a_comment_removed_from_or_added_to_an_implemented_rfc_is_not_a_change @sha256:0855b87c319d -->
+<!-- anchor: tests/test_sealed_text.py#test_a_comment_added_or_taken_out_leaves_the_text_the_same @sha256:567839328270 -->
+<!-- anchor: tests/test_sealed_text.py#test_a_comment_may_leave_the_front_of_a_line_and_not_be_put_there @sha256:40e99d0d784b -->
+<!-- anchor: tests/test_sealed_text.py#test_a_comment_that_makes_another_line_something_else_is_a_change @sha256:8d8b1564149a -->
 <!-- anchor: tests/test_diff_integrity.py#test_an_anchor_of_an_implemented_rfc_may_change_once_its_code_is_gone @sha256:59fe46f0278b -->
 <!-- anchor: tests/test_diff_integrity.py#test_removing_an_ignore_comment_that_waives_nothing_answers_it_in_an_implemented_rfc @sha256:02181f2acbe5 -->
-<!-- anchor: tests/test_diff_integrity.py#test_what_a_reader_of_an_implemented_rfc_sees_is_still_sealed @sha256:98a79ed16f87 -->
+<!-- anchor: tests/test_sealed_text.py#test_every_other_edit_is_a_change @sha256:ca6deb708399 -->
+<!-- anchor: tests/test_sealed_text.py#test_the_frontmatter_is_compared_as_written @sha256:915711adc370 -->
 <!-- anchor: tests/test_diff_integrity.py#test_moving_an_anchors_pin_in_an_implemented_rfc_is_not_a_change @sha256:202993da3f29 -->
 <!-- anchor: tests/test_diff_integrity.py#test_re_pinning_a_drifted_claim_of_an_implemented_rfc_answers_the_drift_and_trips_no_seal @sha256:5249ad6d9ef2 -->
 <!-- anchor: tests/test_diff_integrity.py#test_a_bare_re_pin_of_an_implemented_rfc_trips_no_seal @sha256:fedd9495115c -->
@@ -369,7 +375,7 @@ No check names a language. What the source walk leaves out of a language's tools
 
 ## Scope & Limitations
 
-`diff-integrity/implemented-rfc-changed` still reports two rare re-pins of an implemented RFC, both through the frontmatter a claim's pin is written in. A record that ends its lines with a carriage return alone and still holds a newline, as after its last line, reaches the re-pin with its carriage returns, and a re-pin that writes a claim's pin then lays the frontmatter out without its indentation; writing the record's line endings as newlines first is no change to it, and the re-pin after that is none either. Two re-pins, the second of which brings a claim's pin back to the hash it had, leave the frontmatter laid out again where no claim's pin changed, which restoring the record's text answers.
+`diff-integrity/implemented-rfc-changed` still reports two rare re-pins of an implemented RFC, both through the frontmatter a claim's pin is written in. A record that ends its lines with a carriage return alone and still holds a newline, as after its last line, reaches the re-pin with its carriage returns, and a re-pin that writes a claim's pin then lays the frontmatter out without its indentation; writing the record's line endings as newlines first is no change to it, and the re-pin after that is none either. Two re-pins, the second of which brings a claim's pin back to the hash it had, leave the frontmatter laid out again where no claim's pin changed, which restoring the record's text answers. Two comments it does not report leave every word and move or break something: one at the left edge inside a list ends the list, so what follows stands outside its item, and one between a link's text and its target breaks the link.
 
 Checks do not apply fixes; `irminsul fix` remediates. They do not evaluate prose quality or writing style, and they do not modify source files or docs. Neither the source walk nor the doc walk follows a directory symlink.
 
@@ -536,14 +542,15 @@ A path a doc names, in a code span or as a claim's evidence, exists by one rule,
   <!-- anchor: tests/test_checks_glossary.py#test_a_term_is_reported_only_where_the_fixer_can_link_it @sha256:57f825177e0b -->
   <!-- anchor: tests/test_checks_glossary.py#test_an_implemented_rfc_is_neither_asked_to_link_a_term_nor_linked_by_the_fix @sha256:f59143ea9ee0 -->
 - **every-warning-hint-has-an-answer#gate-fails-on-hints** — This repository's pull-request gate SHALL run `irminsul check --diff` with `--fail-on hint`, and failing on hints SHALL not include a finding the draft exemption demoted; the draft exemption SHALL be the only place a draft's own findings are excused, and a check may leave a draft out of the docs it reads as current guidance. (provenance: adr; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
-- **every-warning-hint-has-an-answer#implemented-rfc-removal-answered** — A trailer SHALL accept `diff-integrity/implemented-rfc-removed` when it names the path at the base of the implemented RFC that is gone; `diff-integrity/implemented-rfc-changed` SHALL compare an implemented RFC with these left out: the comments of its body, with the blank lines and gaps that taking one out leaves, and the pins of its claims, with what `irminsul anchors --re-pin` writes with a pin; and SHALL still be reported for any other edit. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_records @sha256:b7ec6fbd2b01 -->
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:5a13c7ae8571 -->
+- **every-warning-hint-has-an-answer#implemented-rfc-removal-answered** — A trailer SHALL accept `diff-integrity/implemented-rfc-removed` when it names the path at the base of the implemented RFC that is gone; `diff-integrity/implemented-rfc-changed` SHALL compare an implemented RFC with these left out: the comments of its body, with the spacing beside one, and the pins of its claims, with what `irminsul anchors --re-pin` writes with a pin; and SHALL still be reported for any other edit, a comment that turns another line into something else among them. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_records @sha256:b3cfdb22cb1a -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:d9307e0ca3df -->
   <!-- anchor: tests/test_acknowledgement.py#test_a_reviewed_removal_of_an_implemented_rfc_is_info_quoting_its_reason @sha256:5ec3dfb4c8cd -->
   <!-- anchor: tests/test_acknowledgement.py#test_the_same_removal_with_no_trailer_is_an_error @sha256:1896cbdf355a -->
   <!-- anchor: tests/test_diff_integrity.py#test_moving_an_anchors_pin_in_an_implemented_rfc_is_not_a_change @sha256:202993da3f29 -->
-  <!-- anchor: tests/test_diff_integrity.py#test_a_comment_removed_from_or_added_to_an_implemented_rfc_is_not_a_change @sha256:0855b87c319d -->
-  <!-- anchor: tests/test_diff_integrity.py#test_what_a_reader_of_an_implemented_rfc_sees_is_still_sealed @sha256:98a79ed16f87 -->
+  <!-- anchor: tests/test_sealed_text.py#test_a_comment_added_or_taken_out_leaves_the_text_the_same @sha256:567839328270 -->
+  <!-- anchor: tests/test_sealed_text.py#test_a_comment_that_makes_another_line_something_else_is_a_change @sha256:8d8b1564149a -->
+  <!-- anchor: tests/test_sealed_text.py#test_every_other_edit_is_a_change @sha256:ca6deb708399 -->
   <!-- anchor: tests/test_diff_integrity.py#test_an_edit_of_an_implemented_rfc_that_is_not_a_pin_is_a_change @sha256:cc4f2a450ec3 -->
   <!-- anchor: tests/test_acknowledgement.py#test_a_trailer_for_an_edited_implemented_rfc_is_invalid_and_the_edit_stays_an_error @sha256:0237dfe9fb39 -->
 - **every-warning-hint-has-an-answer#removed-governance-answered** — A trailer SHALL accept `diff-integrity/anchor-removed` when it names the anchor as `path#symbol`, and `diff-integrity/inventory-removed` when it names the entry as `source#kind`. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
@@ -573,7 +580,7 @@ A path a doc names, in a code span or as a claim's evidence, exists by one rule,
   <!-- anchor: tests/test_ignore_comments.py#test_a_block_around_a_fence_covers_its_lines @sha256:17db37188c8e -->
   <!-- anchor: tests/test_ignore_comments.py#test_a_comment_inside_a_fence_covers_nothing_and_is_not_reported @sha256:ca8afbb6485a -->
 - **every-warning-hint-has-an-answer#line-less-warnings-answered** — `diff-integrity/decision-rewritten` SHALL be answered by a new dated item in the record's `## Changes`, and by no trailer; `diff-integrity/owner-changed` SHALL be reported only while the old owner's body still names the moved file, on that doc, and SHALL be acknowledged by a trailer naming the file; `rfc-follow-through/stable-doc-links-draft-rfc` SHALL carry the line of its link; and `import-deps` SHALL count a call of `importlib.import_module` with a string literal as an import. (provenance: code; [RFC](../rfcs/every-warning-hint-has-an-answer.md))
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:5a13c7ae8571 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_rewrites @sha256:d9307e0ca3df -->
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_record_edits @sha256:0ff55f4ab96e -->
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_owner_changes @sha256:7e3726a7852d -->
   <!-- anchor: src/irminsul/checks/rfc_follow_through.py#RfcFollowThroughCheck._check_draft @sha256:9fe3c7496b7c -->
@@ -675,7 +682,7 @@ A path a doc names, in a code span or as a claim's evidence, exists by one rule,
   <!-- anchor: tests/test_diff_integrity.py#test_a_rewritten_decision_is_offered_the_edit_in_place @sha256:a90967666ab5 -->
   <!-- anchor: tests/test_acknowledgement.py#test_no_trailer_answers_a_rewritten_decision @sha256:e0e9875e7624 -->
 - **decision-records-govern-what-they-decide#removing-a-record-is-signed-off** — `diff-integrity/accepted-decision-removed` SHALL be reported for a decision record stable at the base that the change deletes, unless another record holds its text, or leaves with any status other than stable, and SHALL be accepted by a trailer naming that code and the record's path at the base. (provenance: code; [RFC](../rfcs/decision-records-govern-what-they-decide.md))
-  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_records @sha256:b7ec6fbd2b01 -->
+  <!-- anchor: src/irminsul/checks/diff_integrity.py#_sealed_records @sha256:b3cfdb22cb1a -->
   <!-- anchor: src/irminsul/checks/diff_integrity.py#_record_edits @sha256:0ff55f4ab96e -->
   <!-- anchor: tests/test_diff_integrity.py#test_a_record_no_longer_stable_is_reported_as_removed @sha256:042bd7f79116 -->
   <!-- anchor: tests/test_diff_integrity.py#test_deleting_an_accepted_decision_is_an_error @sha256:1727fff84c31 -->

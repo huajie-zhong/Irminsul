@@ -589,13 +589,13 @@ making a feature, a refactor and an RFC-driven change in it.
   one. So pruning a paragraph whose code is still there, giving up a watched surface, and folding
   an implemented RFC into a decision record each have an answer (tasks T13 and T14 of
   `every-warning-hint-has-an-answer`).
-- `diff-integrity/implemented-rfc-changed` compares an implemented RFC without the comments of its
-  body, so an anchor there can be re-pinned, or respelled after its function was renamed, and an
-  ignore comment added or taken out. What taking a comment out leaves, blank lines and gaps between
-  words outside a code block, is no change either, and neither is a claim's pin, with the
-  frontmatter as `irminsul anchors --re-pin` lays it out again where one changed. Any other edit
-  still is, and no trailer answers it. An anchor taken out while its code is there is still
-  `diff-integrity/anchor-removed`. Two rare re-pins are still reported, which
+- `diff-integrity/implemented-rfc-changed` passes over the comments of an implemented RFC's body, so
+  an anchor there can be re-pinned, or respelled after its function was renamed, and an ignore
+  comment added or taken out, with the spacing beside it. A claim's pin is no change either, with
+  the frontmatter as `irminsul anchors --re-pin` lays it out again where one changed. Any other
+  edit still is, and no trailer answers it: a comment that turns another line into something else
+  is one, such as a comment between two rows of a table. Whether an anchor may go is still for
+  `diff-integrity/anchor-removed` to judge. Two rare re-pins are still reported, which
   `docs/components/checks.md` names under its limits: a second one that brings a claim's pin back,
   and one that writes a claim's pin in a file of carriage returns that also holds a newline.
 - `irminsul fix` and `irminsul anchors --re-pin` read a file that ends its lines with a

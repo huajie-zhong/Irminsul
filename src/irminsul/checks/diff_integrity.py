@@ -80,6 +80,7 @@ from irminsul.checks.judged_change import (
     parsed_config,
     read_change,
 )
+from irminsul.checks.sealed_text import same_but_comments
 from irminsul.checks.sections import ChangesItem, changes_items, without_opening_day
 from irminsul.config import (
     CONFIG_FILENAME,
@@ -130,10 +131,12 @@ CODE_SETTING_WEAKENED: Final = "diff-integrity/setting-weakened"
 CODE_UNREVIEWED_SETTING_CHANGE: Final = "diff-integrity/unreviewed-setting-change"
 CODE_RULES_NARROWED: Final = "diff-integrity/rules-narrowed"
 
+_Alike = Callable[[str, str], bool]
+"""Whether the old and the new text of a doc are the same record."""
+
 _DECISION_SLUG: Final = "decision"
 _INLINE_LINK_RE = re.compile(r"(?<!!)\[([^\]\n]*)\]\([^)\n]*\)")
 _ID_LINE_RE = re.compile(r"(?m)^id:[^\n]*\n")
-_GAP_RE = re.compile(r"(?<=\S)[ \t]+")
 
 
 _EXPLANATIONS: Final[Mapping[str, str]] = {
@@ -147,10 +150,11 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "An RFC that was implemented at the base of the diff changed. Restore the record "
         "and propose the change in a new RFC. A reference pointed at a doc the same "
         "change renamed is not a change, and neither is an HTML comment added, edited or removed, "
-        "which is where an anchor and an ignore comment are written, nor the blank lines and the "
-        "gaps between words that taking one out leaves. A claim's pin, and the frontmatter laid "
-        "out again as `irminsul anchors --re-pin` writes it with one, is no change either. Any "
-        "other edit is."
+        "which is where an anchor and an ignore comment are written, nor the spacing beside it. A "
+        "comment that turns another line into something else is one: between two rows it ends the "
+        "table, and in front of a `#` it ends the heading, so write it at the end of its line or "
+        "below the block. A claim's pin, and the frontmatter laid out again as `irminsul anchors "
+        "--re-pin` writes it with one, is no change either. Any other edit is."
     ),
     CODE_IMPLEMENTED_RFC_REMOVED: (
         "An RFC that was implemented at the base of the diff no longer exists, and no "
@@ -568,8 +572,8 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
             and frontmatter_of(text).get("id") == _stem(old_path)
         }
 
-    def retargeted(old: str, new: str, path: str, same: Callable[[str], str]) -> bool:
-        return _only_retargeted(old, new, path, renamed_docs, renamed_ids, same)
+    def retargeted(old: str, new: str, path: str, alike: _Alike) -> bool:
+        return _only_retargeted(old, new, path, renamed_docs, renamed_ids, alike)
 
     source_displays = [display for _, display in graph.source.files]
 
@@ -584,15 +588,15 @@ def run_diff_integrity(graph: DocGraph, judged: JudgedChange) -> list[Finding]:
         # A renamed doc must change its `id:` to match the new filename, so a pure
         # rename is compared without that line — the same tolerance the sealed-record
         # sweep already applies.
-        same = _without_id if was_renamed else _normalized
-        if new is not None and same(old) == same(new):
+        alike = _reads_same(_without_id if was_renamed else _normalized)
+        if new is not None and alike(old, new):
             continue
         if (
             new is not None
             and not was_renamed
             and in_layer(sealing, path, "rfcs")
             and _implemented(frontmatter_of(old))
-            and retargeted(old, new, path, same)
+            and retargeted(old, new, path, alike)
         ):
             continue
         # A deleted doc is the cheapest way to drop every anchor, claim and inventory
@@ -693,7 +697,7 @@ def _sealed_records(
     after: Callable[[str], str | None],
     listed_before: Callable[[str], list[str]],
     listed_after: Callable[[str], list[str]],
-    retargeted: Callable[[str, str, str, Callable[[str], str]], bool],
+    retargeted: Callable[[str, str, str, _Alike], bool],
     base_ref: str,
 ) -> list[Finding]:
     """Sealed records the base held that the head no longer has, or whose move weakened them."""
@@ -749,16 +753,16 @@ def _sealed_rewrites(
     old: str,
     new: str,
     base_ref: str,
-    retargeted: Callable[[str, str, str, Callable[[str], str]], bool],
+    retargeted: Callable[[str, str, str, _Alike], bool],
 ) -> list[Finding]:
     """A sealed record edited in place: an implemented RFC, or a decision record.
 
-    An implemented RFC is read as `_sealed_reading` reads it, here and nowhere before: the
-    seals on what a doc declares have already read this change as it is written.
+    An implemented RFC is compared by `_same_record`, here and nowhere before: the seals on
+    what a doc declares have already read this change as it is written.
     """
     if in_layer(sealing, path, "rfcs") and _implemented(frontmatter_of(old)):
-        same = _sealed_reading(new, _normalized)
-        if same(old) == same(new) or retargeted(old, new, path, same):
+        alike = _same_record(_normalized)
+        if alike(old, new) or retargeted(old, new, path, alike):
             return []
         return [
             finding(
@@ -1356,7 +1360,7 @@ def _renamed_record(
     old: str,
     new: str | None,
     base_ref: str,
-    retargeted: Callable[[str, str, str, Callable[[str], str]], bool],
+    retargeted: Callable[[str, str, str, _Alike], bool],
 ) -> list[Finding]:
     """What a record's move to `new_path` weakened, if anything.
 
@@ -1370,8 +1374,8 @@ def _renamed_record(
         return _record_edits(old, new, old_path, new_path, base_ref)
     if not _implemented(frontmatter_of(old)):
         return []
-    same = _sealed_reading(new, _without_id)
-    if same(old) == same(new) or retargeted(old, new, old_path, same):
+    alike = _same_record(_without_id)
+    if alike(old, new) or retargeted(old, new, old_path, alike):
         return []
     return [
         finding(
@@ -1390,7 +1394,7 @@ def _only_retargeted(
     path: str,
     renamed: dict[str, str],
     renamed_ids: Callable[[], dict[str, str]],
-    same: Callable[[str], str],
+    alike: _Alike,
 ) -> bool:
     """Whether `new` is `old` with each reference to a doc this change renamed pointed at
     the doc's new name, and differs in nothing else.
@@ -1408,16 +1412,15 @@ def _only_retargeted(
     """
     if not renamed:
         return False
-    target = same(new)
     start = posixpath.dirname(path)
     spellings: dict[str, str] = {}
     for source, moved in renamed.items():
         spellings[source] = moved
         spellings[_relative_from(start, source)] = _relative_from(start, moved)
-    if same(_retarget(old, spellings)) == target:
+    if alike(_retarget(old, spellings), new):
         return True
     ids = renamed_ids()
-    return bool(ids) and same(_retarget(old, spellings | ids)) == target
+    return bool(ids) and alike(_retarget(old, spellings | ids), new)
 
 
 def _retarget(text: str, spellings: dict[str, str]) -> str:
@@ -1846,29 +1849,16 @@ def _without_id(text: str) -> str:
     return _ID_LINE_RE.sub("", _normalized(text), count=1)
 
 
-def _sealed_reading(new: str, same: Callable[[str], str]) -> Callable[[str], str]:
-    """`same`, the reading that compares a record, of a text once its claims hold the pins of
-    `new`, and then without the comments of its body. An implemented RFC is read this way, so
-    a re-pin, and an anchor or an ignore comment mended, is no change to it."""
-    return lambda text: _without_comments(same(with_claim_pins_of(text, new)))
+def _reads_same(read: Callable[[str], str]) -> _Alike:
+    """Whether two versions of a doc are the same text as `read` gives them."""
+    return lambda old, new: read(old) == read(new)
 
 
-def _without_comments(text: str) -> str:
-    """A doc's text with the comments of its body taken out, and with what taking one out can
-    leave: outside a code block, blank lines, and more than one space between two words or
-    any after the last. The frontmatter, a code block and a line's indentation stay as
-    written."""
-    body = file_body(text)
-    layout = body.layout
-    lines: list[str] = []
-    for number in range(1, len(layout.lines) + 1):
-        line = layout.without_comments(number)
-        if not layout.is_code(number):
-            line = _GAP_RE.sub(" ", line).rstrip(" \t")
-            if not line:
-                continue
-        lines.append(line)
-    return "\n".join([text[: body.offset].rstrip(), *lines])
+def _same_record(read: Callable[[str], str]) -> _Alike:
+    """Whether two versions of an implemented RFC, as `read` gives them, are the same record:
+    whether they differ in nothing but the comments of the body, where an anchor and an ignore
+    comment are written, and the pins of its claims."""
+    return lambda old, new: same_but_comments(read(with_claim_pins_of(old, new)), read(new))
 
 
 def _entries(text: str | None) -> set[tuple[str, str, str]]:

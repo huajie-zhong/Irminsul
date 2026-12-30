@@ -27,6 +27,7 @@ governs:
   - src/irminsul/docgraph_index.py#_parse_task_bullet
   - src/irminsul/checks/diff_integrity.py#_sealed_records
   - src/irminsul/checks/diff_integrity.py#_sealed_rewrites
+  - src/irminsul/checks/sealed_text.py
   - src/irminsul/checks/diff_integrity.py#_renamed_record
   - src/irminsul/checks/diff_integrity.py#_record_edits
   - src/irminsul/checks/diff_integrity.py#_only_retargeted
@@ -179,10 +180,11 @@ have recorded something false.
   governs.
 - **A trailer answers removing an implemented RFC**, naming its path at the base, so folding
   one into a decision record has an answer; editing one stays sealed.
-- **The seal on an implemented RFC is on what a reader sees.** Its comments, where anchors and
-  ignore comments are written, are left out of the comparison `implemented-rfc-changed` makes,
-  and so is a claim's pin, with what `anchors --re-pin` writes along with one. An anchor taken
-  out while its code is there is still `anchor-removed`.
+- **The seal on an implemented RFC is not on its comments**, where anchors and ignore comments
+  are written, nor on a claim's pin, with what `anchors --re-pin` writes along with one:
+  `implemented-rfc-changed` passes over both. A comment that turns another line into something
+  else, as one that ends a table, is an edit. Whether an anchor may go is for `anchor-removed` to
+  judge, as in any doc.
 - **Tasks carry checkboxes.** `- [x]` marks a task done and
   `change status` counts them. An accepted RFC whose every task is ticked is
   `rfc-follow-through/all-tasks-done`, certain, which `change finalize` answers and which never

@@ -454,7 +454,7 @@ def test_a_pin_is_left_out_of_a_marker_the_parse_found_and_of_no_other() -> None
 def test_the_checks_and_the_re_pin_read_the_same_markers(tmp_path: Path) -> None:
     """The anchors `claim-anchor` finds missing, read from the graph's own layout of the body,
     are the ones the re-pin's walk visits in the file text."""
-    from irminsul.anchors import _with_markers
+    from irminsul.anchors import _rewritten
 
     repo = _doc_repo(
         tmp_path,
@@ -469,7 +469,7 @@ def test_the_checks_and_the_re_pin_read_the_same_markers(tmp_path: Path) -> None
         if (match := re.search(r"file '(?P<path>[^']+)'", finding.message))
     ]
     walked: list[str] = []
-    _with_markers(_doc(repo).read_text(encoding="utf-8"), lambda anchor: walked.append(anchor.path))
+    _rewritten(_doc(repo).read_text(encoding="utf-8"), lambda anchor: walked.append(anchor.path))
     assert reported == walked == ["one.py", "three.py"]
 
 

@@ -247,7 +247,7 @@ def _whole(target: Path, text: str, reading: CodeReading | None) -> str | None:
 def without_anchor_pins(text: str) -> str:
     """`text` with each anchor marker of its body read as `anchor <target>`, without its
     `@algo:hash`. A marker shown in a code span or a code block is left as written."""
-    return _with_markers(text, lambda anchor: f"anchor {anchor.path}#{anchor.symbol or ''}")
+    return _rewritten(text, lambda anchor: f"anchor {anchor.path}#{anchor.symbol or ''}")[0]
 
 
 def without_pins(text: str) -> str:
@@ -342,20 +342,16 @@ def _format_marker(anchor: Anchor, digest: str | None) -> str:
     return f"<!-- anchor: {anchor.target}{pin} -->"
 
 
-def _with_markers(text: str, marker: Callable[[Anchor], str | None]) -> str:
-    """`text` with each anchor marker of its body replaced by what `marker` gives for it, and
-    left as written where that is None. A marker is replaced where the parse found it and
-    every character outside the markers stays where it was, a line ending and a U+2028
-    included; what the file's writer then does with the line endings is its own rule."""
-    return _rewritten(text, marker)[0]
-
-
 def _rewritten(
     text: str, marker: Callable[[Anchor], str | None]
 ) -> tuple[str, list[Anchor], list[Anchor]]:
-    """`_with_markers`, with the markers it wrote and the markers it left as written because
-    an earlier edit already covers their place, so no two edits write at one place. A skipped
-    marker carries the line of the file it is on, not of the body."""
+    """`text` with each anchor marker of its body replaced by what `marker` gives for it, and
+    left as written where that is None, with the markers it wrote and the markers it left
+    because an earlier edit already covers their place, so no two edits write at one place. A
+    marker is replaced where the parse found it and every character outside the markers stays
+    where it was, a line ending and a U+2028 included; what the file's writer then does with
+    the line endings is its own rule. A skipped marker carries the line of the file it is on,
+    not of the body."""
     if ANCHOR_RE.search(text) is None:
         return text, [], []
     body = file_body(text)
