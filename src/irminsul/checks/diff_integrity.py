@@ -153,7 +153,8 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "which is where an anchor and an ignore comment are written, nor the spacing beside it. A "
         "comment that turns another line into something else is one: between two rows it ends the "
         "table, and put at the front of a line it makes the line HTML, so write it after the words "
-        "it is about or below the block. A claim's pin, and the frontmatter laid out again as "
+        "it is about or below the block, and where one that wraps is taken out of a sentence, put "
+        "the text around it on one line. A claim's pin, and the frontmatter laid out again as "
         "`irminsul anchors --re-pin` writes it with one, is no change either. Any other edit is."
     ),
     CODE_IMPLEMENTED_RFC_REMOVED: (
