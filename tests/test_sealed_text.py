@@ -100,6 +100,10 @@ _CHANGES: list[Any] = [
     pytest.param("One  \ntwo.\n", "One\ntwo.\n", id="a-hard-line-break"),
     pytest.param("See `a  b`.\n", "See `a b`.\n", id="a-space-in-a-code-span"),
     pytest.param(f"See `a  b`. {_C}\n", f"See `a b`. {_C}\n", id="one-beside-a-comment"),
+    pytest.param(
+        "One <!-- a\nb --> `x  y`.\n", "One `x y`.\n", id="one-after-a-comment-that-wraps"
+    ),
+    pytest.param("One <!-- a\nb --> two.\n", "One\ntwo.\n", id="the-line-break-it-wrapped-over"),
     pytest.param("- One.\n  - Two.\n", "- One.\n- Two.\n", id="a-list-items-level"),
     pytest.param(f"- One.\n  - Two. {_C}\n", "- One.\n- Two.\n", id="its-level-beside-a-comment"),
     pytest.param("```\na\n\nb\n```\n", "```\na\nb\n```\n", id="a-blank-line-in-code"),
