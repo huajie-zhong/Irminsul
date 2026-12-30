@@ -286,6 +286,14 @@ what a sealed record is, read by each check, would end the three readings. Each 
 check reports, so it is the owner's call. A fourth reading, `forbidden-synonym` reading an
 implemented RFC, ended on 2026-12-11 as the owner chose for `unlinked-term`.
 
+### `the-rfc-seal-misses-a-hard-break-beside-a-comment`
+
+On a line of an implemented RFC that holds a comment, the spaces are not compared, so deleting the
+two at the end of `One. <!-- note -->  ` also deletes the line break they make, and
+`diff-integrity/implemented-rfc-changed` reports nothing (run on 2026-12-29). `_Line` in
+`src/irminsul/checks/sealed_text.py` could keep whether the line ends in a hard break, as it keeps
+the line's code spans.
+
 ### `the-sentence-reader-splits-table-rows-by-hand`
 
 `prose_sentences` in `src/irminsul/sentences.py` reads a table row on its own: a line that
