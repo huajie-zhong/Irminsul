@@ -152,9 +152,9 @@ _EXPLANATIONS: Final[Mapping[str, str]] = {
         "change renamed is not a change, and neither is an HTML comment added, edited or removed, "
         "which is where an anchor and an ignore comment are written, nor the spacing beside it. A "
         "comment that turns another line into something else is one: between two rows it ends the "
-        "table, and in front of a `#` it ends the heading, so write it at the end of its line or "
-        "below the block. A claim's pin, and the frontmatter laid out again as `irminsul anchors "
-        "--re-pin` writes it with one, is no change either. Any other edit is."
+        "table, and put at the front of a line it makes the line HTML, so write it after the words "
+        "it is about or below the block. A claim's pin, and the frontmatter laid out again as "
+        "`irminsul anchors --re-pin` writes it with one, is no change either. Any other edit is."
     ),
     CODE_IMPLEMENTED_RFC_REMOVED: (
         "An RFC that was implemented at the base of the diff no longer exists, and no "

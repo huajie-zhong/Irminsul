@@ -71,10 +71,15 @@ def test_a_comment_may_leave_the_front_of_a_line_and_not_be_put_there(old: str, 
         ),
         pytest.param("One.\n---\n", "One.\n@\n---\n", id="an-underlined-heading"),
         pytest.param("One\ntwo.\n", "One\n\n@\n\ntwo.\n", id="a-paragraph-split-by-blank-lines"),
+        pytest.param(
+            "<details>\n@\n**b**\n</details>\n",
+            "<details>\n\n**b**\n</details>\n",
+            id="html-read-as-markdown",
+        ),
     ],
 )
 def test_a_comment_that_makes_another_line_something_else_is_a_change(old: str, new: str) -> None:
-    assert not same_but_comments(_HEAD + old, _HEAD + new.replace("@", _C))
+    assert not same_but_comments(_HEAD + old.replace("@", _C), _HEAD + new.replace("@", _C))
 
 
 _CHANGES: list[Any] = [
@@ -89,6 +94,7 @@ _CHANGES: list[Any] = [
     pytest.param("One  \ntwo.\n", "One\ntwo.\n", id="a-hard-line-break"),
     pytest.param("See `a  b`.\n", "See `a b`.\n", id="a-space-in-a-code-span"),
     pytest.param("- One.\n  - Two.\n", "- One.\n- Two.\n", id="a-list-items-level"),
+    pytest.param(f"- One.\n  - Two. {_C}\n", "- One.\n- Two.\n", id="its-level-beside-a-comment"),
     pytest.param("```\na\n\nb\n```\n", "```\na\nb\n```\n", id="a-blank-line-in-code"),
     pytest.param("    code\n", "code\n", id="the-first-lines-indent"),
     pytest.param("[One](https://a.example)\n", "[One](https://b.example)\n", id="a-target"),
@@ -101,6 +107,16 @@ _CHANGES: list[Any] = [
 def test_every_other_edit_is_a_change(one: str, other: str) -> None:
     assert not same_but_comments(_HEAD + one, _HEAD + other)
     assert not same_but_comments(_HEAD + other, _HEAD + one)
+
+
+@pytest.mark.parametrize("before", ["    ", "\t", "\u00a0\n"], ids=["spaces", "tab", "no-break"])
+def test_a_comment_that_opens_the_body_is_one_however_it_is_indented(before: str) -> None:
+    """The graph reads an anchor there and the re-pin writes its pin, since both strip the
+    body before they parse it."""
+    text = f"{_HEAD}{before}<!-- anchor: a.py#run -->\n\n# One\n"
+
+    assert same_but_comments(text, text.replace("run -->", "run @sha256:000000000000 -->"))
+    assert same_but_comments(text, _HEAD + "# One\n")
 
 
 def test_the_frontmatter_is_compared_as_written() -> None:

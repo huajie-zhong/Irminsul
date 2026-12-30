@@ -5,10 +5,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from irminsul.frontmatter_edit import split_frontmatter
-from irminsul.markdown_layout import LineKind, layout_of
+from irminsul.markdown_layout import LineKind, file_body
 
 _SPACES_RE = re.compile(r"[ \t]+")
+_LINE_BREAK_RE = re.compile(r"\r\n?|\n")
 
 
 @dataclass(frozen=True)
@@ -31,12 +31,13 @@ class _Line:
 def same_but_comments(old: str, new: str) -> bool:
     """Whether `new` is `old` with comments of its body added, edited or taken out.
 
-    Every other character counts, a line break at the end of the text aside. Only beside a
+    Every other character counts, the white space that ends the text aside. Only beside a
     comment may the spacing differ, since taking one out leaves some: the spaces of a line that
     holds one, and the blank lines around one on a line of its own, where one of them stays if
-    there were any and a line follows. A comment that turns another line into something else, as one between two
-    rows ends a table and one before a `#` ends a heading, is a change, and one taken out from
-    the front of a line is not, though the line then reads as Markdown again.
+    there were any and a line follows. A comment that turns another line into something else is a
+    change, as one between two rows ends a table. So is one put at the front of a line, which
+    makes the line HTML; taking one out from there lets the line read as Markdown again, and is
+    not.
     """
     if old == new:
         return True
@@ -68,16 +69,17 @@ def _same_gap(old: _Line, new: _Line) -> bool:
 
 
 def _read(text: str) -> tuple[str, list[_Line]]:
-    """The frontmatter block of `text` as written, and the lines of what follows it."""
-    try:
-        _, body = split_frontmatter(text)
-    except ValueError:
-        body = text
-    layout = layout_of(body)
+    """The frontmatter block of `text` as written, and the lines of its body, laid out as the
+    graph and the re-pin lay it out, so that a comment is the same thing to all three."""
+    body = file_body(text)
+    layout = body.layout
+    head = text[: body.offset]
+    first, *gap = _LINE_BREAK_RE.split(head[len(head.rstrip()) :])
     lines: list[_Line] = []
-    blank: list[str] = []
+    blank = gap[:-1]
     comment = False
-    for number, raw in enumerate(layout.lines, start=1):
+    for number, line in enumerate(layout.lines, start=1):
+        raw = gap[-1] + line if gap and number == 1 else line
         commented = number in layout.commented_lines
         cut = layout.without_comments(number)
         if not layout.is_code(number) and not cut.strip(" \t>"):
@@ -91,4 +93,4 @@ def _read(text: str) -> tuple[str, list[_Line]]:
         lines.append(_Line(raw, shown, layout.kind_of(number), commented, tuple(blank), comment))
         blank, comment = [], False
     lines.append(_Line("", "", None, False, tuple(blank), comment))
-    return text[: len(text) - len(body)], lines
+    return head.rstrip() + first, lines
