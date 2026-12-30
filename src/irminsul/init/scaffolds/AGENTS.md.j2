@@ -83,8 +83,8 @@ claim, anchor or `inventory:` entry; narrowing a `describes:` glob, unless anoth
 claims the files it lets go; setting `status: draft`; an ignore comment as the first
 move or one without a real reason; running
 `irminsul baseline init` without an `Irminsul-Reviewed` trailer that names the
-baseline; editing an implemented RFC; re-pinning an anchor or a claim before re-reading
-it, or a whole doc after re-reading one claim (`anchors --re-pin --doc <doc>` with
+baseline; changing what an implemented RFC says; re-pinning an anchor or a claim before
+re-reading it, or a whole doc after re-reading one claim (`anchors --re-pin --doc <doc>` with
 `--claim <id>` or `--anchor <path#symbol>` re-pins only what you named), or
 acknowledging a `co-change` warning before re-reading the doc; removing a check from
 `checks.enabled` or from the workflow; adding a path to the adoption record, which

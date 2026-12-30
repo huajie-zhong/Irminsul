@@ -123,9 +123,8 @@ overwrites `irminsul.toml` and the foundation and architecture docs.
   report. `irminsul explain <code>` prints the answer each code takes: remove the comment and
   give that one. A comment that names a whole check whose hints it used to waive and that has
   no `line` code, such as `claim-anchor`, or one that names a pass, such as `co-change`, is now
-  `ignore-comment/unused`, an error: remove it. In an implemented RFC neither can be removed
-  without `diff-integrity/implemented-rfc-changed`, which no trailer answers; *Known
-  limitations* says what is left.
+  `ignore-comment/unused`, an error: remove it. An implemented RFC is no exception: its
+  comments can now be edited.
 - A command in backticks that wraps over a line is now read as one command, so an option in it
   that does not exist is reported for the first time, as `code-references/unknown-option` or
   `inventory-drift/unknown-mention`.
@@ -149,8 +148,7 @@ overwrites `irminsul.toml` and the foundation and architecture docs.
   object literal, a local variable, or a name the file only mentions, resolved by a search of
   the text and is now `claim-anchor/missing-symbol`, a certain finding. Point it at the
   definition the paragraph is about, or at the whole file. A method or a field needs its type:
-  `store.go#Store.Open`, where `store.go#Open` used to resolve. In an implemented RFC, which
-  cannot be edited, record the error in the baseline.
+  `store.go#Store.Open`, where `store.go#Open` used to resolve.
 - An anchor with a `#symbol` into a file no reader reads, such as a Ruby, shell or template
   file, resolved by a search of the text and is now `claim-anchor/part-unsupported`, a
   certain finding. Mark the lines with `irminsul:part <name>` and `irminsul:end <name>`, or
@@ -858,15 +856,15 @@ overwrites `irminsul.toml` and the foundation and architecture docs.
   path, which is the trailer's path, so no subject is written. Each is still an error without
   one. So pruning a paragraph whose code is still there, giving up a watched surface, and folding
   an implemented RFC into a decision record each have an answer.
-- `diff-integrity/implemented-rfc-changed` reads an implemented RFC as a re-pin could have left
-  it, so running `irminsul anchors --re-pin` inside one is not reported. A pin is no change, and
-  neither is what the re-pin writes with one: an anchor marker in the spacing it gives one, the
-  frontmatter laid out again where a claim's pin changed, and lines joined by a newline where it
-  rewrote a marker. Any other edit still is, and no trailer answers it. Three rare re-pins are
-  still reported, which `docs/components/checks.md` names under its limits: one that deletes
-  a YAML comment holding an anchor marker, a second one that brings a pin back, and one that
-  writes a claim's pin and rewrites no marker in a file of carriage returns that also holds
-  a newline.
+- `diff-integrity/implemented-rfc-changed` passes over the comments of an implemented RFC's body, so
+  an anchor there can be re-pinned, or respelled after its function was renamed, and an ignore
+  comment added or taken out, with the spacing beside it. A claim's pin is no change either, with
+  the frontmatter as `irminsul anchors --re-pin` lays it out again where one changed. Any other
+  edit still is, and no trailer answers it: a comment that turns another line into something else
+  is one, such as a comment between two rows of a table. Whether an anchor may go is still for
+  `diff-integrity/anchor-removed` to judge. Two rare re-pins are still reported, which
+  `docs/components/checks.md` names under its limits: a second one that brings a claim's pin back,
+  and one that writes a claim's pin in a file of carriage returns that also holds a newline.
 - `irminsul fix` and `irminsul anchors --re-pin` read a file that ends its lines with a
   carriage return alone, and holds no newline, as they read any other: the fix is handed
   newlines, and the file is written back with its carriage returns. A re-pin of such a file dropped the ending of its
@@ -1395,10 +1393,9 @@ less than it looks.
 - **`governs:` does not re-ask a decision record.** `irminsul context` names the record before
   an edit. After it, a Decision that neither names the changed function or class nor anchors the
   code is not asked about.
-- **An implemented RFC cannot be repaired.** The seal refuses an edit to it, also one another
-  finding asks for. When a function it anchors is renamed, record the anchor's error in the
-  baseline. When an ignore comment in it no longer waives anything, no baseline holds that error:
-  merge that one change past the gate, or fold the RFC into its decision record and sign off the
+- **The text of an implemented RFC cannot be edited.** Its comments can, so an anchor or an ignore
+  comment there can be mended. When a doc it links is deleted, record the broken link in the
+  baseline and sign off the growth, or fold the RFC into its decision record and sign off the
   removal.
 - **A link to a file git ignores passes on your machine.** `links` asks the disk, so such a link
   fails first in CI, where a code span that names the file fails in both places.

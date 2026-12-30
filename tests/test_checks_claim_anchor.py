@@ -10,11 +10,9 @@ from irminsul.anchors import (
     parse_anchors,
     repin_text,
     resolve,
-    with_pins_of,
 )
 from irminsul.checks.base import Severity
 from irminsul.checks.claim_anchor import ClaimAnchorCheck
-from irminsul.frontmatter_edit import set_claim_pins
 from irminsul.markdown_layout import file_body
 
 from .conftest import run_check, write_config
@@ -228,123 +226,9 @@ def test_hash_is_the_same_on_every_python(tmp_path: Path) -> None:
     assert _current_hash(repo, "render") == "b1abf3867582"
 
 
-_PINNED_DOC = (
-    "---\nid: foo\ntitle: Foo\nstatus: stable\nclaims:\n  - id: runs\n    claim: A runs.\n"
-    "    evidence:\n      - src/a.py\n    pinned:\n      src/a.py: sha256:aaaa\n---\n\n"
-    "# Foo\n\nIt runs.\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\n\n"
-    "```markdown\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\n```\n"
-)
-_ANCHOR_LINE = "\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\n\n"
-
-
-def test_a_text_given_the_pins_of_its_re_pinned_self_is_that_text() -> None:
-    repinned = _PINNED_DOC.replace("sha256:aaaa", "sha256:bbbb").replace(
-        _ANCHOR_LINE, _ANCHOR_LINE.replace("111111111111", "222222222222")
-    )
-
-    assert repinned != _PINNED_DOC
-    assert with_pins_of(_PINNED_DOC, repinned) == repinned
-    assert with_pins_of(repinned, repinned) == repinned
-
-
-def test_a_pin_the_other_text_does_not_hold_is_removed() -> None:
-    unpinned = _PINNED_DOC.replace("    pinned:\n      src/a.py: sha256:aaaa\n", "").replace(
-        _ANCHOR_LINE, "\n<!-- anchor: src/a.py#run -->\n\n"
-    )
-
-    assert with_pins_of(_PINNED_DOC, unpinned) == unpinned
-    assert with_pins_of(unpinned, _PINNED_DOC) == _PINNED_DOC
-
-
-def test_a_text_that_differs_by_more_than_a_pin_is_not_made_the_other() -> None:
-    """The hash in the fence is no anchor's pin, and words that spell an anchor are not one."""
-    fenced = _PINNED_DOC.replace(
-        "```markdown\n<!-- anchor: src/a.py#run @sha256:111111111111 -->",
-        "```markdown\n<!-- anchor: src/a.py#run @sha256:333333333333 -->",
-    )
-    spelled = _PINNED_DOC.replace(_ANCHOR_LINE, "\nanchor src/a.py#run\n\n")
-    reworded = _PINNED_DOC.replace("It runs.", "It walks.")
-
-    for other in (fenced, spelled, reworded):
-        assert other != _PINNED_DOC
-        assert with_pins_of(_PINNED_DOC, other) != other
-
-
-def test_anchors_that_do_not_line_up_are_left_as_written() -> None:
-    other = _PINNED_DOC.replace(
-        _ANCHOR_LINE, "\n<!-- anchor: src/a.py#walk @sha256:222222222222 -->\n\n"
-    )
-
-    assert with_pins_of(_PINNED_DOC, other) == _PINNED_DOC
-
-
-def test_a_marker_shown_in_a_fence_before_an_anchor_takes_no_pin() -> None:
-    """The example comes first, so a walk that read it as an anchor would give it the pin."""
-    shown_first = (
-        "# Foo\n\n```markdown\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\n```\n\n"
-        "It runs.\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\n"
-    )
-    last = shown_first.rindex("111111111111")
-    repinned = shown_first[:last] + "222222222222" + shown_first[last + 12 :]
-
-    assert with_pins_of(shown_first, repinned) == repinned
-
-
 def test_repin_leaves_a_marker_shown_in_a_fence_as_written(tmp_path: Path) -> None:
     repo = _repo(tmp_path, "```markdown\n<!-- anchor: src/mod.py#alpha -->\n```")
     doc = repo / "docs" / "components" / "c.md"
     text = doc.read_text(encoding="utf-8")
 
     assert repin_text(repo, text) == (text, [], [])
-
-
-def test_a_marker_takes_the_form_a_re_pin_writes_and_no_other() -> None:
-    """The re-pin gives every marker it resolves its own form, moved pin or not."""
-    spaced = _PINNED_DOC.replace(
-        _ANCHOR_LINE, "\n<!--anchor:src/a.py#run   @sha256:111111111111-->\n\n"
-    )
-
-    assert with_pins_of(spaced, _PINNED_DOC) == _PINNED_DOC
-    assert with_pins_of(_PINNED_DOC, spaced) == _PINNED_DOC
-
-    kept = spaced.replace("sha256:aaaa", "sha256:bbbb")
-    assert kept != spaced
-    assert with_pins_of(spaced, kept) == kept
-
-
-def test_a_marker_the_re_pin_does_not_visit_shifts_no_pin() -> None:
-    """The first line holds a marker the checks read and the walk of the re-pin passes."""
-    text = (
-        "`<!-- anchor: q`<!--anchor:src/a.py#run @sha256:000000000000-->\n\n"
-        "<!-- anchor: src/b.py#go @sha256:111111111111 -->\n"
-    )
-    other = text.replace("111111111111", "222222222222")
-
-    assert [anchor.target for anchor in parse_anchors(file_body(text).layout)] == [
-        "src/a.py#run",
-        "src/b.py#go",
-    ]
-    assert with_pins_of(text, other) == other
-
-
-def test_a_text_whose_markers_stay_comes_back_as_it_was() -> None:
-    odd = "One\x0ctwo\u2028three\r\n<!-- anchor: src/a.py#run @sha256:111111111111 -->\r\n"
-
-    assert with_pins_of(odd, odd) == odd
-
-
-def test_pins_are_given_in_the_order_the_re_pin_writes_them(tmp_path: Path) -> None:
-    """The lines end in a lone carriage return, which the rewrite of the marker leaves as it was.
-    The re-pin writes the marker first and its YAML writer then reads the frontmatter of the
-    text that came back, so a text given the pins in that order equals what the re-pin wrote."""
-    repo = _repo(tmp_path, "<!-- anchor: src/mod.py#alpha -->")
-    text = (
-        "---\nid: foo\ntitle: Foo\nstatus: stable\nclaims:\n  - id: runs\n    claim: A runs.\n"
-        "    evidence:\n      - src/mod.py\n---\n\n# Foo\n\n<!-- anchor: src/mod.py#alpha -->\n"
-    ).replace("\n", "\r")
-    marked, labels, _ = repin_text(repo, text)
-    other = set_claim_pins(marked, {"runs": {"src/mod.py": "sha256:aaaa"}})
-
-    assert labels == ["anchor src/mod.py#alpha"]
-    assert "sha256:aaaa" in other
-    assert with_pins_of(text, other) == other

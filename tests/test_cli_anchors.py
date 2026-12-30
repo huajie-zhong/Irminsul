@@ -11,8 +11,9 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from irminsul.anchors import parse_anchors, with_pins_of
+from irminsul.anchors import parse_anchors
 from irminsul.cli import app
+from irminsul.frontmatter_edit import split_frontmatter, with_claim_pins_of
 
 from .conftest import (
     anchor_repo,
@@ -266,7 +267,7 @@ def test_re_pin_pins_a_claims_evidence_as_reread(tmp_path: Path) -> None:
     ]
 
 
-def test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes(
+def test_a_re_pin_writes_the_markers_of_the_body_and_the_pins_of_the_claims(
     tmp_path: Path,
 ) -> None:
     """The doc holds what a re-pin rewrites besides a pin: a marker spaced its own way, one
@@ -293,9 +294,7 @@ def test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes(
     assert "\n`<!-- anchor: src/mod.py#alpha -->`\n" in after
     assert "```markdown\n<!-- anchor: src/mod.py#alpha -->\n```\n" in after
     assert "summary: 'Shown as <!-- anchor: src/mod.py#alpha -->'" in after
-    assert with_pins_of(before, after) == after
-    reworded = after.replace("Alpha returns", "Alpha gives")
-    assert with_pins_of(before, reworded) != reworded
+    assert split_frontmatter(with_claim_pins_of(before, after))[0] == split_frontmatter(after)[0]
 
     respaced = after.replace(
         "\n<!-- anchor: src/mod.py#alpha @", "\n<!--anchor:src/mod.py#alpha   @"
@@ -306,7 +305,6 @@ def test_what_a_re_pin_writes_is_what_giving_its_pins_to_the_old_text_writes(
 
     assert code == 0, output
     assert doc.read_text(encoding="utf-8") == after
-    assert with_pins_of(respaced, after) == after
 
 
 def test_a_stale_pin_is_dropped_by_re_pin(tmp_path: Path) -> None:

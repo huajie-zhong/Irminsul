@@ -27,7 +27,6 @@ and the stale listing, which writes nothing.
 
 from __future__ import annotations
 
-import contextlib
 import hashlib
 import re
 import shlex
@@ -36,11 +35,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ruamel.yaml.error import YAMLError
-
 from irminsul.frontmatter import Claim
 from irminsul.frontmatter_edit import (
-    claim_pins,
     set_claim_pins,
     strip_claim_pins,
 )
@@ -251,7 +247,7 @@ def _whole(target: Path, text: str, reading: CodeReading | None) -> str | None:
 def without_anchor_pins(text: str) -> str:
     """`text` with each anchor marker of its body read as `anchor <target>`, without its
     `@algo:hash`. A marker shown in a code span or a code block is left as written."""
-    return _with_markers(text, lambda anchor: f"anchor {anchor.path}#{anchor.symbol or ''}")
+    return _rewritten(text, lambda anchor: f"anchor {anchor.path}#{anchor.symbol or ''}")[0]
 
 
 def without_pins(text: str) -> str:
@@ -262,8 +258,7 @@ def without_pins(text: str) -> str:
     compares. It is exact in neither direction. A marker reads as the words that spell it,
     and frontmatter that held a pin comes back as the YAML writer writes it, while text that
     holds no claim pin comes back as written, so a claim's first pin shows wherever the
-    writer changes the frontmatter. Where a pin, and the form a re-pin writes one in, are
-    all that may differ, `with_pins_of` is the comparison.
+    writer changes the frontmatter.
     """
     return strip_claim_pins(without_anchor_pins(text))
 
@@ -347,20 +342,16 @@ def _format_marker(anchor: Anchor, digest: str | None) -> str:
     return f"<!-- anchor: {anchor.target}{pin} -->"
 
 
-def _with_markers(text: str, marker: Callable[[Anchor], str | None]) -> str:
-    """`text` with each anchor marker of its body replaced by what `marker` gives for it, and
-    left as written where that is None. A marker is replaced where the parse found it and
-    every character outside the markers stays where it was, a line ending and a U+2028
-    included; what the file's writer then does with the line endings is its own rule."""
-    return _rewritten(text, marker)[0]
-
-
 def _rewritten(
     text: str, marker: Callable[[Anchor], str | None]
 ) -> tuple[str, list[Anchor], list[Anchor]]:
-    """`_with_markers`, with the markers it wrote and the markers it left as written because
-    an earlier edit already covers their place, so no two edits write at one place. A skipped
-    marker carries the line of the file it is on, not of the body."""
+    """`text` with each anchor marker of its body replaced by what `marker` gives for it, and
+    left as written where that is None, with the markers it wrote and the markers it left
+    because an earlier edit already covers their place, so no two edits write at one place. A
+    marker is replaced where the parse found it and every character outside the markers stays
+    where it was, a line ending and a U+2028 included; what the file's writer then does with
+    the line endings is its own rule. A skipped marker carries the line of the file it is on,
+    not of the body."""
     if ANCHOR_RE.search(text) is None:
         return text, [], []
     body = file_body(text)
@@ -380,41 +371,6 @@ def _rewritten(
     for start, end, replacement in reversed(edits):
         text = text[:start] + replacement + text[end:]
     return text, written, skipped
-
-
-def _markers(text: str) -> list[Anchor]:
-    """The markers of the body of `text`, in the order `_with_markers` visits them."""
-    return parse_anchors(file_body(text).layout)
-
-
-def with_pins_of(text: str, other: str) -> str:
-    """`text` as a re-pin could have left it, holding the pins `other` holds. Line endings
-    aside, it equals `other` when a pin, and the form a re-pin writes one in, are all that
-    tell the two apart.
-
-    Each marker `other` holds in the re-pin's own form is written as `other` holds it, since
-    the re-pin gives every marker it resolves that form, moved pin or not; any other marker
-    is left as written, and so is every character of the text outside the markers. Each claim then takes the
-    `pinned` map `other` holds for its id, through the writer the re-pin uses, which writes
-    the whole frontmatter back where a map changed. Markers come first because the re-pin
-    writes them first, and its writer lays the frontmatter out from the lines it is handed.
-
-    Markers are matched in order, the markers of each text's body as the parse finds them,
-    which is the walk the re-pin rewrites markers with, and only when the two hold the same
-    targets in the same order; otherwise they are left as written.
-    """
-    theirs = _markers(other)
-    if [anchor.target for anchor in _markers(text)] == [anchor.target for anchor in theirs]:
-        written = iter(
-            [
-                anchor.raw if anchor.raw == _format_marker(anchor, anchor.pinned) else None
-                for anchor in theirs
-            ]
-        )
-        text = _with_markers(text, lambda _: next(written))
-    with contextlib.suppress(ValueError, YAMLError):
-        text = set_claim_pins(text, claim_pins(other))
-    return text
 
 
 @dataclass(frozen=True)
