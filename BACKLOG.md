@@ -686,12 +686,26 @@ A code span and a claim's evidence name a file of a checked-out submodule, and a
 2026-12-29). `DocGraph.present_files` holds what the project's own repository lists, where a
 submodule is one entry that is no file, so `vendor` and `vendor/**` resolve to nothing either.
 
+### `missing-governs-offers-checks-only-this-repository-holds`
+
+`irminsul explain adr-structure/missing-governs` tells the reader to list "components, checks and
+settings", and a `check:` entry resolves where the check's module is in the repository, which is
+this one. In any other, `governs: ["check:links"]` is `adr-structure/unresolved-governs`, whose
+message says so and names the setting to write instead (run on 2026-12-29). The explanation could
+leave checks out.
+
 ### `a-part-of-a-file-a-sparse-checkout-leaves-out-is-said-to-be-no-file`
 
 Git lists a tracked file that a sparse checkout leaves off the disk, so a claim's evidence
 `lib/m.py` exists there and `lib/m.py#f` is `claim-provenance/evidence-part-unsupported` with "it
 is not a file" and advice to mark the lines (run on 2026-12-29). The message could say that the
 file is not checked out.
+
+### `context-fails-on-a-file-that-only-a-record-governs`
+
+`irminsul context irminsul.toml` prints the record of each governed setting and then exits 1,
+as for any path no doc owns (run on 2026-12-29), so a script reads an answered question as a
+failure. Whether a governing record is an answer enough to exit 0 is the owner's call.
 
 ### `context-ends-on-a-path-it-cannot-read`
 
